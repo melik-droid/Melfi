@@ -33,8 +33,9 @@ const _uuid = Uuid();
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
-      : super(executor ?? _openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  AppDatabase.forTesting(super.e);
 
   @override
   int get schemaVersion => 1;
@@ -53,12 +54,12 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _seedDefaultCategories();
-          await _seedDefaultAccounts();
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await _seedDefaultCategories();
+      await _seedDefaultAccounts();
+    },
+  );
 
   Future<void> _seedDefaultCategories() async {
     final now = DateTime.now();
@@ -183,42 +184,38 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _seedDefaultAccounts() async {
     final now = DateTime.now();
     await batch((b) {
-      b.insertAll(
-        accounts,
-        [
-          AccountsCompanion.insert(
-            id: 'acc_cash_try',
-            name: 'Nakit Cüzdan',
-            type: 'cash',
-            bankName: const Value('Nakit'),
-            balanceKurus: const Value(0),
-            colorHex: const Value(0xFF059669),
-            createdAt: now,
-            updatedAt: now,
-          ),
-          AccountsCompanion.insert(
-            id: 'acc_isbank_checking',
-            name: 'İş Bankası Vadesiz',
-            type: 'checking',
-            bankName: const Value('İş Bankası'),
-            balanceKurus: const Value(0),
-            colorHex: const Value(0xFF1D4ED8),
-            createdAt: now,
-            updatedAt: now,
-          ),
-          AccountsCompanion.insert(
-            id: 'acc_ziraat_checking',
-            name: 'Ziraat Vadesiz',
-            type: 'checking',
-            bankName: const Value('Ziraat Bankası'),
-            balanceKurus: const Value(0),
-            colorHex: const Value(0xFFDC2626),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
+      b.insertAll(accounts, [
+        AccountsCompanion.insert(
+          id: 'acc_cash_try',
+          name: 'Nakit Cüzdan',
+          type: 'cash',
+          bankName: const Value('Nakit'),
+          balanceKurus: const Value(0),
+          colorHex: const Value(0xFF059669),
+          createdAt: now,
+          updatedAt: now,
+        ),
+        AccountsCompanion.insert(
+          id: 'acc_isbank_checking',
+          name: 'İş Bankası Vadesiz',
+          type: 'checking',
+          bankName: const Value('İş Bankası'),
+          balanceKurus: const Value(0),
+          colorHex: const Value(0xFF1D4ED8),
+          createdAt: now,
+          updatedAt: now,
+        ),
+        AccountsCompanion.insert(
+          id: 'acc_ziraat_checking',
+          name: 'Ziraat Vadesiz',
+          type: 'checking',
+          bankName: const Value('Ziraat Bankası'),
+          balanceKurus: const Value(0),
+          colorHex: const Value(0xFFDC2626),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ], mode: InsertMode.insertOrIgnore);
     });
   }
 
@@ -301,16 +298,14 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> adjustAccountBalance(String accountId, int deltaKurus) async {
-    final acc = await (select(accounts)..where((t) => t.id.equals(accountId)))
-        .getSingleOrNull();
+    final acc = await (select(
+      accounts,
+    )..where((t) => t.id.equals(accountId))).getSingleOrNull();
     if (acc == null) return;
     final now = DateTime.now();
     final newBalance = acc.balanceKurus + deltaKurus;
     await (update(accounts)..where((t) => t.id.equals(accountId))).write(
-      AccountsCompanion(
-        balanceKurus: Value(newBalance),
-        updatedAt: Value(now),
-      ),
+      AccountsCompanion(balanceKurus: Value(newBalance), updatedAt: Value(now)),
     );
     await enqueueSync(
       tableName: 'accounts',
@@ -367,10 +362,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<bool> hasImportHash(String hash) async {
-    final existing = await (select(transactions)
-          ..where((t) => t.importHash.equals(hash) & t.deletedAt.isNull())
-          ..limit(1))
-        .getSingleOrNull();
+    final existing =
+        await (select(transactions)
+              ..where((t) => t.importHash.equals(hash) & t.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
     return existing != null;
   }
 
@@ -455,16 +451,14 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> softDeleteTransaction(String id) async {
     await transaction(() async {
-      final tx = await (select(transactions)..where((t) => t.id.equals(id)))
-          .getSingleOrNull();
+      final tx = await (select(
+        transactions,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
       if (tx == null || tx.deletedAt != null) return;
 
       final now = DateTime.now();
       await (update(transactions)..where((t) => t.id.equals(id))).write(
-        TransactionsCompanion(
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
+        TransactionsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
 
       // Bakiyeyi geri al
@@ -499,19 +493,13 @@ class AppDatabase extends _$AppDatabase {
         creditCardProfiles,
         creditCardProfiles.accountId.equalsExp(accounts.id),
       ),
-    ])
-      ..where(accounts.deletedAt.isNull() & accounts.isArchived.equals(false));
+    ])..where(accounts.deletedAt.isNull() & accounts.isArchived.equals(false));
 
     return query.watch().map(
-          (rows) => rows
-              .map(
-                (r) => (
-                  r.readTable(accounts),
-                  r.readTable(creditCardProfiles),
-                ),
-              )
-              .toList(),
-        );
+      (rows) => rows
+          .map((r) => (r.readTable(accounts), r.readTable(creditCardProfiles)))
+          .toList(),
+    );
   }
 
   Future<String> createCreditCard({
@@ -581,9 +569,9 @@ class AppDatabase extends _$AppDatabase {
     String? categoryId,
   }) async {
     return transaction(() async {
-      final profile = await (select(creditCardProfiles)
-            ..where((t) => t.accountId.equals(cardAccountId)))
-          .getSingle();
+      final profile = await (select(
+        creditCardProfiles,
+      )..where((t) => t.accountId.equals(cardAccountId))).getSingle();
 
       final planId = _uuid.v4();
       final now = DateTime.now();
@@ -735,8 +723,8 @@ class AppDatabase extends _$AppDatabase {
     await transaction(() async {
       final now = DateTime.now();
       final nextPaid = (loan.paidInstallments + 1).clamp(0, loan.termMonths);
-      final nextRemaining =
-          (loan.remainingPrincipalKurus - principalPartKurus).clamp(0, loan.principalKurus);
+      final nextRemaining = (loan.remainingPrincipalKurus - principalPartKurus)
+          .clamp(0, loan.principalKurus);
       final isNowClosed = nextPaid >= loan.termMonths || nextRemaining == 0;
 
       await (update(loans)..where((t) => t.id.equals(loan.id))).write(
@@ -767,14 +755,13 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<(Account, KmhProfile)>> watchKmhAccounts() {
     final query = select(accounts).join([
       innerJoin(kmhProfiles, kmhProfiles.accountId.equalsExp(accounts.id)),
-    ])
-      ..where(accounts.deletedAt.isNull() & accounts.isArchived.equals(false));
+    ])..where(accounts.deletedAt.isNull() & accounts.isArchived.equals(false));
 
     return query.watch().map(
-          (rows) => rows
-              .map((r) => (r.readTable(accounts), r.readTable(kmhProfiles)))
-              .toList(),
-        );
+      (rows) => rows
+          .map((r) => (r.readTable(accounts), r.readTable(kmhProfiles)))
+          .toList(),
+    );
   }
 
   Future<String> createKmhAccount({
@@ -829,8 +816,9 @@ class AppDatabase extends _$AppDatabase {
     String? note,
   }) async {
     await transaction(() async {
-      final acc = await (select(accounts)..where((t) => t.id.equals(accountId)))
-          .getSingle();
+      final acc = await (select(
+        accounts,
+      )..where((t) => t.id.equals(accountId))).getSingle();
       final newBal = acc.balanceKurus + deltaKurus;
       final now = DateTime.now();
       await adjustAccountBalance(accountId, deltaKurus);
@@ -898,8 +886,10 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     await transaction(() async {
       final now = DateTime.now();
-      final nextPaid = (debt.paidAmountKurus + amountKurus)
-          .clamp(0, debt.totalAmountKurus);
+      final nextPaid = (debt.paidAmountKurus + amountKurus).clamp(
+        0,
+        debt.totalAmountKurus,
+      );
       await into(personalDebtPayments).insert(
         PersonalDebtPaymentsCompanion.insert(
           id: _uuid.v4(),
@@ -924,9 +914,7 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<List<Budget>> watchBudgetsForMonth(String yearMonth) {
     return (select(budgets)
-          ..where(
-            (t) => t.yearMonth.equals(yearMonth) & t.deletedAt.isNull(),
-          ))
+          ..where((t) => t.yearMonth.equals(yearMonth) & t.deletedAt.isNull()))
         .watch();
   }
 
@@ -935,21 +923,18 @@ class AppDatabase extends _$AppDatabase {
     required String yearMonth,
     required int limitKurus,
   }) async {
-    final existing = await (select(budgets)
-          ..where(
-            (t) =>
-                t.categoryId.equals(categoryId) &
-                t.yearMonth.equals(yearMonth) &
-                t.deletedAt.isNull(),
-          ))
-        .getSingleOrNull();
+    final existing =
+        await (select(budgets)..where(
+              (t) =>
+                  t.categoryId.equals(categoryId) &
+                  t.yearMonth.equals(yearMonth) &
+                  t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
     final now = DateTime.now();
     if (existing != null) {
       await (update(budgets)..where((t) => t.id.equals(existing.id))).write(
-        BudgetsCompanion(
-          limitKurus: Value(limitKurus),
-          updatedAt: Value(now),
-        ),
+        BudgetsCompanion(limitKurus: Value(limitKurus), updatedAt: Value(now)),
       );
     } else {
       await into(budgets).insert(
@@ -999,9 +984,9 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> applyDueRecurringRulesForMonth(int year, int month) async {
     final ym = '$year-${month.toString().padLeft(2, '0')}';
-    final rules = await (select(recurringRules)
-          ..where((t) => t.deletedAt.isNull() & t.isActive.equals(true)))
-        .get();
+    final rules = await (select(
+      recurringRules,
+    )..where((t) => t.deletedAt.isNull() & t.isActive.equals(true))).get();
 
     var appliedCount = 0;
     for (final rule in rules) {

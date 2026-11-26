@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../design/tokens.dart';
+import '../../design/design.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/financial_engine/credit_card_engine.dart';
@@ -51,7 +51,10 @@ class DashboardScreen extends ConsumerWidget {
 
     // Varlıklar ve Borçlar -> Net Değer
     final liquidBalance = accounts
-        .where((a) => a.type == 'checking' || a.type == 'cash' || a.type == 'savings')
+        .where(
+          (a) =>
+              a.type == 'checking' || a.type == 'cash' || a.type == 'savings',
+        )
         .fold<int>(0, (s, a) => s + a.balanceKurus);
     final assetTotal = assets.fold<int>(
       0,
@@ -59,7 +62,8 @@ class DashboardScreen extends ConsumerWidget {
     );
     final cardDebtTotal = cards.fold<int>(
       0,
-      (s, pair) => s + (pair.$1.balanceKurus < 0 ? pair.$1.balanceKurus.abs() : 0),
+      (s, pair) =>
+          s + (pair.$1.balanceKurus < 0 ? pair.$1.balanceKurus.abs() : 0),
     );
     final kmhDebtTotal = accounts
         .where((a) => a.type == 'kmh' && a.balanceKurus < 0)
@@ -77,8 +81,10 @@ class DashboardScreen extends ConsumerWidget {
         cardDebtTotal + kmhDebtTotal + loanDebtTotal + personalIOweTotal;
     final netWorth = totalAssets - totalDebts;
 
-    final monthlyLoanObligation =
-        loans.fold<int>(0, (s, l) => s + l.monthlyInstallmentKurus);
+    final monthlyLoanObligation = loans.fold<int>(
+      0,
+      (s, l) => s + l.monthlyInstallmentKurus,
+    );
     final freeCashFlow = monthIncome - monthExpense;
 
     final isWide = MediaQuery.sizeOf(context).width >= 900;
@@ -88,8 +94,10 @@ class DashboardScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Melfi Finans Özeti',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text(
+              'Melfi Finans Özeti',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
             Text(
               DateFormat('MMMM yyyy', 'tr_TR').format(now),
               style: Theme.of(context).textTheme.bodySmall,
@@ -97,17 +105,17 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Ekstre İçe Aktar',
-            icon: const Icon(Icons.upload_file_outlined),
-            onPressed: () => context.go('/import'),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Pressable(
+              semanticLabel: 'Ayarlar',
+              onTap: () => context.push('/settings'),
+              child: const Padding(
+                padding: EdgeInsets.all(6),
+                child: PhIcon(Ph.userCircle, size: 30),
+              ),
+            ),
           ),
-          IconButton(
-            tooltip: 'Ayarlar & Sync',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.go('/settings'),
-          ),
-          const SizedBox(width: 8),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -142,15 +150,20 @@ class DashboardScreen extends ConsumerWidget {
                   subtitle: 'Toplam nakit girişi',
                   icon: Icons.arrow_downward_rounded,
                   color: context.berrak.income,
-                  width: isWide ? 220 : (MediaQuery.sizeOf(context).width - 44) / 2,
+                  width: isWide
+                      ? 220
+                      : (MediaQuery.sizeOf(context).width - 44) / 2,
                 ),
                 _KpiCard(
                   title: 'Bu Ay Harcama',
                   value: MoneyUtils.formatKurus(monthExpense),
-                  subtitle: 'Kredi taksit yükü: ${MoneyUtils.formatKurus(monthlyLoanObligation, compactDecimalsIfZero: true)}',
+                  subtitle:
+                      'Kredi taksit yükü: ${MoneyUtils.formatKurus(monthlyLoanObligation, compactDecimalsIfZero: true)}',
                   icon: Icons.arrow_upward_rounded,
                   color: context.berrak.debt,
-                  width: isWide ? 220 : (MediaQuery.sizeOf(context).width - 44) / 2,
+                  width: isWide
+                      ? 220
+                      : (MediaQuery.sizeOf(context).width - 44) / 2,
                 ),
                 _KpiCard(
                   title: 'Aylık Nakit Akışı',
@@ -210,27 +223,51 @@ class DashboardScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Borç & Birikim Dağılımı',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                        Expanded(
+                          child: Text(
+                            'Borç & Birikim Dağılımı',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
                         ),
                         TextButton(
-                          onPressed: () => context.go('/debts'),
+                          onPressed: () => context.go('/debt'),
                           child: const Text('Strateji Planla'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    _SummaryRow('Kredi Kartları Borcu', cardDebtTotal, context.berrak.debt),
-                    _SummaryRow('Banka Kredileri Kalan', loanDebtTotal, Colors.deepOrange),
-                    _SummaryRow('KMH / Ek Hesap Kullanımı', kmhDebtTotal, context.berrak.subscription),
-                    _SummaryRow('Şahsi Borçlar', personalIOweTotal, Colors.purple),
+                    _SummaryRow(
+                      'Kredi Kartları Borcu',
+                      cardDebtTotal,
+                      context.berrak.debt,
+                    ),
+                    _SummaryRow(
+                      'Banka Kredileri Kalan',
+                      loanDebtTotal,
+                      Colors.deepOrange,
+                    ),
+                    _SummaryRow(
+                      'KMH / Ek Hesap Kullanımı',
+                      kmhDebtTotal,
+                      context.berrak.subscription,
+                    ),
+                    _SummaryRow(
+                      'Şahsi Borçlar',
+                      personalIOweTotal,
+                      Colors.purple,
+                    ),
                     const Divider(height: 20),
-                    _SummaryRow('Nakit & Vadesiz Hesaplar', liquidBalance, context.berrak.accent),
-                    _SummaryRow('Yatırım / Döviz / Altın / Mevduat', assetTotal, context.berrak.income),
+                    _SummaryRow(
+                      'Nakit & Vadesiz Hesaplar',
+                      liquidBalance,
+                      context.berrak.accent,
+                    ),
+                    _SummaryRow(
+                      'Yatırım / Döviz / Altın / Mevduat',
+                      assetTotal,
+                      context.berrak.income,
+                    ),
                     if (goals.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -300,10 +337,8 @@ class _KpiCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 value,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: color,
-                    ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800, color: color),
               ),
               const SizedBox(height: 4),
               Text(
@@ -321,10 +356,7 @@ class _KpiCard extends StatelessWidget {
 }
 
 class _UpcomingPaymentsCard extends StatelessWidget {
-  const _UpcomingPaymentsCard({
-    required this.cards,
-    required this.loans,
-  });
+  const _UpcomingPaymentsCard({required this.cards, required this.loans});
 
   final List<(Account, CreditCardProfile)> cards;
   final List<Loan> loans;
@@ -343,15 +375,15 @@ class _UpcomingPaymentsCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Yaklaşan Kart & Kredi Ödemeleri',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: Text(
+                    'Yaklaşan Kart & Kredi Ödemeleri',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
                 TextButton(
-                  onPressed: () => context.go('/cards'),
+                  onPressed: () => context.go('/debt/cards'),
                   child: const Text('Kartlar'),
                 ),
               ],
@@ -372,13 +404,19 @@ class _UpcomingPaymentsCard extends StatelessWidget {
                       closingDay: profile.closingDay,
                       dueDay: profile.dueDay,
                     );
-                    final debt = acc.balanceKurus < 0 ? acc.balanceKurus.abs() : 0;
+                    final debt = acc.balanceKurus < 0
+                        ? acc.balanceKurus.abs()
+                        : 0;
                     final daysLeft = period.dueDate.difference(now).inDays;
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
-                        backgroundColor: Color(acc.colorHex).withValues(alpha: 0.15),
-                        child: Icon(Icons.credit_card, color: Color(acc.colorHex)),
+                        backgroundColor: Color(acc.colorHex)
+                            .withValues(alpha: 0.15),
+                        child: Icon(
+                          Icons.credit_card,
+                          color: Color(acc.colorHex),
+                        ),
                       ),
                       title: Text(acc.name),
                       subtitle: Text(
@@ -439,18 +477,14 @@ class _ExpenseChartCard extends StatelessWidget {
           children: [
             Text(
               'Bu Ay Kategori Harcamaları',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
+              style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             if (sorted.isEmpty || totalExpense == 0)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(
-                  child: Text('Bu ay henüz harcama kaydı yok.'),
-                ),
+                child: Center(child: Text('Bu ay henüz harcama kaydı yok.')),
               )
             else ...[
               SizedBox(
