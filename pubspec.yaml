@@ -51,6 +51,7 @@ dependencies:
   csv: ^8.0.0
   excel: ^4.0.6
   syncfusion_flutter_pdf: ^33.2.13
+  phosphor_flutter: ^2.1.0
 
 dev_dependencies:
   flutter_test:
