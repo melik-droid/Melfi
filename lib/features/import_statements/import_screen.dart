@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme.dart';
+import '../../design/tokens.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/import_engine/statement_importer.dart';
 import '../../core/utils/money.dart';
@@ -235,8 +235,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: _rows[i].type == 'income'
-                          ? MelfiColors.income
-                          : MelfiColors.expense,
+                          ? context.berrak.income
+                          : context.berrak.debt,
                     ),
                   ),
                 ),

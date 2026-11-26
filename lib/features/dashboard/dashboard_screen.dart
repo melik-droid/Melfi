@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme.dart';
+import '../../design/tokens.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/financial_engine/credit_card_engine.dart';
@@ -132,8 +132,8 @@ class DashboardScreen extends ConsumerWidget {
                       'Varlık ${MoneyUtils.formatKurus(totalAssets, compactDecimalsIfZero: true)} · Borç ${MoneyUtils.formatKurus(totalDebts, compactDecimalsIfZero: true)}',
                   icon: Icons.account_balance_wallet,
                   color: netWorth >= 0
-                      ? MelfiColors.primary
-                      : MelfiColors.expense,
+                      ? context.berrak.accent
+                      : context.berrak.debt,
                   width: isWide ? 280 : double.infinity,
                 ),
                 _KpiCard(
@@ -141,7 +141,7 @@ class DashboardScreen extends ConsumerWidget {
                   value: MoneyUtils.formatKurus(monthIncome),
                   subtitle: 'Toplam nakit girişi',
                   icon: Icons.arrow_downward_rounded,
-                  color: MelfiColors.income,
+                  color: context.berrak.income,
                   width: isWide ? 220 : (MediaQuery.sizeOf(context).width - 44) / 2,
                 ),
                 _KpiCard(
@@ -149,7 +149,7 @@ class DashboardScreen extends ConsumerWidget {
                   value: MoneyUtils.formatKurus(monthExpense),
                   subtitle: 'Kredi taksit yükü: ${MoneyUtils.formatKurus(monthlyLoanObligation, compactDecimalsIfZero: true)}',
                   icon: Icons.arrow_upward_rounded,
-                  color: MelfiColors.expense,
+                  color: context.berrak.debt,
                   width: isWide ? 220 : (MediaQuery.sizeOf(context).width - 44) / 2,
                 ),
                 _KpiCard(
@@ -160,8 +160,8 @@ class DashboardScreen extends ConsumerWidget {
                       : 'Bu ay gelir gideri karşılamıyor',
                   icon: Icons.savings_outlined,
                   color: freeCashFlow >= 0
-                      ? MelfiColors.secondary
-                      : MelfiColors.warning,
+                      ? context.berrak.saving
+                      : context.berrak.subscription,
                   width: isWide ? 260 : double.infinity,
                 ),
               ],
@@ -224,13 +224,13 @@ class DashboardScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    _SummaryRow('Kredi Kartları Borcu', cardDebtTotal, MelfiColors.expense),
+                    _SummaryRow('Kredi Kartları Borcu', cardDebtTotal, context.berrak.debt),
                     _SummaryRow('Banka Kredileri Kalan', loanDebtTotal, Colors.deepOrange),
-                    _SummaryRow('KMH / Ek Hesap Kullanımı', kmhDebtTotal, MelfiColors.warning),
+                    _SummaryRow('KMH / Ek Hesap Kullanımı', kmhDebtTotal, context.berrak.subscription),
                     _SummaryRow('Şahsi Borçlar', personalIOweTotal, Colors.purple),
                     const Divider(height: 20),
-                    _SummaryRow('Nakit & Vadesiz Hesaplar', liquidBalance, MelfiColors.primary),
-                    _SummaryRow('Yatırım / Döviz / Altın / Mevduat', assetTotal, MelfiColors.income),
+                    _SummaryRow('Nakit & Vadesiz Hesaplar', liquidBalance, context.berrak.accent),
+                    _SummaryRow('Yatırım / Döviz / Altın / Mevduat', assetTotal, context.berrak.income),
                     if (goals.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

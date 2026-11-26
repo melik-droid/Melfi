@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme.dart';
+import '../../design/tokens.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/financial_engine/debt_strategy_engine.dart';
@@ -261,9 +261,9 @@ class _LoanCard extends ConsumerWidget {
                   children: [
                     Text(
                       MoneyUtils.formatKurus(loan.remainingPrincipalKurus),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: MelfiColors.expense,
+                        color: context.berrak.debt,
                       ),
                     ),
                     Text(
@@ -370,9 +370,9 @@ class _LoanCard extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         'Tahmini Tasarruf: ${MoneyUtils.formatKurus(earlySim.interestAndTaxSavedKurus)} faiz+vergi ve ${earlySim.monthsSaved} ay erken bitiş!',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: MelfiColors.income,
+                          color: ctx.berrak.income,
                         ),
                       ),
                     ),
@@ -389,7 +389,7 @@ class _LoanCard extends ConsumerWidget {
                           leading: CircleAvatar(
                             radius: 13,
                             backgroundColor: isPaid
-                                ? MelfiColors.income
+                                ? ctx.berrak.income
                                 : Colors.grey.withValues(alpha: 0.25),
                             child: Text(
                               '${r.installmentNumber}',
@@ -609,8 +609,8 @@ class _KmhCard extends ConsumerWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: used > 0
-                            ? MelfiColors.expense
-                            : MelfiColors.income,
+                            ? context.berrak.debt
+                            : context.berrak.income,
                       ),
                     ),
                   ],
@@ -623,9 +623,9 @@ class _KmhCard extends ConsumerWidget {
                 const Divider(height: 20),
                 Text(
                   'Bu Ay İşleyen Faiz + KKDF + BSMV (${accrual.daysInOverdraft} gün eksi): ${MoneyUtils.formatKurus(accrual.totalCostKurus)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: MelfiColors.warning,
+                    color: context.berrak.subscription,
                   ),
                 ),
                 Text(
@@ -732,13 +732,14 @@ class _PersonalDebtsTab extends ConsumerWidget {
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: (isIOwe
-                              ? MelfiColors.expense
-                              : MelfiColors.income)
+                              ? context.berrak.debt
+                              : context.berrak.income)
                           .withValues(alpha: 0.14),
                       child: Icon(
                         isIOwe ? Icons.call_made : Icons.call_received,
-                        color:
-                            isIOwe ? MelfiColors.expense : MelfiColors.income,
+                        color: isIOwe
+                            ? context.berrak.debt
+                            : context.berrak.income,
                       ),
                     ),
                     title: Text(
@@ -978,9 +979,9 @@ class _StrategyTabState extends ConsumerState<_StrategyTab> {
                   comparison.avalancheInterestSavingsKurus > 0
                       ? 'Çığ (Avalanche) yöntemi bu senaryoda ${MoneyUtils.formatKurus(comparison.avalancheInterestSavingsKurus)} daha az faiz ödemeni sağlar!'
                       : 'İki yöntem bu bütçe ile benzer faiz maliyeti üretiyor.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: MelfiColors.income,
+                    color: context.berrak.income,
                   ),
                 ),
               ],
@@ -1042,9 +1043,9 @@ class _StrategyResultCard extends StatelessWidget {
             ),
             Text(
               'Toplam Ödenecek Faiz+Vergi: ${MoneyUtils.formatKurus(result.totalInterestPaidKurus)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: MelfiColors.expense,
+                color: context.berrak.debt,
               ),
             ),
             const Divider(height: 20),

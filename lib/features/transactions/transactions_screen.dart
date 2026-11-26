@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme.dart';
+import '../../design/tokens.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/utils/money.dart';
@@ -104,10 +104,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                 final isTransfer = tx.type == 'transfer' ||
                                     tx.type == 'card_payment';
                                 final color = isIncome
-                                    ? MelfiColors.income
+                                    ? context.berrak.income
                                     : (isTransfer
-                                        ? MelfiColors.secondary
-                                        : MelfiColors.expense);
+                                        ? context.berrak.saving
+                                        : context.berrak.debt);
 
                                 return Card(
                                   child: ListTile(
@@ -317,7 +317,7 @@ class _BudgetsTab extends ConsumerWidget {
                                     ? 'Limit: ${MoneyUtils.formatKurus(limit)}'
                                     : 'Limit tanımlı değil',
                                 style: TextStyle(
-                                  color: overBudget ? MelfiColors.expense : null,
+                                  color: overBudget ? context.berrak.debt : null,
                                   fontWeight: overBudget
                                       ? FontWeight.w700
                                       : FontWeight.normal,
@@ -332,7 +332,7 @@ class _BudgetsTab extends ConsumerWidget {
                               minHeight: 8,
                               borderRadius: BorderRadius.circular(8),
                               color: overBudget
-                                  ? MelfiColors.expense
+                                  ? context.berrak.debt
                                   : Color(cat.colorHex),
                             ),
                           ],
@@ -498,8 +498,8 @@ class _RecurringTab extends ConsumerWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: r.type == 'income'
-                        ? MelfiColors.income
-                        : MelfiColors.expense,
+                        ? context.berrak.income
+                        : context.berrak.debt,
                   ),
                 ),
               ),

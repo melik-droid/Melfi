@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/theme.dart';
+import '../../design/tokens.dart';
 import '../../core/constants/tr_finance_defaults.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
@@ -92,7 +92,7 @@ class SavingsScreen extends ConsumerWidget {
                                   value: ratio,
                                   minHeight: 10,
                                   borderRadius: BorderRadius.circular(8),
-                                  color: MelfiColors.income,
+                                  color: context.berrak.income,
                                 ),
                                 const SizedBox(height: 6),
                                 Row(
@@ -143,7 +143,7 @@ class SavingsScreen extends ConsumerWidget {
                                 .headlineSmall
                                 ?.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: MelfiColors.income,
+                                  color: context.berrak.income,
                                 ),
                           ),
                         ],
@@ -439,9 +439,9 @@ class _AssetCard extends ConsumerWidget {
         ),
         trailing: Text(
           MoneyUtils.formatKurus(totalTry),
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: MelfiColors.income,
+            color: context.berrak.income,
           ),
         ),
         onTap: () => _showUpdatePriceDialog(context, ref, asset),

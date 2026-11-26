@@ -1,19 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class MelfiColors {
-  const MelfiColors._();
-
-  static const Color primary = Color(0xFF0F766E); // Deep Emerald Teal
-  static const Color secondary = Color(0xFF1D4ED8); // Royal Finance Blue
-  static const Color income = Color(0xFF059669);
-  static const Color expense = Color(0xFFDC2626);
-  static const Color warning = Color(0xFFD97706);
-  static const Color surfaceDark = Color(0xFF0F172A);
-  static const Color cardDark = Color(0xFF1E293B);
-  static const Color surfaceLight = Color(0xFFF8FAFC);
-}
+import '../design/tokens.dart';
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   static const _prefKey = 'melfi_theme_mode';
@@ -21,16 +10,23 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     _load();
-    return ThemeMode.system;
+    return ThemeMode.light;
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefKey);
-    if (saved == 'light') {
-      state = ThemeMode.light;
-    } else if (saved == 'dark') {
-      state = ThemeMode.dark;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!ref.mounted) return;
+      final saved = prefs.getString(_prefKey);
+      if (saved == 'light') {
+        state = ThemeMode.light;
+      } else if (saved == 'dark') {
+        state = ThemeMode.dark;
+      } else if (saved == 'system') {
+        state = ThemeMode.system;
+      }
+    } catch (_) {
+      // SharedPreferences unavailable (e.g. unit tests without platform plugin).
     }
   }
 
@@ -44,58 +40,153 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 final themeModeProvider =
     NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
-ThemeData buildLightTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: MelfiColors.primary,
-    brightness: Brightness.light,
-    surface: MelfiColors.surfaceLight,
+class _NoTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return child;
+  }
+}
+
+const _noTransitionsTheme = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: _NoTransitionsBuilder(),
+    TargetPlatform.iOS: _NoTransitionsBuilder(),
+    TargetPlatform.linux: _NoTransitionsBuilder(),
+    TargetPlatform.macOS: _NoTransitionsBuilder(),
+    TargetPlatform.windows: _NoTransitionsBuilder(),
+    TargetPlatform.fuchsia: _NoTransitionsBuilder(),
+  },
+);
+
+ThemeData _buildBerrakTheme({
+  required Brightness brightness,
+  required BerrakColors tokens,
+}) {
+  final baseScheme = brightness == Brightness.dark
+      ? const ColorScheme.dark()
+      : const ColorScheme.light();
+  final scheme = baseScheme.copyWith(
+    brightness: brightness,
+    primary: tokens.accent,
+    onPrimary: tokens.onAccent,
+    primaryContainer: tokens.accentSoft,
+    onPrimaryContainer: tokens.text,
+    secondary: tokens.accent,
+    onSecondary: tokens.onAccent,
+    surface: tokens.surf,
+    onSurface: tokens.text,
+    onSurfaceVariant: tokens.muted,
+    surfaceContainerLowest: tokens.bg,
+    surfaceContainerLow: tokens.bg,
+    surfaceContainer: tokens.surf,
+    surfaceContainerHigh: tokens.raised,
+    surfaceContainerHighest: tokens.raised,
+    outline: tokens.line,
+    outlineVariant: tokens.line,
+    error: tokens.debt,
+    onError: tokens.onAccent,
   );
+
+  final buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(BerrakRadius.button),
+  );
+  final inputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(BerrakRadius.button),
+    borderSide: BorderSide(color: tokens.line),
+  );
+
   return ThemeData(
     useMaterial3: true,
+    brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: MelfiColors.surfaceLight,
+    fontFamily: 'Geist',
+    scaffoldBackgroundColor: tokens.bg,
+    extensions: [tokens],
+    pageTransitionsTheme: _noTransitionsTheme,
+    appBarTheme: AppBarTheme(
+      backgroundColor: tokens.bg,
+      foregroundColor: tokens.text,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: Colors.white,
+      color: tokens.surf,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: const Color(0xFF64748B).withValues(alpha: 0.14)),
+        borderRadius: BorderRadius.circular(BerrakRadius.box),
       ),
+    ),
+    dividerTheme: DividerThemeData(
+      color: tokens.line,
+      thickness: 1,
+      space: 1,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+      fillColor: tokens.surf,
+      border: inputBorder,
+      enabledBorder: inputBorder,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(BerrakRadius.button),
+        borderSide: BorderSide(color: tokens.accent),
       ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: buttonShape),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: buttonShape,
+        side: BorderSide(color: tokens.line),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BerrakRadius.chip),
+      ),
+      side: BorderSide(color: tokens.line),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: tokens.surf,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BerrakRadius.box),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: tokens.surf,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(BerrakRadius.box),
+        ),
+      ),
+    ),
+    tabBarTheme: TabBarThemeData(
+      indicatorColor: tokens.accent,
+      labelColor: tokens.text,
+      unselectedLabelColor: tokens.muted,
+      dividerColor: tokens.line,
     ),
   );
 }
 
-ThemeData buildDarkTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: MelfiColors.primary,
-    brightness: Brightness.dark,
-    surface: MelfiColors.surfaceDark,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: MelfiColors.surfaceDark,
-    cardTheme: CardThemeData(
-      elevation: 0,
-      color: MelfiColors.cardDark,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: MelfiColors.cardDark,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-    ),
-  );
-}
+ThemeData buildLightTheme() => _buildBerrakTheme(
+      brightness: Brightness.light,
+      tokens: BerrakColors.light,
+    );
+
+ThemeData buildDarkTheme() => _buildBerrakTheme(
+      brightness: Brightness.dark,
+      tokens: BerrakColors.dark,
+    );

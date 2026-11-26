@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme.dart';
+import '../../design/tokens.dart';
 import '../../core/constants/tr_finance_defaults.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
@@ -333,8 +333,8 @@ class _CreditCardItemState extends State<_CreditCardItem> {
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: debt > 0
-                                ? MelfiColors.expense
-                                : MelfiColors.income,
+                                ? context.berrak.debt
+                                : context.berrak.income,
                           ),
                     ),
                     Text(
@@ -351,7 +351,7 @@ class _CreditCardItemState extends State<_CreditCardItem> {
               minHeight: 8,
               borderRadius: BorderRadius.circular(8),
               color: usageRatio > 0.8
-                  ? MelfiColors.expense
+                  ? context.berrak.debt
                   : Color(widget.account.colorHex),
             ),
             const SizedBox(height: 6),
@@ -438,7 +438,7 @@ class _CreditCardItemState extends State<_CreditCardItem> {
                 _SimLine(
                   'Gecikme Faizi (${MoneyUtils.formatPercent(widget.profile.overdueMonthlyRate)})',
                   sim.overdueInterestKurus,
-                  highlight: MelfiColors.expense,
+                  highlight: context.berrak.debt,
                 ),
               _SimLine('KKDF + BSMV Vergisi', sim.kkdfKurus + sim.bsmvKurus),
               const Divider(),
@@ -447,8 +447,8 @@ class _CreditCardItemState extends State<_CreditCardItem> {
                 sim.totalInterestAndTaxKurus,
                 bold: true,
                 highlight: sim.totalInterestAndTaxKurus > 0
-                    ? MelfiColors.expense
-                    : MelfiColors.income,
+                    ? context.berrak.debt
+                    : context.berrak.income,
               ),
               _SimLine(
                 'Gelecek Aya Devredecek Toplam Borç',
