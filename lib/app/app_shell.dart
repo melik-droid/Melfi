@@ -8,6 +8,7 @@ import '../core/database/database_provider.dart';
 import '../design/design.dart';
 import '../features/transactions/add_transaction_sheet.dart';
 import 'router.dart';
+import 'shortcuts.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -27,34 +28,39 @@ class AppShell extends ConsumerWidget {
     final isWide = width >= BerrakBreakpoints.wide;
     final pendingSync = ref.watch(pendingSyncCountProvider).value ?? 0;
 
-    if (isWide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            _Sidebar(
-              key: const Key('sidebar'),
-              currentIndex: navigationShell.currentIndex,
-              pendingSync: pendingSync,
-              onSelect: _goBranch,
-              onAddExpense: () => showAddTransactionSheet(context),
-              onSettings: () => context.push('/settings'),
-              onSearch: () {},
-              onShortcuts: () {},
+    final Widget shell = isWide
+        ? Scaffold(
+            body: Row(
+              children: [
+                _Sidebar(
+                  key: const Key('sidebar'),
+                  currentIndex: navigationShell.currentIndex,
+                  pendingSync: pendingSync,
+                  onSelect: _goBranch,
+                  onAddExpense: () => showAddTransactionSheet(context),
+                  onSettings: () => context.push('/settings'),
+                  onSearch: () {},
+                  onShortcuts: () => showShortcutsDialog(context),
+                ),
+                Expanded(child: navigationShell),
+              ],
             ),
-            Expanded(child: navigationShell),
-          ],
-        ),
-      );
-    }
+          )
+        : Scaffold(
+            extendBody: true,
+            body: navigationShell,
+            bottomNavigationBar: _BottomBar(
+              key: const Key('bottomBar'),
+              currentIndex: navigationShell.currentIndex,
+              onSelect: _goBranch,
+            ),
+          );
 
-    return Scaffold(
-      extendBody: true,
-      body: navigationShell,
-      bottomNavigationBar: _BottomBar(
-        key: const Key('bottomBar'),
-        currentIndex: navigationShell.currentIndex,
-        onSelect: _goBranch,
-      ),
+    return KeyboardShortcutsScope(
+      onGo: (path) => GoRouter.of(context).go(path),
+      onAddExpense: () => showAddTransactionSheet(context),
+      onCommandPalette: null,
+      child: shell,
     );
   }
 }
