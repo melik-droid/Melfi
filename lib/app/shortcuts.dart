@@ -324,7 +324,7 @@ class _ShortcutKeyChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: tokens.line),
       ),
-      child: Text(
+      child: KeyLabel(
         label,
         style: TextStyle(
           fontSize: 12,

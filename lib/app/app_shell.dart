@@ -425,7 +425,7 @@ class _KeyChip extends StatelessWidget {
             : tokens.raised,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
+      child: KeyLabel(
         label,
         style: TextStyle(
           fontSize: 11,

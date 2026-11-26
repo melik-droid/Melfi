@@ -82,7 +82,7 @@ void main() {
     expect(find.byKey(const Key('bottomBar')), findsNothing);
     expect(find.text('melfi'), findsOneWidget);
     expect(find.text('Ara veya komut'), findsOneWidget);
-    expect(find.text('⌘K'), findsOneWidget);
+    expect(find.byIcon(Ph.command), findsOneWidget);
     expect(find.text('Harcama gir'), findsOneWidget);
     expect(find.text('Ayarlar'), findsOneWidget);
     expect(find.text('Kısayollar'), findsOneWidget);
