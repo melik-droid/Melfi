@@ -17,6 +17,12 @@ final emptyDbOverrides = [
   recentTransactionsStreamProvider.overrideWith(
     (ref) => Stream.value(const <Transaction>[]),
   ),
+  monthTransactionsProvider.overrideWith(
+    (ref, month) => Stream.value(const <Transaction>[]),
+  ),
+  monthBudgetsProvider.overrideWith(
+    (ref, yearMonth) => Stream.value(const <Budget>[]),
+  ),
   creditCardsStreamProvider.overrideWith(
     (ref) => Stream.value(const <(Account, CreditCardProfile)>[]),
   ),

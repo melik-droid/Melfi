@@ -21,6 +21,20 @@ final recentTransactionsStreamProvider =
   return ref.watch(databaseProvider).watchRecentTransactions(limit: 150);
 });
 
+final monthTransactionsProvider =
+    StreamProvider.family<List<Transaction>, DateTime>((ref, month) {
+  return ref
+      .watch(databaseProvider)
+      .watchTransactionsForMonth(month.year, month.month);
+});
+
+final monthBudgetsProvider = StreamProvider.family<List<Budget>, String>((
+  ref,
+  yearMonth,
+) {
+  return ref.watch(databaseProvider).watchBudgetsForMonth(yearMonth);
+});
+
 final creditCardsStreamProvider =
     StreamProvider<List<(Account, CreditCardProfile)>>((ref) {
   return ref.watch(databaseProvider).watchCreditCards();
