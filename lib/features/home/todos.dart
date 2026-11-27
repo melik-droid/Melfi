@@ -31,7 +31,8 @@ List<HomeTodo> buildTodos(CashFlowInputs inputs, MonthFlow current) {
     todos.add(const HomeTodo(title: 'Gelirini ekle', route: '/money'));
   }
 
-  // 2. Son ödeme günü bu ayda (ve henüz geçmemiş) olup asgarisi tamamlanmamış kartlar.
+  // 2. Asgarisi bu ay tamamlanmamış kartlar. Son ödeme günü geçtiyse madde
+  // kalır ve gecikme notu taşır.
   for (final (account, profile) in inputs.cards) {
     if (account.deletedAt != null || account.isArchived) continue;
     final dueDate = CreditCardEngine.clampDayOfMonth(
@@ -39,7 +40,7 @@ List<HomeTodo> buildTodos(CashFlowInputs inputs, MonthFlow current) {
       todayDate.month,
       profile.dueDay,
     );
-    if (dueDate.isBefore(todayDate)) continue;
+    final isOverdue = dueDate.isBefore(todayDate);
 
     final minimum = CashFlowEngine.monthFlow(
       currentMonth,
@@ -65,6 +66,7 @@ List<HomeTodo> buildTodos(CashFlowInputs inputs, MonthFlow current) {
       todos.add(
         HomeTodo(
           title: '${account.name} asgari ödemesi',
+          subtitle: isOverdue ? 'Son ödeme günü geçti' : null,
           amountKurus: minimum - paidThisMonth,
           route: '/debt/cards',
         ),

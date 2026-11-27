@@ -289,6 +289,21 @@ void main() {
       expect(todos.first.route, '/debt');
     });
 
+    test('overdue unpaid card stays with a late note', () {
+      final inputs = CashFlowInputs(
+        today: DateTime(2026, 11, 27),
+        rules: [
+          rule(id: 'r1', title: 'Maaş', type: 'income', amountKurus: 5000000),
+        ],
+        cards: [cardPair(balanceKurus: -100000)],
+      );
+      final current = CashFlowEngine.monthFlow(DateTime(2026, 11, 1), inputs);
+      final todos = buildTodos(inputs, current);
+      expect(todos.first.title, 'İş Bankası asgari ödemesi');
+      expect(todos.first.amountKurus, 40000);
+      expect(todos.first.subtitle, 'Son ödeme günü geçti');
+    });
+
     test('orders items: income, card, loan, deficit', () {
       final today = DateTime(2026, 11, 12);
       final inputs = CashFlowInputs(

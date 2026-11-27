@@ -27,7 +27,7 @@ Rules added by this plan:
   - warning threshold: 20% of monthly income.
 - **Undo toast copy:** `Kaydedildi` with the action `Geri al`, shown for 5 s.
 - **Sheet and modal:** the mobile sheet uses `BerrakMotion.sheet` with `BerrakMotion.drawer`. The web modal has no animation (`Duration.zero`), 440 px wide.
-- **Copy used in this plan:** Bu ay serbest, tahmini, Harcama gir, Bu ay yapılacaklar, Yaklaşanlar, 12 aylık projeksiyon, Gelir, Faturalar ve abonelikler, Taksitler, Krediler, Kart asgari ödemeleri, Harcanan, Serbest, Bugün, Dün, Tarih seç, Kategori, Ödeme yöntemi, Taksit, Tek, Aylık, İlk taksit, Kaydet, Kaydedildi, Geri al, Asgari ödeme, Gelirini ekle, Bu ay açık var, Önümüzdeki 14 günde ödeme yok., Bu ay yapılacak bir şey yok.
+- **Copy used in this plan:** Bu ay serbest, tahmini, Harcama gir, Bu ay yapılacaklar, Yaklaşanlar, 12 aylık projeksiyon, Gelir, Faturalar ve abonelikler, Taksitler, Krediler, Kart asgari ödemeleri, Harcanan, Serbest, Bugün, Dün, Tarih seç, Kategori, Ödeme yöntemi, Taksit, Tek, Aylık, İlk taksit, Kaydet, Kaydedildi, Geri al, Asgari ödeme, Gelirini ekle, Bu ay açık var, Önümüzdeki 14 günde ödeme yok., Bu ay yapılacak bir şey yok., Son ödeme günü geçti
 - **Empty states:** one sentence plus at most one button, no illustration (spec 6.13).
 - **Do not change** the Drift schema (`schemaVersion` stays 1). New tables come in later plans.
 - **Leave alone:** `lib/features/transactions/add_transaction_sheet.dart` stays for its remaining callers (Para's transactions list and the card payment buttons). Plans 3 and 4 replace those. Only the shell's N / "Harcama gir" entry points move to the new flow.
