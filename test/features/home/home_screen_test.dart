@@ -301,4 +301,58 @@ void main() {
       expect(t.takeException(), isNull);
     }
   });
+
+  testWidgets('wide layout puts upcoming beside free amount', (t) async {
+    final inputs = userCaseInputs();
+    await pumpApp(
+      t,
+      const Size(1440, 900),
+      extraOverrides: [
+        todayProvider.overrideWithValue(today),
+        cashFlowInputsProvider.overrideWithValue(AsyncData(inputs)),
+      ],
+    );
+
+    final freeRect = t.getRect(find.byKey(const Key('freeAmount')));
+    final upcomingRect = t.getRect(find.byKey(const Key('upcomingList')));
+    expect(upcomingRect.left, greaterThan(freeRect.right));
+
+    final amountText = t.widget<Text>(find.text('-₺6.125,11'));
+    expect(amountText.style?.fontSize, 52);
+    expect(find.byKey(const Key('projectionChart')), findsOneWidget);
+    expect(find.byKey(const Key('todoList')), findsOneWidget);
+  });
+
+  testWidgets('wide has no in-page add button', (t) async {
+    final inputs = userCaseInputs();
+    await pumpApp(
+      t,
+      const Size(1440, 900),
+      extraOverrides: [
+        todayProvider.overrideWithValue(today),
+        cashFlowInputsProvider.overrideWithValue(AsyncData(inputs)),
+      ],
+    );
+
+    expect(find.byKey(const Key('addExpenseButton')), findsNothing);
+  });
+
+  testWidgets('wide breakdown is a dialog', (t) async {
+    final inputs = userCaseInputs();
+    await pumpApp(
+      t,
+      const Size(1440, 900),
+      extraOverrides: [
+        todayProvider.overrideWithValue(today),
+        cashFlowInputsProvider.overrideWithValue(AsyncData(inputs)),
+      ],
+    );
+
+    await t.tap(find.byKey(const Key('freeAmount')));
+    await t.pump();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Kart asgari ödemeleri').hitTestable(), findsOneWidget);
+  });
 }

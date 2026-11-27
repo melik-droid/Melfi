@@ -51,13 +51,7 @@ void main() {
     expect(find.text('melfi'), findsOneWidget);
     expect(find.text('Ara veya komut'), findsOneWidget);
     expect(find.byIcon(Ph.command), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('sidebar')),
-        matching: find.text('Harcama gir'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Harcama gir'), findsOneWidget);
     expect(find.text('Ayarlar'), findsOneWidget);
     expect(find.text('Kısayollar'), findsOneWidget);
     expect(find.text('?'), findsOneWidget);
@@ -139,12 +133,7 @@ void main() {
 
   testWidgets('wide sidebar Harcama gir opens AddTransactionSheet', (t) async {
     await pumpApp(t, const Size(1024, 900));
-    await t.tap(
-      find.descendant(
-        of: find.byKey(const Key('sidebar')),
-        matching: find.text('Harcama gir'),
-      ),
-    );
+    await t.tap(find.text('Harcama gir'));
     await t.pumpAndSettle();
     expect(find.byType(AddTransactionSheet), findsOneWidget);
   });
