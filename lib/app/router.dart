@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/icons.dart';
 import '../features/credit_cards/credit_cards_screen.dart';
-import '../features/dashboard/dashboard_screen.dart';
 import '../features/debts/debts_screen.dart';
+import '../features/home/home_screen.dart';
 import '../features/import_statements/import_screen.dart';
 import '../features/plan/plan_screen.dart';
 import '../features/savings/savings_screen.dart';
@@ -25,7 +25,7 @@ GoRouter buildRouter({String initialLocation = '/'}) {
             routes: [
               GoRoute(
                 path: '/',
-                builder: (context, state) => const DashboardScreen(),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),

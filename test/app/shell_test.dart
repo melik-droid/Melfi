@@ -1,8 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:melfi/app/router.dart';
 import 'package:melfi/app/theme.dart';
 import 'package:melfi/core/database/database_provider.dart';
 import 'package:melfi/design/design.dart';
@@ -12,37 +10,7 @@ import 'package:melfi/features/settings/settings_screen.dart';
 import 'package:melfi/features/transactions/add_transaction_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/overrides.dart';
-
-Future<void> pumpApp(
-  WidgetTester t,
-  Size size, {
-  ThemeData? theme,
-  String initialLocation = '/',
-  List<dynamic>? extraOverrides,
-}) async {
-  t.view.physicalSize = size;
-  t.view.devicePixelRatio = 1;
-  addTearDown(t.view.reset);
-
-  final router = buildRouter(initialLocation: initialLocation);
-  addTearDown(router.dispose);
-
-  final app = MaterialApp.router(
-    theme: theme ?? buildLightTheme(),
-    routerConfig: router,
-  );
-
-  await t.pumpWidget(
-    ProviderScope(
-      overrides: emptyDbOverrides,
-      child: extraOverrides == null
-          ? app
-          : ProviderScope(overrides: extraOverrides.cast(), child: app),
-    ),
-  );
-  await t.pumpAndSettle();
-}
+import '../support/pump_app.dart';
 
 void main() {
   setUpAll(() async {
@@ -83,7 +51,13 @@ void main() {
     expect(find.text('melfi'), findsOneWidget);
     expect(find.text('Ara veya komut'), findsOneWidget);
     expect(find.byIcon(Ph.command), findsOneWidget);
-    expect(find.text('Harcama gir'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('sidebar')),
+        matching: find.text('Harcama gir'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Ayarlar'), findsOneWidget);
     expect(find.text('Kısayollar'), findsOneWidget);
     expect(find.text('?'), findsOneWidget);
@@ -140,7 +114,7 @@ void main() {
     await pumpApp(
       t,
       const Size(1024, 900),
-      extraOverrides: [
+      scopedOverrides: [
         pendingSyncCountProvider.overrideWith((ref) => Stream.value(4)),
       ],
     );
@@ -165,7 +139,12 @@ void main() {
 
   testWidgets('wide sidebar Harcama gir opens AddTransactionSheet', (t) async {
     await pumpApp(t, const Size(1024, 900));
-    await t.tap(find.text('Harcama gir'));
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('sidebar')),
+        matching: find.text('Harcama gir'),
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.byType(AddTransactionSheet), findsOneWidget);
   });
