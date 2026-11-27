@@ -632,6 +632,73 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Future<void> deleteInstallmentPurchase(String planId) async {
+    await transaction(() async {
+      final plan = await (select(
+        installmentPlans,
+      )..where((t) => t.id.equals(planId))).getSingleOrNull();
+      if (plan == null || plan.deletedAt != null) return;
+
+      final now = DateTime.now();
+
+      await (update(installmentPlans)..where((t) => t.id.equals(planId))).write(
+        InstallmentPlansCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
+
+      final items =
+          await (select(installmentItems)..where(
+                (t) => t.planId.equals(planId) & t.deletedAt.isNull(),
+              ))
+              .get();
+      await (update(installmentItems)..where(
+            (t) => t.planId.equals(planId) & t.deletedAt.isNull(),
+          ))
+          .write(
+            InstallmentItemsCompanion(
+              deletedAt: Value(now),
+              updatedAt: Value(now),
+            ),
+          );
+
+      final txs =
+          await (select(transactions)..where(
+                (t) =>
+                    t.installmentPlanId.equals(planId) & t.deletedAt.isNull(),
+              ))
+              .get();
+      for (final tx in txs) {
+        await softDeleteTransaction(tx.id);
+      }
+
+      await enqueueSync(
+        tableName: 'installment_plans',
+        recordId: planId,
+        operation: 'delete',
+        payload: {
+          'id': planId,
+          'deleted_at': now.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+        },
+      );
+
+      for (final item in items) {
+        await enqueueSync(
+          tableName: 'installment_items',
+          recordId: item.id,
+          operation: 'delete',
+          payload: {
+            'id': item.id,
+            'deleted_at': now.toUtc().toIso8601String(),
+            'updated_at': now.toUtc().toIso8601String(),
+          },
+        );
+      }
+    });
+  }
+
   Stream<List<InstallmentItem>> watchUpcomingInstallments({String? accountId}) {
     final query = select(installmentItems)
       ..where((t) => t.deletedAt.isNull() & t.isPaid.equals(false));
