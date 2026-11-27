@@ -6,6 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../design/design.dart';
 import 'router.dart';
 
+/// Returns true when the current primary focus is inside an [EditableText].
+bool isEditingText() {
+  final ctx = FocusManager.instance.primaryFocus?.context;
+  if (ctx == null) return false;
+  if (ctx.widget is EditableText) return true;
+  return ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+}
+
 class KeyboardShortcutsScope extends StatefulWidget {
   const KeyboardShortcutsScope({
     super.key,
@@ -46,13 +54,6 @@ class _KeyboardShortcutsScopeState extends State<KeyboardShortcutsScope> {
     _goTimer?.cancel();
     _goTimer = null;
     _gArmed = false;
-  }
-
-  bool _isEditableTextFocused() {
-    final ctx = FocusManager.instance.primaryFocus?.context;
-    if (ctx == null) return false;
-    if (ctx.widget is EditableText) return true;
-    return ctx.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
   bool _isModifierKey(LogicalKeyboardKey key) {
@@ -115,7 +116,7 @@ class _KeyboardShortcutsScopeState extends State<KeyboardShortcutsScope> {
       return KeyEventResult.ignored;
     }
 
-    if (_isEditableTextFocused()) {
+    if (isEditingText()) {
       _disarmGo();
       return KeyEventResult.ignored;
     }
