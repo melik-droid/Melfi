@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/database/database_provider.dart';
 import '../design/design.dart';
-import '../features/transactions/add_transaction_sheet.dart';
+import '../features/expense/expense_entry.dart';
 import 'router.dart';
 import 'shortcuts.dart';
 
@@ -37,7 +37,7 @@ class AppShell extends ConsumerWidget {
                   currentIndex: navigationShell.currentIndex,
                   pendingSync: pendingSync,
                   onSelect: _goBranch,
-                  onAddExpense: () => showAddTransactionSheet(context),
+                  onAddExpense: () => showExpenseEntry(context),
                   onSettings: () => context.push('/settings'),
                   onSearch: () {},
                   onShortcuts: () => showShortcutsDialog(context),
@@ -58,7 +58,7 @@ class AppShell extends ConsumerWidget {
 
     return KeyboardShortcutsScope(
       onGo: (path) => GoRouter.of(context).go(path),
-      onAddExpense: () => showAddTransactionSheet(context),
+      onAddExpense: () => showExpenseEntry(context),
       onCommandPalette: null,
       child: shell,
     );

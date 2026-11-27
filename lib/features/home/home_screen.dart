@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/financial_engine/cash_flow_engine.dart';
 import '../../design/design.dart';
+import '../expense/expense_entry.dart';
 import 'home_providers.dart';
 import 'todos.dart';
 import 'upcoming.dart';
@@ -75,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
           upcoming: upcoming,
           projection: projection,
           shortMonth: _shortMonthTr,
-          onAddExpense: onAddExpense ?? () {},
+          onAddExpense: onAddExpense ?? () => showExpenseEntry(context),
         );
       },
     );

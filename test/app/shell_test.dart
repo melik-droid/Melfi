@@ -5,9 +5,9 @@ import 'package:melfi/app/theme.dart';
 import 'package:melfi/core/database/database_provider.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/debts/debts_screen.dart';
+import 'package:melfi/features/expense/expense_form.dart';
 import 'package:melfi/features/plan/plan_screen.dart';
 import 'package:melfi/features/settings/settings_screen.dart';
-import 'package:melfi/features/transactions/add_transaction_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/pump_app.dart';
@@ -131,11 +131,11 @@ void main() {
     expect(find.byKey(const Key('sidebar')), findsNothing);
   });
 
-  testWidgets('wide sidebar Harcama gir opens AddTransactionSheet', (t) async {
+  testWidgets('wide sidebar Harcama gir opens ExpenseForm', (t) async {
     await pumpApp(t, const Size(1024, 900));
     await t.tap(find.text('Harcama gir'));
-    await t.pumpAndSettle();
-    expect(find.byType(AddTransactionSheet), findsOneWidget);
+    await t.pump();
+    expect(find.byType(ExpenseForm), findsOneWidget);
   });
 
   testWidgets('dark theme applies Berrak dark tokens to shell', (t) async {

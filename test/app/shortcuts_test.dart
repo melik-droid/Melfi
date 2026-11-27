@@ -8,7 +8,7 @@ import 'package:melfi/app/shortcuts.dart';
 import 'package:melfi/app/theme.dart';
 import 'package:melfi/design/tokens.dart';
 import 'package:melfi/features/debts/debts_screen.dart';
-import 'package:melfi/features/transactions/add_transaction_sheet.dart';
+import 'package:melfi/features/expense/expense_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/overrides.dart';
@@ -271,7 +271,7 @@ void main() {
     expect(find.text('Bölüme git'), findsNothing);
 
     await t.sendKeyEvent(LogicalKeyboardKey.keyN);
-    await t.pumpAndSettle();
-    expect(find.byType(AddTransactionSheet), findsOneWidget);
+    await t.pump();
+    expect(find.byType(ExpenseForm), findsOneWidget);
   });
 }
