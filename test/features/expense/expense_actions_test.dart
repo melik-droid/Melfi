@@ -140,7 +140,8 @@ void main() {
       );
       expect(
         deleteSyncs.where(
-          (s) => s.tableNameCol == 'transactions' && s.recordId == txs.single.id,
+          (s) =>
+              s.tableNameCol == 'transactions' && s.recordId == txs.single.id,
         ),
         hasLength(1),
       );
@@ -166,7 +167,10 @@ void main() {
       expect(recent, hasLength(1));
       expect(recent.single.description, 'Harcama');
       expect(recent.single.installmentPlanId, isNull);
-      expect(await db.watchUpcomingInstallments(accountId: cardId).first, isEmpty);
+      expect(
+        await db.watchUpcomingInstallments(accountId: cardId).first,
+        isEmpty,
+      );
 
       final cardAfterSave = await accountById(cardId);
       expect(cardAfterSave.balanceKurus, -25000);

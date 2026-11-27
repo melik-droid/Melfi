@@ -238,6 +238,18 @@ void main() {
     await unmountAndFlushDrift(t);
   });
 
+  testWidgets('undo toast is a 400 px pill on wide', (t) async {
+    await pumpFullApp(t, const Size(1440, 900));
+    showUndoToast(
+      t.element(find.byKey(const Key('sidebar'))),
+      message: 'Kaydedildi',
+      onUndo: () {},
+    );
+    await t.pump();
+    expect(t.widget<SnackBar>(find.byType(SnackBar)).width, 400);
+    await unmountAndFlushDrift(t);
+  });
+
   testWidgets('showUndoToast uses Berrak tokens, 5s duration, floating style', (
     t,
   ) async {
