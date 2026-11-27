@@ -15,6 +15,8 @@ void main() {
     expect(th.colorScheme.outline, BerrakColors.light.line);
     expect(th.colorScheme.error, BerrakColors.light.debt);
     expect(th.textTheme.bodyMedium?.fontFamily, 'Geist');
+    // Geist has no ₺; Inter draws it (and any other missing glyph).
+    expect(th.textTheme.bodyMedium?.fontFamilyFallback, ['Inter']);
   });
 
   test('dark theme carries dark tokens', () {
@@ -28,6 +30,7 @@ void main() {
     expect(th.colorScheme.outline, BerrakColors.dark.line);
     expect(th.colorScheme.error, BerrakColors.dark.debt);
     expect(th.textTheme.bodyMedium?.fontFamily, 'Geist');
+    expect(th.textTheme.bodyMedium?.fontFamilyFallback, ['Inter']);
   });
 
   test('default theme mode is light', () {

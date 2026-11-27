@@ -108,6 +108,8 @@ ThemeData _buildBerrakTheme({
     brightness: brightness,
     colorScheme: scheme,
     fontFamily: 'Geist',
+    // Geist has no ₺ (U+20BA); Inter matches its metrics closely.
+    fontFamilyFallback: const ['Inter'],
     scaffoldBackgroundColor: tokens.bg,
     extensions: [tokens],
     pageTransitionsTheme: _noTransitionsTheme,
