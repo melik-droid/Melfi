@@ -113,6 +113,9 @@ void main() {
 
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(ExpenseForm), findsOneWidget);
+    // The sheet opens on the root navigator, above the tab bar: the bar is
+    // covered by the modal barrier and cannot be tapped.
+    expect(find.byKey(const Key('bottomBar')).hitTestable(), findsNothing);
 
     await unmountAndFlushDrift(t);
   });

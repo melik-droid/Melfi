@@ -546,7 +546,9 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(BerrakRadius.button),
                   ),
-                  textStyle: const TextStyle(
+                  // Derive from the theme so the label keeps Geist; a bare
+                  // TextStyle here drops the font family.
+                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),

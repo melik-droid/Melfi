@@ -43,6 +43,9 @@ Future<void> _showExpenseSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // The shell's branch navigator sits under the tab bar; the root one
+    // puts the sheet above it.
+    useRootNavigator: true,
     useSafeArea: true,
     backgroundColor: tokens.surf,
     shape: const RoundedRectangleBorder(
