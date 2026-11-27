@@ -17,6 +17,7 @@ void main() {
       id: id,
       title: title,
       type: type,
+      kind: type == 'income' ? 'income' : 'bill',
       accountId: 'acc_checking',
       amountKurus: amountKurus,
       dayOfMonth: dayOfMonth,
@@ -78,6 +79,7 @@ void main() {
       occurredAt: occurredAt,
       description: 'Ödeme',
       isFixed: false,
+      needsReview: false,
       createdAt: stamp,
       updatedAt: stamp,
     );

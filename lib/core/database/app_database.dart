@@ -30,6 +30,7 @@ const _uuid = Uuid();
     AssetHoldings,
     SyncOutbox,
     AppSettings,
+    MerchantRules,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -38,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   static QueryExecutor _openConnection() {
     // Mobilde (Android/iOS) yerel SQLite dosyası, web'de ise
@@ -58,6 +59,17 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _seedDefaultCategories();
       await _seedDefaultAccounts();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(recurringRules, recurringRules.kind);
+        await m.addColumn(recurringRules, recurringRules.cancelledAt);
+        await m.addColumn(transactions, transactions.needsReview);
+        await m.createTable(merchantRules);
+        await customStatement(
+          "UPDATE recurring_rules SET kind = 'income' WHERE type = 'income'",
+        );
+      }
     },
   );
 
@@ -383,6 +395,7 @@ class AppDatabase extends _$AppDatabase {
     String? installmentPlanId,
     int? installmentNumber,
     String? importHash,
+    bool needsReview = false,
     bool updateAccountBalances = true,
   }) async {
     return transaction(() async {
@@ -404,6 +417,7 @@ class AppDatabase extends _$AppDatabase {
           installmentPlanId: Value(installmentPlanId),
           installmentNumber: Value(installmentNumber),
           importHash: Value(importHash),
+          needsReview: Value(needsReview),
           createdAt: now,
           updatedAt: now,
         ),
@@ -440,12 +454,127 @@ class AppDatabase extends _$AppDatabase {
           'installment_plan_id': installmentPlanId,
           'installment_number': installmentNumber,
           'import_hash': importHash,
+          'needs_review': needsReview,
           'created_at': now.toUtc().toIso8601String(),
           'updated_at': now.toUtc().toIso8601String(),
         },
       );
 
       return id;
+    });
+  }
+
+  Stream<List<Transaction>> watchReviewInbox() {
+    return (select(transactions)
+          ..where((t) => t.needsReview.equals(true) & t.deletedAt.isNull())
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.occurredAt),
+            (t) => OrderingTerm.desc(t.createdAt),
+          ]))
+        .watch();
+  }
+
+  Stream<int> watchReviewCount() {
+    final countExp = transactions.id.count();
+    final query = selectOnly(transactions)
+      ..addColumns([countExp])
+      ..where(
+        transactions.needsReview.equals(true) & transactions.deletedAt.isNull(),
+      );
+    return query.watchSingle().map((row) => row.read(countExp) ?? 0);
+  }
+
+  Future<void> confirmReview(
+    String transactionId, {
+    required String categoryId,
+  }) async {
+    await transaction(() async {
+      final tx = await (select(
+        transactions,
+      )..where((t) => t.id.equals(transactionId))).getSingleOrNull();
+      if (tx == null || tx.deletedAt != null) return;
+
+      final now = DateTime.now();
+      await (update(
+        transactions,
+      )..where((t) => t.id.equals(transactionId))).write(
+        TransactionsCompanion(
+          categoryId: Value(categoryId),
+          needsReview: const Value(false),
+          updatedAt: Value(now),
+        ),
+      );
+
+      await enqueueSync(
+        tableName: 'transactions',
+        recordId: transactionId,
+        operation: 'upsert',
+        payload: {
+          'id': tx.id,
+          'account_id': tx.accountId,
+          'counterparty_account_id': tx.counterpartyAccountId,
+          'category_id': categoryId,
+          'type': tx.type,
+          'amount_kurus': tx.amountKurus,
+          'occurred_at': tx.occurredAt.toUtc().toIso8601String(),
+          'description': tx.description,
+          'note': tx.note,
+          'is_fixed': tx.isFixed,
+          'installment_plan_id': tx.installmentPlanId,
+          'installment_number': tx.installmentNumber,
+          'import_hash': tx.importHash,
+          'needs_review': false,
+          'created_at': tx.createdAt.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+        },
+      );
+    });
+  }
+
+  Future<void> setTransactionsNeedReview(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await transaction(() async {
+      final txs =
+          await (select(transactions)
+                ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
+              .get();
+      if (txs.isEmpty) return;
+
+      final now = DateTime.now();
+      await (update(transactions)
+            ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
+          .write(
+            TransactionsCompanion(
+              needsReview: const Value(true),
+              updatedAt: Value(now),
+            ),
+          );
+
+      for (final tx in txs) {
+        await enqueueSync(
+          tableName: 'transactions',
+          recordId: tx.id,
+          operation: 'upsert',
+          payload: {
+            'id': tx.id,
+            'account_id': tx.accountId,
+            'counterparty_account_id': tx.counterpartyAccountId,
+            'category_id': tx.categoryId,
+            'type': tx.type,
+            'amount_kurus': tx.amountKurus,
+            'occurred_at': tx.occurredAt.toUtc().toIso8601String(),
+            'description': tx.description,
+            'note': tx.note,
+            'is_fixed': tx.isFixed,
+            'installment_plan_id': tx.installmentPlanId,
+            'installment_number': tx.installmentNumber,
+            'import_hash': tx.importHash,
+            'needs_review': true,
+            'created_at': tx.createdAt.toUtc().toIso8601String(),
+            'updated_at': now.toUtc().toIso8601String(),
+          },
+        );
+      }
     });
   }
 
@@ -478,6 +607,7 @@ class AppDatabase extends _$AppDatabase {
         operation: 'delete',
         payload: {
           'id': id,
+          'needs_review': tx.needsReview,
           'deleted_at': now.toUtc().toIso8601String(),
           'updated_at': now.toUtc().toIso8601String(),
         },
@@ -985,6 +1115,27 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  Stream<List<Budget>> watchEffectiveBudgets(String yearMonth) {
+    return (select(budgets)
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.yearMonth.isSmallerOrEqualValue(yearMonth),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.yearMonth),
+            (t) => OrderingTerm.desc(t.updatedAt),
+          ]))
+        .watch()
+        .map((rows) {
+          final byCategory = <String, Budget>{};
+          for (final row in rows) {
+            byCategory.putIfAbsent(row.categoryId, () => row);
+          }
+          return byCategory.values.toList();
+        });
+  }
+
   Future<void> upsertBudget({
     required String categoryId,
     required String yearMonth,
@@ -1025,19 +1176,23 @@ class AppDatabase extends _$AppDatabase {
 
   Future<String> createRecurringRule({
     required String title,
-    required String type,
+    String? type,
     required String accountId,
     String? categoryId,
     required int amountKurus,
     required int dayOfMonth,
     bool isFixed = true,
+    String? kind,
   }) async {
     final id = _uuid.v4();
+    final resolvedKind = kind ?? (type == 'income' ? 'income' : 'bill');
+    final resolvedType = resolvedKind == 'income' ? 'income' : 'expense';
     await into(recurringRules).insert(
       RecurringRulesCompanion.insert(
         id: id,
         title: title,
-        type: type,
+        type: resolvedType,
+        kind: Value(resolvedKind),
         accountId: accountId,
         categoryId: Value(categoryId),
         amountKurus: amountKurus,
@@ -1045,6 +1200,93 @@ class AppDatabase extends _$AppDatabase {
         isFixed: Value(isFixed),
         updatedAt: DateTime.now(),
       ),
+    );
+    return id;
+  }
+
+  Future<void> updateRecurringRule(
+    String id, {
+    String? title,
+    int? amountKurus,
+    int? dayOfMonth,
+    String? accountId,
+    String? categoryId,
+  }) async {
+    await (update(recurringRules)..where((t) => t.id.equals(id))).write(
+      RecurringRulesCompanion(
+        title: title != null ? Value(title) : const Value.absent(),
+        amountKurus: amountKurus != null
+            ? Value(amountKurus)
+            : const Value.absent(),
+        dayOfMonth: dayOfMonth != null
+            ? Value(dayOfMonth.clamp(1, 31))
+            : const Value.absent(),
+        accountId: accountId != null ? Value(accountId) : const Value.absent(),
+        categoryId: categoryId != null
+            ? Value(categoryId)
+            : const Value.absent(),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> cancelRecurringRule(String id) async {
+    final now = DateTime.now();
+    await (update(recurringRules)..where((t) => t.id.equals(id))).write(
+      RecurringRulesCompanion(
+        isActive: const Value(false),
+        cancelledAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> restoreRecurringRule(String id) async {
+    await (update(recurringRules)..where((t) => t.id.equals(id))).write(
+      RecurringRulesCompanion(
+        isActive: const Value(true),
+        cancelledAt: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  // ==================== MERCHANT RULES ====================
+
+  Stream<List<MerchantRule>> watchMerchantRules() {
+    return (select(merchantRules)
+          ..where((t) => t.deletedAt.isNull())
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .watch();
+  }
+
+  Future<String> createMerchantRule({
+    required String pattern,
+    required String categoryId,
+  }) async {
+    final id = _uuid.v4();
+    final now = DateTime.now();
+    final trimmed = pattern.trim();
+    await into(merchantRules).insert(
+      MerchantRulesCompanion.insert(
+        id: id,
+        pattern: trimmed,
+        categoryId: categoryId,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await enqueueSync(
+      tableName: 'merchant_rules',
+      recordId: id,
+      operation: 'upsert',
+      payload: {
+        'id': id,
+        'pattern': trimmed,
+        'category_id': categoryId,
+        'created_at': now.toUtc().toIso8601String(),
+        'updated_at': now.toUtc().toIso8601String(),
+      },
     );
     return id;
   }

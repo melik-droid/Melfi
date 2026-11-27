@@ -121,6 +121,7 @@ void main() {
           occurredAt: DateTime(2026, 11, 5),
           description: 'Market',
           isFixed: false,
+          needsReview: false,
           createdAt: stamp,
           updatedAt: stamp,
         );
@@ -132,6 +133,7 @@ void main() {
           occurredAt: DateTime(2026, 10, 8),
           description: 'Kafe',
           isFixed: false,
+          needsReview: false,
           createdAt: stamp,
           updatedAt: stamp,
         );

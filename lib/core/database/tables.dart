@@ -71,6 +71,7 @@ class Transactions extends Table {
   TextColumn get installmentPlanId => text().nullable()();
   IntColumn get installmentNumber => integer().nullable()();
   TextColumn get importHash => text().nullable()();
+  BoolColumn get needsReview => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -220,12 +221,16 @@ class RecurringRules extends Table {
 
   /// income | expense
   TextColumn get type => text()();
+
+  /// income | bill | subscription
+  TextColumn get kind => text().withDefault(const Constant('bill'))();
   TextColumn get accountId => text().references(Accounts, #id)();
   TextColumn get categoryId => text().nullable()();
   IntColumn get amountKurus => integer()();
   IntColumn get dayOfMonth => integer()();
   BoolColumn get isFixed => boolean().withDefault(const Constant(true))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get cancelledAt => dateTime().nullable()();
   TextColumn get lastExecutedMonth => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -299,4 +304,16 @@ class AppSettings extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {key};
+}
+
+class MerchantRules extends Table {
+  TextColumn get id => text()();
+  TextColumn get pattern => text()();
+  TextColumn get categoryId => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

@@ -1967,6 +1967,21 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _needsReviewMeta = const VerificationMeta(
+    'needsReview',
+  );
+  @override
+  late final GeneratedColumn<bool> needsReview = GeneratedColumn<bool>(
+    'needs_review',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("needs_review" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2015,6 +2030,7 @@ class $TransactionsTable extends Transactions
     installmentPlanId,
     installmentNumber,
     importHash,
+    needsReview,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2133,6 +2149,15 @@ class $TransactionsTable extends Transactions
         importHash.isAcceptableOrUnknown(data['import_hash']!, _importHashMeta),
       );
     }
+    if (data.containsKey('needs_review')) {
+      context.handle(
+        _needsReviewMeta,
+        needsReview.isAcceptableOrUnknown(
+          data['needs_review']!,
+          _needsReviewMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2216,6 +2241,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}import_hash'],
       ),
+      needsReview: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}needs_review'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2255,6 +2284,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String? installmentPlanId;
   final int? installmentNumber;
   final String? importHash;
+  final bool needsReview;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -2272,6 +2302,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     this.installmentPlanId,
     this.installmentNumber,
     this.importHash,
+    required this.needsReview,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -2304,6 +2335,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     if (!nullToAbsent || importHash != null) {
       map['import_hash'] = Variable<String>(importHash);
     }
+    map['needs_review'] = Variable<bool>(needsReview);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -2337,6 +2369,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       importHash: importHash == null && nullToAbsent
           ? const Value.absent()
           : Value(importHash),
+      needsReview: Value(needsReview),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -2368,6 +2401,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       ),
       installmentNumber: serializer.fromJson<int?>(json['installmentNumber']),
       importHash: serializer.fromJson<String?>(json['importHash']),
+      needsReview: serializer.fromJson<bool>(json['needsReview']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -2392,6 +2426,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'installmentPlanId': serializer.toJson<String?>(installmentPlanId),
       'installmentNumber': serializer.toJson<int?>(installmentNumber),
       'importHash': serializer.toJson<String?>(importHash),
+      'needsReview': serializer.toJson<bool>(needsReview),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -2412,6 +2447,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     Value<String?> installmentPlanId = const Value.absent(),
     Value<int?> installmentNumber = const Value.absent(),
     Value<String?> importHash = const Value.absent(),
+    bool? needsReview,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -2435,6 +2471,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         ? installmentNumber.value
         : this.installmentNumber,
     importHash: importHash.present ? importHash.value : this.importHash,
+    needsReview: needsReview ?? this.needsReview,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2470,6 +2507,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       importHash: data.importHash.present
           ? data.importHash.value
           : this.importHash,
+      needsReview: data.needsReview.present
+          ? data.needsReview.value
+          : this.needsReview,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -2492,6 +2532,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('installmentPlanId: $installmentPlanId, ')
           ..write('installmentNumber: $installmentNumber, ')
           ..write('importHash: $importHash, ')
+          ..write('needsReview: $needsReview, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2514,6 +2555,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     installmentPlanId,
     installmentNumber,
     importHash,
+    needsReview,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2535,6 +2577,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.installmentPlanId == this.installmentPlanId &&
           other.installmentNumber == this.installmentNumber &&
           other.importHash == this.importHash &&
+          other.needsReview == this.needsReview &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -2554,6 +2597,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String?> installmentPlanId;
   final Value<int?> installmentNumber;
   final Value<String?> importHash;
+  final Value<bool> needsReview;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -2572,6 +2616,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.installmentPlanId = const Value.absent(),
     this.installmentNumber = const Value.absent(),
     this.importHash = const Value.absent(),
+    this.needsReview = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2591,6 +2636,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.installmentPlanId = const Value.absent(),
     this.installmentNumber = const Value.absent(),
     this.importHash = const Value.absent(),
+    this.needsReview = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -2617,6 +2663,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? installmentPlanId,
     Expression<int>? installmentNumber,
     Expression<String>? importHash,
+    Expression<bool>? needsReview,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -2637,6 +2684,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (installmentPlanId != null) 'installment_plan_id': installmentPlanId,
       if (installmentNumber != null) 'installment_number': installmentNumber,
       if (importHash != null) 'import_hash': importHash,
+      if (needsReview != null) 'needs_review': needsReview,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2658,6 +2706,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<String?>? installmentPlanId,
     Value<int?>? installmentNumber,
     Value<String?>? importHash,
+    Value<bool>? needsReview,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -2678,6 +2727,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       installmentPlanId: installmentPlanId ?? this.installmentPlanId,
       installmentNumber: installmentNumber ?? this.installmentNumber,
       importHash: importHash ?? this.importHash,
+      needsReview: needsReview ?? this.needsReview,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2729,6 +2779,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (importHash.present) {
       map['import_hash'] = Variable<String>(importHash.value);
     }
+    if (needsReview.present) {
+      map['needs_review'] = Variable<bool>(needsReview.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2760,6 +2813,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('installmentPlanId: $installmentPlanId, ')
           ..write('installmentNumber: $installmentNumber, ')
           ..write('importHash: $importHash, ')
+          ..write('needsReview: $needsReview, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -7724,6 +7778,16 @@ class $RecurringRulesTable extends RecurringRules
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('bill'),
+  );
   static const VerificationMeta _accountIdMeta = const VerificationMeta(
     'accountId',
   );
@@ -7801,6 +7865,17 @@ class $RecurringRulesTable extends RecurringRules
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _cancelledAtMeta = const VerificationMeta(
+    'cancelledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cancelledAt = GeneratedColumn<DateTime>(
+    'cancelled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastExecutedMonthMeta = const VerificationMeta(
     'lastExecutedMonth',
   );
@@ -7840,12 +7915,14 @@ class $RecurringRulesTable extends RecurringRules
     id,
     title,
     type,
+    kind,
     accountId,
     categoryId,
     amountKurus,
     dayOfMonth,
     isFixed,
     isActive,
+    cancelledAt,
     lastExecutedMonth,
     updatedAt,
     deletedAt,
@@ -7882,6 +7959,12 @@ class $RecurringRulesTable extends RecurringRules
       );
     } else if (isInserting) {
       context.missing(_typeMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
     }
     if (data.containsKey('account_id')) {
       context.handle(
@@ -7931,6 +8014,15 @@ class $RecurringRulesTable extends RecurringRules
         isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
+    if (data.containsKey('cancelled_at')) {
+      context.handle(
+        _cancelledAtMeta,
+        cancelledAt.isAcceptableOrUnknown(
+          data['cancelled_at']!,
+          _cancelledAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('last_executed_month')) {
       context.handle(
         _lastExecutedMonthMeta,
@@ -7975,6 +8067,10 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
       accountId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}account_id'],
@@ -7999,6 +8095,10 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
       )!,
+      cancelledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cancelled_at'],
+      ),
       lastExecutedMonth: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_executed_month'],
@@ -8026,12 +8126,16 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
 
   /// income | expense
   final String type;
+
+  /// income | bill | subscription
+  final String kind;
   final String accountId;
   final String? categoryId;
   final int amountKurus;
   final int dayOfMonth;
   final bool isFixed;
   final bool isActive;
+  final DateTime? cancelledAt;
   final String? lastExecutedMonth;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -8039,12 +8143,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     required this.id,
     required this.title,
     required this.type,
+    required this.kind,
     required this.accountId,
     this.categoryId,
     required this.amountKurus,
     required this.dayOfMonth,
     required this.isFixed,
     required this.isActive,
+    this.cancelledAt,
     this.lastExecutedMonth,
     required this.updatedAt,
     this.deletedAt,
@@ -8055,6 +8161,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     map['type'] = Variable<String>(type);
+    map['kind'] = Variable<String>(kind);
     map['account_id'] = Variable<String>(accountId);
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
@@ -8063,6 +8170,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     map['day_of_month'] = Variable<int>(dayOfMonth);
     map['is_fixed'] = Variable<bool>(isFixed);
     map['is_active'] = Variable<bool>(isActive);
+    if (!nullToAbsent || cancelledAt != null) {
+      map['cancelled_at'] = Variable<DateTime>(cancelledAt);
+    }
     if (!nullToAbsent || lastExecutedMonth != null) {
       map['last_executed_month'] = Variable<String>(lastExecutedMonth);
     }
@@ -8078,6 +8188,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       id: Value(id),
       title: Value(title),
       type: Value(type),
+      kind: Value(kind),
       accountId: Value(accountId),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
@@ -8086,6 +8197,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       dayOfMonth: Value(dayOfMonth),
       isFixed: Value(isFixed),
       isActive: Value(isActive),
+      cancelledAt: cancelledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledAt),
       lastExecutedMonth: lastExecutedMonth == null && nullToAbsent
           ? const Value.absent()
           : Value(lastExecutedMonth),
@@ -8105,12 +8219,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       type: serializer.fromJson<String>(json['type']),
+      kind: serializer.fromJson<String>(json['kind']),
       accountId: serializer.fromJson<String>(json['accountId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       amountKurus: serializer.fromJson<int>(json['amountKurus']),
       dayOfMonth: serializer.fromJson<int>(json['dayOfMonth']),
       isFixed: serializer.fromJson<bool>(json['isFixed']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      cancelledAt: serializer.fromJson<DateTime?>(json['cancelledAt']),
       lastExecutedMonth: serializer.fromJson<String?>(
         json['lastExecutedMonth'],
       ),
@@ -8125,12 +8241,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'type': serializer.toJson<String>(type),
+      'kind': serializer.toJson<String>(kind),
       'accountId': serializer.toJson<String>(accountId),
       'categoryId': serializer.toJson<String?>(categoryId),
       'amountKurus': serializer.toJson<int>(amountKurus),
       'dayOfMonth': serializer.toJson<int>(dayOfMonth),
       'isFixed': serializer.toJson<bool>(isFixed),
       'isActive': serializer.toJson<bool>(isActive),
+      'cancelledAt': serializer.toJson<DateTime?>(cancelledAt),
       'lastExecutedMonth': serializer.toJson<String?>(lastExecutedMonth),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -8141,12 +8259,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     String? id,
     String? title,
     String? type,
+    String? kind,
     String? accountId,
     Value<String?> categoryId = const Value.absent(),
     int? amountKurus,
     int? dayOfMonth,
     bool? isFixed,
     bool? isActive,
+    Value<DateTime?> cancelledAt = const Value.absent(),
     Value<String?> lastExecutedMonth = const Value.absent(),
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -8154,12 +8274,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     id: id ?? this.id,
     title: title ?? this.title,
     type: type ?? this.type,
+    kind: kind ?? this.kind,
     accountId: accountId ?? this.accountId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     amountKurus: amountKurus ?? this.amountKurus,
     dayOfMonth: dayOfMonth ?? this.dayOfMonth,
     isFixed: isFixed ?? this.isFixed,
     isActive: isActive ?? this.isActive,
+    cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
     lastExecutedMonth: lastExecutedMonth.present
         ? lastExecutedMonth.value
         : this.lastExecutedMonth,
@@ -8171,6 +8293,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
       type: data.type.present ? data.type.value : this.type,
+      kind: data.kind.present ? data.kind.value : this.kind,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
       categoryId: data.categoryId.present
           ? data.categoryId.value
@@ -8183,6 +8306,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           : this.dayOfMonth,
       isFixed: data.isFixed.present ? data.isFixed.value : this.isFixed,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      cancelledAt: data.cancelledAt.present
+          ? data.cancelledAt.value
+          : this.cancelledAt,
       lastExecutedMonth: data.lastExecutedMonth.present
           ? data.lastExecutedMonth.value
           : this.lastExecutedMonth,
@@ -8197,12 +8323,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('type: $type, ')
+          ..write('kind: $kind, ')
           ..write('accountId: $accountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('amountKurus: $amountKurus, ')
           ..write('dayOfMonth: $dayOfMonth, ')
           ..write('isFixed: $isFixed, ')
           ..write('isActive: $isActive, ')
+          ..write('cancelledAt: $cancelledAt, ')
           ..write('lastExecutedMonth: $lastExecutedMonth, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -8215,12 +8343,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     id,
     title,
     type,
+    kind,
     accountId,
     categoryId,
     amountKurus,
     dayOfMonth,
     isFixed,
     isActive,
+    cancelledAt,
     lastExecutedMonth,
     updatedAt,
     deletedAt,
@@ -8232,12 +8362,14 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           other.id == this.id &&
           other.title == this.title &&
           other.type == this.type &&
+          other.kind == this.kind &&
           other.accountId == this.accountId &&
           other.categoryId == this.categoryId &&
           other.amountKurus == this.amountKurus &&
           other.dayOfMonth == this.dayOfMonth &&
           other.isFixed == this.isFixed &&
           other.isActive == this.isActive &&
+          other.cancelledAt == this.cancelledAt &&
           other.lastExecutedMonth == this.lastExecutedMonth &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -8247,12 +8379,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
   final Value<String> id;
   final Value<String> title;
   final Value<String> type;
+  final Value<String> kind;
   final Value<String> accountId;
   final Value<String?> categoryId;
   final Value<int> amountKurus;
   final Value<int> dayOfMonth;
   final Value<bool> isFixed;
   final Value<bool> isActive;
+  final Value<DateTime?> cancelledAt;
   final Value<String?> lastExecutedMonth;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -8261,12 +8395,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.type = const Value.absent(),
+    this.kind = const Value.absent(),
     this.accountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.amountKurus = const Value.absent(),
     this.dayOfMonth = const Value.absent(),
     this.isFixed = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
     this.lastExecutedMonth = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -8276,12 +8412,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     required String id,
     required String title,
     required String type,
+    this.kind = const Value.absent(),
     required String accountId,
     this.categoryId = const Value.absent(),
     required int amountKurus,
     required int dayOfMonth,
     this.isFixed = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
     this.lastExecutedMonth = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -8297,12 +8435,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? type,
+    Expression<String>? kind,
     Expression<String>? accountId,
     Expression<String>? categoryId,
     Expression<int>? amountKurus,
     Expression<int>? dayOfMonth,
     Expression<bool>? isFixed,
     Expression<bool>? isActive,
+    Expression<DateTime>? cancelledAt,
     Expression<String>? lastExecutedMonth,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -8312,12 +8452,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (type != null) 'type': type,
+      if (kind != null) 'kind': kind,
       if (accountId != null) 'account_id': accountId,
       if (categoryId != null) 'category_id': categoryId,
       if (amountKurus != null) 'amount_kurus': amountKurus,
       if (dayOfMonth != null) 'day_of_month': dayOfMonth,
       if (isFixed != null) 'is_fixed': isFixed,
       if (isActive != null) 'is_active': isActive,
+      if (cancelledAt != null) 'cancelled_at': cancelledAt,
       if (lastExecutedMonth != null) 'last_executed_month': lastExecutedMonth,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -8329,12 +8471,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     Value<String>? id,
     Value<String>? title,
     Value<String>? type,
+    Value<String>? kind,
     Value<String>? accountId,
     Value<String?>? categoryId,
     Value<int>? amountKurus,
     Value<int>? dayOfMonth,
     Value<bool>? isFixed,
     Value<bool>? isActive,
+    Value<DateTime?>? cancelledAt,
     Value<String?>? lastExecutedMonth,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -8344,12 +8488,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       id: id ?? this.id,
       title: title ?? this.title,
       type: type ?? this.type,
+      kind: kind ?? this.kind,
       accountId: accountId ?? this.accountId,
       categoryId: categoryId ?? this.categoryId,
       amountKurus: amountKurus ?? this.amountKurus,
       dayOfMonth: dayOfMonth ?? this.dayOfMonth,
       isFixed: isFixed ?? this.isFixed,
       isActive: isActive ?? this.isActive,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
       lastExecutedMonth: lastExecutedMonth ?? this.lastExecutedMonth,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -8369,6 +8515,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     if (type.present) {
       map['type'] = Variable<String>(type.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
     }
@@ -8386,6 +8535,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (cancelledAt.present) {
+      map['cancelled_at'] = Variable<DateTime>(cancelledAt.value);
     }
     if (lastExecutedMonth.present) {
       map['last_executed_month'] = Variable<String>(lastExecutedMonth.value);
@@ -8408,12 +8560,14 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('type: $type, ')
+          ..write('kind: $kind, ')
           ..write('accountId: $accountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('amountKurus: $amountKurus, ')
           ..write('dayOfMonth: $dayOfMonth, ')
           ..write('isFixed: $isFixed, ')
           ..write('isActive: $isActive, ')
+          ..write('cancelledAt: $cancelledAt, ')
           ..write('lastExecutedMonth: $lastExecutedMonth, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -10626,6 +10780,419 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $MerchantRulesTable extends MerchantRules
+    with TableInfo<$MerchantRulesTable, MerchantRule> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MerchantRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _patternMeta = const VerificationMeta(
+    'pattern',
+  );
+  @override
+  late final GeneratedColumn<String> pattern = GeneratedColumn<String>(
+    'pattern',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    pattern,
+    categoryId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merchant_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MerchantRule> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pattern')) {
+      context.handle(
+        _patternMeta,
+        pattern.isAcceptableOrUnknown(data['pattern']!, _patternMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_patternMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MerchantRule map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MerchantRule(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      pattern: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pattern'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $MerchantRulesTable createAlias(String alias) {
+    return $MerchantRulesTable(attachedDatabase, alias);
+  }
+}
+
+class MerchantRule extends DataClass implements Insertable<MerchantRule> {
+  final String id;
+  final String pattern;
+  final String categoryId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const MerchantRule({
+    required this.id,
+    required this.pattern,
+    required this.categoryId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pattern'] = Variable<String>(pattern);
+    map['category_id'] = Variable<String>(categoryId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  MerchantRulesCompanion toCompanion(bool nullToAbsent) {
+    return MerchantRulesCompanion(
+      id: Value(id),
+      pattern: Value(pattern),
+      categoryId: Value(categoryId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory MerchantRule.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MerchantRule(
+      id: serializer.fromJson<String>(json['id']),
+      pattern: serializer.fromJson<String>(json['pattern']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'pattern': serializer.toJson<String>(pattern),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  MerchantRule copyWith({
+    String? id,
+    String? pattern,
+    String? categoryId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => MerchantRule(
+    id: id ?? this.id,
+    pattern: pattern ?? this.pattern,
+    categoryId: categoryId ?? this.categoryId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  MerchantRule copyWithCompanion(MerchantRulesCompanion data) {
+    return MerchantRule(
+      id: data.id.present ? data.id.value : this.id,
+      pattern: data.pattern.present ? data.pattern.value : this.pattern,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MerchantRule(')
+          ..write('id: $id, ')
+          ..write('pattern: $pattern, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, pattern, categoryId, createdAt, updatedAt, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MerchantRule &&
+          other.id == this.id &&
+          other.pattern == this.pattern &&
+          other.categoryId == this.categoryId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class MerchantRulesCompanion extends UpdateCompanion<MerchantRule> {
+  final Value<String> id;
+  final Value<String> pattern;
+  final Value<String> categoryId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const MerchantRulesCompanion({
+    this.id = const Value.absent(),
+    this.pattern = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MerchantRulesCompanion.insert({
+    required String id,
+    required String pattern,
+    required String categoryId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       pattern = Value(pattern),
+       categoryId = Value(categoryId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<MerchantRule> custom({
+    Expression<String>? id,
+    Expression<String>? pattern,
+    Expression<String>? categoryId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pattern != null) 'pattern': pattern,
+      if (categoryId != null) 'category_id': categoryId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MerchantRulesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? pattern,
+    Value<String>? categoryId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return MerchantRulesCompanion(
+      id: id ?? this.id,
+      pattern: pattern ?? this.pattern,
+      categoryId: categoryId ?? this.categoryId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (pattern.present) {
+      map['pattern'] = Variable<String>(pattern.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MerchantRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('pattern: $pattern, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10652,6 +11219,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AssetHoldingsTable assetHoldings = $AssetHoldingsTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $MerchantRulesTable merchantRules = $MerchantRulesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10674,6 +11242,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     assetHoldings,
     syncOutbox,
     appSettings,
+    merchantRules,
   ];
 }
 
@@ -12475,6 +13044,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> installmentPlanId,
       Value<int?> installmentNumber,
       Value<String?> importHash,
+      Value<bool> needsReview,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -12495,6 +13065,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> installmentPlanId,
       Value<int?> installmentNumber,
       Value<String?> importHash,
+      Value<bool> needsReview,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -12589,6 +13160,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get importHash => $composableBuilder(
     column: $table.importHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get needsReview => $composableBuilder(
+    column: $table.needsReview,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12700,6 +13276,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get needsReview => $composableBuilder(
+    column: $table.needsReview,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -12800,6 +13381,11 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get needsReview => $composableBuilder(
+    column: $table.needsReview,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -12874,6 +13460,7 @@ class $$TransactionsTableTableManager
                 Value<String?> installmentPlanId = const Value.absent(),
                 Value<int?> installmentNumber = const Value.absent(),
                 Value<String?> importHash = const Value.absent(),
+                Value<bool> needsReview = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -12892,6 +13479,7 @@ class $$TransactionsTableTableManager
                 installmentPlanId: installmentPlanId,
                 installmentNumber: installmentNumber,
                 importHash: importHash,
+                needsReview: needsReview,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -12912,6 +13500,7 @@ class $$TransactionsTableTableManager
                 Value<String?> installmentPlanId = const Value.absent(),
                 Value<int?> installmentNumber = const Value.absent(),
                 Value<String?> importHash = const Value.absent(),
+                Value<bool> needsReview = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -12930,6 +13519,7 @@ class $$TransactionsTableTableManager
                 installmentPlanId: installmentPlanId,
                 installmentNumber: installmentNumber,
                 importHash: importHash,
+                needsReview: needsReview,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -16395,12 +16985,14 @@ typedef $$RecurringRulesTableCreateCompanionBuilder =
       required String id,
       required String title,
       required String type,
+      Value<String> kind,
       required String accountId,
       Value<String?> categoryId,
       required int amountKurus,
       required int dayOfMonth,
       Value<bool> isFixed,
       Value<bool> isActive,
+      Value<DateTime?> cancelledAt,
       Value<String?> lastExecutedMonth,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -16411,12 +17003,14 @@ typedef $$RecurringRulesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> title,
       Value<String> type,
+      Value<String> kind,
       Value<String> accountId,
       Value<String?> categoryId,
       Value<int> amountKurus,
       Value<int> dayOfMonth,
       Value<bool> isFixed,
       Value<bool> isActive,
+      Value<DateTime?> cancelledAt,
       Value<String?> lastExecutedMonth,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -16473,6 +17067,11 @@ class $$RecurringRulesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => ColumnFilters(column),
@@ -16495,6 +17094,11 @@ class $$RecurringRulesTableFilterComposer
 
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16561,6 +17165,11 @@ class $$RecurringRulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => ColumnOrderings(column),
@@ -16583,6 +17192,11 @@ class $$RecurringRulesTableOrderingComposer
 
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -16643,6 +17257,9 @@ class $$RecurringRulesTableAnnotationComposer
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
   GeneratedColumn<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => column,
@@ -16663,6 +17280,11 @@ class $$RecurringRulesTableAnnotationComposer
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get lastExecutedMonth => $composableBuilder(
     column: $table.lastExecutedMonth,
@@ -16732,12 +17354,14 @@ class $$RecurringRulesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> type = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<String> accountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<int> amountKurus = const Value.absent(),
                 Value<int> dayOfMonth = const Value.absent(),
                 Value<bool> isFixed = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<DateTime?> cancelledAt = const Value.absent(),
                 Value<String?> lastExecutedMonth = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -16746,12 +17370,14 @@ class $$RecurringRulesTableTableManager
                 id: id,
                 title: title,
                 type: type,
+                kind: kind,
                 accountId: accountId,
                 categoryId: categoryId,
                 amountKurus: amountKurus,
                 dayOfMonth: dayOfMonth,
                 isFixed: isFixed,
                 isActive: isActive,
+                cancelledAt: cancelledAt,
                 lastExecutedMonth: lastExecutedMonth,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -16762,12 +17388,14 @@ class $$RecurringRulesTableTableManager
                 required String id,
                 required String title,
                 required String type,
+                Value<String> kind = const Value.absent(),
                 required String accountId,
                 Value<String?> categoryId = const Value.absent(),
                 required int amountKurus,
                 required int dayOfMonth,
                 Value<bool> isFixed = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<DateTime?> cancelledAt = const Value.absent(),
                 Value<String?> lastExecutedMonth = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -16776,12 +17404,14 @@ class $$RecurringRulesTableTableManager
                 id: id,
                 title: title,
                 type: type,
+                kind: kind,
                 accountId: accountId,
                 categoryId: categoryId,
                 amountKurus: amountKurus,
                 dayOfMonth: dayOfMonth,
                 isFixed: isFixed,
                 isActive: isActive,
+                cancelledAt: cancelledAt,
                 lastExecutedMonth: lastExecutedMonth,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -17976,6 +18606,236 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$MerchantRulesTableCreateCompanionBuilder =
+    MerchantRulesCompanion Function({
+      required String id,
+      required String pattern,
+      required String categoryId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$MerchantRulesTableUpdateCompanionBuilder =
+    MerchantRulesCompanion Function({
+      Value<String> id,
+      Value<String> pattern,
+      Value<String> categoryId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$MerchantRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $MerchantRulesTable> {
+  $$MerchantRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MerchantRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MerchantRulesTable> {
+  $$MerchantRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MerchantRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MerchantRulesTable> {
+  $$MerchantRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pattern =>
+      $composableBuilder(column: $table.pattern, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$MerchantRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MerchantRulesTable,
+          MerchantRule,
+          $$MerchantRulesTableFilterComposer,
+          $$MerchantRulesTableOrderingComposer,
+          $$MerchantRulesTableAnnotationComposer,
+          $$MerchantRulesTableCreateCompanionBuilder,
+          $$MerchantRulesTableUpdateCompanionBuilder,
+          (
+            MerchantRule,
+            BaseReferences<_$AppDatabase, $MerchantRulesTable, MerchantRule>,
+          ),
+          MerchantRule,
+          PrefetchHooks Function()
+        > {
+  $$MerchantRulesTableTableManager(_$AppDatabase db, $MerchantRulesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MerchantRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MerchantRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MerchantRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> pattern = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MerchantRulesCompanion(
+                id: id,
+                pattern: pattern,
+                categoryId: categoryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String pattern,
+                required String categoryId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MerchantRulesCompanion.insert(
+                id: id,
+                pattern: pattern,
+                categoryId: categoryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MerchantRulesTable, MerchantRule>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MerchantRulesTable,
+                    MerchantRule
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MerchantRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MerchantRulesTable,
+      MerchantRule,
+      $$MerchantRulesTableFilterComposer,
+      $$MerchantRulesTableOrderingComposer,
+      $$MerchantRulesTableAnnotationComposer,
+      $$MerchantRulesTableCreateCompanionBuilder,
+      $$MerchantRulesTableUpdateCompanionBuilder,
+      (
+        MerchantRule,
+        BaseReferences<_$AppDatabase, $MerchantRulesTable, MerchantRule>,
+      ),
+      MerchantRule,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -18014,4 +18874,6 @@ class $AppDatabaseManager {
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$MerchantRulesTableTableManager get merchantRules =>
+      $$MerchantRulesTableTableManager(_db, _db.merchantRules);
 }

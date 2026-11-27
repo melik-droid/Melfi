@@ -20,6 +20,7 @@ void main() {
       id: id,
       title: title,
       type: type,
+      kind: type == 'income' ? 'income' : 'bill',
       accountId: 'acc_checking',
       amountKurus: amountKurus,
       dayOfMonth: dayOfMonth,

@@ -94,6 +94,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           description: r.description,
           categoryId: r.suggestedCategoryId,
           importHash: r.importHash,
+          needsReview: true,
         );
       }
       if (mounted) {
