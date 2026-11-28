@@ -49,6 +49,8 @@ class DebtStrategyResult {
     required this.totalPaidKurus,
     required this.milestones,
     required this.reachedCap,
+    this.balanceByMonth = const [],
+    this.paymentByMonth = const [],
   });
 
   final DebtPayoffStrategy strategy;
@@ -57,6 +59,12 @@ class DebtStrategyResult {
   final int totalPaidKurus;
   final List<DebtPayoffMilestone> milestones;
   final bool reachedCap;
+
+  /// Her ayın sonunda kalan toplam borç bakiyesi (1..totalMonths).
+  final List<int> balanceByMonth;
+
+  /// Her ayda yapılan toplam borç ödemesi (1..totalMonths).
+  final List<int> paymentByMonth;
 }
 
 class DebtStrategyComparison {
@@ -151,6 +159,8 @@ class DebtStrategyEngine {
     };
     final milestones = <DebtPayoffMilestone>[];
     final paidOffIds = <String>{};
+    final balanceByMonth = <int>[];
+    final paymentByMonth = <int>[];
 
     // Toplam aylık sabit borç bütçesi = başlangıç asgari ödemeler + ek bütçe.
     // Bir borç kapandığında onun asgarisi diğer borçlara kartopu/çığ olarak aktarılır!
@@ -166,6 +176,7 @@ class DebtStrategyEngine {
 
     while (paidOffIds.length < activeDebts.length && month < _maxMonths) {
       month++;
+      var paidThisMonth = 0;
 
       // 1. Aylık faiz tahakkuku
       for (final d in activeDebts) {
@@ -187,6 +198,7 @@ class DebtStrategyEngine {
         final actualPay = minPay.clamp(0, remainingBudget);
         balances[d.id] = bal - actualPay;
         remainingBudget -= actualPay;
+        paidThisMonth += actualPay;
         totalPaid += actualPay;
 
         if (balances[d.id] == 0) {
@@ -226,6 +238,7 @@ class DebtStrategyEngine {
           final extraPay = remainingBudget.clamp(0, bal);
           balances[d.id] = bal - extraPay;
           remainingBudget -= extraPay;
+          paidThisMonth += extraPay;
           totalPaid += extraPay;
 
           if (balances[d.id] == 0) {
@@ -241,6 +254,9 @@ class DebtStrategyEngine {
           }
         }
       }
+
+      paymentByMonth.add(paidThisMonth);
+      balanceByMonth.add(balances.values.fold<int>(0, (sum, b) => sum + b));
     }
 
     return DebtStrategyResult(
@@ -250,6 +266,8 @@ class DebtStrategyEngine {
       totalPaidKurus: totalPaid,
       milestones: milestones,
       reachedCap: paidOffIds.length < activeDebts.length,
+      balanceByMonth: balanceByMonth,
+      paymentByMonth: paymentByMonth,
     );
   }
 }
