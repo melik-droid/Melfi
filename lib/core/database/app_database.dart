@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   static QueryExecutor _openConnection() {
     // Mobilde (Android/iOS) yerel SQLite dosyası, web'de ise
@@ -69,6 +69,9 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           "UPDATE recurring_rules SET kind = 'income' WHERE type = 'income'",
         );
+      }
+      if (from < 3) {
+        await m.addColumn(creditCardProfiles, creditCardProfiles.last4);
       }
     },
   );
@@ -684,6 +687,18 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  static final RegExp _last4Pattern = RegExp(r'^\d{4}$');
+
+  static void _validateLast4(String? last4) {
+    if (last4 != null && !_last4Pattern.hasMatch(last4)) {
+      throw ArgumentError.value(
+        last4,
+        'last4',
+        'Son 4 hane tam olarak 4 rakam olmalıdır.',
+      );
+    }
+  }
+
   Future<String> createCreditCard({
     required String name,
     required String bankName,
@@ -697,7 +712,9 @@ class AppDatabase extends _$AppDatabase {
     double kkdfRate = 0.15,
     double bsmvRate = 0.15,
     int colorHex = 0xFF1E3A8A,
+    String? last4,
   }) async {
+    _validateLast4(last4);
     return transaction(() async {
       final accountId = await createAccount(
         name: name,
@@ -718,6 +735,7 @@ class AppDatabase extends _$AppDatabase {
           overdueMonthlyRate: Value(overdueMonthlyRate),
           kkdfRate: Value(kkdfRate),
           bsmvRate: Value(bsmvRate),
+          last4: Value(last4),
           updatedAt: now,
         ),
       );
@@ -735,11 +753,141 @@ class AppDatabase extends _$AppDatabase {
           'overdue_monthly_rate': overdueMonthlyRate,
           'kkdf_rate': kkdfRate,
           'bsmv_rate': bsmvRate,
+          'last4': last4,
           'updated_at': now.toUtc().toIso8601String(),
         },
       );
       return accountId;
     });
+  }
+
+  Future<void> updateCreditCard(
+    String accountId, {
+    String? name,
+    String? bankName,
+    int? colorHex,
+    String? last4,
+    int? creditLimitKurus,
+    int? closingDay,
+    int? dueDay,
+  }) async {
+    _validateLast4(last4);
+    await transaction(() async {
+      final acc = await (select(
+        accounts,
+      )..where((t) => t.id.equals(accountId))).getSingleOrNull();
+      final profile = await (select(
+        creditCardProfiles,
+      )..where((t) => t.accountId.equals(accountId))).getSingleOrNull();
+      if (acc == null || profile == null) return;
+
+      final now = DateTime.now();
+
+      final hasAccountUpdate =
+          name != null || bankName != null || colorHex != null;
+      if (hasAccountUpdate) {
+        final nextName = name ?? acc.name;
+        final nextBankName = bankName ?? acc.bankName;
+        final nextColorHex = colorHex ?? acc.colorHex;
+        await (update(accounts)..where((t) => t.id.equals(accountId))).write(
+          AccountsCompanion(
+            name: name != null ? Value(name) : const Value.absent(),
+            bankName: bankName != null ? Value(bankName) : const Value.absent(),
+            colorHex: colorHex != null ? Value(colorHex) : const Value.absent(),
+            updatedAt: Value(now),
+          ),
+        );
+        await enqueueSync(
+          tableName: 'accounts',
+          recordId: accountId,
+          operation: 'upsert',
+          payload: {
+            'id': accountId,
+            'name': nextName,
+            'type': acc.type,
+            'bank_name': nextBankName,
+            'currency': acc.currency,
+            'balance_kurus': acc.balanceKurus,
+            'color_hex': nextColorHex,
+            'is_archived': acc.isArchived,
+            'created_at': acc.createdAt.toUtc().toIso8601String(),
+            'updated_at': now.toUtc().toIso8601String(),
+          },
+        );
+      }
+
+      final hasProfileUpdate =
+          last4 != null ||
+          creditLimitKurus != null ||
+          closingDay != null ||
+          dueDay != null;
+      if (hasProfileUpdate) {
+        final nextLimit = creditLimitKurus ?? profile.creditLimitKurus;
+        final nextClosing = closingDay ?? profile.closingDay;
+        final nextDue = dueDay ?? profile.dueDay;
+        final nextLast4 = last4 ?? profile.last4;
+        await (update(
+          creditCardProfiles,
+        )..where((t) => t.accountId.equals(accountId))).write(
+          CreditCardProfilesCompanion(
+            creditLimitKurus: creditLimitKurus != null
+                ? Value(creditLimitKurus)
+                : const Value.absent(),
+            closingDay: closingDay != null
+                ? Value(closingDay)
+                : const Value.absent(),
+            dueDay: dueDay != null ? Value(dueDay) : const Value.absent(),
+            last4: last4 != null ? Value(last4) : const Value.absent(),
+            updatedAt: Value(now),
+          ),
+        );
+        await enqueueSync(
+          tableName: 'credit_card_profiles',
+          recordId: accountId,
+          operation: 'upsert',
+          payload: {
+            'account_id': accountId,
+            'credit_limit_kurus': nextLimit,
+            'closing_day': nextClosing,
+            'due_day': nextDue,
+            'min_payment_rate': profile.minPaymentRate,
+            'contractual_monthly_rate': profile.contractualMonthlyRate,
+            'overdue_monthly_rate': profile.overdueMonthlyRate,
+            'kkdf_rate': profile.kkdfRate,
+            'bsmv_rate': profile.bsmvRate,
+            'last4': nextLast4,
+            'updated_at': now.toUtc().toIso8601String(),
+          },
+        );
+      }
+    });
+  }
+
+  Future<String> recordCardPayment({
+    required String fromAccountId,
+    required String cardAccountId,
+    required int amountKurus,
+    DateTime? at,
+  }) async {
+    if (amountKurus <= 0) {
+      throw ArgumentError.value(
+        amountKurus,
+        'amountKurus',
+        'Ödeme tutarı pozitif olmalıdır.',
+      );
+    }
+    final card = await (select(
+      accounts,
+    )..where((t) => t.id.equals(cardAccountId))).getSingleOrNull();
+    final description = card != null ? '${card.name} ödemesi' : 'Kart ödemesi';
+    return recordTransaction(
+      accountId: fromAccountId,
+      counterpartyAccountId: cardAccountId,
+      type: 'card_payment',
+      amountKurus: amountKurus,
+      occurredAt: at ?? DateTime.now(),
+      description: description,
+    );
   }
 
   Future<String> createInstallmentPurchase({

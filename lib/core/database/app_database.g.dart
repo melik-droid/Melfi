@@ -771,6 +771,15 @@ class $CreditCardProfilesTable extends CreditCardProfiles
     requiredDuringInsert: false,
     defaultValue: const Constant(0.15),
   );
+  static const VerificationMeta _last4Meta = const VerificationMeta('last4');
+  @override
+  late final GeneratedColumn<String> last4 = GeneratedColumn<String>(
+    'last4',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -793,6 +802,7 @@ class $CreditCardProfilesTable extends CreditCardProfiles
     overdueMonthlyRate,
     kkdfRate,
     bsmvRate,
+    last4,
     updatedAt,
   ];
   @override
@@ -881,6 +891,12 @@ class $CreditCardProfilesTable extends CreditCardProfiles
         bsmvRate.isAcceptableOrUnknown(data['bsmv_rate']!, _bsmvRateMeta),
       );
     }
+    if (data.containsKey('last4')) {
+      context.handle(
+        _last4Meta,
+        last4.isAcceptableOrUnknown(data['last4']!, _last4Meta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -934,6 +950,10 @@ class $CreditCardProfilesTable extends CreditCardProfiles
         DriftSqlType.double,
         data['${effectivePrefix}bsmv_rate'],
       )!,
+      last4: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last4'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -958,6 +978,7 @@ class CreditCardProfile extends DataClass
   final double overdueMonthlyRate;
   final double kkdfRate;
   final double bsmvRate;
+  final String? last4;
   final DateTime updatedAt;
   const CreditCardProfile({
     required this.accountId,
@@ -969,6 +990,7 @@ class CreditCardProfile extends DataClass
     required this.overdueMonthlyRate,
     required this.kkdfRate,
     required this.bsmvRate,
+    this.last4,
     required this.updatedAt,
   });
   @override
@@ -983,6 +1005,9 @@ class CreditCardProfile extends DataClass
     map['overdue_monthly_rate'] = Variable<double>(overdueMonthlyRate);
     map['kkdf_rate'] = Variable<double>(kkdfRate);
     map['bsmv_rate'] = Variable<double>(bsmvRate);
+    if (!nullToAbsent || last4 != null) {
+      map['last4'] = Variable<String>(last4);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -998,6 +1023,9 @@ class CreditCardProfile extends DataClass
       overdueMonthlyRate: Value(overdueMonthlyRate),
       kkdfRate: Value(kkdfRate),
       bsmvRate: Value(bsmvRate),
+      last4: last4 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(last4),
       updatedAt: Value(updatedAt),
     );
   }
@@ -1021,6 +1049,7 @@ class CreditCardProfile extends DataClass
       ),
       kkdfRate: serializer.fromJson<double>(json['kkdfRate']),
       bsmvRate: serializer.fromJson<double>(json['bsmvRate']),
+      last4: serializer.fromJson<String?>(json['last4']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -1039,6 +1068,7 @@ class CreditCardProfile extends DataClass
       'overdueMonthlyRate': serializer.toJson<double>(overdueMonthlyRate),
       'kkdfRate': serializer.toJson<double>(kkdfRate),
       'bsmvRate': serializer.toJson<double>(bsmvRate),
+      'last4': serializer.toJson<String?>(last4),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -1053,6 +1083,7 @@ class CreditCardProfile extends DataClass
     double? overdueMonthlyRate,
     double? kkdfRate,
     double? bsmvRate,
+    Value<String?> last4 = const Value.absent(),
     DateTime? updatedAt,
   }) => CreditCardProfile(
     accountId: accountId ?? this.accountId,
@@ -1065,6 +1096,7 @@ class CreditCardProfile extends DataClass
     overdueMonthlyRate: overdueMonthlyRate ?? this.overdueMonthlyRate,
     kkdfRate: kkdfRate ?? this.kkdfRate,
     bsmvRate: bsmvRate ?? this.bsmvRate,
+    last4: last4.present ? last4.value : this.last4,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   CreditCardProfile copyWithCompanion(CreditCardProfilesCompanion data) {
@@ -1088,6 +1120,7 @@ class CreditCardProfile extends DataClass
           : this.overdueMonthlyRate,
       kkdfRate: data.kkdfRate.present ? data.kkdfRate.value : this.kkdfRate,
       bsmvRate: data.bsmvRate.present ? data.bsmvRate.value : this.bsmvRate,
+      last4: data.last4.present ? data.last4.value : this.last4,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -1104,6 +1137,7 @@ class CreditCardProfile extends DataClass
           ..write('overdueMonthlyRate: $overdueMonthlyRate, ')
           ..write('kkdfRate: $kkdfRate, ')
           ..write('bsmvRate: $bsmvRate, ')
+          ..write('last4: $last4, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -1120,6 +1154,7 @@ class CreditCardProfile extends DataClass
     overdueMonthlyRate,
     kkdfRate,
     bsmvRate,
+    last4,
     updatedAt,
   );
   @override
@@ -1135,6 +1170,7 @@ class CreditCardProfile extends DataClass
           other.overdueMonthlyRate == this.overdueMonthlyRate &&
           other.kkdfRate == this.kkdfRate &&
           other.bsmvRate == this.bsmvRate &&
+          other.last4 == this.last4 &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -1148,6 +1184,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
   final Value<double> overdueMonthlyRate;
   final Value<double> kkdfRate;
   final Value<double> bsmvRate;
+  final Value<String?> last4;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const CreditCardProfilesCompanion({
@@ -1160,6 +1197,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
     this.overdueMonthlyRate = const Value.absent(),
     this.kkdfRate = const Value.absent(),
     this.bsmvRate = const Value.absent(),
+    this.last4 = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1173,6 +1211,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
     this.overdueMonthlyRate = const Value.absent(),
     this.kkdfRate = const Value.absent(),
     this.bsmvRate = const Value.absent(),
+    this.last4 = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : accountId = Value(accountId),
@@ -1190,6 +1229,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
     Expression<double>? overdueMonthlyRate,
     Expression<double>? kkdfRate,
     Expression<double>? bsmvRate,
+    Expression<String>? last4,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -1205,6 +1245,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
         'overdue_monthly_rate': overdueMonthlyRate,
       if (kkdfRate != null) 'kkdf_rate': kkdfRate,
       if (bsmvRate != null) 'bsmv_rate': bsmvRate,
+      if (last4 != null) 'last4': last4,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1220,6 +1261,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
     Value<double>? overdueMonthlyRate,
     Value<double>? kkdfRate,
     Value<double>? bsmvRate,
+    Value<String?>? last4,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -1234,6 +1276,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
       overdueMonthlyRate: overdueMonthlyRate ?? this.overdueMonthlyRate,
       kkdfRate: kkdfRate ?? this.kkdfRate,
       bsmvRate: bsmvRate ?? this.bsmvRate,
+      last4: last4 ?? this.last4,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1271,6 +1314,9 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
     if (bsmvRate.present) {
       map['bsmv_rate'] = Variable<double>(bsmvRate.value);
     }
+    if (last4.present) {
+      map['last4'] = Variable<String>(last4.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -1292,6 +1338,7 @@ class CreditCardProfilesCompanion extends UpdateCompanion<CreditCardProfile> {
           ..write('overdueMonthlyRate: $overdueMonthlyRate, ')
           ..write('kkdfRate: $kkdfRate, ')
           ..write('bsmvRate: $bsmvRate, ')
+          ..write('last4: $last4, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -12244,6 +12291,7 @@ typedef $$CreditCardProfilesTableCreateCompanionBuilder =
       Value<double> overdueMonthlyRate,
       Value<double> kkdfRate,
       Value<double> bsmvRate,
+      Value<String?> last4,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -12258,6 +12306,7 @@ typedef $$CreditCardProfilesTableUpdateCompanionBuilder =
       Value<double> overdueMonthlyRate,
       Value<double> kkdfRate,
       Value<double> bsmvRate,
+      Value<String?> last4,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -12342,6 +12391,11 @@ class $$CreditCardProfilesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get last4 => $composableBuilder(
+    column: $table.last4,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
@@ -12420,6 +12474,11 @@ class $$CreditCardProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get last4 => $composableBuilder(
+    column: $table.last4,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -12492,6 +12551,9 @@ class $$CreditCardProfilesTableAnnotationComposer
   GeneratedColumn<double> get bsmvRate =>
       $composableBuilder(column: $table.bsmvRate, builder: (column) => column);
 
+  GeneratedColumn<String> get last4 =>
+      $composableBuilder(column: $table.last4, builder: (column) => column);
+
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
@@ -12561,6 +12623,7 @@ class $$CreditCardProfilesTableTableManager
                 Value<double> overdueMonthlyRate = const Value.absent(),
                 Value<double> kkdfRate = const Value.absent(),
                 Value<double> bsmvRate = const Value.absent(),
+                Value<String?> last4 = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CreditCardProfilesCompanion(
@@ -12573,6 +12636,7 @@ class $$CreditCardProfilesTableTableManager
                 overdueMonthlyRate: overdueMonthlyRate,
                 kkdfRate: kkdfRate,
                 bsmvRate: bsmvRate,
+                last4: last4,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -12587,6 +12651,7 @@ class $$CreditCardProfilesTableTableManager
                 Value<double> overdueMonthlyRate = const Value.absent(),
                 Value<double> kkdfRate = const Value.absent(),
                 Value<double> bsmvRate = const Value.absent(),
+                Value<String?> last4 = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => CreditCardProfilesCompanion.insert(
@@ -12599,6 +12664,7 @@ class $$CreditCardProfilesTableTableManager
                 overdueMonthlyRate: overdueMonthlyRate,
                 kkdfRate: kkdfRate,
                 bsmvRate: bsmvRate,
+                last4: last4,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

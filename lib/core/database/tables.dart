@@ -31,6 +31,7 @@ class CreditCardProfiles extends Table {
       real().withDefault(const Constant(0.048))();
   RealColumn get kkdfRate => real().withDefault(const Constant(0.15))();
   RealColumn get bsmvRate => real().withDefault(const Constant(0.15))();
+  TextColumn get last4 => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
