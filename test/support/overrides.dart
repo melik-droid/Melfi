@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:melfi/core/database/app_database.dart';
 import 'package:melfi/core/database/database_provider.dart';
+import 'package:melfi/features/debt/debt_providers.dart';
 
 final emptyDbOverrides = [
   databaseProvider.overrideWith((ref) {
@@ -49,5 +50,9 @@ final emptyDbOverrides = [
   reviewCountProvider.overrideWith((ref) => Stream.value(0)),
   merchantRulesProvider.overrideWith(
     (ref) => Stream.value(const <MerchantRule>[]),
+  ),
+  settingProvider.overrideWith((ref, key) => Stream.value(null)),
+  debtSettingsProvider.overrideWith(
+    (ref) => Stream.value(const DebtSettings()),
   ),
 ];

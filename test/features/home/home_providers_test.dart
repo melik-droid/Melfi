@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/core/database/app_database.dart';
 import 'package:melfi/core/database/database_provider.dart';
+import 'package:melfi/features/debt/debt_providers.dart';
 import 'package:melfi/features/home/home_providers.dart';
 
 import '../../support/overrides.dart';
@@ -90,8 +91,17 @@ void main() {
             activeLoansStreamProvider.overrideWith(
               (ref) => Stream.value(const <Loan>[]),
             ),
+            kmhAccountsStreamProvider.overrideWith(
+              (ref) => Stream.value(const <(Account, KmhProfile)>[]),
+            ),
+            personalDebtsStreamProvider.overrideWith(
+              (ref) => Stream.value(const <PersonalDebt>[]),
+            ),
             monthBudgetsProvider.overrideWith(
               (ref, yearMonth) => Stream.value(const <Budget>[]),
+            ),
+            debtSettingsProvider.overrideWith(
+              (ref) => Stream.value(const DebtSettings()),
             ),
           ],
         );
@@ -152,6 +162,15 @@ void main() {
             ),
             activeLoansStreamProvider.overrideWith(
               (ref) => Stream.value(const <Loan>[]),
+            ),
+            kmhAccountsStreamProvider.overrideWith(
+              (ref) => Stream.value(const <(Account, KmhProfile)>[]),
+            ),
+            personalDebtsStreamProvider.overrideWith(
+              (ref) => Stream.value(const <PersonalDebt>[]),
+            ),
+            debtSettingsProvider.overrideWith(
+              (ref) => Stream.value(const DebtSettings()),
             ),
             monthTransactionsProvider.overrideWith((ref, month) {
               if (month == DateTime(2026, 11, 1)) {

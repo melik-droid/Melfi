@@ -81,3 +81,7 @@ final assetHoldingsStreamProvider = StreamProvider<List<AssetHolding>>((ref) {
 final pendingSyncCountProvider = StreamProvider<int>((ref) {
   return ref.watch(databaseProvider).watchPendingSyncCount();
 });
+
+final settingProvider = StreamProvider.family<String?, String>((ref, key) {
+  return ref.watch(databaseProvider).watchSetting(key);
+});

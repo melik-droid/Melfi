@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/financial_engine/cash_flow_engine.dart';
+import '../debt/debt_providers.dart';
 import 'todos.dart';
 import 'upcoming.dart';
 
@@ -47,6 +48,8 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
   final installmentsAsync = ref.watch(upcomingInstallmentsStreamProvider);
   final loansAsync = ref.watch(activeLoansStreamProvider);
   final budgetsAsync = ref.watch(monthBudgetsProvider(yearMonth));
+  final debtSettingsAsync = ref.watch(debtSettingsProvider);
+  final debtPlanAsync = ref.watch(debtPlanProvider);
 
   final all = <AsyncValue<Object?>>[
     rulesAsync,
@@ -56,6 +59,8 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
     installmentsAsync,
     loansAsync,
     budgetsAsync,
+    debtSettingsAsync,
+    debtPlanAsync,
   ];
 
   for (final item in all) {
@@ -93,6 +98,8 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
       installmentItems: installmentsAsync.requireValue,
       loans: loansAsync.requireValue,
       livingBudgetKurus: livingBudgetKurus,
+      debtExtraKurus: debtSettingsAsync.requireValue.extraKurus,
+      debtPaymentByMonth: debtPlanAsync.requireValue.paymentByMonth,
     ),
   );
 });

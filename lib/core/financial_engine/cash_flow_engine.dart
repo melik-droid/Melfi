@@ -13,6 +13,8 @@ class CashFlowInputs {
     this.installmentItems = const [],
     this.loans = const [],
     this.livingBudgetKurus = 0,
+    this.debtExtraKurus = 0,
+    this.debtPaymentByMonth,
   });
 
   final DateTime today;
@@ -22,6 +24,8 @@ class CashFlowInputs {
   final List<InstallmentItem> installmentItems;
   final List<Loan> loans;
   final int livingBudgetKurus;
+  final int debtExtraKurus;
+  final List<int>? debtPaymentByMonth;
 }
 
 /// Tek bir ayın gelir, zorunlu/planlı çıkış ve serbest tutar kırılımı.
@@ -33,6 +37,7 @@ class MonthFlow {
     required this.installmentsKurus,
     required this.loansKurus,
     required this.cardMinimumKurus,
+    this.debtExtraKurus = 0,
     required this.spentKurus,
     required this.isEstimate,
     required this.isFuture,
@@ -44,6 +49,7 @@ class MonthFlow {
   final int installmentsKurus;
   final int loansKurus;
   final int cardMinimumKurus;
+  final int debtExtraKurus;
   final int spentKurus;
   final bool isEstimate;
   final bool isFuture;
@@ -53,6 +59,7 @@ class MonthFlow {
       installmentsKurus +
       loansKurus +
       cardMinimumKurus +
+      debtExtraKurus +
       spentKurus;
 
   int get freeKurus => incomeKurus - outflowKurus;
@@ -138,56 +145,70 @@ class CashFlowEngine {
     );
 
     var loansKurus = 0;
-    for (final loan in inputs.loans) {
-      if (loan.isClosed || loan.deletedAt != null) continue;
-      final k = monthIdx - _monthIndex(loan.firstDueDate);
-      if (k >= 0 && k < loan.termMonths) {
-        loansKurus += loan.monthlyInstallmentKurus;
-      }
-    }
-
     var cardMinimumKurus = 0;
-    for (final (account, profile) in activeCards) {
-      final debt = account.balanceKurus < 0 ? -account.balanceKurus : 0;
+    var debtExtraKurus = 0;
 
-      var unpaidInstallments = 0;
-      for (final item in inputs.installmentItems) {
-        if (item.isPaid || item.deletedAt != null) continue;
-        if (item.accountId == account.id) {
-          unpaidInstallments += item.amountKurus;
+    if (isFuture && inputs.debtPaymentByMonth != null) {
+      final series = inputs.debtPaymentByMonth!;
+      final i = monthIdx - currentIdx;
+      cardMinimumKurus = i - 1 < series.length ? series[i - 1] : 0;
+      loansKurus = 0;
+      debtExtraKurus = 0;
+    } else {
+      for (final loan in inputs.loans) {
+        if (loan.isClosed || loan.deletedAt != null) continue;
+        final k = monthIdx - _monthIndex(loan.firstDueDate);
+        if (k >= 0 && k < loan.termMonths) {
+          loansKurus += loan.monthlyInstallmentKurus;
         }
       }
 
-      var revolving = debt - unpaidInstallments;
-      if (isCurrent) {
-        for (final tx in inputs.transactions) {
-          if (tx.deletedAt != null) continue;
-          if (tx.accountId == account.id &&
-              tx.type == 'expense' &&
-              tx.installmentPlanId == null &&
-              _isSameMonth(tx.occurredAt, currentMonth)) {
-            revolving -= tx.amountKurus;
+      for (final (account, profile) in activeCards) {
+        final debt = account.balanceKurus < 0 ? -account.balanceKurus : 0;
+
+        var unpaidInstallments = 0;
+        for (final item in inputs.installmentItems) {
+          if (item.isPaid || item.deletedAt != null) continue;
+          if (item.accountId == account.id) {
+            unpaidInstallments += item.amountKurus;
           }
         }
-      }
 
-      if (revolving < 0) revolving = 0;
-      var minimum = (revolving * profile.minPaymentRate).round();
-
-      if (isCurrent) {
-        var paidThisMonth = 0;
-        for (final tx in inputs.transactions) {
-          if (tx.deletedAt != null) continue;
-          if (tx.type == 'card_payment' &&
-              tx.counterpartyAccountId == account.id &&
-              _isSameMonth(tx.occurredAt, currentMonth)) {
-            paidThisMonth += tx.amountKurus;
+        var revolving = debt - unpaidInstallments;
+        if (isCurrent) {
+          for (final tx in inputs.transactions) {
+            if (tx.deletedAt != null) continue;
+            if (tx.accountId == account.id &&
+                tx.type == 'expense' &&
+                tx.installmentPlanId == null &&
+                _isSameMonth(tx.occurredAt, currentMonth)) {
+              revolving -= tx.amountKurus;
+            }
           }
         }
-        minimum = math.max(minimum, paidThisMonth);
+
+        if (revolving < 0) revolving = 0;
+        var minimum = (revolving * profile.minPaymentRate).round();
+
+        if (isCurrent) {
+          var paidThisMonth = 0;
+          for (final tx in inputs.transactions) {
+            if (tx.deletedAt != null) continue;
+            if (tx.type == 'card_payment' &&
+                tx.counterpartyAccountId == account.id &&
+                _isSameMonth(tx.occurredAt, currentMonth)) {
+              paidThisMonth += tx.amountKurus;
+            }
+          }
+          minimum = math.max(minimum, paidThisMonth);
+        }
+
+        cardMinimumKurus += minimum;
       }
 
-      cardMinimumKurus += minimum;
+      if (isCurrent || isFuture) {
+        debtExtraKurus = math.max(0, inputs.debtExtraKurus);
+      }
     }
 
     var spentKurus = 0;
@@ -212,6 +233,7 @@ class CashFlowEngine {
       installmentsKurus: installmentsKurus,
       loansKurus: loansKurus,
       cardMinimumKurus: cardMinimumKurus,
+      debtExtraKurus: debtExtraKurus,
       spentKurus: spentKurus,
       isEstimate: !hasActiveIncomeRule,
       isFuture: isFuture,

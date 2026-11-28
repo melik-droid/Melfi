@@ -591,5 +591,99 @@ void main() {
       final nov = CashFlowEngine.monthFlow(DateTime(2026, 11, 1), inputs);
       expect(nov.billsKurus, 100000);
     });
+
+    test('extra lowers current free', () {
+      final inputs = CashFlowInputs(
+        today: today,
+        rules: [
+          rule(
+            id: 'r_inc',
+            title: 'Maaş',
+            type: 'income',
+            amountKurus: 1200000,
+          ),
+          rule(
+            id: 'r_claude',
+            title: 'Claude',
+            type: 'expense',
+            amountKurus: 100000,
+          ),
+          rule(
+            id: 'r_hbo',
+            title: 'HBO Max',
+            type: 'expense',
+            amountKurus: 11500,
+          ),
+        ],
+        cards: [
+          cardPair(
+            balanceKurus: -4252528,
+            creditLimitKurus: 31210000,
+            closingDay: 10,
+            dueDay: 20,
+            minPaymentRate: 0.40,
+          ),
+        ],
+        debtExtraKurus: 200000,
+      );
+
+      final nov = CashFlowEngine.monthFlow(DateTime(2026, 11, 1), inputs);
+      expect(nov.debtExtraKurus, 200000);
+      expect(nov.outflowKurus, 2012511);
+      expect(nov.freeKurus, -812511);
+
+      // Past months do not include debtExtraKurus.
+      final oct = CashFlowEngine.monthFlow(DateTime(2026, 10, 1), inputs);
+      expect(oct.debtExtraKurus, 0);
+    });
+
+    test('future months use simulated payments', () {
+      final inputs = CashFlowInputs(
+        today: today,
+        cards: [
+          cardPair(
+            balanceKurus: -4252528,
+            creditLimitKurus: 31210000,
+            closingDay: 10,
+            dueDay: 20,
+            minPaymentRate: 0.40,
+          ),
+        ],
+        loans: [
+          loan(
+            firstDueDate: DateTime(2026, 11, 15),
+            termMonths: 12,
+            monthlyInstallmentKurus: 250000,
+          ),
+        ],
+        debtExtraKurus: 200000,
+        debtPaymentByMonth: const [1701011, 1701011, 1336987],
+      );
+
+      final nov = CashFlowEngine.monthFlow(DateTime(2026, 11, 1), inputs);
+      expect(nov.cardMinimumKurus, 1701011);
+      expect(nov.loansKurus, 250000);
+      expect(nov.debtExtraKurus, 200000);
+
+      final dec = CashFlowEngine.monthFlow(DateTime(2026, 12, 1), inputs);
+      expect(dec.cardMinimumKurus, 1701011);
+      expect(dec.loansKurus, 0);
+      expect(dec.debtExtraKurus, 0);
+
+      final jan = CashFlowEngine.monthFlow(DateTime(2027, 1, 1), inputs);
+      expect(jan.cardMinimumKurus, 1701011);
+      expect(jan.loansKurus, 0);
+      expect(jan.debtExtraKurus, 0);
+
+      final feb = CashFlowEngine.monthFlow(DateTime(2027, 2, 1), inputs);
+      expect(feb.cardMinimumKurus, 1336987);
+      expect(feb.loansKurus, 0);
+      expect(feb.debtExtraKurus, 0);
+
+      final mar = CashFlowEngine.monthFlow(DateTime(2027, 3, 1), inputs);
+      expect(mar.cardMinimumKurus, 0);
+      expect(mar.loansKurus, 0);
+      expect(mar.debtExtraKurus, 0);
+    });
   });
 }

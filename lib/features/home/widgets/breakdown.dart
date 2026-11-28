@@ -104,6 +104,12 @@ class BreakdownContent extends StatelessWidget {
           amountKurus: flow.cardMinimumKurus > 0 ? -flow.cardMinimumKurus : 0,
           color: flow.cardMinimumKurus > 0 ? tokens.text : tokens.muted,
         ),
+        if (flow.debtExtraKurus > 0)
+          _BreakdownRow(
+            label: 'Ek borç ödemesi',
+            amountKurus: -flow.debtExtraKurus,
+            color: tokens.text,
+          ),
         _BreakdownRow(
           label: 'Harcanan',
           amountKurus: flow.spentKurus > 0 ? -flow.spentKurus : 0,

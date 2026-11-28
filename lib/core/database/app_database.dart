@@ -1556,4 +1556,22 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
   }
+
+  // ==================== SETTINGS ====================
+
+  Stream<String?> watchSetting(String key) {
+    return (select(appSettings)..where((t) => t.key.equals(key)))
+        .watchSingleOrNull()
+        .map((row) => row?.value);
+  }
+
+  Future<void> putSetting(String key, String value) async {
+    await into(appSettings).insertOnConflictUpdate(
+      AppSettingsCompanion.insert(
+        key: key,
+        value: value,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
 }
