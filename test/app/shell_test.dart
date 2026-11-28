@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/theme.dart';
 import 'package:melfi/core/database/database_provider.dart';
 import 'package:melfi/design/design.dart';
-import 'package:melfi/features/debts/debts_screen.dart';
+import 'package:melfi/features/debt/debt_screen.dart';
 import 'package:melfi/features/expense/expense_form.dart';
 import 'package:melfi/features/plan/plan_screen.dart';
 import 'package:melfi/features/settings/settings_screen.dart';
@@ -71,7 +71,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.byType(DebtsScreen), findsOneWidget);
+    expect(find.byType(DebtScreen), findsOneWidget);
 
     await t.tap(
       find.descendant(

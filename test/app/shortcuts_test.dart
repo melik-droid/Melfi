@@ -7,7 +7,7 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/app/shortcuts.dart';
 import 'package:melfi/app/theme.dart';
 import 'package:melfi/design/tokens.dart';
-import 'package:melfi/features/debts/debts_screen.dart';
+import 'package:melfi/features/debt/debt_screen.dart';
 import 'package:melfi/features/expense/expense_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -255,7 +255,7 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.keyG);
     await t.sendKeyEvent(LogicalKeyboardKey.keyB);
     await t.pumpAndSettle();
-    expect(find.byType(DebtsScreen), findsOneWidget);
+    expect(find.byType(DebtScreen), findsOneWidget);
 
     await t.tap(
       find.descendant(
