@@ -46,6 +46,6 @@ void main() {
     expect(profile.last4, isNull);
 
     final versionRow = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(versionRow.read<int>('user_version'), 3);
+    expect(versionRow.read<int>('user_version'), db.schemaVersion);
   });
 }

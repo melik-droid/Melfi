@@ -319,3 +319,33 @@ class MerchantRules extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+class SavingsMoves extends Table {
+  TextColumn get id => text()();
+  TextColumn get goalId => text().references(SavingsGoals, #id)();
+  IntColumn get amountKurus => integer()();
+  DateTimeColumn get at => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class PurchaseQueue extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get amountKurus => integer()();
+  DateTimeColumn get addedAt => dateTime()();
+  DateTimeColumn get postponedUntil => dateTime().nullable()();
+
+  /// bought | dropped
+  TextColumn get decision => text().nullable()();
+  DateTimeColumn get decidedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

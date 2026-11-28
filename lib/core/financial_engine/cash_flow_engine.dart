@@ -12,6 +12,7 @@ class CashFlowInputs {
     this.cards = const [],
     this.installmentItems = const [],
     this.loans = const [],
+    this.savingsMoves = const [],
     this.livingBudgetKurus = 0,
     this.debtExtraKurus = 0,
     this.debtPaymentByMonth,
@@ -23,6 +24,7 @@ class CashFlowInputs {
   final List<(Account, CreditCardProfile)> cards;
   final List<InstallmentItem> installmentItems;
   final List<Loan> loans;
+  final List<SavingsMove> savingsMoves;
   final int livingBudgetKurus;
   final int debtExtraKurus;
   final List<int>? debtPaymentByMonth;
@@ -38,6 +40,7 @@ class MonthFlow {
     required this.loansKurus,
     required this.cardMinimumKurus,
     this.debtExtraKurus = 0,
+    this.savedKurus = 0,
     required this.spentKurus,
     required this.isEstimate,
     required this.isFuture,
@@ -50,6 +53,7 @@ class MonthFlow {
   final int loansKurus;
   final int cardMinimumKurus;
   final int debtExtraKurus;
+  final int savedKurus;
   final int spentKurus;
   final bool isEstimate;
   final bool isFuture;
@@ -60,6 +64,7 @@ class MonthFlow {
       loansKurus +
       cardMinimumKurus +
       debtExtraKurus +
+      savedKurus +
       spentKurus;
 
   int get freeKurus => incomeKurus - outflowKurus;
@@ -218,6 +223,7 @@ class CashFlowEngine {
     }
 
     var spentKurus = 0;
+    var savedKurus = 0;
     if (!isFuture) {
       for (final tx in inputs.transactions) {
         if (tx.deletedAt != null) continue;
@@ -226,6 +232,12 @@ class CashFlowEngine {
             tx.installmentPlanId == null &&
             _isSameMonth(tx.occurredAt, normalizedMonth)) {
           spentKurus += tx.amountKurus;
+        }
+      }
+      for (final move in inputs.savingsMoves) {
+        if (move.deletedAt != null) continue;
+        if (_isSameMonth(move.at, normalizedMonth)) {
+          savedKurus += move.amountKurus;
         }
       }
     } else {
@@ -240,6 +252,7 @@ class CashFlowEngine {
       loansKurus: loansKurus,
       cardMinimumKurus: cardMinimumKurus,
       debtExtraKurus: debtExtraKurus,
+      savedKurus: savedKurus,
       spentKurus: spentKurus,
       isEstimate: !hasActiveIncomeRule,
       isFuture: isFuture,

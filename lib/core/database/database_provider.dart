@@ -76,6 +76,11 @@ final savingsGoalsStreamProvider = StreamProvider<List<SavingsGoal>>((ref) {
   return ref.watch(databaseProvider).watchSavingsGoals();
 });
 
+final monthSavingsMovesProvider =
+    StreamProvider.family<List<SavingsMove>, DateTime>((ref, month) {
+      return ref.watch(databaseProvider).watchSavingsMovesForMonth(month);
+    });
+
 final assetHoldingsStreamProvider = StreamProvider<List<AssetHolding>>((ref) {
   return ref.watch(databaseProvider).watchAssetHoldings();
 });

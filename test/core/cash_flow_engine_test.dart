@@ -734,5 +734,86 @@ void main() {
       expect(mar.loansKurus, 0);
       expect(mar.debtExtraKurus, 0);
     });
+
+    test('savings moves count in current and past months but are 0 in future', () {
+      final inputs = CashFlowInputs(
+        today: today,
+        rules: [
+          rule(
+            id: 'r_inc',
+            title: 'Maaş',
+            type: 'income',
+            amountKurus: 1200000,
+          ),
+          rule(
+            id: 'r_claude',
+            title: 'Claude',
+            type: 'expense',
+            amountKurus: 100000,
+          ),
+          rule(
+            id: 'r_hbo',
+            title: 'HBO Max',
+            type: 'expense',
+            amountKurus: 11500,
+          ),
+        ],
+        cards: [
+          cardPair(
+            balanceKurus: -4252528,
+            creditLimitKurus: 31210000,
+            closingDay: 10,
+            dueDay: 20,
+            minPaymentRate: 0.40,
+          ),
+        ],
+        savingsMoves: [
+          SavingsMove(
+            id: 'sm_nov',
+            goalId: 'goal_emergency',
+            amountKurus: 50000,
+            at: DateTime(2026, 11, 20),
+            createdAt: stamp,
+            updatedAt: stamp,
+          ),
+          SavingsMove(
+            id: 'sm_nov_deleted',
+            goalId: 'goal_emergency',
+            amountKurus: 25000,
+            at: DateTime(2026, 11, 21),
+            createdAt: stamp,
+            updatedAt: stamp,
+            deletedAt: stamp,
+          ),
+          SavingsMove(
+            id: 'sm_oct',
+            goalId: 'goal_emergency',
+            amountKurus: 30000,
+            at: DateTime(2026, 10, 15),
+            createdAt: stamp,
+            updatedAt: stamp,
+          ),
+          SavingsMove(
+            id: 'sm_dec',
+            goalId: 'goal_emergency',
+            amountKurus: 40000,
+            at: DateTime(2026, 12, 5),
+            createdAt: stamp,
+            updatedAt: stamp,
+          ),
+        ],
+      );
+
+      final nov = CashFlowEngine.monthFlow(DateTime(2026, 11, 1), inputs);
+      expect(nov.savedKurus, 50000);
+      expect(nov.outflowKurus, 1862511);
+      expect(nov.freeKurus, -662511);
+
+      final oct = CashFlowEngine.monthFlow(DateTime(2026, 10, 1), inputs);
+      expect(oct.savedKurus, 30000);
+
+      final dec = CashFlowEngine.monthFlow(DateTime(2026, 12, 1), inputs);
+      expect(dec.savedKurus, 0);
+    });
   });
 }

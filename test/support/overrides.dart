@@ -43,6 +43,9 @@ final emptyDbOverrides = [
   savingsGoalsStreamProvider.overrideWith(
     (ref) => Stream.value(const <SavingsGoal>[]),
   ),
+  monthSavingsMovesProvider.overrideWith(
+    (ref, month) => Stream.value(const <SavingsMove>[]),
+  ),
   assetHoldingsStreamProvider.overrideWith(
     (ref) => Stream.value(const <AssetHolding>[]),
   ),

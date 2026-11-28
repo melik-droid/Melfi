@@ -225,6 +225,9 @@ void main() {
             monthTransactionsProvider.overrideWith(
               (ref, month) => Stream.value(const <Transaction>[]),
             ),
+            monthSavingsMovesProvider.overrideWith(
+              (ref, month) => Stream.value(const <SavingsMove>[]),
+            ),
             creditCardsStreamProvider.overrideWith(
               (ref) => Stream.value(const <(Account, CreditCardProfile)>[]),
             ),

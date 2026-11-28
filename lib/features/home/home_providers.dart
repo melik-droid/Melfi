@@ -44,6 +44,12 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
   final selectedTxAsync = selectedMonth == currentMonth
       ? currentTxAsync
       : ref.watch(monthTransactionsProvider(selectedMonth));
+  final currentSavingsAsync = ref.watch(
+    monthSavingsMovesProvider(currentMonth),
+  );
+  final selectedSavingsAsync = selectedMonth == currentMonth
+      ? currentSavingsAsync
+      : ref.watch(monthSavingsMovesProvider(selectedMonth));
   final cardsAsync = ref.watch(creditCardsStreamProvider);
   final installmentsAsync = ref.watch(upcomingInstallmentsStreamProvider);
   final loansAsync = ref.watch(activeLoansStreamProvider);
@@ -55,6 +61,8 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
     rulesAsync,
     currentTxAsync,
     selectedTxAsync,
+    currentSavingsAsync,
+    selectedSavingsAsync,
     cardsAsync,
     installmentsAsync,
     loansAsync,
@@ -82,6 +90,14 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
     txById[tx.id] = tx;
   }
 
+  final savingsById = <String, SavingsMove>{};
+  for (final move in currentSavingsAsync.requireValue) {
+    savingsById[move.id] = move;
+  }
+  for (final move in selectedSavingsAsync.requireValue) {
+    savingsById[move.id] = move;
+  }
+
   var livingBudgetKurus = 0;
   for (final budget in budgetsAsync.requireValue) {
     if (budget.deletedAt == null) {
@@ -97,6 +113,7 @@ final cashFlowInputsProvider = Provider<AsyncValue<CashFlowInputs>>((ref) {
       cards: cardsAsync.requireValue,
       installmentItems: installmentsAsync.requireValue,
       loans: loansAsync.requireValue,
+      savingsMoves: savingsById.values.toList(growable: false),
       livingBudgetKurus: livingBudgetKurus,
       debtExtraKurus: debtSettingsAsync.requireValue.extraKurus,
       debtPaymentByMonth: debtPlanAsync.requireValue.paymentByMonth,

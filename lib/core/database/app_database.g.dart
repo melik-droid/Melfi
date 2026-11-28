@@ -11240,6 +11240,1043 @@ class MerchantRulesCompanion extends UpdateCompanion<MerchantRule> {
   }
 }
 
+class $SavingsMovesTable extends SavingsMoves
+    with TableInfo<$SavingsMovesTable, SavingsMove> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavingsMovesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<String> goalId = GeneratedColumn<String>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES savings_goals (id)',
+    ),
+  );
+  static const VerificationMeta _amountKurusMeta = const VerificationMeta(
+    'amountKurus',
+  );
+  @override
+  late final GeneratedColumn<int> amountKurus = GeneratedColumn<int>(
+    'amount_kurus',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    goalId,
+    amountKurus,
+    at,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'savings_moves';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavingsMove> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('amount_kurus')) {
+      context.handle(
+        _amountKurusMeta,
+        amountKurus.isAcceptableOrUnknown(
+          data['amount_kurus']!,
+          _amountKurusMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountKurusMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavingsMove map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavingsMove(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      amountKurus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_kurus'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $SavingsMovesTable createAlias(String alias) {
+    return $SavingsMovesTable(attachedDatabase, alias);
+  }
+}
+
+class SavingsMove extends DataClass implements Insertable<SavingsMove> {
+  final String id;
+  final String goalId;
+  final int amountKurus;
+  final DateTime at;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const SavingsMove({
+    required this.id,
+    required this.goalId,
+    required this.amountKurus,
+    required this.at,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['goal_id'] = Variable<String>(goalId);
+    map['amount_kurus'] = Variable<int>(amountKurus);
+    map['at'] = Variable<DateTime>(at);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  SavingsMovesCompanion toCompanion(bool nullToAbsent) {
+    return SavingsMovesCompanion(
+      id: Value(id),
+      goalId: Value(goalId),
+      amountKurus: Value(amountKurus),
+      at: Value(at),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory SavingsMove.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavingsMove(
+      id: serializer.fromJson<String>(json['id']),
+      goalId: serializer.fromJson<String>(json['goalId']),
+      amountKurus: serializer.fromJson<int>(json['amountKurus']),
+      at: serializer.fromJson<DateTime>(json['at']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'goalId': serializer.toJson<String>(goalId),
+      'amountKurus': serializer.toJson<int>(amountKurus),
+      'at': serializer.toJson<DateTime>(at),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  SavingsMove copyWith({
+    String? id,
+    String? goalId,
+    int? amountKurus,
+    DateTime? at,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => SavingsMove(
+    id: id ?? this.id,
+    goalId: goalId ?? this.goalId,
+    amountKurus: amountKurus ?? this.amountKurus,
+    at: at ?? this.at,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  SavingsMove copyWithCompanion(SavingsMovesCompanion data) {
+    return SavingsMove(
+      id: data.id.present ? data.id.value : this.id,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      amountKurus: data.amountKurus.present
+          ? data.amountKurus.value
+          : this.amountKurus,
+      at: data.at.present ? data.at.value : this.at,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsMove(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('amountKurus: $amountKurus, ')
+          ..write('at: $at, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, goalId, amountKurus, at, createdAt, updatedAt, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavingsMove &&
+          other.id == this.id &&
+          other.goalId == this.goalId &&
+          other.amountKurus == this.amountKurus &&
+          other.at == this.at &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class SavingsMovesCompanion extends UpdateCompanion<SavingsMove> {
+  final Value<String> id;
+  final Value<String> goalId;
+  final Value<int> amountKurus;
+  final Value<DateTime> at;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const SavingsMovesCompanion({
+    this.id = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.amountKurus = const Value.absent(),
+    this.at = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavingsMovesCompanion.insert({
+    required String id,
+    required String goalId,
+    required int amountKurus,
+    required DateTime at,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       goalId = Value(goalId),
+       amountKurus = Value(amountKurus),
+       at = Value(at),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<SavingsMove> custom({
+    Expression<String>? id,
+    Expression<String>? goalId,
+    Expression<int>? amountKurus,
+    Expression<DateTime>? at,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (goalId != null) 'goal_id': goalId,
+      if (amountKurus != null) 'amount_kurus': amountKurus,
+      if (at != null) 'at': at,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavingsMovesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? goalId,
+    Value<int>? amountKurus,
+    Value<DateTime>? at,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return SavingsMovesCompanion(
+      id: id ?? this.id,
+      goalId: goalId ?? this.goalId,
+      amountKurus: amountKurus ?? this.amountKurus,
+      at: at ?? this.at,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<String>(goalId.value);
+    }
+    if (amountKurus.present) {
+      map['amount_kurus'] = Variable<int>(amountKurus.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsMovesCompanion(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('amountKurus: $amountKurus, ')
+          ..write('at: $at, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseQueueTable extends PurchaseQueue
+    with TableInfo<$PurchaseQueueTable, PurchaseQueueData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseQueueTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountKurusMeta = const VerificationMeta(
+    'amountKurus',
+  );
+  @override
+  late final GeneratedColumn<int> amountKurus = GeneratedColumn<int>(
+    'amount_kurus',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _postponedUntilMeta = const VerificationMeta(
+    'postponedUntil',
+  );
+  @override
+  late final GeneratedColumn<DateTime> postponedUntil =
+      GeneratedColumn<DateTime>(
+        'postponed_until',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _decisionMeta = const VerificationMeta(
+    'decision',
+  );
+  @override
+  late final GeneratedColumn<String> decision = GeneratedColumn<String>(
+    'decision',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _decidedAtMeta = const VerificationMeta(
+    'decidedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> decidedAt = GeneratedColumn<DateTime>(
+    'decided_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    amountKurus,
+    addedAt,
+    postponedUntil,
+    decision,
+    decidedAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_queue';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseQueueData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount_kurus')) {
+      context.handle(
+        _amountKurusMeta,
+        amountKurus.isAcceptableOrUnknown(
+          data['amount_kurus']!,
+          _amountKurusMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountKurusMeta);
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    if (data.containsKey('postponed_until')) {
+      context.handle(
+        _postponedUntilMeta,
+        postponedUntil.isAcceptableOrUnknown(
+          data['postponed_until']!,
+          _postponedUntilMeta,
+        ),
+      );
+    }
+    if (data.containsKey('decision')) {
+      context.handle(
+        _decisionMeta,
+        decision.isAcceptableOrUnknown(data['decision']!, _decisionMeta),
+      );
+    }
+    if (data.containsKey('decided_at')) {
+      context.handle(
+        _decidedAtMeta,
+        decidedAt.isAcceptableOrUnknown(data['decided_at']!, _decidedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseQueueData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseQueueData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amountKurus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_kurus'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+      postponedUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}postponed_until'],
+      ),
+      decision: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}decision'],
+      ),
+      decidedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}decided_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $PurchaseQueueTable createAlias(String alias) {
+    return $PurchaseQueueTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseQueueData extends DataClass
+    implements Insertable<PurchaseQueueData> {
+  final String id;
+  final String name;
+  final int amountKurus;
+  final DateTime addedAt;
+  final DateTime? postponedUntil;
+
+  /// bought | dropped
+  final String? decision;
+  final DateTime? decidedAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const PurchaseQueueData({
+    required this.id,
+    required this.name,
+    required this.amountKurus,
+    required this.addedAt,
+    this.postponedUntil,
+    this.decision,
+    this.decidedAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['amount_kurus'] = Variable<int>(amountKurus);
+    map['added_at'] = Variable<DateTime>(addedAt);
+    if (!nullToAbsent || postponedUntil != null) {
+      map['postponed_until'] = Variable<DateTime>(postponedUntil);
+    }
+    if (!nullToAbsent || decision != null) {
+      map['decision'] = Variable<String>(decision);
+    }
+    if (!nullToAbsent || decidedAt != null) {
+      map['decided_at'] = Variable<DateTime>(decidedAt);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  PurchaseQueueCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseQueueCompanion(
+      id: Value(id),
+      name: Value(name),
+      amountKurus: Value(amountKurus),
+      addedAt: Value(addedAt),
+      postponedUntil: postponedUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(postponedUntil),
+      decision: decision == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decision),
+      decidedAt: decidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decidedAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory PurchaseQueueData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseQueueData(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      amountKurus: serializer.fromJson<int>(json['amountKurus']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      postponedUntil: serializer.fromJson<DateTime?>(json['postponedUntil']),
+      decision: serializer.fromJson<String?>(json['decision']),
+      decidedAt: serializer.fromJson<DateTime?>(json['decidedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'amountKurus': serializer.toJson<int>(amountKurus),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+      'postponedUntil': serializer.toJson<DateTime?>(postponedUntil),
+      'decision': serializer.toJson<String?>(decision),
+      'decidedAt': serializer.toJson<DateTime?>(decidedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  PurchaseQueueData copyWith({
+    String? id,
+    String? name,
+    int? amountKurus,
+    DateTime? addedAt,
+    Value<DateTime?> postponedUntil = const Value.absent(),
+    Value<String?> decision = const Value.absent(),
+    Value<DateTime?> decidedAt = const Value.absent(),
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => PurchaseQueueData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    amountKurus: amountKurus ?? this.amountKurus,
+    addedAt: addedAt ?? this.addedAt,
+    postponedUntil: postponedUntil.present
+        ? postponedUntil.value
+        : this.postponedUntil,
+    decision: decision.present ? decision.value : this.decision,
+    decidedAt: decidedAt.present ? decidedAt.value : this.decidedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  PurchaseQueueData copyWithCompanion(PurchaseQueueCompanion data) {
+    return PurchaseQueueData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      amountKurus: data.amountKurus.present
+          ? data.amountKurus.value
+          : this.amountKurus,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      postponedUntil: data.postponedUntil.present
+          ? data.postponedUntil.value
+          : this.postponedUntil,
+      decision: data.decision.present ? data.decision.value : this.decision,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseQueueData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amountKurus: $amountKurus, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('postponedUntil: $postponedUntil, ')
+          ..write('decision: $decision, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    amountKurus,
+    addedAt,
+    postponedUntil,
+    decision,
+    decidedAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseQueueData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.amountKurus == this.amountKurus &&
+          other.addedAt == this.addedAt &&
+          other.postponedUntil == this.postponedUntil &&
+          other.decision == this.decision &&
+          other.decidedAt == this.decidedAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class PurchaseQueueCompanion extends UpdateCompanion<PurchaseQueueData> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> amountKurus;
+  final Value<DateTime> addedAt;
+  final Value<DateTime?> postponedUntil;
+  final Value<String?> decision;
+  final Value<DateTime?> decidedAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const PurchaseQueueCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountKurus = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.postponedUntil = const Value.absent(),
+    this.decision = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchaseQueueCompanion.insert({
+    required String id,
+    required String name,
+    required int amountKurus,
+    required DateTime addedAt,
+    this.postponedUntil = const Value.absent(),
+    this.decision = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       amountKurus = Value(amountKurus),
+       addedAt = Value(addedAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<PurchaseQueueData> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? amountKurus,
+    Expression<DateTime>? addedAt,
+    Expression<DateTime>? postponedUntil,
+    Expression<String>? decision,
+    Expression<DateTime>? decidedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (amountKurus != null) 'amount_kurus': amountKurus,
+      if (addedAt != null) 'added_at': addedAt,
+      if (postponedUntil != null) 'postponed_until': postponedUntil,
+      if (decision != null) 'decision': decision,
+      if (decidedAt != null) 'decided_at': decidedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchaseQueueCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? amountKurus,
+    Value<DateTime>? addedAt,
+    Value<DateTime?>? postponedUntil,
+    Value<String?>? decision,
+    Value<DateTime?>? decidedAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return PurchaseQueueCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      amountKurus: amountKurus ?? this.amountKurus,
+      addedAt: addedAt ?? this.addedAt,
+      postponedUntil: postponedUntil ?? this.postponedUntil,
+      decision: decision ?? this.decision,
+      decidedAt: decidedAt ?? this.decidedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amountKurus.present) {
+      map['amount_kurus'] = Variable<int>(amountKurus.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    if (postponedUntil.present) {
+      map['postponed_until'] = Variable<DateTime>(postponedUntil.value);
+    }
+    if (decision.present) {
+      map['decision'] = Variable<String>(decision.value);
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<DateTime>(decidedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseQueueCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amountKurus: $amountKurus, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('postponedUntil: $postponedUntil, ')
+          ..write('decision: $decision, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11267,6 +12304,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final $MerchantRulesTable merchantRules = $MerchantRulesTable(this);
+  late final $SavingsMovesTable savingsMoves = $SavingsMovesTable(this);
+  late final $PurchaseQueueTable purchaseQueue = $PurchaseQueueTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11290,6 +12329,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncOutbox,
     appSettings,
     merchantRules,
+    savingsMoves,
+    purchaseQueue,
   ];
 }
 
@@ -17579,6 +18620,29 @@ typedef $$SavingsGoalsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
+final class $$SavingsGoalsTableReferences
+    extends BaseReferences<_$AppDatabase, $SavingsGoalsTable, SavingsGoal> {
+  $$SavingsGoalsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SavingsMovesTable, List<SavingsMove>>
+  _savingsMovesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.savingsMoves,
+    aliasName: 'savings_goals__id__savings_moves__goal_id',
+  );
+
+  $$SavingsMovesTableProcessedTableManager get savingsMovesRefs {
+    final manager = $$SavingsMovesTableTableManager(
+      $_db,
+      $_db.savingsMoves,
+    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_savingsMovesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$SavingsGoalsTableFilterComposer
     extends Composer<_$AppDatabase, $SavingsGoalsTable> {
   $$SavingsGoalsTableFilterComposer({
@@ -17642,6 +18706,31 @@ class $$SavingsGoalsTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> savingsMovesRefs(
+    Expression<bool> Function($$SavingsMovesTableFilterComposer f) f,
+  ) {
+    final $$SavingsMovesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsMoves,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsMovesTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SavingsGoalsTableOrderingComposer
@@ -17760,6 +18849,31 @@ class $$SavingsGoalsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  Expression<T> savingsMovesRefs<T extends Object>(
+    Expression<T> Function($$SavingsMovesTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsMovesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsMoves,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsMovesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SavingsGoalsTableTableManager
@@ -17773,12 +18887,9 @@ class $$SavingsGoalsTableTableManager
           $$SavingsGoalsTableAnnotationComposer,
           $$SavingsGoalsTableCreateCompanionBuilder,
           $$SavingsGoalsTableUpdateCompanionBuilder,
-          (
-            SavingsGoal,
-            BaseReferences<_$AppDatabase, $SavingsGoalsTable, SavingsGoal>,
-          ),
+          (SavingsGoal, $$SavingsGoalsTableReferences),
           SavingsGoal,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool savingsMovesRefs})
         > {
   $$SavingsGoalsTableTableManager(_$AppDatabase db, $SavingsGoalsTable table)
     : super(
@@ -17851,15 +18962,41 @@ class $$SavingsGoalsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$SavingsGoalsTable, SavingsGoal>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $SavingsGoalsTable,
-                    SavingsGoal
-                  >(db, table, e),
+                  $$SavingsGoalsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({savingsMovesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (savingsMovesRefs) db.savingsMoves],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (savingsMovesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      SavingsGoal,
+                      $SavingsGoalsTable,
+                      SavingsMove,
+                      $SavingsMovesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SavingsGoalsTableReferences
+                          ._savingsMovesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SavingsGoalsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).savingsMovesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'goal_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -17874,12 +19011,9 @@ typedef $$SavingsGoalsTableProcessedTableManager =
       $$SavingsGoalsTableAnnotationComposer,
       $$SavingsGoalsTableCreateCompanionBuilder,
       $$SavingsGoalsTableUpdateCompanionBuilder,
-      (
-        SavingsGoal,
-        BaseReferences<_$AppDatabase, $SavingsGoalsTable, SavingsGoal>,
-      ),
+      (SavingsGoal, $$SavingsGoalsTableReferences),
       SavingsGoal,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool savingsMovesRefs})
     >;
 typedef $$AssetHoldingsTableCreateCompanionBuilder =
     AssetHoldingsCompanion Function({
@@ -18902,6 +20036,654 @@ typedef $$MerchantRulesTableProcessedTableManager =
       MerchantRule,
       PrefetchHooks Function()
     >;
+typedef $$SavingsMovesTableCreateCompanionBuilder =
+    SavingsMovesCompanion Function({
+      required String id,
+      required String goalId,
+      required int amountKurus,
+      required DateTime at,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$SavingsMovesTableUpdateCompanionBuilder =
+    SavingsMovesCompanion Function({
+      Value<String> id,
+      Value<String> goalId,
+      Value<int> amountKurus,
+      Value<DateTime> at,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$SavingsMovesTableReferences
+    extends BaseReferences<_$AppDatabase, $SavingsMovesTable, SavingsMove> {
+  $$SavingsMovesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SavingsGoalsTable _goalIdTable(_$AppDatabase db) =>
+      db.savingsGoals.createAlias('savings_moves__goal_id__savings_goals__id');
+
+  $$SavingsGoalsTableProcessedTableManager get goalId {
+    final $_column = $_itemColumn<String>('goal_id')!;
+
+    final manager = $$SavingsGoalsTableTableManager(
+      $_db,
+      $_db.savingsGoals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_goalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SavingsMovesTableFilterComposer
+    extends Composer<_$AppDatabase, $SavingsMovesTable> {
+  $$SavingsMovesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountKurus => $composableBuilder(
+    column: $table.amountKurus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SavingsGoalsTableFilterComposer get goalId {
+    final $$SavingsGoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsMovesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavingsMovesTable> {
+  $$SavingsMovesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountKurus => $composableBuilder(
+    column: $table.amountKurus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SavingsGoalsTableOrderingComposer get goalId {
+    final $$SavingsGoalsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableOrderingComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsMovesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavingsMovesTable> {
+  $$SavingsMovesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amountKurus => $composableBuilder(
+    column: $table.amountKurus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$SavingsGoalsTableAnnotationComposer get goalId {
+    final $$SavingsGoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsMovesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavingsMovesTable,
+          SavingsMove,
+          $$SavingsMovesTableFilterComposer,
+          $$SavingsMovesTableOrderingComposer,
+          $$SavingsMovesTableAnnotationComposer,
+          $$SavingsMovesTableCreateCompanionBuilder,
+          $$SavingsMovesTableUpdateCompanionBuilder,
+          (SavingsMove, $$SavingsMovesTableReferences),
+          SavingsMove,
+          PrefetchHooks Function({bool goalId})
+        > {
+  $$SavingsMovesTableTableManager(_$AppDatabase db, $SavingsMovesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavingsMovesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavingsMovesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavingsMovesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> goalId = const Value.absent(),
+                Value<int> amountKurus = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavingsMovesCompanion(
+                id: id,
+                goalId: goalId,
+                amountKurus: amountKurus,
+                at: at,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String goalId,
+                required int amountKurus,
+                required DateTime at,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavingsMovesCompanion.insert(
+                id: id,
+                goalId: goalId,
+                amountKurus: amountKurus,
+                at: at,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavingsMovesTable, SavingsMove>(table),
+                  $$SavingsMovesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({goalId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (goalId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.goalId,
+                        referencedTable: $$SavingsMovesTableReferences
+                            ._goalIdTable(db),
+                        referencedColumn: $$SavingsMovesTableReferences
+                            ._goalIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SavingsMovesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavingsMovesTable,
+      SavingsMove,
+      $$SavingsMovesTableFilterComposer,
+      $$SavingsMovesTableOrderingComposer,
+      $$SavingsMovesTableAnnotationComposer,
+      $$SavingsMovesTableCreateCompanionBuilder,
+      $$SavingsMovesTableUpdateCompanionBuilder,
+      (SavingsMove, $$SavingsMovesTableReferences),
+      SavingsMove,
+      PrefetchHooks Function({bool goalId})
+    >;
+typedef $$PurchaseQueueTableCreateCompanionBuilder =
+    PurchaseQueueCompanion Function({
+      required String id,
+      required String name,
+      required int amountKurus,
+      required DateTime addedAt,
+      Value<DateTime?> postponedUntil,
+      Value<String?> decision,
+      Value<DateTime?> decidedAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$PurchaseQueueTableUpdateCompanionBuilder =
+    PurchaseQueueCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<int> amountKurus,
+      Value<DateTime> addedAt,
+      Value<DateTime?> postponedUntil,
+      Value<String?> decision,
+      Value<DateTime?> decidedAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$PurchaseQueueTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseQueueTable> {
+  $$PurchaseQueueTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountKurus => $composableBuilder(
+    column: $table.amountKurus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get postponedUntil => $composableBuilder(
+    column: $table.postponedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get decision => $composableBuilder(
+    column: $table.decision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchaseQueueTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseQueueTable> {
+  $$PurchaseQueueTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountKurus => $composableBuilder(
+    column: $table.amountKurus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get postponedUntil => $composableBuilder(
+    column: $table.postponedUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get decision => $composableBuilder(
+    column: $table.decision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseQueueTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseQueueTable> {
+  $$PurchaseQueueTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amountKurus => $composableBuilder(
+    column: $table.amountKurus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get postponedUntil => $composableBuilder(
+    column: $table.postponedUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get decision =>
+      $composableBuilder(column: $table.decision, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$PurchaseQueueTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseQueueTable,
+          PurchaseQueueData,
+          $$PurchaseQueueTableFilterComposer,
+          $$PurchaseQueueTableOrderingComposer,
+          $$PurchaseQueueTableAnnotationComposer,
+          $$PurchaseQueueTableCreateCompanionBuilder,
+          $$PurchaseQueueTableUpdateCompanionBuilder,
+          (
+            PurchaseQueueData,
+            BaseReferences<
+              _$AppDatabase,
+              $PurchaseQueueTable,
+              PurchaseQueueData
+            >,
+          ),
+          PurchaseQueueData,
+          PrefetchHooks Function()
+        > {
+  $$PurchaseQueueTableTableManager(_$AppDatabase db, $PurchaseQueueTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseQueueTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseQueueTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseQueueTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amountKurus = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<DateTime?> postponedUntil = const Value.absent(),
+                Value<String?> decision = const Value.absent(),
+                Value<DateTime?> decidedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseQueueCompanion(
+                id: id,
+                name: name,
+                amountKurus: amountKurus,
+                addedAt: addedAt,
+                postponedUntil: postponedUntil,
+                decision: decision,
+                decidedAt: decidedAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required int amountKurus,
+                required DateTime addedAt,
+                Value<DateTime?> postponedUntil = const Value.absent(),
+                Value<String?> decision = const Value.absent(),
+                Value<DateTime?> decidedAt = const Value.absent(),
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseQueueCompanion.insert(
+                id: id,
+                name: name,
+                amountKurus: amountKurus,
+                addedAt: addedAt,
+                postponedUntil: postponedUntil,
+                decision: decision,
+                decidedAt: decidedAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseQueueTable, PurchaseQueueData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PurchaseQueueTable,
+                    PurchaseQueueData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchaseQueueTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseQueueTable,
+      PurchaseQueueData,
+      $$PurchaseQueueTableFilterComposer,
+      $$PurchaseQueueTableOrderingComposer,
+      $$PurchaseQueueTableAnnotationComposer,
+      $$PurchaseQueueTableCreateCompanionBuilder,
+      $$PurchaseQueueTableUpdateCompanionBuilder,
+      (
+        PurchaseQueueData,
+        BaseReferences<_$AppDatabase, $PurchaseQueueTable, PurchaseQueueData>,
+      ),
+      PurchaseQueueData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -18942,4 +20724,8 @@ class $AppDatabaseManager {
       $$AppSettingsTableTableManager(_db, _db.appSettings);
   $$MerchantRulesTableTableManager get merchantRules =>
       $$MerchantRulesTableTableManager(_db, _db.merchantRules);
+  $$SavingsMovesTableTableManager get savingsMoves =>
+      $$SavingsMovesTableTableManager(_db, _db.savingsMoves);
+  $$PurchaseQueueTableTableManager get purchaseQueue =>
+      $$PurchaseQueueTableTableManager(_db, _db.purchaseQueue);
 }

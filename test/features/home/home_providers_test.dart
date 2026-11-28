@@ -82,6 +82,9 @@ void main() {
             monthTransactionsProvider.overrideWith(
               (ref, month) => Stream.value(const <Transaction>[]),
             ),
+            monthSavingsMovesProvider.overrideWith(
+              (ref, month) => Stream.value(const <SavingsMove>[]),
+            ),
             creditCardsStreamProvider.overrideWith(
               (ref) => Stream.value(const <(Account, CreditCardProfile)>[]),
             ),
@@ -171,6 +174,9 @@ void main() {
             ),
             debtSettingsProvider.overrideWith(
               (ref) => Stream.value(const DebtSettings()),
+            ),
+            monthSavingsMovesProvider.overrideWith(
+              (ref, month) => Stream.value(const <SavingsMove>[]),
             ),
             monthTransactionsProvider.overrideWith((ref, month) {
               if (month == DateTime(2026, 11, 1)) {

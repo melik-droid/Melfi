@@ -31,6 +31,8 @@ const _uuid = Uuid();
     SyncOutbox,
     AppSettings,
     MerchantRules,
+    SavingsMoves,
+    PurchaseQueue,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -39,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   static QueryExecutor _openConnection() {
     // Mobilde (Android/iOS) yerel SQLite dosyası, web'de ise
@@ -72,6 +74,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(creditCardProfiles, creditCardProfiles.last4);
+      }
+      if (from < 4) {
+        await m.createTable(savingsMoves);
+        await m.createTable(purchaseQueue);
       }
     },
   );
@@ -1690,6 +1696,325 @@ class AppDatabase extends _$AppDatabase {
         updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  // ==================== SAVINGS MOVES ====================
+
+  Future<String> setAside({
+    required String goalId,
+    required int amountKurus,
+    DateTime? at,
+  }) async {
+    if (amountKurus <= 0) {
+      throw ArgumentError.value(
+        amountKurus,
+        'amountKurus',
+        'Ayrılacak tutar pozitif olmalıdır.',
+      );
+    }
+    return transaction(() async {
+      final now = DateTime.now();
+      final moveAt = at ?? now;
+
+      final goal = await (select(
+        savingsGoals,
+      )..where((t) => t.id.equals(goalId))).getSingleOrNull();
+
+      if (goal == null) {
+        if (goalId != 'goal_emergency') {
+          throw StateError('Birikim hedefi bulunamadı: $goalId');
+        }
+        await into(savingsGoals).insert(
+          SavingsGoalsCompanion.insert(
+            id: 'goal_emergency',
+            name: 'Acil fon',
+            targetAmountKurus: 0,
+            currentAmountKurus: Value(amountKurus),
+            colorHex: const Value(0xFF0B8BD1),
+            isCompleted: const Value(false),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      } else if (goal.deletedAt != null) {
+        if (goalId != 'goal_emergency') {
+          throw StateError('Birikim hedefi bulunamadı: $goalId');
+        }
+        await (update(
+          savingsGoals,
+        )..where((t) => t.id.equals(goalId))).write(
+          SavingsGoalsCompanion(
+            currentAmountKurus: Value(amountKurus),
+            isCompleted: const Value(false),
+            deletedAt: const Value(null),
+            updatedAt: Value(now),
+          ),
+        );
+      } else {
+        final nextAmount = goal.currentAmountKurus + amountKurus;
+        final isCompleted =
+            goal.targetAmountKurus > 0 && nextAmount >= goal.targetAmountKurus;
+        await (update(
+          savingsGoals,
+        )..where((t) => t.id.equals(goalId))).write(
+          SavingsGoalsCompanion(
+            currentAmountKurus: Value(nextAmount),
+            isCompleted: Value(isCompleted),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+
+      final moveId = _uuid.v4();
+      await into(savingsMoves).insert(
+        SavingsMovesCompanion.insert(
+          id: moveId,
+          goalId: goalId,
+          amountKurus: amountKurus,
+          at: moveAt,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await enqueueSync(
+        tableName: 'savings_moves',
+        recordId: moveId,
+        operation: 'upsert',
+        payload: {
+          'id': moveId,
+          'goal_id': goalId,
+          'amount_kurus': amountKurus,
+          'at': moveAt.toUtc().toIso8601String(),
+          'created_at': now.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+        },
+      );
+
+      return moveId;
+    });
+  }
+
+  Future<void> undoSetAside(String moveId) async {
+    await transaction(() async {
+      final move = await (select(
+        savingsMoves,
+      )..where((t) => t.id.equals(moveId))).getSingleOrNull();
+      if (move == null || move.deletedAt != null) return;
+
+      final now = DateTime.now();
+      await (update(savingsMoves)..where((t) => t.id.equals(moveId))).write(
+        SavingsMovesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+
+      final goal = await (select(
+        savingsGoals,
+      )..where((t) => t.id.equals(move.goalId))).getSingleOrNull();
+      if (goal != null) {
+        final rawNext = goal.currentAmountKurus - move.amountKurus;
+        final nextAmount = rawNext < 0 ? 0 : rawNext;
+        final isCompleted =
+            goal.targetAmountKurus > 0 && nextAmount >= goal.targetAmountKurus;
+        await (update(
+          savingsGoals,
+        )..where((t) => t.id.equals(goal.id))).write(
+          SavingsGoalsCompanion(
+            currentAmountKurus: Value(nextAmount),
+            isCompleted: Value(isCompleted),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+
+      await enqueueSync(
+        tableName: 'savings_moves',
+        recordId: moveId,
+        operation: 'delete',
+        payload: {
+          'id': moveId,
+          'deleted_at': now.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+        },
+      );
+    });
+  }
+
+  Stream<List<SavingsMove>> watchSavingsMovesForMonth(DateTime month) {
+    final start = DateTime(month.year, month.month, 1);
+    final end = DateTime(month.year, month.month + 1, 1);
+    return (select(savingsMoves)
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.at.isBiggerOrEqualValue(start) &
+                t.at.isSmallerThanValue(end),
+          )
+          ..orderBy([(t) => OrderingTerm.desc(t.at)]))
+        .watch();
+  }
+
+  // ==================== PURCHASE QUEUE ====================
+
+  Future<String> addToQueue({
+    required String name,
+    required int amountKurus,
+    DateTime? at,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Ürün adı boş olamaz.');
+    }
+    if (amountKurus <= 0) {
+      throw ArgumentError.value(
+        amountKurus,
+        'amountKurus',
+        'Tutar pozitif olmalıdır.',
+      );
+    }
+    final id = _uuid.v4();
+    final now = DateTime.now();
+    final addedAt = at ?? now;
+    await into(purchaseQueue).insert(
+      PurchaseQueueCompanion.insert(
+        id: id,
+        name: trimmed,
+        amountKurus: amountKurus,
+        addedAt: addedAt,
+        updatedAt: now,
+      ),
+    );
+    await enqueueSync(
+      tableName: 'purchase_queue',
+      recordId: id,
+      operation: 'upsert',
+      payload: {
+        'id': id,
+        'name': trimmed,
+        'amount_kurus': amountKurus,
+        'added_at': addedAt.toUtc().toIso8601String(),
+        'updated_at': now.toUtc().toIso8601String(),
+      },
+    );
+    return id;
+  }
+
+  static DateTime _addCalendarDays(DateTime date, int days) {
+    if (date.isUtc) {
+      return DateTime.utc(
+        date.year,
+        date.month,
+        date.day + days,
+        date.hour,
+        date.minute,
+        date.second,
+        date.millisecond,
+        date.microsecond,
+      );
+    }
+    return DateTime(
+      date.year,
+      date.month,
+      date.day + days,
+      date.hour,
+      date.minute,
+      date.second,
+      date.millisecond,
+      date.microsecond,
+    );
+  }
+
+  Future<void> postponeQueueItem(String id, {DateTime? now}) async {
+    await transaction(() async {
+      final item = await (select(
+        purchaseQueue,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (item == null || item.deletedAt != null) return;
+
+      final refNow = now ?? DateTime.now();
+      final until = _addCalendarDays(refNow, 30);
+      await (update(purchaseQueue)..where((t) => t.id.equals(id))).write(
+        PurchaseQueueCompanion(
+          postponedUntil: Value(until),
+          updatedAt: Value(refNow),
+        ),
+      );
+      await enqueueSync(
+        tableName: 'purchase_queue',
+        recordId: id,
+        operation: 'upsert',
+        payload: {
+          'id': item.id,
+          'name': item.name,
+          'amount_kurus': item.amountKurus,
+          'added_at': item.addedAt.toUtc().toIso8601String(),
+          'postponed_until': until.toUtc().toIso8601String(),
+          'decision': item.decision,
+          'decided_at': item.decidedAt?.toUtc().toIso8601String(),
+          'updated_at': refNow.toUtc().toIso8601String(),
+        },
+      );
+    });
+  }
+
+  Future<void> decideQueueItem(
+    String id,
+    String decision, {
+    DateTime? now,
+  }) async {
+    if (decision != 'bought' && decision != 'dropped') {
+      throw ArgumentError.value(
+        decision,
+        'decision',
+        "Karar 'bought' veya 'dropped' olmalıdır.",
+      );
+    }
+    await transaction(() async {
+      final item = await (select(
+        purchaseQueue,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (item == null || item.deletedAt != null) return;
+
+      final refNow = now ?? DateTime.now();
+      await (update(purchaseQueue)..where((t) => t.id.equals(id))).write(
+        PurchaseQueueCompanion(
+          decision: Value(decision),
+          decidedAt: Value(refNow),
+          updatedAt: Value(refNow),
+        ),
+      );
+      await enqueueSync(
+        tableName: 'purchase_queue',
+        recordId: id,
+        operation: 'upsert',
+        payload: {
+          'id': item.id,
+          'name': item.name,
+          'amount_kurus': item.amountKurus,
+          'added_at': item.addedAt.toUtc().toIso8601String(),
+          'postponed_until': item.postponedUntil?.toUtc().toIso8601String(),
+          'decision': decision,
+          'decided_at': refNow.toUtc().toIso8601String(),
+          'updated_at': refNow.toUtc().toIso8601String(),
+        },
+      );
+    });
+  }
+
+  Stream<List<PurchaseQueueData>> watchQueue() {
+    return (select(purchaseQueue)
+          ..where((t) => t.deletedAt.isNull() & t.decision.isNull())
+          ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
+        .watch();
+  }
+
+  Stream<List<PurchaseQueueData>> watchDroppedQueue() {
+    return (select(purchaseQueue)
+          ..where((t) => t.deletedAt.isNull() & t.decision.equals('dropped'))
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.decidedAt),
+            (t) => OrderingTerm.desc(t.addedAt),
+          ]))
+        .watch();
   }
 
   // ==================== SETTINGS ====================
