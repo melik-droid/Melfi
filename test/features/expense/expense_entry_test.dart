@@ -293,6 +293,53 @@ void main() {
     expect(undone, 1);
   });
 
+  for (final (original, expected) in [
+    ('Market & Gıda', 'Yeme İçme & Kafe'),
+    ('MIGROS SANAL', 'MIGROS SANAL'),
+  ]) {
+    testWidgets('edit with new category: "$original" becomes "$expected"', (
+      t,
+    ) async {
+      await t.runAsync(
+        () => db.recordTransaction(
+          accountId: 'acc_cash_try',
+          type: 'expense',
+          amountKurus: 45000,
+          occurredAt: fixedToday,
+          description: original,
+          categoryId: 'cat_exp_market',
+        ),
+      );
+      final originalTx = (await recent(t)).single;
+      await pumpFullApp(t, const Size(390, 844));
+
+      final hostContext = t.element(find.byKey(const Key('addExpenseButton')));
+      final future = showExpenseEntry(hostContext, edit: originalTx);
+      await t.pumpAndSettle();
+      await settle(t);
+
+      final chip = find.text('Yeme İçme & Kafe');
+      await t.ensureVisible(chip);
+      await t.pump();
+      await t.tap(chip);
+      await t.pump();
+
+      final saveButton = find.byKey(const Key('saveExpense'));
+      await t.ensureVisible(saveButton);
+      await t.pump();
+      await t.tap(saveButton);
+      await settle(t);
+      await t.pump(const Duration(milliseconds: 500));
+      await future;
+
+      final after = (await recent(t)).single;
+      expect(after.categoryId, 'cat_exp_dining');
+      expect(after.description, expected);
+
+      await unmountAndFlushDrift(t);
+    });
+  }
+
   testWidgets('edit sheet is prefilled', (t) async {
     await t.runAsync(
       () => db.recordTransaction(

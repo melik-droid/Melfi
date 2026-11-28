@@ -268,13 +268,28 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm> {
         ? initial.categoryName
         : category?.name;
 
+    // Keep a real merchant description (e.g. an imported "MIGROS SANAL"),
+    // but not one that was only the old category's name: that one should
+    // follow the newly chosen category.
+    String? resolvedDescription = initial?.description;
+    if (resolvedDescription != null) {
+      String? initialCategoryName;
+      for (final c in _orderedCategories) {
+        if (c.id == initial!.categoryId) initialCategoryName = c.name;
+      }
+      if (resolvedDescription == 'Harcama' ||
+          resolvedDescription == initialCategoryName) {
+        resolvedDescription = null;
+      }
+    }
+
     final draft = ExpenseDraft(
       amountKurus: amountKurus,
       date: resolvedDate,
       accountId: account.id,
       categoryId: category?.id,
       categoryName: resolvedCategoryName,
-      description: initial?.description,
+      description: resolvedDescription,
       installments: isCreditCard ? _installments : 1,
     );
 
@@ -593,10 +608,8 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm> {
                   ),
                   // Derive from the theme so the label keeps Geist; a bare
                   // TextStyle here drops the font family.
-                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  textStyle: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
                 child: const Text('Kaydet'),
               ),

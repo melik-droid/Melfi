@@ -215,10 +215,7 @@ void main() {
       expect(balanceAfterSave, initialBalance - 45000);
 
       await deleteExpense(db, saved);
-      expect(
-        (await accountById('acc_cash_try')).balanceKurus,
-        initialBalance,
-      );
+      expect((await accountById('acc_cash_try')).balanceKurus, initialBalance);
       expect(await db.watchRecentTransactions().first, isEmpty);
 
       await restoreExpense(db, saved);
@@ -239,14 +236,14 @@ void main() {
         balanceAfterSave,
       );
 
-      final upsertSyncs = await (db.select(db.syncOutbox)
-            ..where(
-              (t) =>
-                  t.tableNameCol.equals('transactions') &
-                  t.recordId.equals(txBeforeDelete.id) &
-                  t.operation.equals('upsert'),
-            ))
-          .get();
+      final upsertSyncs =
+          await (db.select(db.syncOutbox)..where(
+                (t) =>
+                    t.tableNameCol.equals('transactions') &
+                    t.recordId.equals(txBeforeDelete.id) &
+                    t.operation.equals('upsert'),
+              ))
+              .get();
       // One from initial insert, one from restore.
       expect(upsertSyncs, hasLength(2));
     });
