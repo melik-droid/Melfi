@@ -190,6 +190,10 @@ class SubscriptionDetailBody extends ConsumerWidget {
     );
 
     final workHours = cost.workHours;
+    // "Kart" only when it is charged to a credit card; otherwise "Hesap".
+    final chargedToCard = [...cards, ...inputCards].any(
+      (pair) => pair.$1.id == currentRule.accountId,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -276,7 +280,7 @@ class SubscriptionDetailBody extends ConsumerWidget {
                 ),
               if (accountName.isNotEmpty)
                 RowTile(
-                  title: 'Kart',
+                  title: chargedToCard ? 'Kart' : 'Hesap',
                   amount: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 160),
                     child: Text(
