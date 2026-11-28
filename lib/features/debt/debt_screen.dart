@@ -190,14 +190,18 @@ class _DebtScreenState extends ConsumerState<DebtScreen> {
             totalDebtKurus: totalDebtKurus,
             debtFreeText: _debtFreeLabel(plan, today, totalDebtKurus),
           ),
-          const SizedBox(height: 16),
-          PayoffChart(
-            key: const Key('payoffChart'),
-            initialBalanceKurus: totalDebtKurus,
-            balanceByMonth: plan.balanceByMonth,
-            today: today,
-            reachedCap: plan.reachedCap,
-          ),
+          // With no debt there is nothing to pay off; an empty chart with a
+          // flat line only adds noise.
+          if (totalDebtKurus > 0) ...[
+            const SizedBox(height: 16),
+            PayoffChart(
+              key: const Key('payoffChart'),
+              initialBalanceKurus: totalDebtKurus,
+              balanceByMonth: plan.balanceByMonth,
+              today: today,
+              reachedCap: plan.reachedCap,
+            ),
+          ],
           const SizedBox(height: 24),
           if (cards.isNotEmpty) ...[
             WalletStack(

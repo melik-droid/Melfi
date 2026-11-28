@@ -122,6 +122,13 @@ void main() {
   }
 
   group('DebtScreen', () {
+    testWidgets('no debt hides the payoff chart', (t) async {
+      await pumpDebtApp(t);
+      expect(find.text('Borçsuz'), findsOneWidget);
+      expect(find.byKey(const Key('payoffChart')), findsNothing);
+      await unmountAndFlushDrift(t);
+    });
+
     testWidgets('user case summary', (t) async {
       await t.runAsync(seedUserCase);
       await pumpDebtApp(t);
