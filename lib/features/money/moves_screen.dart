@@ -543,7 +543,7 @@ class _DayGroupSection extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < group.items.length; i++)
-                  _MoveRow(
+                  MoveRow(
                     tx: group.items[i],
                     accountName: accountById[group.items[i].accountId]?.name,
                     divider: i < group.items.length - 1,
@@ -561,20 +561,22 @@ class _DayGroupSection extends StatelessWidget {
   }
 }
 
-class _MoveRow extends StatelessWidget {
-  const _MoveRow({
+/// Hareketler ve Takvim ekranlarında kullanılan tek hareket satırı.
+class MoveRow extends StatelessWidget {
+  const MoveRow({
+    super.key,
     required this.tx,
     required this.accountName,
     required this.divider,
-    required this.onTap,
-    required this.onDelete,
+    this.onTap,
+    this.onDelete,
   });
 
   final Transaction tx;
   final String? accountName;
   final bool divider;
   final VoidCallback? onTap;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -588,53 +590,59 @@ class _MoveRow extends StatelessWidget {
         ? tokens.income
         : (isOutflow ? tokens.text : tokens.muted);
 
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: RowTile(
+        leading: Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: tokens.raised,
+            shape: BoxShape.circle,
+          ),
+          child: PhIcon(
+            categoryIcon(tx.categoryId ?? ''),
+            size: 18,
+            color: tokens.muted,
+          ),
+        ),
+        title: tx.description,
+        subtitle: accountName,
+        amount: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 132),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: MoneyText(
+              signedKurus,
+              size: 15,
+              weight: FontWeight.w600,
+              color: amountColor,
+              showSign: isIncome || isOutflow,
+            ),
+          ),
+        ),
+        divider: divider,
+        onTap: onTap,
+      ),
+    );
+
+    if (onDelete == null) {
+      return row;
+    }
+
     return Dismissible(
       key: ValueKey(tx.id),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDelete(),
+      onDismissed: (_) => onDelete!(),
       background: Container(
         color: tokens.debt,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: const PhIcon(Ph.trash, size: 20, color: Colors.white),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: RowTile(
-          leading: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: tokens.raised,
-              shape: BoxShape.circle,
-            ),
-            child: PhIcon(
-              categoryIcon(tx.categoryId ?? ''),
-              size: 18,
-              color: tokens.muted,
-            ),
-          ),
-          title: tx.description,
-          subtitle: accountName,
-          amount: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 132),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: MoneyText(
-                signedKurus,
-                size: 15,
-                weight: FontWeight.w600,
-                color: amountColor,
-                showSign: isIncome || isOutflow,
-              ),
-            ),
-          ),
-          divider: divider,
-          onTap: onTap,
-        ),
-      ),
+      child: row,
     );
   }
 }
