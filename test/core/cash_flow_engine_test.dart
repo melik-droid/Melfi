@@ -10,22 +10,25 @@ void main() {
     required String id,
     required String title,
     required String type,
+    String? kind,
     required int amountKurus,
     int dayOfMonth = 15,
     bool isFixed = true,
     bool isActive = true,
+    DateTime? cancelledAt,
     DateTime? deletedAt,
   }) {
     return RecurringRule(
       id: id,
       title: title,
       type: type,
-      kind: type == 'income' ? 'income' : 'bill',
+      kind: kind ?? (type == 'income' ? 'income' : 'bill'),
       accountId: 'acc_checking',
       amountKurus: amountKurus,
       dayOfMonth: dayOfMonth,
       isFixed: isFixed,
       isActive: isActive,
+      cancelledAt: cancelledAt,
       updatedAt: stamp,
       deletedAt: deletedAt,
     );
@@ -558,5 +561,35 @@ void main() {
         expect(nov.cardMinimumKurus, 24000);
       },
     );
+
+    test('cancelled subscription not in bills', () {
+      final inputs = CashFlowInputs(
+        today: today,
+        rules: [
+          rule(
+            id: 'r_claude',
+            title: 'Claude',
+            type: 'expense',
+            kind: 'subscription',
+            amountKurus: 100000,
+            dayOfMonth: 5,
+            isActive: true,
+          ),
+          rule(
+            id: 'r_hbo',
+            title: 'HBO Max',
+            type: 'expense',
+            kind: 'subscription',
+            amountKurus: 11500,
+            dayOfMonth: 28,
+            isActive: false,
+            cancelledAt: today,
+          ),
+        ],
+      );
+
+      final nov = CashFlowEngine.monthFlow(DateTime(2026, 11, 1), inputs);
+      expect(nov.billsKurus, 100000);
+    });
   });
 }
