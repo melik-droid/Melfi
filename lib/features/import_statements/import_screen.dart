@@ -7,6 +7,7 @@ import '../../design/tokens.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/import_engine/statement_importer.dart';
 import '../../core/utils/money.dart';
+import '../money/logic/category_guess.dart';
 
 class ImportScreen extends ConsumerStatefulWidget {
   const ImportScreen({super.key});
@@ -49,10 +50,21 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       );
 
       final db = ref.read(databaseProvider);
+      final rules = await db.watchMerchantRules().first;
       final checked = <ParsedStatementRow>[];
       for (final r in parsed) {
         final dup = await db.hasImportHash(r.importHash);
-        checked.add(r.copyWith(isDuplicate: dup));
+        final guessed = guessCategory(
+          r.description,
+          rules,
+          importerSuggestion: r.suggestedCategoryId,
+        );
+        checked.add(
+          r.copyWith(
+            isDuplicate: dup,
+            suggestedCategoryId: guessed ?? r.suggestedCategoryId,
+          ),
+        );
       }
 
       setState(() {
@@ -85,14 +97,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() => _importing = true);
     try {
       final db = ref.read(databaseProvider);
+      final rules = await db.watchMerchantRules().first;
       for (final r in toImport) {
+        final categoryId = guessCategory(
+          r.description,
+          rules,
+          importerSuggestion: r.suggestedCategoryId,
+        );
         await db.recordTransaction(
           accountId: accountId,
           type: r.type,
           amountKurus: r.amountKurus,
           occurredAt: r.date,
           description: r.description,
-          categoryId: r.suggestedCategoryId,
+          categoryId: categoryId ?? r.suggestedCategoryId,
           importHash: r.importHash,
           needsReview: true,
         );

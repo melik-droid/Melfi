@@ -7,6 +7,7 @@ class ExpenseDraft {
     required this.accountId,
     this.categoryId,
     this.categoryName,
+    this.description,
     this.installments = 1,
   });
 
@@ -15,6 +16,7 @@ class ExpenseDraft {
   final String accountId;
   final String? categoryId;
   final String? categoryName;
+  final String? description;
   final int installments;
 }
 
@@ -39,7 +41,7 @@ Future<SavedExpense> saveExpense(
   ExpenseDraft d, {
   required bool isCreditCard,
 }) async {
-  final description = d.categoryName ?? 'Harcama';
+  final description = d.description ?? d.categoryName ?? 'Harcama';
   if (isCreditCard && d.installments > 1) {
     final planId = await db.createInstallmentPurchase(
       cardAccountId: d.accountId,
@@ -103,12 +105,13 @@ Future<SavedExpense> replaceExpense(
 
 ExpenseDraft draftOf(Transaction tx, {InstallmentPlan? plan}) {
   final rawDesc = plan?.description ?? tx.description;
+  final desc = rawDesc.isNotEmpty ? rawDesc : null;
   return ExpenseDraft(
     amountKurus: plan?.totalAmountKurus ?? tx.amountKurus,
     date: plan?.purchaseDate ?? tx.occurredAt,
     accountId: plan?.accountId ?? tx.accountId,
     categoryId: plan?.categoryId ?? tx.categoryId,
-    categoryName: rawDesc.isNotEmpty ? rawDesc : null,
+    description: desc,
     installments: plan?.installmentCount ?? 1,
   );
 }

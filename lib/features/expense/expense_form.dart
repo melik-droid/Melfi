@@ -274,6 +274,7 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm> {
       accountId: account.id,
       categoryId: category?.id,
       categoryName: resolvedCategoryName,
+      description: initial?.description,
       installments: isCreditCard ? _installments : 1,
     );
 

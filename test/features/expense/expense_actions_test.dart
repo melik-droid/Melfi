@@ -399,5 +399,43 @@ void main() {
       );
       expect((await accountById(cardId)).balanceKurus, -240000);
     });
+
+    test(
+      'draftOf preserves original description even when category changes',
+      () async {
+        await db.recordTransaction(
+          accountId: 'acc_cash_try',
+          type: 'expense',
+          amountKurus: 32500,
+          occurredAt: DateTime(2026, 11, 27),
+          description: 'MIGROS SANAL',
+          categoryId: 'cat_exp_other',
+        );
+
+        final originalTx = (await db.watchRecentTransactions().first).single;
+        final draft = draftOf(originalTx);
+        expect(draft.description, 'MIGROS SANAL');
+
+        await replaceExpense(
+          db,
+          savedExpenseOf(originalTx),
+          ExpenseDraft(
+            amountKurus: draft.amountKurus,
+            date: draft.date,
+            accountId: draft.accountId,
+            categoryId: 'cat_exp_market',
+            categoryName: 'Market & Gıda',
+            description: draft.description,
+            installments: draft.installments,
+          ),
+          isCreditCard: false,
+        );
+
+        final updatedTxs = await db.watchRecentTransactions().first;
+        expect(updatedTxs, hasLength(1));
+        expect(updatedTxs.single.description, 'MIGROS SANAL');
+        expect(updatedTxs.single.categoryId, 'cat_exp_market');
+      },
+    );
   });
 }

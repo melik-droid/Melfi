@@ -6,7 +6,9 @@ import '../features/credit_cards/credit_cards_screen.dart';
 import '../features/debts/debts_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/import_statements/import_screen.dart';
+import '../features/money/inbox_screen.dart';
 import '../features/money/money_screen.dart';
+import '../features/money/moves_screen.dart';
 import '../features/money/subscription_detail.dart';
 import '../features/plan/plan_screen.dart';
 import '../features/savings/savings_screen.dart';
@@ -36,6 +38,14 @@ GoRouter buildRouter({String initialLocation = '/'}) {
                 path: '/money',
                 builder: (context, state) => const MoneyScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'moves',
+                    builder: (context, state) => const MovesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'inbox',
+                    builder: (context, state) => const InboxScreen(),
+                  ),
                   GoRoute(
                     path: 'sub/:id',
                     builder: (context, state) => SubscriptionDetailScreen(
