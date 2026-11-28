@@ -18,41 +18,44 @@ void main() {
   });
 
   group('recurring rules', () {
-    test('kind derives type correctly for subscription, bill, and income', () async {
-      final subId = await db.createRecurringRule(
-        title: 'Claude',
-        accountId: 'acc_isbank_checking',
-        amountKurus: 100000,
-        dayOfMonth: 5,
-        kind: 'subscription',
-      );
-      final incId = await db.createRecurringRule(
-        title: 'Maaş',
-        accountId: 'acc_isbank_checking',
-        amountKurus: 1200000,
-        dayOfMonth: 15,
-        kind: 'income',
-      );
-      final billId = await db.createRecurringRule(
-        title: 'Elektrik',
-        accountId: 'acc_isbank_checking',
-        amountKurus: 45000,
-        dayOfMonth: 10,
-      );
+    test(
+      'kind derives type correctly for subscription, bill, and income',
+      () async {
+        final subId = await db.createRecurringRule(
+          title: 'Claude',
+          accountId: 'acc_isbank_checking',
+          amountKurus: 100000,
+          dayOfMonth: 5,
+          kind: 'subscription',
+        );
+        final incId = await db.createRecurringRule(
+          title: 'Maaş',
+          accountId: 'acc_isbank_checking',
+          amountKurus: 1200000,
+          dayOfMonth: 15,
+          kind: 'income',
+        );
+        final billId = await db.createRecurringRule(
+          title: 'Elektrik',
+          accountId: 'acc_isbank_checking',
+          amountKurus: 45000,
+          dayOfMonth: 10,
+        );
 
-      final rules = await db.watchRecurringRules().first;
-      final byId = {for (final r in rules) r.id: r};
+        final rules = await db.watchRecurringRules().first;
+        final byId = {for (final r in rules) r.id: r};
 
-      expect(byId[subId]!.type, 'expense');
-      expect(byId[subId]!.kind, 'subscription');
-      expect(byId[subId]!.cancelledAt, isNull);
+        expect(byId[subId]!.type, 'expense');
+        expect(byId[subId]!.kind, 'subscription');
+        expect(byId[subId]!.cancelledAt, isNull);
 
-      expect(byId[incId]!.type, 'income');
-      expect(byId[incId]!.kind, 'income');
+        expect(byId[incId]!.type, 'income');
+        expect(byId[incId]!.kind, 'income');
 
-      expect(byId[billId]!.type, 'expense');
-      expect(byId[billId]!.kind, 'bill');
-    });
+        expect(byId[billId]!.type, 'expense');
+        expect(byId[billId]!.kind, 'bill');
+      },
+    );
 
     test('updateRecurringRule updates provided fields only', () async {
       final id = await db.createRecurringRule(
@@ -112,29 +115,32 @@ void main() {
   });
 
   group('effective budgets', () {
-    test('carries forward latest budget on or before requested month', () async {
-      await db.upsertBudget(
-        categoryId: 'cat_exp_market',
-        yearMonth: '2026-09',
-        limitKurus: 100000,
-      );
-      await db.upsertBudget(
-        categoryId: 'cat_exp_market',
-        yearMonth: '2026-11',
-        limitKurus: 150000,
-      );
+    test(
+      'carries forward latest budget on or before requested month',
+      () async {
+        await db.upsertBudget(
+          categoryId: 'cat_exp_market',
+          yearMonth: '2026-09',
+          limitKurus: 100000,
+        );
+        await db.upsertBudget(
+          categoryId: 'cat_exp_market',
+          yearMonth: '2026-11',
+          limitKurus: 150000,
+        );
 
-      final oct = await db.watchEffectiveBudgets('2026-10').first;
-      expect(oct, hasLength(1));
-      expect(oct.single.limitKurus, 100000);
+        final oct = await db.watchEffectiveBudgets('2026-10').first;
+        expect(oct, hasLength(1));
+        expect(oct.single.limitKurus, 100000);
 
-      final dec = await db.watchEffectiveBudgets('2026-12').first;
-      expect(dec, hasLength(1));
-      expect(dec.single.limitKurus, 150000);
+        final dec = await db.watchEffectiveBudgets('2026-12').first;
+        expect(dec, hasLength(1));
+        expect(dec.single.limitKurus, 150000);
 
-      final aug = await db.watchEffectiveBudgets('2026-08').first;
-      expect(aug, isEmpty);
-    });
+        final aug = await db.watchEffectiveBudgets('2026-08').first;
+        expect(aug, isEmpty);
+      },
+    );
   });
 
   group('review inbox', () {
@@ -179,46 +185,52 @@ void main() {
       expect(lastPayload['category_id'], 'cat_exp_market');
     });
 
-    test('setTransactionsNeedReview marks existing transactions for review', () async {
-      final txId = await db.recordTransaction(
-        accountId: 'acc_cash_try',
-        type: 'expense',
-        amountKurus: 12000,
-        occurredAt: DateTime(2026, 11, 21),
-        description: 'A101',
-      );
-      expect(await db.watchReviewCount().first, 0);
+    test(
+      'setTransactionsNeedReview marks existing transactions for review',
+      () async {
+        final txId = await db.recordTransaction(
+          accountId: 'acc_cash_try',
+          type: 'expense',
+          amountKurus: 12000,
+          occurredAt: DateTime(2026, 11, 21),
+          description: 'A101',
+        );
+        expect(await db.watchReviewCount().first, 0);
 
-      await db.setTransactionsNeedReview([txId]);
+        await db.setTransactionsNeedReview([txId]);
 
-      final inbox = await db.watchReviewInbox().first;
-      expect(inbox, hasLength(1));
-      expect(inbox.single.id, txId);
-      expect(await db.watchReviewCount().first, 1);
-    });
+        final inbox = await db.watchReviewInbox().first;
+        expect(inbox, hasLength(1));
+        expect(inbox.single.id, txId);
+        expect(await db.watchReviewCount().first, 1);
+      },
+    );
   });
 
   group('merchant rules', () {
-    test('createMerchantRule trims pattern and streams via watchMerchantRules', () async {
-      final ruleId = await db.createMerchantRule(
-        pattern: '  MIGROS  ',
-        categoryId: 'cat_exp_market',
-      );
+    test(
+      'createMerchantRule trims pattern and streams via watchMerchantRules',
+      () async {
+        final ruleId = await db.createMerchantRule(
+          pattern: '  MIGROS  ',
+          categoryId: 'cat_exp_market',
+        );
 
-      final rules = await db.watchMerchantRules().first;
-      expect(rules, hasLength(1));
-      expect(rules.single.id, ruleId);
-      expect(rules.single.pattern, 'MIGROS');
-      expect(rules.single.categoryId, 'cat_exp_market');
+        final rules = await db.watchMerchantRules().first;
+        expect(rules, hasLength(1));
+        expect(rules.single.id, ruleId);
+        expect(rules.single.pattern, 'MIGROS');
+        expect(rules.single.categoryId, 'cat_exp_market');
 
-      final syncItems = await (db.select(
-        db.syncOutbox,
-      )..where((t) => t.tableNameCol.equals('merchant_rules'))).get();
-      expect(syncItems, hasLength(1));
-      final payload =
-          jsonDecode(syncItems.single.payloadJson) as Map<String, dynamic>;
-      expect(payload['pattern'], 'MIGROS');
-      expect(payload['category_id'], 'cat_exp_market');
-    });
+        final syncItems = await (db.select(
+          db.syncOutbox,
+        )..where((t) => t.tableNameCol.equals('merchant_rules'))).get();
+        expect(syncItems, hasLength(1));
+        final payload =
+            jsonDecode(syncItems.single.payloadJson) as Map<String, dynamic>;
+        expect(payload['pattern'], 'MIGROS');
+        expect(payload['category_id'], 'cat_exp_market');
+      },
+    );
   });
 }

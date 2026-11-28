@@ -7,7 +7,10 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import '../utils/money.dart';
 
 enum BankTemplate {
-  isBankasi('İş Bankası', 'İş Bankası hesap hareketi veya Maximum kart ekstresi'),
+  isBankasi(
+    'İş Bankası',
+    'İş Bankası hesap hareketi veya Maximum kart ekstresi',
+  ),
   ziraatBankasi('Ziraat Bankası', 'Ziraat vadesiz veya Bankkart ekstresi'),
   generic('Genel CSV / Excel', 'Otomatik başlık algılamalı genel şablon');
 
@@ -199,7 +202,9 @@ class StatementImporter {
         .toList();
 
     final dateRegex = RegExp(r'^(\d{2}[./-]\d{2}[./-]\d{4})\s+(.+)$');
-    final amountRegex = RegExp(r'([+-]?\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:TL|TRY)?');
+    final amountRegex = RegExp(
+      r'([+-]?\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:TL|TRY)?',
+    );
 
     final results = <ParsedStatementRow>[];
     for (final line in lines) {
@@ -214,8 +219,9 @@ class StatementImporter {
       if (amountMatches.isEmpty) continue;
 
       // Vadesiz ekstrede sondaki bakiye olabilir: birden fazla tutar varsa ilk tutar işlem tutarıdır.
-      final chosenMatch =
-          amountMatches.length >= 2 ? amountMatches[amountMatches.length - 2] : amountMatches.last;
+      final chosenMatch = amountMatches.length >= 2
+          ? amountMatches[amountMatches.length - 2]
+          : amountMatches.last;
       final rawAmount = chosenMatch.group(1)!;
       final signedKurus = MoneyUtils.parseToKurus(rawAmount);
       if (signedKurus == null || signedKurus == 0) continue;
@@ -282,8 +288,12 @@ class StatementImporter {
             h == 'islem tutari' ||
             h == 'harcama tutari',
       );
-      final borcIdx = normalized.indexWhere((h) => h == 'borc' || h.contains('borc tutar'));
-      final alacakIdx = normalized.indexWhere((h) => h == 'alacak' || h.contains('alacak tutar'));
+      final borcIdx = normalized.indexWhere(
+        (h) => h == 'borc' || h.contains('borc tutar'),
+      );
+      final alacakIdx = normalized.indexWhere(
+        (h) => h == 'alacak' || h.contains('alacak tutar'),
+      );
 
       if (dIdx != -1 && (aIdx != -1 || borcIdx != -1 || alacakIdx != -1)) {
         headerRowIndex = i;
@@ -294,12 +304,17 @@ class StatementImporter {
         descCol = normalized.indexWhere(
           (h) =>
               h.contains('aciklama') ||
-              h.contains('islem') && !h.contains('tarih') && !h.contains('tutar') ||
+              h.contains('islem') &&
+                  !h.contains('tarih') &&
+                  !h.contains('tutar') ||
               h.contains('isyeri') ||
               h.contains('description'),
         );
         refCol = normalized.indexWhere(
-          (h) => h.contains('dekont') || h.contains('fis') || h.contains('referans'),
+          (h) =>
+              h.contains('dekont') ||
+              h.contains('fis') ||
+              h.contains('referans'),
         );
         break;
       }
@@ -320,17 +335,21 @@ class StatementImporter {
       final date = parseDate(row[dateCol]);
       if (date == null) continue;
 
-      final desc = (descCol >= 0 && descCol < row.length && row[descCol].isNotEmpty)
+      final desc =
+          (descCol >= 0 && descCol < row.length && row[descCol].isNotEmpty)
           ? row[descCol].trim()
           : '${template.label} İşlemi';
-      final refNo = (refCol >= 0 && refCol < row.length && row[refCol].isNotEmpty)
+      final refNo =
+          (refCol >= 0 && refCol < row.length && row[refCol].isNotEmpty)
           ? row[refCol].trim()
           : null;
 
       int? signedKurus;
       String? explicitType;
 
-      if (amountCol >= 0 && amountCol < row.length && row[amountCol].trim().isNotEmpty) {
+      if (amountCol >= 0 &&
+          amountCol < row.length &&
+          row[amountCol].trim().isNotEmpty) {
         signedKurus = MoneyUtils.parseToKurus(row[amountCol]);
       } else {
         final borc = (debitCol >= 0 && debitCol < row.length)
@@ -350,7 +369,8 @@ class StatementImporter {
 
       if (signedKurus == null || signedKurus == 0) continue;
 
-      final txType = explicitType ??
+      final txType =
+          explicitType ??
           _resolveType(
             signedKurus: signedKurus,
             description: desc,
@@ -404,7 +424,9 @@ class StatementImporter {
       if (text.contains('maas') || text.contains('ucret')) {
         return 'cat_inc_salary';
       }
-      if (text.contains('faiz') || text.contains('temettu') || text.contains('fon')) {
+      if (text.contains('faiz') ||
+          text.contains('temettu') ||
+          text.contains('fon')) {
         return 'cat_inc_interest';
       }
       return 'cat_inc_freelance';
@@ -460,7 +482,9 @@ class StatementImporter {
         text.contains('mediamarkt')) {
       return 'cat_exp_shopping';
     }
-    if (text.contains('eczane') || text.contains('hastane') || text.contains('saglik')) {
+    if (text.contains('eczane') ||
+        text.contains('hastane') ||
+        text.contains('saglik')) {
       return 'cat_exp_health';
     }
     if (text.contains('faiz') ||

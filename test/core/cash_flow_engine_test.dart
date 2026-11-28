@@ -637,6 +637,55 @@ void main() {
       expect(oct.debtExtraKurus, 0);
     });
 
+    test(
+      'future months with a debt series do not count installments twice',
+      () {
+        final card = cardPair(
+          balanceKurus: -90000,
+          creditLimitKurus: 31210000,
+          closingDay: 10,
+          dueDay: 20,
+          minPaymentRate: 0.40,
+        );
+        final items = [
+          for (var i = 0; i < 3; i++)
+            InstallmentItem(
+              id: 'it$i',
+              planId: 'p',
+              accountId: card.$1.id,
+              installmentNumber: i + 1,
+              totalInstallments: 3,
+              amountKurus: 30000,
+              statementMonth: DateTime(2026, 12 + i, 1),
+              isPaid: false,
+              updatedAt: today,
+            ),
+        ];
+        final withSeries = CashFlowInputs(
+          today: today,
+          cards: [card],
+          installmentItems: items,
+          debtPaymentByMonth: const [90000],
+        );
+        final dec = CashFlowEngine.monthFlow(DateTime(2026, 12, 1), withSeries);
+        expect(dec.installmentsKurus, 0);
+        expect(dec.cardMinimumKurus, 90000);
+
+        final withoutSeries = CashFlowInputs(
+          today: today,
+          cards: [card],
+          installmentItems: items,
+        );
+        expect(
+          CashFlowEngine.monthFlow(
+            DateTime(2026, 12, 1),
+            withoutSeries,
+          ).installmentsKurus,
+          30000,
+        );
+      },
+    );
+
     test('future months use simulated payments', () {
       final inputs = CashFlowInputs(
         today: today,

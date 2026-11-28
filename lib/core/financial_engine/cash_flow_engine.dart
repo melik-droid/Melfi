@@ -138,17 +138,23 @@ class CashFlowEngine {
       for (final (account, profile) in activeCards) account.id: profile,
     };
 
-    final installmentsKurus = _installmentsForMonth(
-      normalizedMonth,
-      inputs.installmentItems,
-      cardProfiles,
-    );
+    // Card balances already include unpaid installments, so in future months
+    // that follow the payoff simulation the installments are paid out of the
+    // simulated card payment and must not be counted a second time.
+    final usesDebtSeries = isFuture && inputs.debtPaymentByMonth != null;
+    final installmentsKurus = usesDebtSeries
+        ? 0
+        : _installmentsForMonth(
+            normalizedMonth,
+            inputs.installmentItems,
+            cardProfiles,
+          );
 
     var loansKurus = 0;
     var cardMinimumKurus = 0;
     var debtExtraKurus = 0;
 
-    if (isFuture && inputs.debtPaymentByMonth != null) {
+    if (usesDebtSeries) {
       final series = inputs.debtPaymentByMonth!;
       final i = monthIdx - currentIdx;
       cardMinimumKurus = i - 1 < series.length ? series[i - 1] : 0;

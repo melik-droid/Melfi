@@ -16,17 +16,18 @@ final categoriesStreamProvider = StreamProvider<List<Category>>((ref) {
   return ref.watch(databaseProvider).watchCategories();
 });
 
-final recentTransactionsStreamProvider =
-    StreamProvider<List<Transaction>>((ref) {
+final recentTransactionsStreamProvider = StreamProvider<List<Transaction>>((
+  ref,
+) {
   return ref.watch(databaseProvider).watchRecentTransactions(limit: 150);
 });
 
 final monthTransactionsProvider =
     StreamProvider.family<List<Transaction>, DateTime>((ref, month) {
-  return ref
-      .watch(databaseProvider)
-      .watchTransactionsForMonth(month.year, month.month);
-});
+      return ref
+          .watch(databaseProvider)
+          .watchTransactionsForMonth(month.year, month.month);
+    });
 
 final monthBudgetsProvider = StreamProvider.family<List<Budget>, String>((
   ref,
@@ -45,20 +46,21 @@ final merchantRulesProvider = StreamProvider<List<MerchantRule>>((ref) {
 
 final creditCardsStreamProvider =
     StreamProvider<List<(Account, CreditCardProfile)>>((ref) {
-  return ref.watch(databaseProvider).watchCreditCards();
-});
+      return ref.watch(databaseProvider).watchCreditCards();
+    });
 
 final upcomingInstallmentsStreamProvider =
     StreamProvider<List<InstallmentItem>>((ref) {
-  return ref.watch(databaseProvider).watchUpcomingInstallments();
-});
+      return ref.watch(databaseProvider).watchUpcomingInstallments();
+    });
 
 final activeLoansStreamProvider = StreamProvider<List<Loan>>((ref) {
   return ref.watch(databaseProvider).watchActiveLoans();
 });
 
-final kmhAccountsStreamProvider =
-    StreamProvider<List<(Account, KmhProfile)>>((ref) {
+final kmhAccountsStreamProvider = StreamProvider<List<(Account, KmhProfile)>>((
+  ref,
+) {
   return ref.watch(databaseProvider).watchKmhAccounts();
 });
 

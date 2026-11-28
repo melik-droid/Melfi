@@ -4,9 +4,17 @@ import '../constants/tr_finance_defaults.dart';
 import 'credit_card_engine.dart';
 
 enum LoanType {
-  consumer('İhtiyaç Kredisi', TrFinanceDefaults.kkdfRate, TrFinanceDefaults.bsmvRate),
+  consumer(
+    'İhtiyaç Kredisi',
+    TrFinanceDefaults.kkdfRate,
+    TrFinanceDefaults.bsmvRate,
+  ),
   auto('Taşıt Kredisi', TrFinanceDefaults.kkdfRate, TrFinanceDefaults.bsmvRate),
-  mortgage('Konut Kredisi', TrFinanceDefaults.mortgageTaxRate, TrFinanceDefaults.mortgageTaxRate);
+  mortgage(
+    'Konut Kredisi',
+    TrFinanceDefaults.mortgageTaxRate,
+    TrFinanceDefaults.mortgageTaxRate,
+  );
 
   const LoanType(this.label, this.defaultKkdfRate, this.defaultBsmvRate);
 
@@ -128,8 +136,8 @@ class LoanEngine {
         paymentPart = principalPart + interestKurus + kkdfKurus + bsmvKurus;
       } else {
         paymentPart = standardPaymentKurus;
-        principalPart =
-            (paymentPart - interestKurus - kkdfKurus - bsmvKurus).clamp(0, remaining);
+        principalPart = (paymentPart - interestKurus - kkdfKurus - bsmvKurus)
+            .clamp(0, remaining);
       }
 
       remaining = (remaining - principalPart).clamp(0, principalKurus);
@@ -181,8 +189,8 @@ class LoanEngine {
     );
 
     final baselineCost = baseline.totalInterestKurus + baseline.totalTaxKurus;
-    final newPrincipal =
-        (currentRemainingPrincipalKurus - extraPaymentKurus).clamp(0, currentRemainingPrincipalKurus);
+    final newPrincipal = (currentRemainingPrincipalKurus - extraPaymentKurus)
+        .clamp(0, currentRemainingPrincipalKurus);
 
     if (newPrincipal == 0) {
       return LoanEarlyPayoffSimulation(

@@ -355,10 +355,7 @@ void main() {
       final kmhDebt = debts.firstWhere((d) => d.id == 'k1');
       expect(kmhDebt.kind, DebtKind.kmh);
       expect(kmhDebt.item.balanceKurus, 1500000);
-      expect(
-        kmhDebt.item.minimumPaymentKurus,
-        (1500000 * 0.05 * 1.3).round(),
-      );
+      expect(kmhDebt.item.minimumPaymentKurus, (1500000 * 0.05 * 1.3).round());
 
       final personalDebt = debts.firstWhere((d) => d.id == 'p_active');
       expect(personalDebt.kind, DebtKind.personal);

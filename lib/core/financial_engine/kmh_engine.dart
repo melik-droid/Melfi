@@ -3,10 +3,7 @@ import '../constants/tr_finance_defaults.dart';
 /// KMH (Ek Hesap) günlük bakiye noktası.
 /// Negatif `balanceKurus` değeri ek hesap kullanımını (borcu) temsil eder.
 class KmhBalancePoint {
-  const KmhBalancePoint({
-    required this.date,
-    required this.balanceKurus,
-  });
+  const KmhBalancePoint({required this.date, required this.balanceKurus});
 
   final DateTime date;
   final int balanceKurus;
@@ -49,7 +46,11 @@ class KmhEngine {
     double bsmvRate = TrFinanceDefaults.bsmvRate,
     int dayBasis = TrFinanceDefaults.bankingMonthDays,
   }) {
-    final start = DateTime(periodStart.year, periodStart.month, periodStart.day);
+    final start = DateTime(
+      periodStart.year,
+      periodStart.month,
+      periodStart.day,
+    );
     final end = DateTime(periodEnd.year, periodEnd.month, periodEnd.day);
     if (end.isBefore(start) || balanceHistory.isEmpty) {
       return const KmhAccrualResult(
@@ -82,7 +83,11 @@ class KmhEngine {
       // currentDay veya öncesindeki en güncel bakiye noktasını bul.
       int activeBalance = 0;
       for (final point in sorted) {
-        final pointDay = DateTime(point.date.year, point.date.month, point.date.day);
+        final pointDay = DateTime(
+          point.date.year,
+          point.date.month,
+          point.date.day,
+        );
         if (!pointDay.isAfter(currentDay)) {
           activeBalance = point.balanceKurus;
         } else {
@@ -115,8 +120,9 @@ class KmhEngine {
     return KmhAccrualResult(
       daysInOverdraft: daysInOverdraft,
       peakOverdraftKurus: peakOverdraft,
-      averageOverdraftKurus:
-          daysInOverdraft == 0 ? 0 : (overdraftSum / daysInOverdraft).round(),
+      averageOverdraftKurus: daysInOverdraft == 0
+          ? 0
+          : (overdraftSum / daysInOverdraft).round(),
       grossInterestKurus: grossKurus,
       kkdfKurus: kkdfKurus,
       bsmvKurus: bsmvKurus,

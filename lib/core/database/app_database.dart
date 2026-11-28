@@ -534,21 +534,20 @@ class AppDatabase extends _$AppDatabase {
   Future<void> setTransactionsNeedReview(List<String> ids) async {
     if (ids.isEmpty) return;
     await transaction(() async {
-      final txs =
-          await (select(transactions)
-                ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
-              .get();
+      final txs = await (select(
+        transactions,
+      )..where((t) => t.id.isIn(ids) & t.deletedAt.isNull())).get();
       if (txs.isEmpty) return;
 
       final now = DateTime.now();
-      await (update(transactions)
-            ..where((t) => t.id.isIn(ids) & t.deletedAt.isNull()))
-          .write(
-            TransactionsCompanion(
-              needsReview: const Value(true),
-              updatedAt: Value(now),
-            ),
-          );
+      await (update(
+        transactions,
+      )..where((t) => t.id.isIn(ids) & t.deletedAt.isNull())).write(
+        TransactionsCompanion(
+          needsReview: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
 
       for (final tx in txs) {
         await enqueueSync(
@@ -825,26 +824,17 @@ class AppDatabase extends _$AppDatabase {
       final now = DateTime.now();
 
       await (update(installmentPlans)..where((t) => t.id.equals(planId))).write(
-        InstallmentPlansCompanion(
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
+        InstallmentPlansCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
 
-      final items =
-          await (select(installmentItems)..where(
-                (t) => t.planId.equals(planId) & t.deletedAt.isNull(),
-              ))
-              .get();
-      await (update(installmentItems)..where(
-            (t) => t.planId.equals(planId) & t.deletedAt.isNull(),
-          ))
-          .write(
-            InstallmentItemsCompanion(
-              deletedAt: Value(now),
-              updatedAt: Value(now),
-            ),
-          );
+      final items = await (select(
+        installmentItems,
+      )..where((t) => t.planId.equals(planId) & t.deletedAt.isNull())).get();
+      await (update(
+        installmentItems,
+      )..where((t) => t.planId.equals(planId) & t.deletedAt.isNull())).write(
+        InstallmentItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
 
       final txs =
           await (select(transactions)..where(
@@ -898,20 +888,17 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
 
-      final items =
-          await (select(installmentItems)..where(
-                (t) => t.planId.equals(planId) & t.deletedAt.isNotNull(),
-              ))
-              .get();
-      await (update(installmentItems)..where(
-            (t) => t.planId.equals(planId) & t.deletedAt.isNotNull(),
-          ))
-          .write(
-            InstallmentItemsCompanion(
-              deletedAt: const Value(null),
-              updatedAt: Value(now),
-            ),
-          );
+      final items = await (select(
+        installmentItems,
+      )..where((t) => t.planId.equals(planId) & t.deletedAt.isNotNull())).get();
+      await (update(
+        installmentItems,
+      )..where((t) => t.planId.equals(planId) & t.deletedAt.isNotNull())).write(
+        InstallmentItemsCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
 
       final txs =
           await (select(transactions)..where(

@@ -146,9 +146,9 @@ class SupabaseSyncService {
       );
     }
 
-    final items = await (_db.select(_db.syncOutbox)
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-        .get();
+    final items = await (_db.select(
+      _db.syncOutbox,
+    )..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).get();
 
     if (items.isEmpty) {
       return const SyncRunResult(
@@ -163,8 +163,9 @@ class SupabaseSyncService {
 
     for (final item in items) {
       try {
-        final payload =
-            Map<String, dynamic>.from(jsonDecode(item.payloadJson) as Map);
+        final payload = Map<String, dynamic>.from(
+          jsonDecode(item.payloadJson) as Map,
+        );
         payload['user_id'] = user.id;
 
         if (item.operation == 'delete') {
@@ -177,14 +178,15 @@ class SupabaseSyncService {
           await client.from(item.tableNameCol).upsert(payload);
         }
 
-        await (_db.delete(_db.syncOutbox)
-              ..where((t) => t.id.equals(item.id)))
-            .go();
+        await (_db.delete(
+          _db.syncOutbox,
+        )..where((t) => t.id.equals(item.id))).go();
         pushed++;
       } catch (e) {
         failed++;
-        await (_db.update(_db.syncOutbox)..where((t) => t.id.equals(item.id)))
-            .write(
+        await (_db.update(
+          _db.syncOutbox,
+        )..where((t) => t.id.equals(item.id))).write(
           SyncOutboxCompanion(
             retryCount: Value(item.retryCount + 1),
             lastError: Value(e.toString()),
@@ -194,7 +196,10 @@ class SupabaseSyncService {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_lastSyncKey, DateTime.now().toUtc().toIso8601String());
+    await prefs.setString(
+      _lastSyncKey,
+      DateTime.now().toUtc().toIso8601String(),
+    );
 
     return SyncRunResult(
       pushedCount: pushed,

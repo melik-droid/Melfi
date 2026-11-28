@@ -243,7 +243,8 @@ class SavingsGoals extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   IntColumn get targetAmountKurus => integer()();
-  IntColumn get currentAmountKurus => integer().withDefault(const Constant(0))();
+  IntColumn get currentAmountKurus =>
+      integer().withDefault(const Constant(0))();
   DateTimeColumn get targetDate => dateTime().nullable()();
   IntColumn get monthlyContributionKurus =>
       integer().withDefault(const Constant(0))();

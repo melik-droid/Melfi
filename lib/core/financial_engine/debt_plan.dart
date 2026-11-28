@@ -24,10 +24,7 @@ class PlanDebt {
 
 /// Asgari ödeme tuzağı sonucu (sadece asgari ödenirse kapanış süresi ve faiz).
 class MinimumTrap {
-  const MinimumTrap({
-    required this.months,
-    required this.totalInterestKurus,
-  });
+  const MinimumTrap({required this.months, required this.totalInterestKurus});
 
   final int months;
   final int totalInterestKurus;
@@ -82,10 +79,7 @@ MinimumTrap minimumTrap({
     balance -= payment;
   }
 
-  return MinimumTrap(
-    months: months,
-    totalInterestKurus: totalInterest,
-  );
+  return MinimumTrap(months: months, totalInterestKurus: totalInterest);
 }
 
 /// Kartın içinde bulunulan ekstre dönemindeki harcama toplamı (kuruş).

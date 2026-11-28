@@ -18,8 +18,14 @@ class StrategyDebtItem {
 }
 
 enum DebtPayoffStrategy {
-  avalanche('Çığ (Avalanche)', 'En yüksek faizli borçtan başlar; toplam faizi minimize eder.'),
-  snowball('Kartopu (Snowball)', 'En küçük bakiyeli borçtan başlar; hızlı motivasyon sağlar.');
+  avalanche(
+    'Çığ (Avalanche)',
+    'En yüksek faizli borçtan başlar; toplam faizi minimize eder.',
+  ),
+  snowball(
+    'Kartopu (Snowball)',
+    'En küçük bakiyeli borçtan başlar; hızlı motivasyon sağlar.',
+  );
 
   const DebtPayoffStrategy(this.title, this.description);
 
@@ -154,9 +160,7 @@ class DebtStrategyEngine {
     final balances = <String, int>{
       for (final d in activeDebts) d.id: d.balanceKurus,
     };
-    final interestByDebt = <String, int>{
-      for (final d in activeDebts) d.id: 0,
-    };
+    final interestByDebt = <String, int>{for (final d in activeDebts) d.id: 0};
     final milestones = <DebtPayoffMilestone>[];
     final paidOffIds = <String>{};
     final balanceByMonth = <int>[];
@@ -164,10 +168,8 @@ class DebtStrategyEngine {
 
     // Toplam aylık sabit borç bütçesi = başlangıç asgari ödemeler + ek bütçe.
     // Bir borç kapandığında onun asgarisi diğer borçlara kartopu/çığ olarak aktarılır!
-    final totalMonthlyBudget = activeDebts.fold<int>(
-          0,
-          (sum, d) => sum + d.minimumPaymentKurus,
-        ) +
+    final totalMonthlyBudget =
+        activeDebts.fold<int>(0, (sum, d) => sum + d.minimumPaymentKurus) +
         (monthlyExtraBudgetKurus > 0 ? monthlyExtraBudgetKurus : 0);
 
     var month = 0;
@@ -216,21 +218,23 @@ class DebtStrategyEngine {
 
       // 3. Kalan ekstra bütçeyi strateji önceliğine göre dağıt
       if (remainingBudget > 0) {
-        final prioritized = activeDebts
-            .where((d) => !paidOffIds.contains(d.id))
-            .toList()
-          ..sort((a, b) {
-            if (strategy == DebtPayoffStrategy.avalanche) {
-              final rateCmp =
-                  b.effectiveMonthlyRate.compareTo(a.effectiveMonthlyRate);
-              if (rateCmp != 0) return rateCmp;
-              return balances[a.id]!.compareTo(balances[b.id]!);
-            } else {
-              final balCmp = balances[a.id]!.compareTo(balances[b.id]!);
-              if (balCmp != 0) return balCmp;
-              return b.effectiveMonthlyRate.compareTo(a.effectiveMonthlyRate);
-            }
-          });
+        final prioritized =
+            activeDebts.where((d) => !paidOffIds.contains(d.id)).toList()
+              ..sort((a, b) {
+                if (strategy == DebtPayoffStrategy.avalanche) {
+                  final rateCmp = b.effectiveMonthlyRate.compareTo(
+                    a.effectiveMonthlyRate,
+                  );
+                  if (rateCmp != 0) return rateCmp;
+                  return balances[a.id]!.compareTo(balances[b.id]!);
+                } else {
+                  final balCmp = balances[a.id]!.compareTo(balances[b.id]!);
+                  if (balCmp != 0) return balCmp;
+                  return b.effectiveMonthlyRate.compareTo(
+                    a.effectiveMonthlyRate,
+                  );
+                }
+              });
 
         for (final d in prioritized) {
           if (remainingBudget <= 0) break;

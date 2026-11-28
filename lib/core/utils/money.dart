@@ -28,9 +28,7 @@ class MoneyUtils {
         ? _trWhole.format(absKurus ~/ 100)
         : _trDecimal.format(major);
 
-    final prefix = isNegative
-        ? '-'
-        : (showSign && kurus > 0 ? '+' : '');
+    final prefix = isNegative ? '-' : (showSign && kurus > 0 ? '+' : '');
 
     if (currency == AppCurrency.xau) {
       return '$prefix$formattedNumber ${currency.symbol}';
@@ -88,8 +86,7 @@ class MoneyUtils {
     } else if (hasDot) {
       // TR formatında '10.000' veya '1.000.000' gibi 3 haneli gruplar binlik ayırıcıdır.
       final parts = cleaned.split('.');
-      if (parts.length > 2 ||
-          (parts.length == 2 && parts[1].length == 3)) {
+      if (parts.length > 2 || (parts.length == 2 && parts[1].length == 3)) {
         cleaned = cleaned.replaceAll('.', '');
       }
     }
@@ -125,7 +122,8 @@ class MoneyUtils {
         .trim();
     final dateKey =
         '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    final payload = '$accountId|$dateKey|$amountKurus|$normalizedDesc|${referenceNo ?? ''}';
+    final payload =
+        '$accountId|$dateKey|$amountKurus|$normalizedDesc|${referenceNo ?? ''}';
     return sha256.convert(utf8.encode(payload)).toString();
   }
 }
