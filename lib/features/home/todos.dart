@@ -68,7 +68,7 @@ List<HomeTodo> buildTodos(CashFlowInputs inputs, MonthFlow current) {
           title: '${account.name} asgari ödemesi',
           subtitle: isOverdue ? 'Son ödeme günü geçti' : null,
           amountKurus: minimum - paidThisMonth,
-          route: '/debt/cards',
+          route: '/debt/card/${account.id}',
         ),
       );
     }

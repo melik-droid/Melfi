@@ -65,7 +65,7 @@ List<UpcomingPayment> buildUpcoming(CashFlowInputs inputs, {int days = 14}) {
             title: '${account.name} · Asgari ödeme',
             amountKurus: amountKurus,
             kind: UpcomingKind.card,
-            route: '/debt/cards',
+            route: '/debt/card/${account.id}',
           ),
         );
       }

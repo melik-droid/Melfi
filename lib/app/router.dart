@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/icons.dart';
-import '../features/credit_cards/credit_cards_screen.dart';
+import '../features/debt/card_detail_screen.dart';
 import '../features/debts/debts_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/import_statements/import_screen.dart';
@@ -68,8 +68,10 @@ GoRouter buildRouter({String initialLocation = '/'}) {
                 builder: (context, state) => const DebtsScreen(),
                 routes: [
                   GoRoute(
-                    path: 'cards',
-                    builder: (context, state) => const CreditCardsScreen(),
+                    path: 'card/:id',
+                    builder: (context, state) => CardDetailScreen(
+                      accountId: state.pathParameters['id']!,
+                    ),
                   ),
                 ],
               ),

@@ -147,7 +147,7 @@ void main() {
       expect(items[1].title, 'İş Bankası · Asgari ödeme');
       expect(items[1].amountKurus, 400000);
       expect(items[1].kind, UpcomingKind.card);
-      expect(items[1].route, '/debt/cards');
+      expect(items[1].route, '/debt/card/card_is');
     });
 
     test('skips card with zero minimum amount', () {

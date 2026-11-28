@@ -168,7 +168,7 @@ void main() {
       expect(todos.length, 2);
       expect(todos[0].title, 'İş Bankası asgari ödemesi');
       expect(todos[0].amountKurus, 1701011);
-      expect(todos[0].route, '/debt/cards');
+      expect(todos[0].route, '/debt/card/card_is');
 
       expect(todos[1].title, 'Bu ay açık var');
       expect(todos[1].amountKurus, 612511);
