@@ -8,8 +8,8 @@ import 'package:melfi/core/financial_engine/cash_flow_engine.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_providers.dart';
 import 'package:melfi/features/home/home_screen.dart';
+import 'package:melfi/features/money/money_screen.dart';
 import 'package:melfi/features/plan/plan_screen.dart';
-import 'package:melfi/features/transactions/transactions_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/overrides.dart';
@@ -203,13 +203,8 @@ void main() {
     await t.tap(find.text('Gelirini ekle'));
     await t.pumpAndSettle();
 
-    expect(find.byType(TransactionsScreen), findsOneWidget);
-    expect(find.text('Gelir, Gider & Bütçe'), findsOneWidget);
-
-    // Flush Drift's zero-duration stream cleanup timer scheduled when
-    // TransactionsScreen's StreamBuilder unmounts.
-    await t.pumpWidget(const SizedBox.shrink());
-    await t.pump(const Duration(milliseconds: 1));
+    expect(find.byType(MoneyScreen), findsOneWidget);
+    expect(find.byKey(const Key('flowBar')), findsOneWidget);
   });
 
   testWidgets('month picker steps forward to Aralık 2026', (t) async {

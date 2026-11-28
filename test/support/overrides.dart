@@ -46,4 +46,8 @@ final emptyDbOverrides = [
     (ref) => Stream.value(const <AssetHolding>[]),
   ),
   pendingSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+  reviewCountProvider.overrideWith((ref) => Stream.value(0)),
+  merchantRulesProvider.overrideWith(
+    (ref) => Stream.value(const <MerchantRule>[]),
+  ),
 ];

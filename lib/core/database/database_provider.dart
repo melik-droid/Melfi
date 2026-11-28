@@ -32,7 +32,15 @@ final monthBudgetsProvider = StreamProvider.family<List<Budget>, String>((
   ref,
   yearMonth,
 ) {
-  return ref.watch(databaseProvider).watchBudgetsForMonth(yearMonth);
+  return ref.watch(databaseProvider).watchEffectiveBudgets(yearMonth);
+});
+
+final reviewCountProvider = StreamProvider<int>((ref) {
+  return ref.watch(databaseProvider).watchReviewCount();
+});
+
+final merchantRulesProvider = StreamProvider<List<MerchantRule>>((ref) {
+  return ref.watch(databaseProvider).watchMerchantRules();
 });
 
 final creditCardsStreamProvider =
