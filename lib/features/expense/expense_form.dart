@@ -64,10 +64,14 @@ class ExpenseForm extends ConsumerStatefulWidget {
     super.key,
     required this.onSaved,
     this.keyboardMode = false,
+    this.initial,
+    this.editing,
   });
 
   final void Function(SavedExpense saved) onSaved;
   final bool keyboardMode;
+  final ExpenseDraft? initial;
+  final SavedExpense? editing;
 
   @override
   ConsumerState<ExpenseForm> createState() => _ExpenseFormState();
@@ -88,8 +92,29 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm> {
   @override
   void initState() {
     super.initState();
-    _date = _dateOnly(ref.read(todayProvider));
+    final init = widget.initial;
+    if (init != null) {
+      final text = _formatInitialAmount(init.amountKurus);
+      _amountController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      _date = _dateOnly(init.date);
+      _selectedCategoryId = init.categoryId;
+      _selectedAccountId = init.accountId;
+      _installments = init.installments >= 1 ? init.installments : 1;
+    } else {
+      _date = _dateOnly(ref.read(todayProvider));
+    }
     _amountController.addListener(_onAmountChanged);
+  }
+
+  String _formatInitialAmount(int kurus) {
+    if (kurus <= 0) return '';
+    final whole = kurus ~/ 100;
+    final frac = kurus % 100;
+    if (frac == 0) return '$whole';
+    return '$whole,${frac.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -225,21 +250,40 @@ class _ExpenseFormState extends ConsumerState<ExpenseForm> {
     }
 
     final isCreditCard = account.type == 'credit_card';
-    final draft = ExpenseDraft(
-      amountKurus: amountKurus,
+    final initial = widget.initial;
+    final DateTime resolvedDate;
+    if (initial != null && _date == _dateOnly(initial.date)) {
+      resolvedDate = initial.date;
+    } else if (_date == _dateOnly(DateTime.now())) {
       // Keep the time of day for today's entries so the list stays in
       // entry order; picked past days stay at midnight.
-      date: _date == _dateOnly(DateTime.now()) ? DateTime.now() : _date,
+      resolvedDate = DateTime.now();
+    } else {
+      resolvedDate = _date;
+    }
+    final String? resolvedCategoryName =
+        (initial != null &&
+            initial.categoryName != null &&
+            _selectedCategoryId == initial.categoryId)
+        ? initial.categoryName
+        : category?.name;
+
+    final draft = ExpenseDraft(
+      amountKurus: amountKurus,
+      date: resolvedDate,
       accountId: account.id,
       categoryId: category?.id,
-      categoryName: category?.name,
+      categoryName: resolvedCategoryName,
       installments: isCreditCard ? _installments : 1,
     );
 
     setState(() => _saving = true);
     try {
       final db = ref.read(databaseProvider);
-      final saved = await saveExpense(db, draft, isCreditCard: isCreditCard);
+      final editing = widget.editing;
+      final saved = editing != null
+          ? await replaceExpense(db, editing, draft, isCreditCard: isCreditCard)
+          : await saveExpense(db, draft, isCreditCard: isCreditCard);
       widget.onSaved(saved);
     } finally {
       if (mounted) {

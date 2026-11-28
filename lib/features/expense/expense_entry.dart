@@ -3,19 +3,38 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../design/design.dart';
 import 'expense_actions.dart';
 import 'expense_form.dart';
 
-/// Opens "Harcama gir" as a bottom sheet on narrow viewports (< 840 px) and
-/// as a centred dialog on wide viewports (>= 840 px).
-Future<void> showExpenseEntry(BuildContext context) {
+/// Opens "Harcama gir" (or "Düzenle" when [edit] is provided) as a bottom
+/// sheet on narrow viewports (< 840 px) and as a centred dialog on wide
+/// viewports (>= 840 px).
+Future<void> showExpenseEntry(BuildContext context, {Transaction? edit}) async {
   final isWide = MediaQuery.sizeOf(context).width >= BerrakBreakpoints.wide;
   final db = ProviderScope.containerOf(
     context,
     listen: false,
   ).read(databaseProvider);
+
+  SavedExpense? oldSaved;
+  ExpenseDraft? oldDraft;
+  if (edit != null) {
+    oldSaved = savedExpenseOf(edit);
+    InstallmentPlan? plan;
+    final planId = edit.installmentPlanId;
+    if (planId != null) {
+      plan = await (db.select(
+        db.installmentPlans,
+      )..where((t) => t.id.equals(planId))).getSingleOrNull();
+      if (!context.mounted) return;
+    }
+    oldDraft = draftOf(edit, plan: plan);
+  }
+
+  final title = edit != null ? 'Düzenle' : 'Harcama gir';
 
   void handleSaved(BuildContext modalContext, SavedExpense saved) {
     Navigator.of(modalContext).pop();
@@ -24,21 +43,56 @@ Future<void> showExpenseEntry(BuildContext context) {
       context,
       message: 'Kaydedildi',
       onUndo: () {
-        unawaited(undoExpense(db, saved));
+        if (oldDraft != null) {
+          unawaited(_undoReplace(db, saved, oldDraft));
+        } else {
+          unawaited(undoExpense(db, saved));
+        }
       },
     );
   }
 
   if (isWide) {
-    return _showExpenseDialog(context, handleSaved);
+    return _showExpenseDialog(
+      context,
+      title: title,
+      initial: oldDraft,
+      editing: oldSaved,
+      onSaved: handleSaved,
+    );
   }
-  return _showExpenseSheet(context, handleSaved);
+  return _showExpenseSheet(
+    context,
+    title: title,
+    initial: oldDraft,
+    editing: oldSaved,
+    onSaved: handleSaved,
+  );
+}
+
+Future<void> _undoReplace(
+  AppDatabase db,
+  SavedExpense replacement,
+  ExpenseDraft previous,
+) async {
+  final account = await (db.select(
+    db.accounts,
+  )..where((t) => t.id.equals(previous.accountId))).getSingleOrNull();
+  await replaceExpense(
+    db,
+    replacement,
+    previous,
+    isCreditCard: account?.type == 'credit_card',
+  );
 }
 
 Future<void> _showExpenseSheet(
-  BuildContext context,
-  void Function(BuildContext modalContext, SavedExpense saved) onSaved,
-) {
+  BuildContext context, {
+  required String title,
+  required ExpenseDraft? initial,
+  required SavedExpense? editing,
+  required void Function(BuildContext modalContext, SavedExpense saved) onSaved,
+}) {
   final tokens = context.berrak;
   return showModalBottomSheet<void>(
     context: context,
@@ -84,7 +138,7 @@ Future<void> _showExpenseSheet(
             ),
             const SizedBox(height: 16),
             Text(
-              'Harcama gir',
+              title,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -92,7 +146,11 @@ Future<void> _showExpenseSheet(
               ),
             ),
             const SizedBox(height: 16),
-            ExpenseForm(onSaved: (saved) => onSaved(sheetContext, saved)),
+            ExpenseForm(
+              initial: initial,
+              editing: editing,
+              onSaved: (saved) => onSaved(sheetContext, saved),
+            ),
           ],
         ),
       );
@@ -101,9 +159,12 @@ Future<void> _showExpenseSheet(
 }
 
 Future<void> _showExpenseDialog(
-  BuildContext context,
-  void Function(BuildContext modalContext, SavedExpense saved) onSaved,
-) {
+  BuildContext context, {
+  required String title,
+  required ExpenseDraft? initial,
+  required SavedExpense? editing,
+  required void Function(BuildContext modalContext, SavedExpense saved) onSaved,
+}) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -130,7 +191,7 @@ Future<void> _showExpenseDialog(
                     children: [
                       Expanded(
                         child: Text(
-                          'Harcama gir',
+                          title,
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
@@ -166,6 +227,8 @@ Future<void> _showExpenseDialog(
                   const SizedBox(height: 16),
                   ExpenseForm(
                     keyboardMode: true,
+                    initial: initial,
+                    editing: editing,
                     onSaved: (saved) => onSaved(dialogContext, saved),
                   ),
                 ],

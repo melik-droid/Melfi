@@ -69,3 +69,46 @@ Future<void> undoExpense(AppDatabase db, SavedExpense saved) {
     SavedInstallment(:final planId) => db.deleteInstallmentPurchase(planId),
   };
 }
+
+SavedExpense savedExpenseOf(Transaction tx) {
+  final planId = tx.installmentPlanId;
+  if (planId != null) {
+    return SavedInstallment(planId);
+  }
+  return SavedTransaction(tx.id);
+}
+
+Future<void> deleteExpense(AppDatabase db, SavedExpense e) {
+  return undoExpense(db, e);
+}
+
+Future<void> restoreExpense(AppDatabase db, SavedExpense e) {
+  return switch (e) {
+    SavedTransaction(:final id) => db.restoreTransaction(id),
+    SavedInstallment(:final planId) => db.restoreInstallmentPurchase(planId),
+  };
+}
+
+Future<SavedExpense> replaceExpense(
+  AppDatabase db,
+  SavedExpense old,
+  ExpenseDraft d, {
+  required bool isCreditCard,
+}) {
+  return db.transaction(() async {
+    await deleteExpense(db, old);
+    return saveExpense(db, d, isCreditCard: isCreditCard);
+  });
+}
+
+ExpenseDraft draftOf(Transaction tx, {InstallmentPlan? plan}) {
+  final rawDesc = plan?.description ?? tx.description;
+  return ExpenseDraft(
+    amountKurus: plan?.totalAmountKurus ?? tx.amountKurus,
+    date: plan?.purchaseDate ?? tx.occurredAt,
+    accountId: plan?.accountId ?? tx.accountId,
+    categoryId: plan?.categoryId ?? tx.categoryId,
+    categoryName: rawDesc.isNotEmpty ? rawDesc : null,
+    installments: plan?.installmentCount ?? 1,
+  );
+}

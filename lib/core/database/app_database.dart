@@ -615,6 +615,59 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Future<void> restoreTransaction(String id) async {
+    await transaction(() async {
+      final tx = await (select(
+        transactions,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (tx == null || tx.deletedAt == null) return;
+
+      final now = DateTime.now();
+      await (update(transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
+
+      // Bakiye etkisini geri uygula
+      if (tx.type == 'income') {
+        await adjustAccountBalance(tx.accountId, tx.amountKurus);
+      } else if (tx.type == 'expense' || tx.type == 'interest') {
+        await adjustAccountBalance(tx.accountId, -tx.amountKurus);
+      } else if ((tx.type == 'transfer' || tx.type == 'card_payment') &&
+          tx.counterpartyAccountId != null) {
+        await adjustAccountBalance(tx.accountId, -tx.amountKurus);
+        await adjustAccountBalance(tx.counterpartyAccountId!, tx.amountKurus);
+      }
+
+      await enqueueSync(
+        tableName: 'transactions',
+        recordId: id,
+        operation: 'upsert',
+        payload: {
+          'id': tx.id,
+          'account_id': tx.accountId,
+          'counterparty_account_id': tx.counterpartyAccountId,
+          'category_id': tx.categoryId,
+          'type': tx.type,
+          'amount_kurus': tx.amountKurus,
+          'occurred_at': tx.occurredAt.toUtc().toIso8601String(),
+          'description': tx.description,
+          'note': tx.note,
+          'is_fixed': tx.isFixed,
+          'installment_plan_id': tx.installmentPlanId,
+          'installment_number': tx.installmentNumber,
+          'import_hash': tx.importHash,
+          'needs_review': tx.needsReview,
+          'deleted_at': null,
+          'created_at': tx.createdAt.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+        },
+      );
+    });
+  }
+
   // ==================== CREDIT CARDS ====================
 
   Stream<List<(Account, CreditCardProfile)>> watchCreditCards() {
@@ -823,6 +876,88 @@ class AppDatabase extends _$AppDatabase {
             'id': item.id,
             'deleted_at': now.toUtc().toIso8601String(),
             'updated_at': now.toUtc().toIso8601String(),
+          },
+        );
+      }
+    });
+  }
+
+  Future<void> restoreInstallmentPurchase(String planId) async {
+    await transaction(() async {
+      final plan = await (select(
+        installmentPlans,
+      )..where((t) => t.id.equals(planId))).getSingleOrNull();
+      if (plan == null || plan.deletedAt == null) return;
+
+      final now = DateTime.now();
+
+      await (update(installmentPlans)..where((t) => t.id.equals(planId))).write(
+        InstallmentPlansCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
+
+      final items =
+          await (select(installmentItems)..where(
+                (t) => t.planId.equals(planId) & t.deletedAt.isNotNull(),
+              ))
+              .get();
+      await (update(installmentItems)..where(
+            (t) => t.planId.equals(planId) & t.deletedAt.isNotNull(),
+          ))
+          .write(
+            InstallmentItemsCompanion(
+              deletedAt: const Value(null),
+              updatedAt: Value(now),
+            ),
+          );
+
+      final txs =
+          await (select(transactions)..where(
+                (t) =>
+                    t.installmentPlanId.equals(planId) &
+                    t.deletedAt.isNotNull(),
+              ))
+              .get();
+      for (final tx in txs) {
+        await restoreTransaction(tx.id);
+      }
+
+      await enqueueSync(
+        tableName: 'installment_plans',
+        recordId: planId,
+        operation: 'upsert',
+        payload: {
+          'id': plan.id,
+          'account_id': plan.accountId,
+          'category_id': plan.categoryId,
+          'description': plan.description,
+          'total_amount_kurus': plan.totalAmountKurus,
+          'installment_count': plan.installmentCount,
+          'purchase_date': plan.purchaseDate.toUtc().toIso8601String(),
+          'created_at': plan.createdAt.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+          'deleted_at': null,
+        },
+      );
+
+      for (final item in items) {
+        await enqueueSync(
+          tableName: 'installment_items',
+          recordId: item.id,
+          operation: 'upsert',
+          payload: {
+            'id': item.id,
+            'plan_id': item.planId,
+            'account_id': item.accountId,
+            'installment_number': item.installmentNumber,
+            'total_installments': item.totalInstallments,
+            'amount_kurus': item.amountKurus,
+            'statement_month': item.statementMonth.toUtc().toIso8601String(),
+            'is_paid': item.isPaid,
+            'updated_at': now.toUtc().toIso8601String(),
+            'deleted_at': null,
           },
         );
       }

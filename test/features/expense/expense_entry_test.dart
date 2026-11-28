@@ -292,4 +292,165 @@ void main() {
     await t.pump();
     expect(undone, 1);
   });
+
+  testWidgets('edit sheet is prefilled', (t) async {
+    await t.runAsync(
+      () => db.recordTransaction(
+        accountId: 'acc_cash_try',
+        type: 'expense',
+        amountKurus: 45000,
+        occurredAt: fixedToday,
+        description: 'Market & Gıda',
+        categoryId: 'cat_exp_market',
+      ),
+    );
+    final originalTx = (await recent(t)).single;
+
+    await pumpFullApp(t, const Size(390, 844));
+
+    final hostContext = t.element(find.byKey(const Key('addExpenseButton')));
+    final future = showExpenseEntry(hostContext, edit: originalTx);
+    await t.pumpAndSettle();
+    await settle(t);
+
+    expect(find.text('Düzenle'), findsOneWidget);
+    final amountField = t.widget<TextField>(
+      find.byKey(const Key('amountField')),
+    );
+    expect(amountField.controller?.text, '450');
+
+    await t.enterText(find.byKey(const Key('amountField')), '500');
+    await t.pump();
+
+    final saveButton = find.byKey(const Key('saveExpense'));
+    await t.ensureVisible(saveButton);
+    await t.pump();
+    await t.tap(saveButton);
+    await settle(t);
+    await t.pump(const Duration(milliseconds: 500));
+    await future;
+
+    final afterEdit = await recent(t);
+    expect(afterEdit, hasLength(1));
+    expect(afterEdit.single.amountKurus, 50000);
+    expect(find.text('Kaydedildi'), findsOneWidget);
+
+    // Geri al replaces back to the old 45000 draft.
+    await t.tap(find.text('Geri al'));
+    await settle(t);
+    await t.pump(const Duration(milliseconds: 500));
+
+    final afterUndo = await recent(t);
+    expect(afterUndo, hasLength(1));
+    expect(afterUndo.single.amountKurus, 45000);
+    expect(afterUndo.single.categoryId, 'cat_exp_market');
+
+    await unmountAndFlushDrift(t);
+  });
+
+  testWidgets('edit installment prefills and replaces 3 taksit with 6', (
+    t,
+  ) async {
+    final cardId = (await t.runAsync(
+      () => db.createCreditCard(
+        name: 'İş Bankası',
+        bankName: 'İş Bankası',
+        creditLimitKurus: 31210000,
+        currentDebtKurus: 0,
+        closingDay: 10,
+        dueDay: 20,
+        minPaymentRate: 0.40,
+        contractualMonthlyRate: 0.045,
+        overdueMonthlyRate: 0.048,
+      ),
+    ))!;
+    final oldPlanId = (await t.runAsync(
+      () => db.createInstallmentPurchase(
+        cardAccountId: cardId,
+        description: 'Alışveriş & Teknoloji',
+        totalAmountKurus: 180000,
+        installmentCount: 3,
+        purchaseDate: fixedToday,
+        categoryId: 'cat_exp_shopping',
+      ),
+    ))!;
+    final originalTx = (await recent(t)).single;
+
+    await pumpFullApp(t, const Size(1440, 900));
+
+    final hostContext = t.element(find.byKey(const Key('sidebar')));
+    final future = showExpenseEntry(hostContext, edit: originalTx);
+    await settle(t);
+    await t.pumpAndSettle();
+
+    expect(find.text('Düzenle'), findsOneWidget);
+    final amountField = t.widget<TextField>(
+      find.byKey(const Key('amountField')),
+    );
+    expect(amountField.controller?.text, '1800');
+    expect(find.byKey(const Key('installmentPicker')), findsOneWidget);
+
+    final sixChip = find.descendant(
+      of: find.byKey(const Key('installmentPicker')),
+      matching: find.text('6'),
+    );
+    await t.ensureVisible(sixChip);
+    await t.pump();
+    await t.tap(sixChip);
+    await settle(t);
+
+    final saveButton = find.byKey(const Key('saveExpense'));
+    await t.ensureVisible(saveButton);
+    await t.pump();
+    await t.tap(saveButton);
+    await settle(t);
+    await t.pump(const Duration(milliseconds: 500));
+    await future;
+
+    final activePlans = (await t.runAsync(
+      () => (db.select(
+        db.installmentPlans,
+      )..where((p) => p.deletedAt.isNull())).get(),
+    ))!;
+    expect(activePlans, hasLength(1));
+    expect(activePlans.single.installmentCount, 6);
+    expect(activePlans.single.id, isNot(oldPlanId));
+
+    final activeItems = (await t.runAsync(
+      () => (db.select(
+        db.installmentItems,
+      )..where((i) => i.deletedAt.isNull())).get(),
+    ))!;
+    expect(activeItems, hasLength(6));
+
+    final cardAfterEdit = (await t.runAsync(
+      () => (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(cardId))).getSingle(),
+    ))!;
+    expect(cardAfterEdit.balanceKurus, -180000);
+
+    // Geri al restores a 3-installment plan and keeps card balance intact.
+    await t.tap(find.text('Geri al'));
+    await settle(t);
+    await t.pump(const Duration(milliseconds: 500));
+
+    final plansAfterUndo = (await t.runAsync(
+      () => (db.select(
+        db.installmentPlans,
+      )..where((p) => p.deletedAt.isNull())).get(),
+    ))!;
+    expect(plansAfterUndo, hasLength(1));
+    expect(plansAfterUndo.single.installmentCount, 3);
+    expect(
+      (await t.runAsync(
+        () => (db.select(
+          db.accounts,
+        )..where((a) => a.id.equals(cardId))).getSingle(),
+      ))!.balanceKurus,
+      -180000,
+    );
+
+    await unmountAndFlushDrift(t);
+  });
 }
