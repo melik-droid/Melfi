@@ -160,7 +160,7 @@ void main() {
       await pumpCalendarApp(t, today: DateTime(2026, 11, 27));
 
       // Today (27) has no marks or transactions.
-      expect(find.text('Bu gün kayıt yok.'), findsOneWidget);
+      expect(find.text('Bu günde kayıt yok.'), findsOneWidget);
       expect(find.text('Claude'), findsNothing);
 
       // Tap day 5 -> lists Claude mark and Kahve Molası transaction.
@@ -169,7 +169,7 @@ void main() {
 
       expect(find.text('Claude'), findsOneWidget);
       expect(find.text('Kahve Molası'), findsOneWidget);
-      expect(find.text('Bu gün kayıt yok.'), findsNothing);
+      expect(find.text('Bu günde kayıt yok.'), findsNothing);
 
       await unmountAndFlushDrift(t);
     });

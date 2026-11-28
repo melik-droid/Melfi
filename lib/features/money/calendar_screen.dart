@@ -508,7 +508,7 @@ class _SelectedDayDetails extends StatelessWidget {
           SurfaceBox(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: Text(
-              'Bu gün kayıt yok.',
+              'Bu günde kayıt yok.',
               style: TextStyle(fontSize: 14, color: tokens.muted),
             ),
           )
