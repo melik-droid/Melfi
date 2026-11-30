@@ -1,0 +1,138 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/prefs.dart';
+import '../../design/design.dart';
+import 'account_sheets.dart';
+import 'wallet_model.dart';
+import 'wallet_ui.dart';
+
+/// Opens the new-account form.
+void openNewAccount(BuildContext context) =>
+    showMelfiSheet<void>(context, accountFormPage(AccountFormMode.create));
+
+/// "Ek hesaptan ₺X · limit ₺Y" when the overdraft is in use, else the bank.
+String? accountSub(AccountView v, AppPrefs prefs) {
+  final limit = v.account.overdraftLimitKurus;
+  if (v.balanceKurus < 0 && limit != null && limit > 0) {
+    return 'Ek hesaptan ${prefs.money(v.overdraftUsedKurus)} · '
+        'limit ${prefs.money(limit)}';
+  }
+  return v.account.bankName;
+}
+
+/// The Hesaplar part of Cüzdan: total balance and the account list.
+class AccountsSection extends ConsumerWidget {
+  const AccountsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wallet = ref.watch(walletProvider).value;
+    if (wallet == null) return const SizedBox.shrink();
+    final prefs = ref.watch(prefsProvider);
+    final c = context.colors;
+    final total = wallet.totalBalance;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Figure(
+            label: 'Toplam bakiye',
+            value: prefs.money(total),
+            size: 32,
+            color: total < 0 ? c.danger : null,
+          ),
+        ),
+        const SizedBox(height: 12),
+        MCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, v) in wallet.accounts.indexed) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                _AccountRow(v),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccountRow extends ConsumerWidget {
+  const _AccountRow(this.v);
+
+  final AccountView v;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(prefsProvider);
+    final c = context.colors;
+    final negative = v.balanceKurus < 0;
+    final sub = accountSub(v, prefs);
+    final hasLimit = (v.account.overdraftLimitKurus ?? 0) > 0;
+
+    return Pressable(
+      onTap: () =>
+          showMelfiSheet<void>(context, accountDetailPage(v.account.id)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                LetterTile(v.account.name),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        v.account.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: walletText(context, 15, weight: FontWeight.w500),
+                      ),
+                      if (sub != null && sub.isNotEmpty)
+                        Text(
+                          sub,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: walletText(context, 12, color: c.muted),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      prefs.money(v.balanceKurus),
+                      style: walletText(
+                        context,
+                        15,
+                        weight: FontWeight.w600,
+                        color: negative ? c.danger : c.text,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (negative && hasLimit) ...[
+              const SizedBox(height: 8),
+              ShareBar(share: v.overdraftShare, color: c.dangerBar, height: 4),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

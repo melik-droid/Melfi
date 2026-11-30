@@ -60,4 +60,14 @@ void main() {
       expect(parseMoney(bad), isNull, reason: '"$bad"');
     }
   });
+
+  test('moneyInput writes a value the way it is typed', () {
+    expect(moneyInput(-125050), '-1.250,50');
+    expect(moneyInput(500000), '5.000');
+    expect(moneyInput(0), '0');
+    expect(moneyInput(5), '0,05');
+    for (final x in [-125050, 0, 500000, 5, 123456789]) {
+      expect(parseMoney(moneyInput(x)), x, reason: '$x');
+    }
+  });
 }

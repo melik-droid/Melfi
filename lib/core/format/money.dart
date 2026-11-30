@@ -41,6 +41,15 @@ String _grouped(int value) {
   return out.toString();
 }
 
+/// [kurus] the way it is typed into a field: `-1.250,50`, `5.000`.
+String moneyInput(int kurus) {
+  final abs = kurus.abs();
+  final decimals = abs % 100 == 0
+      ? ''
+      : ',${(abs % 100).toString().padLeft(2, '0')}';
+  return '${kurus < 0 ? '-' : ''}${_grouped(abs ~/ 100)}$decimals';
+}
+
 // sign, optional ₺, plain or dot-grouped lira, optional 1–2 decimals
 final _typed = RegExp(r'^([-−])?₺?(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$');
 

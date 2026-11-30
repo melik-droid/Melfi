@@ -1,0 +1,197 @@
+import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/repos/accounts_repo.dart';
+import 'package:melfi/data/repos/cards_repo.dart';
+import 'package:melfi/features/wallet/wallet_model.dart';
+
+/// "Today" for wallet widget tests.
+final walletToday = DateTime(2026, 11, 30);
+final _t0 = DateTime(2026, 11, 1, 9);
+
+Account acc(
+  String id, {
+  String? name,
+  String kind = 'bank',
+  String? bank = 'Banka',
+  int balance = 0,
+  int? limit,
+  DateTime? created,
+}) => Account(
+  id: id,
+  createdAt: created ?? _t0,
+  updatedAt: _t0,
+  name: name ?? id,
+  kind: kind,
+  bankName: kind == 'cash' ? null : bank,
+  openingBalanceKurus: balance,
+  openingAt: _t0,
+  overdraftLimitKurus: limit,
+  sortOrder: 0,
+);
+
+Account cashAcc({int balance = 0}) =>
+    acc(cashAccountId, name: 'Nakit', kind: 'cash', balance: balance);
+
+CardRow cardRow(
+  String id, {
+  String? name,
+  String bank = 'İş Bankası',
+  String? last4 = '4821',
+  int theme = 0,
+  int debt = 0,
+  int limit = 6000000,
+  int cut = 25,
+  int due = 5,
+  int order = 0,
+  DateTime? created,
+}) => CardRow(
+  id: id,
+  createdAt: created ?? _t0,
+  updatedAt: _t0,
+  name: name ?? id,
+  bankName: bank,
+  last4: last4,
+  theme: theme,
+  limitKurus: limit,
+  openingDebtKurus: debt,
+  openingAt: _t0,
+  statementDay: cut,
+  dueDay: due,
+  sortOrder: order,
+);
+
+Wallet testWallet({
+  List<Account>? accounts,
+  List<CardRow> cards = const [],
+  Map<String, String> settings = const {},
+}) => buildWallet(
+  accounts: accounts ?? [cashAcc()],
+  cards: cards,
+  moves: const [],
+  purchases: const [],
+  settings: settings,
+  today: walletToday,
+);
+
+/// Records what the screens ask the accounts repository to do.
+class FakeAccounts implements AccountsRepo {
+  final calls = <String>[];
+
+  /// Completes each call; tests may hold it to catch double submits.
+  Future<void> Function()? delay;
+
+  Future<void> _wait() async => delay?.call();
+
+  @override
+  AppDatabase get db => throw UnimplementedError();
+
+  @override
+  Stream<List<Account>> watchActive() => const Stream.empty();
+
+  @override
+  Future<String> add({
+    required String name,
+    String? bankName,
+    required int balanceKurus,
+    int? overdraftLimitKurus,
+  }) async {
+    calls.add('add $name|$bankName|$balanceKurus|$overdraftLimitKurus');
+    await _wait();
+    return 'new';
+  }
+
+  @override
+  Future<void> update(
+    String id, {
+    required String name,
+    String? bankName,
+    int? overdraftLimitKurus,
+  }) async => calls.add('update $id $name|$bankName|$overdraftLimitKurus');
+
+  @override
+  Future<void> correctBalance(String id, int balanceKurus) async =>
+      calls.add('correctBalance $id $balanceKurus');
+
+  @override
+  Future<String?> archive(String id) async {
+    calls.add('archive $id');
+    return 'account:$id';
+  }
+
+  @override
+  Future<void> restore(Account snapshot, {String? defaultPayment}) async =>
+      calls.add('restore ${snapshot.id} $defaultPayment');
+
+  @override
+  Future<void> remove(String id) async => calls.add('remove $id');
+}
+
+/// Records what the screens ask the cards repository to do.
+class FakeCards implements CardsRepo {
+  final calls = <String>[];
+  Future<void> Function()? delay;
+
+  @override
+  AppDatabase get db => throw UnimplementedError();
+
+  @override
+  Stream<List<CardRow>> watchActive() => const Stream.empty();
+
+  @override
+  Future<String> add({
+    required String name,
+    required String bankName,
+    String? last4,
+    required int theme,
+    required int limitKurus,
+    required int debtKurus,
+    required int statementDay,
+    required int dueDay,
+  }) async {
+    calls.add(
+      'add $name|$bankName|$last4|$theme|$limitKurus|$debtKurus|'
+      '$statementDay|$dueDay',
+    );
+    await delay?.call();
+    return 'new';
+  }
+
+  @override
+  Future<void> update(
+    String id, {
+    required String name,
+    required String bankName,
+    String? last4,
+    required int theme,
+    required int limitKurus,
+    required int statementDay,
+    required int dueDay,
+  }) async => calls.add(
+    'update $id $name|$bankName|$last4|$theme|$limitKurus|'
+    '$statementDay|$dueDay',
+  );
+
+  @override
+  Future<void> correctDebt(String id, int debtKurus) async =>
+      calls.add('correctDebt $id $debtKurus');
+
+  @override
+  Future<String?> archive(String id) async {
+    calls.add('archive $id');
+    return null;
+  }
+
+  @override
+  Future<void> restore(CardRow snapshot, {String? defaultPayment}) async =>
+      calls.add('restore ${snapshot.id} $defaultPayment');
+
+  @override
+  Future<void> remove(String id) async => calls.add('remove $id');
+
+  @override
+  Future<void> reorder(List<String> ids) async =>
+      calls.add('reorder ${ids.join(',')}');
+
+  @override
+  Future<void> resetOrder() async => calls.add('resetOrder');
+}
