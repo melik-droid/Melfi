@@ -48,3 +48,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/inter/Inter-Bold.ttf
           weight: 700
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/geist-mono/GeistMono-Regular.ttf
+        - asset: assets/fonts/geist-mono/GeistMono-Medium.ttf
+          weight: 500
+    - family: Lucide
+      fonts:
+        - asset: assets/fonts/lucide/lucide.ttf
