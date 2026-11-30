@@ -28,3 +28,12 @@ ellipsis
 briefcase
 laptop
 gift
+credit-card
+landmark
+banknote
+star
+grip-vertical
+arrow-up-down
+pencil
+archive
+nfc
