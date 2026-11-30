@@ -6,6 +6,7 @@ export 'components/pressable.dart';
 export 'components/segmented.dart';
 export 'components/sheet.dart';
 export 'components/switch_row.dart';
+export 'components/toast.dart';
 export 'icons.g.dart';
 export 'theme.dart';
 export 'tokens.dart';
