@@ -606,6 +606,83 @@ void main() {
     });
   });
 
+  group('undo with the sheet open again', () {
+    Future<void> saveAndReopen(WidgetTester t, String row) async {
+      await tapOn(t, find.text(row));
+      await keys(t, '9000');
+      await tapOn(t, find.text('Kaydet'));
+      await tapOn(t, find.text(row));
+      expect(amount(t), '₺9.000');
+    }
+
+    testWidgets('the sheet follows the undone limit', (t) async {
+      await pumpBudget(t);
+      await saveAndReopen(t, 'Market');
+      await tapOn(t, find.text('Geri al'));
+      expect(amount(t), '₺8.000');
+      expect(find.text('₺7.000 kaldı'), findsNWidgets(2));
+    });
+
+    testWidgets('undoing a first limit empties the sheet', (t) async {
+      await pumpBudget(t, cats: limited(yemek: null));
+      await tapOn(t, find.text('Sınır ekle'));
+      await tapOn(t, find.text('Yemek'));
+      await keys(t, '9000');
+      await tapOn(t, find.text('Kaydet'));
+      await tapOn(t, find.text('Yemek'));
+      expect(find.text('Sınırı kaldır'), findsOneWidget);
+      await tapOn(t, find.text('Geri al'));
+      expect(amount(t), '₺0');
+      expect(find.text('Sınırı kaldır'), findsNothing);
+      expect(enabled(t, 'Kaydet'), isFalse);
+    });
+
+    testWidgets('a figure being typed is left alone', (t) async {
+      await pumpBudget(t);
+      await saveAndReopen(t, 'Market');
+      await keys(t, '7');
+      await tapOn(t, find.text('Geri al'));
+      expect(amount(t), '₺7');
+    });
+
+    testWidgets('a stepped figure is left alone', (t) async {
+      await pumpBudget(t);
+      await saveAndReopen(t, 'Market');
+      await tapOn(t, step('500 artır'));
+      await tapOn(t, find.text('Geri al'));
+      expect(amount(t), '₺9.500');
+    });
+  });
+
+  group('over by less than a lira, with kuruş off', () {
+    const noKurus = AppPrefs(showKurus: false);
+
+    for (final (limit, note) in [
+      (99960, '₺0,40 aşıldı'),
+      (99999, '₺0,01 aşıldı'),
+      (99950, '₺1 aşıldı'),
+    ]) {
+      testWidgets('reads $note, never over by nothing', (t) async {
+        await pumpBudget(
+          t,
+          cats: limited(market: limit),
+          prefs: noKurus,
+        );
+        expect(find.text(note), findsOneWidget);
+        expect(find.text('₺0 aşıldı'), findsNothing);
+      });
+    }
+
+    testWidgets('hidden amounts stay hidden', (t) async {
+      await pumpBudget(
+        t,
+        cats: limited(market: 99960),
+        prefs: const AppPrefs(showKurus: false, hideAmounts: true),
+      );
+      expect(textsWithDigits(t), ['Kasım 2026']);
+    });
+  });
+
   group('new limit sheet', () {
     testWidgets('lists the expense categories without a limit', (t) async {
       await openLimit(t, newLimitPage(november));

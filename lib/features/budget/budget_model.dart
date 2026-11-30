@@ -65,6 +65,10 @@ Color budgetBar(BudgetState state, MelfiColors c) =>
     state == BudgetState.over ? c.dangerBar : budgetInk(state, c);
 
 /// `₺150 kaldı`, or `₺150 aşıldı` once over.
-String budgetLeftText(AppPrefs prefs, int leftKurus) => leftKurus < 0
-    ? '${prefs.money(-leftKurus)} aşıldı'
-    : '${prefs.money(leftKurus)} kaldı';
+String budgetLeftText(AppPrefs prefs, int leftKurus) {
+  if (leftKurus >= 0) return '${prefs.money(leftKurus)} kaldı';
+  final over = -leftKurus;
+  // With kuruş off, under half a lira would round to over by nothing.
+  final shown = over < 50 ? prefs.copyWith(showKurus: true) : prefs;
+  return '${shown.money(over)} aşıldı';
+}

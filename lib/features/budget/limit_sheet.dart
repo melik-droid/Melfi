@@ -59,6 +59,10 @@ class _Limit extends ConsumerStatefulWidget {
 
 class _LimitState extends ConsumerState<_Limit> {
   TypedAmount? _amount;
+
+  /// The saved limit [_amount] started from, and whether the user changed it.
+  int? _start;
+  bool _edited = false;
   bool _saving = false;
 
   /// The category as it was when saving began: the sheet must not change while
@@ -107,16 +111,26 @@ class _LimitState extends ConsumerState<_Limit> {
     if (category == null || spent == null) return const SizedBox.shrink();
 
     final saved = category.monthlyLimitKurus;
-    final typed = _amount ??= TypedAmount(saved);
+    // An untouched figure follows the saved limit, so an undo shows here too.
+    if (_amount == null || (!_edited && saved != _start)) {
+      _start = saved;
+      _amount = TypedAmount(saved);
+    }
+    final typed = _amount!;
     final limit = typed.kurus;
     final taken = spent[category.id] ?? 0;
     final state = budgetState(taken, limit, prefs.budgetWarn);
     final c = context.colors;
     const side = EdgeInsets.symmetric(horizontal: 20);
 
-    void press(String key) =>
-        setState(() => typed.press(key, hidden: prefs.hideAmounts));
-    void step(int by) => setState(() => typed.set(limit + by));
+    void press(String key) => setState(() {
+      _edited = true;
+      typed.press(key, hidden: prefs.hideAmounts);
+    });
+    void step(int by) => setState(() {
+      _edited = true;
+      typed.set(limit + by);
+    });
 
     return KeypadFocus(
       onKey: press,
