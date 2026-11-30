@@ -11,8 +11,8 @@ String newId() => _uuid.v4();
 /// Columns every synced record has. Rows are soft deleted.
 mixin SyncColumns on Table {
   TextColumn get id => text().clientDefault(newId)();
-  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
-  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
@@ -274,7 +274,7 @@ class PersonalDebts extends Table with SyncColumns {
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
-  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => {key};

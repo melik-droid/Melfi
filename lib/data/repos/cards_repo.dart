@@ -59,8 +59,8 @@ class CardsRepo {
             statementDay: statementDay,
             dueDay: dueDay,
             sortOrder: Value(last == null ? 0 : last + 1),
-            createdAt: Value(now),
-            updatedAt: Value(now),
+            createdAt: now,
+            updatedAt: now,
           ),
         );
     return id;

@@ -37,6 +37,8 @@ void main() {
         .into(db.accounts)
         .insert(
           AccountsCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: const Value('bank'),
             name: 'İş Bankası',
             kind: 'bank',
@@ -48,6 +50,8 @@ void main() {
         .into(db.cards)
         .insert(
           CardsCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: const Value('card'),
             name: 'Maximum',
             bankName: 'İş Bankası',
@@ -63,6 +67,8 @@ void main() {
         .into(db.personalDebts)
         .insert(
           PersonalDebtsCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: const Value('debt'),
             personName: 'Kardeşim',
             totalKurus: 300000,
@@ -72,6 +78,8 @@ void main() {
         .into(db.installmentPurchases)
         .insert(
           InstallmentPurchasesCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: const Value('purchase'),
             cardId: 'card',
             categoryId: seedId('cat-exp-0'),
@@ -84,6 +92,8 @@ void main() {
         .into(db.recurringRules)
         .insert(
           RecurringRulesCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: const Value('rule'),
             kind: 'expense',
             name: 'Kira',
@@ -116,6 +126,8 @@ void main() {
       .into(db.movements)
       .insert(
         MovementsCompanion.insert(
+          createdAt: db.now(),
+          updatedAt: db.now(),
           id: Value.absentIfNull(id),
           kind: kind,
           amountKurus: amount,
@@ -290,6 +302,8 @@ void main() {
         .into(db.categories)
         .insert(
           CategoriesCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: Value(id),
             name: name,
             nameKey: trLower(name),
@@ -339,6 +353,8 @@ void main() {
         .into(db.cardStatements)
         .insert(
           CardStatementsCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             cardId: 'card',
             cutDate: day,
             amountKurus: amount,
@@ -428,6 +444,8 @@ void main() {
         .into(db.recurringRules)
         .insert(
           RecurringRulesCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: Value('r${n++}'),
             kind: kind,
             name: 'Kural',
@@ -465,6 +483,8 @@ void main() {
         .into(db.loans)
         .insert(
           LoansCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: Value('l${n++}'),
             name: 'Konut',
             installmentKurus: 100,
@@ -487,6 +507,8 @@ void main() {
           .into(db.accounts)
           .insert(
             AccountsCompanion.insert(
+              createdAt: db.now(),
+              updatedAt: db.now(),
               name: 'Cüzdan',
               kind: 'cash',
               openingBalanceKurus: 0,
@@ -509,6 +531,8 @@ void main() {
         .into(db.cards)
         .insert(
           CardsCompanion.insert(
+            createdAt: db.now(),
+            updatedAt: db.now(),
             id: Value('c${n++}'),
             name: 'Kart',
             bankName: 'Banka',
@@ -537,6 +561,21 @@ void main() {
     await timed.setSetting('theme_mode', 'light');
     final row = await timed.select(timed.settings).getSingle();
     expect(row.updatedAt, DateTime(2026, 11, 30, 10, 0, 5));
+  });
+
+  test('seed writes one timestamp', () async {
+    final timed = testDb(clock: () => DateTime(2026, 11, 30, 10, 0, 0, 700));
+    addTearDown(timed.close);
+    final at = DateTime(2026, 11, 30, 10);
+    final cash = await timed.select(timed.accounts).getSingle();
+    expect(cash.createdAt, at);
+    expect(cash.updatedAt, at);
+    final categories = await timed.select(timed.categories).get();
+    expect(categories, hasLength(15));
+    for (final c in categories) {
+      expect(c.createdAt, at, reason: c.name);
+      expect(c.updatedAt, at, reason: c.name);
+    }
   });
 
   test('now() is whole seconds', () {

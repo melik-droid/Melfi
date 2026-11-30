@@ -71,10 +71,6 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> setSetting(String key, String value) => into(settings)
       .insertOnConflictUpdate(
-        SettingsCompanion.insert(
-          key: key,
-          value: value,
-          updatedAt: Value(now()),
-        ),
+        SettingsCompanion.insert(key: key, value: value, updatedAt: now()),
       );
 }

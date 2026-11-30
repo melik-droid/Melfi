@@ -266,7 +266,7 @@ class CardFace extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '${data.name} kartı, borç ${data.debtText}',
+      label: '${data.name} kartı, ${data.debtLabel} ${data.debtText}',
       child: ExcludeSemantics(
         child: SizedBox(
           width: width,

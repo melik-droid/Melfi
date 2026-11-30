@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
+import '../../app/today.dart';
 import '../../core/format/dates.dart';
-import '../../data/db/providers.dart';
 import '../../data/repos/cards_repo.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
@@ -16,17 +16,6 @@ import 'wallet_ui.dart';
 /// Opens the new-card form.
 void openNewCard(BuildContext context) =>
     showMelfiSheet<void>(context, cardFormPage());
-
-/// `bugün`, `yarın`, `5 gün sonra`, `2 gün önce`.
-String dayDistance(DateTime day, DateTime today) {
-  final days = dateOnly(day).difference(dateOnly(today)).inDays;
-  return switch (days) {
-    0 => 'bugün',
-    1 => 'yarın',
-    > 1 => '$days gün sonra',
-    _ => '${-days} gün önce',
-  };
-}
 
 /// What [v]'s face shows.
 CardFaceData faceData(
@@ -72,7 +61,7 @@ class CardsSection extends ConsumerWidget {
       );
     }
     final prefs = ref.watch(prefsProvider);
-    final today = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     final c = context.colors;
     final selected = wallet.cards
         .where((v) => v.card.id == selectedId)

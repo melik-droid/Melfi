@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/today.dart';
 import '../../data/db/database.dart';
 import '../../data/db/providers.dart';
 import '../../data/db/seed.dart';
@@ -213,7 +214,7 @@ final walletProvider = Provider<AsyncValue<Wallet>>((ref) {
       moves: m,
       purchases: p,
       settings: s,
-      today: ref.watch(clockProvider)(),
+      today: ref.watch(todayProvider),
     ),
   );
 });

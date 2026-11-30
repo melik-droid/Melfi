@@ -110,7 +110,8 @@ void main() {
             amountKurus: 1000,
             date: DateTime(2026, 11, 30),
             accountId: Value(id),
-            createdAt: Value(db.now()),
+            createdAt: db.now(),
+            updatedAt: db.now(),
           ),
         );
     tick();
@@ -124,7 +125,8 @@ void main() {
             amountKurus: 300,
             date: DateTime(2026, 11, 30),
             accountId: Value(id),
-            createdAt: Value(db.now()),
+            createdAt: db.now(),
+            updatedAt: db.now(),
           ),
         );
     final moves = await db.select(db.movements).get();

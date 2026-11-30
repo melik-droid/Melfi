@@ -27,8 +27,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -39,8 +38,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -171,12 +169,16 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -572,8 +574,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   });
   AccountsCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String name,
     required String kind,
@@ -584,7 +586,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.archivedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : name = Value(name),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
        kind = Value(kind),
        openingBalanceKurus = Value(openingBalanceKurus),
        openingAt = Value(openingAt);
@@ -744,8 +748,7 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -756,8 +759,7 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -922,12 +924,16 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -1395,8 +1401,8 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   });
   CardsCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String name,
     required String bankName,
@@ -1410,7 +1416,9 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     this.archivedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : name = Value(name),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
        bankName = Value(bankName),
        theme = Value(theme),
        limitKurus = Value(limitKurus),
@@ -1597,8 +1605,7 @@ class $CategoriesTable extends Categories
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -1609,8 +1616,7 @@ class $CategoriesTable extends Categories
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -1754,12 +1760,16 @@ class $CategoriesTable extends Categories
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -2173,8 +2183,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String name,
     required String nameKey,
@@ -2186,7 +2196,9 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.isFallback = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : name = Value(name),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
        nameKey = Value(nameKey),
        kind = Value(kind),
        icon = Value(icon);
@@ -2355,8 +2367,7 @@ class $PersonalDebtsTable extends PersonalDebts
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -2367,8 +2378,7 @@ class $PersonalDebtsTable extends PersonalDebts
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -2457,12 +2467,16 @@ class $PersonalDebtsTable extends PersonalDebts
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -2737,15 +2751,17 @@ class PersonalDebtsCompanion extends UpdateCompanion<PersonalDebt> {
   });
   PersonalDebtsCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String personName,
     required int totalKurus,
     this.paidAtStartKurus = const Value.absent(),
     this.closedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : personName = Value(personName),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       personName = Value(personName),
        totalKurus = Value(totalKurus);
   static Insertable<PersonalDebt> custom({
     Expression<String>? id,
@@ -2870,8 +2886,7 @@ class $InstallmentPurchasesTable extends InstallmentPurchases
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -2882,8 +2897,7 @@ class $InstallmentPurchasesTable extends InstallmentPurchases
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -2997,12 +3011,16 @@ class $InstallmentPurchasesTable extends InstallmentPurchases
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -3334,8 +3352,8 @@ class InstallmentPurchasesCompanion
   });
   InstallmentPurchasesCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String cardId,
     required String categoryId,
@@ -3344,7 +3362,9 @@ class InstallmentPurchasesCompanion
     required int installmentCount,
     required DateTime purchaseDate,
     this.rowid = const Value.absent(),
-  }) : cardId = Value(cardId),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cardId = Value(cardId),
        categoryId = Value(categoryId),
        totalKurus = Value(totalKurus),
        installmentCount = Value(installmentCount),
@@ -3491,8 +3511,7 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -3503,8 +3522,7 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -3654,12 +3672,16 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -4077,8 +4099,8 @@ class LoansCompanion extends UpdateCompanion<Loan> {
   });
   LoansCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String name,
     this.bankName = const Value.absent(),
@@ -4090,7 +4112,9 @@ class LoansCompanion extends UpdateCompanion<Loan> {
     this.cardId = const Value.absent(),
     this.closedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : name = Value(name),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
        installmentKurus = Value(installmentKurus),
        totalCount = Value(totalCount),
        paidAtStart = Value(paidAtStart),
@@ -4258,8 +4282,7 @@ class $RecurringRulesTable extends RecurringRules
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -4270,8 +4293,7 @@ class $RecurringRulesTable extends RecurringRules
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -4580,12 +4602,16 @@ class $RecurringRulesTable extends RecurringRules
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -5400,8 +5426,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
   });
   RecurringRulesCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String kind,
     required String name,
@@ -5426,7 +5452,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     this.loanId = const Value.absent(),
     this.generatedThrough = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : kind = Value(kind),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
        name = Value(name),
        amountKurus = Value(amountKurus),
        isVariable = Value(isVariable),
@@ -5711,8 +5739,7 @@ class $MovementsTable extends Movements
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -5723,8 +5750,7 @@ class $MovementsTable extends Movements
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -5953,12 +5979,16 @@ class $MovementsTable extends Movements
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -6571,8 +6601,8 @@ class MovementsCompanion extends UpdateCompanion<Movement> {
   });
   MovementsCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String kind,
     required int amountKurus,
@@ -6590,7 +6620,9 @@ class MovementsCompanion extends UpdateCompanion<Movement> {
     this.loanId = const Value.absent(),
     this.status = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : kind = Value(kind),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
        amountKurus = Value(amountKurus),
        date = Value(date);
   static Insertable<Movement> custom({
@@ -6808,8 +6840,7 @@ class $CardStatementsTable extends CardStatements
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -6820,8 +6851,7 @@ class $CardStatementsTable extends CardStatements
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
@@ -6896,12 +6926,16 @@ class $CardStatementsTable extends CardStatements
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     if (data.containsKey('deleted_at')) {
       context.handle(
@@ -7147,14 +7181,16 @@ class CardStatementsCompanion extends UpdateCompanion<CardStatement> {
   });
   CardStatementsCompanion.insert({
     this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required String cardId,
     required DateTime cutDate,
     required int amountKurus,
     this.rowid = const Value.absent(),
-  }) : cardId = Value(cardId),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cardId = Value(cardId),
        cutDate = Value(cutDate),
        amountKurus = Value(amountKurus);
   static Insertable<CardStatement> custom({
@@ -7281,8 +7317,7 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    clientDefault: DateTime.now,
+    requiredDuringInsert: true,
   );
   @override
   List<GeneratedColumn> get $columns => [key, value, updatedAt];
@@ -7319,6 +7354,8 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
         _updatedAtMeta,
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
     }
     return context;
   }
@@ -7446,10 +7483,11 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   SettingsCompanion.insert({
     required String key,
     required String value,
-    this.updatedAt = const Value.absent(),
+    required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : key = Value(key),
-       value = Value(value);
+       value = Value(value),
+       updatedAt = Value(updatedAt);
   static Insertable<Setting> custom({
     Expression<String>? key,
     Expression<String>? value,
@@ -7567,8 +7605,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
 typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<String> id,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
   Value<DateTime?> deletedAt,
   required String name,
   required String kind,
@@ -8131,8 +8169,8 @@ class $$AccountsTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String name,
                 required String kind,
@@ -8293,8 +8331,8 @@ typedef $$AccountsTableProcessedTableManager =
     >;
 typedef $$CardsTableCreateCompanionBuilder = CardsCompanion Function({
   Value<String> id,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
   Value<DateTime?> deletedAt,
   required String name,
   required String bankName,
@@ -8985,8 +9023,8 @@ class $$CardsTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String name,
                 required String bankName,
@@ -9172,8 +9210,8 @@ typedef $$CardsTableProcessedTableManager =
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<String> id,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
   Value<DateTime?> deletedAt,
   required String name,
   required String nameKey,
@@ -9689,8 +9727,8 @@ class $$CategoriesTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String name,
                 required String nameKey,
@@ -9831,8 +9869,8 @@ typedef $$CategoriesTableProcessedTableManager =
 typedef $$PersonalDebtsTableCreateCompanionBuilder =
     PersonalDebtsCompanion Function({
       Value<String> id,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
       Value<DateTime?> deletedAt,
       required String personName,
       required int totalKurus,
@@ -10121,8 +10159,8 @@ class $$PersonalDebtsTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String personName,
                 required int totalKurus,
@@ -10200,8 +10238,8 @@ typedef $$PersonalDebtsTableProcessedTableManager =
 typedef $$InstallmentPurchasesTableCreateCompanionBuilder =
     InstallmentPurchasesCompanion Function({
       Value<String> id,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
       Value<DateTime?> deletedAt,
       required String cardId,
       required String categoryId,
@@ -10689,8 +10727,8 @@ class $$InstallmentPurchasesTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String cardId,
                 required String categoryId,
@@ -10818,8 +10856,8 @@ typedef $$InstallmentPurchasesTableProcessedTableManager =
     >;
 typedef $$LoansTableCreateCompanionBuilder = LoansCompanion Function({
   Value<String> id,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
   Value<DateTime?> deletedAt,
   required String name,
   Value<String?> bankName,
@@ -11408,8 +11446,8 @@ class $$LoansTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String name,
                 Value<String?> bankName = const Value.absent(),
@@ -11571,8 +11609,8 @@ typedef $$LoansTableProcessedTableManager =
 typedef $$RecurringRulesTableCreateCompanionBuilder =
     RecurringRulesCompanion Function({
       Value<String> id,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
       Value<DateTime?> deletedAt,
       required String kind,
       required String name,
@@ -12479,8 +12517,8 @@ class $$RecurringRulesTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String kind,
                 required String name,
@@ -12668,8 +12706,8 @@ typedef $$RecurringRulesTableProcessedTableManager =
     >;
 typedef $$MovementsTableCreateCompanionBuilder = MovementsCompanion Function({
   Value<String> id,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
   Value<DateTime?> deletedAt,
   required String kind,
   required int amountKurus,
@@ -13669,8 +13707,8 @@ class $$MovementsTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String kind,
                 required int amountKurus,
@@ -13874,8 +13912,8 @@ typedef $$MovementsTableProcessedTableManager =
 typedef $$CardStatementsTableCreateCompanionBuilder =
     CardStatementsCompanion Function({
       Value<String> id,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
       Value<DateTime?> deletedAt,
       required String cardId,
       required DateTime cutDate,
@@ -14151,8 +14189,8 @@ class $$CardStatementsTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String cardId,
                 required DateTime cutDate,
@@ -14236,7 +14274,7 @@ typedef $$CardStatementsTableProcessedTableManager =
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
   required String value,
-  Value<DateTime> updatedAt,
+  required DateTime updatedAt,
   Value<int> rowid,
 });
 typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
@@ -14357,7 +14395,7 @@ class $$SettingsTableTableManager
               ({
                 required String key,
                 required String value,
-                Value<DateTime> updatedAt = const Value.absent(),
+                required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => SettingsCompanion.insert(
                 key: key,

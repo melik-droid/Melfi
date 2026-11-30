@@ -41,3 +41,19 @@ String relativeDay(DateTime d, {required DateTime today}) {
   if (day == DateTime(today.year, today.month, today.day - 1)) return 'Dün';
   return shortDate(d, today: today);
 }
+
+/// `bugün`, `yarın`, `5 gün sonra`, `2 gün önce`. Days are counted between
+/// UTC dates, so a night with a clock change is still one day.
+String dayDistance(DateTime day, DateTime today) {
+  final days = DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  return switch (days) {
+    0 => 'bugün',
+    1 => 'yarın',
+    > 1 => '$days gün sonra',
+    _ => '${-days} gün önce',
+  };
+}

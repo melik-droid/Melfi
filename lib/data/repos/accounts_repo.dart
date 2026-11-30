@@ -45,8 +45,8 @@ class AccountsRepo {
             openingBalanceKurus: balanceKurus,
             openingAt: now,
             overdraftLimitKurus: Value(overdraftLimitKurus),
-            createdAt: Value(now),
-            updatedAt: Value(now),
+            createdAt: now,
+            updatedAt: now,
           ),
         );
     return id;

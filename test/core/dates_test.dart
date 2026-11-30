@@ -35,4 +35,22 @@ void main() {
       'Dün',
     );
   });
+
+  test('day distance', () {
+    expect(dayDistance(DateTime(2026, 12, 5), today), '5 gün sonra');
+    expect(
+      dayDistance(DateTime(2026, 11, 30), DateTime(2026, 11, 30, 23, 59)),
+      'bugün',
+    );
+    expect(dayDistance(DateTime(2026, 12, 1), today), 'yarın');
+    expect(dayDistance(DateTime(2026, 11, 28), today), '2 gün önce');
+  });
+
+  test('day distance counts calendar days across a DST change', () {
+    expect(dayDistance(DateTime(2026, 3, 9), DateTime(2026, 3, 8)), 'yarın');
+    expect(
+      dayDistance(DateTime(2026, 11, 2), DateTime(2026, 10, 31)),
+      '2 gün sonra',
+    );
+  });
 }

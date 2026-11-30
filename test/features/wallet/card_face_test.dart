@@ -153,4 +153,28 @@ void main() {
       );
     }
   });
+
+  testWidgets('overpaid face says fazla ödeme', (t) async {
+    final semantics = t.ensureSemantics();
+    await t.pumpWidget(
+      host(
+        const CardFace(
+          data: CardFaceData(
+            name: 'Bonus',
+            bank: 'Garanti BBVA',
+            theme: 1,
+            art: 1,
+            debtText: '₺2.000',
+            debtLabel: 'fazla ödeme',
+            leftText: 'Kalan ₺22.000',
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('Bonus kartı, fazla ödeme ₺2.000'),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
 }
