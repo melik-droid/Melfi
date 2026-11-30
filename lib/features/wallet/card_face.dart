@@ -101,12 +101,20 @@ class CardFaceData {
 
 /// A bank-card-like face, drawn at 350×221 and scaled to [width].
 class CardFace extends StatelessWidget {
-  const CardFace({super.key, required this.data, this.width = 350});
+  const CardFace({
+    super.key,
+    required this.data,
+    this.width = 350,
+    this.elevation = 1.0,
+  });
 
   static const designSize = Size(350, 221);
 
   final CardFaceData data;
   final double width;
+
+  /// Relative elevation (`0.0` resting/background, `1.0` standard, `1.2` focused).
+  final double elevation;
 
   @override
   Widget build(BuildContext context) {
@@ -148,12 +156,17 @@ class CardFace extends StatelessWidget {
           colors: skin.stops,
           stops: skin.positions,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x8C0E0F12),
-            offset: Offset(0, 14),
-            blurRadius: 24,
-            spreadRadius: -16,
+            color: Color.fromRGBO(
+              14,
+              15,
+              18,
+              (0.24 + 0.31 * elevation).clamp(0.18, 0.62),
+            ),
+            offset: Offset(0, 6 + 8 * elevation),
+            blurRadius: 12 + 12 * elevation,
+            spreadRadius: -10 - 6 * elevation,
           ),
         ],
       ),

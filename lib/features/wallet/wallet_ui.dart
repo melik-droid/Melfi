@@ -64,7 +64,8 @@ class Figure extends StatelessWidget {
   );
 }
 
-/// A rounded progress bar; [share] is clamped to 0–1.
+/// A rounded progress bar; [share] is clamped to 0–1 and eases smoothly on
+/// value or color changes.
 class ShareBar extends StatelessWidget {
   const ShareBar({
     super.key,
@@ -78,19 +79,41 @@ class ShareBar extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(height / 2),
-    child: Container(
-      key: const Key('shareTrack'),
-      height: height,
-      color: context.colors.surface,
-      alignment: AlignmentDirectional.centerStart,
-      child: FractionallySizedBox(
-        widthFactor: share.clamp(0, 1).toDouble(),
-        child: Container(key: const Key('shareFill'), color: color),
+  Widget build(BuildContext context) {
+    final target = share.clamp(0.0, 1.0).toDouble();
+    final reduce = context.reduceMotion;
+    final fillDuration = reduce
+        ? Duration.zero
+        : const Duration(milliseconds: 380);
+    final colorDuration = reduce
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height / 2),
+      child: Container(
+        key: const Key('shareTrack'),
+        height: height,
+        color: context.colors.surface,
+        alignment: AlignmentDirectional.centerStart,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: target),
+          duration: fillDuration,
+          curve: Motion.curve,
+          builder: (context, value, child) => FractionallySizedBox(
+            widthFactor: value.clamp(0.0, 1.0),
+            child: child,
+          ),
+          child: AnimatedContainer(
+            key: const Key('shareFill'),
+            duration: colorDuration,
+            curve: Curves.easeOut,
+            color: color,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The first letter of [name] on a soft tile.

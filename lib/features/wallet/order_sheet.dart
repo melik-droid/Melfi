@@ -79,6 +79,42 @@ class _Order extends ConsumerWidget {
             buildDefaultDragHandles: false,
             itemCount: wallet.cards.length,
             onReorderItem: move,
+            proxyDecorator: (child, index, animation) {
+              final reduce = context.reduceMotion;
+              return AnimatedBuilder(
+                animation: animation,
+                child: child,
+                builder: (context, inner) {
+                  final t = reduce
+                      ? 1.0
+                      : Curves.easeOutCubic.transform(animation.value);
+                  final scale = reduce ? 1.0 : 1.0 + 0.02 * t;
+                  return Transform.scale(
+                    scale: scale,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(Radii.field * t),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color.fromRGBO(14, 15, 18, 0.16 * t),
+                            blurRadius: 18 * t,
+                            offset: Offset(0, 8 * t),
+                            spreadRadius: -4 * t,
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(Radii.field * t),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: inner,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
             itemBuilder: (context, i) => _OrderRow(
               key: ValueKey(ids[i]),
               v: wallet.cards[i],
@@ -236,18 +272,37 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
               child: Pressable(
                 semanticLabel: '${card.name} kartını varsayılan yap',
                 borderRadius: BorderRadius.circular(Radii.field),
-                onTap: () => unawaited(
-                  ref
-                      .read(walletSettingsProvider)
-                      .saveDefault(PaymentRef(PaymentKind.card, card.id)),
-                ),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  unawaited(
+                    ref
+                        .read(walletSettingsProvider)
+                        .saveDefault(PaymentRef(PaymentKind.card, card.id)),
+                  );
+                },
                 child: SizedBox(
                   width: 44,
                   height: 44,
-                  child: Icon(
-                    Lu.star,
-                    size: 20,
-                    color: widget.isDefault ? c.accent : c.disabled,
+                  child: AnimatedScale(
+                    scale: widget.isDefault ? 1.1 : 1.0,
+                    duration: context.reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: Motion.curve,
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(
+                        end: widget.isDefault ? c.accent : c.disabled,
+                      ),
+                      duration: context.reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      builder: (context, color, _) => Icon(
+                        Lu.star,
+                        size: 20,
+                        color: color,
+                      ),
+                    ),
                   ),
                 ),
               ),

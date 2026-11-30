@@ -185,4 +185,32 @@ void main() {
     expect(at(t, 'c').dx, 20);
     expect(at(t, 'c').dy, at(t, 'a').dy);
   });
+
+  testWidgets('drag updates card position 1:1 and survives mid-flight catch', (
+    t,
+  ) async {
+    await pump(t, initial: 'a');
+    final g1 = await t.startGesture(t.getCenter(card('a')));
+    // Cross horizontal touch slop, then drag 80 px left.
+    await g1.moveBy(const Offset(-20, 0));
+    await t.pump();
+    final afterSlop = at(t, 'a').dx;
+    await g1.moveBy(const Offset(-80, 0));
+    await t.pump();
+    expect(at(t, 'a').dx, closeTo(afterSlop - 80, 1));
+    await g1.up();
+    // Catch mid-flight before settling and drag right.
+    await t.pump(const Duration(milliseconds: 40));
+    final g2 = await t.startGesture(t.getCenter(find.byType(CardStack)));
+    await g2.moveBy(const Offset(20, 0));
+    await t.pump();
+    final midDx = at(t, 'b').dx;
+    await g2.moveBy(const Offset(20, 0));
+    await t.pump();
+    expect(at(t, 'b').dx, closeTo(midDx + 20, 2));
+    await g2.up();
+    await t.pumpAndSettle();
+    expect(selected, 'b');
+    expect(at(t, 'b').dx, 20);
+  });
 }

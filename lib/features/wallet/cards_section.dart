@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import 'card_face.dart';
 import 'card_sheets.dart';
 import 'card_stack.dart';
 import 'wallet_model.dart';
+import 'wallet_motion.dart';
 import 'wallet_ui.dart';
 
 /// Opens the new-card form.
@@ -39,7 +41,7 @@ CardFaceData faceData(
 );
 
 /// The Kartlar part of Cüzdan.
-class CardsSection extends ConsumerWidget {
+class CardsSection extends ConsumerStatefulWidget {
   const CardsSection({
     super.key,
     required this.selectedId,
@@ -50,7 +52,79 @@ class CardsSection extends ConsumerWidget {
   final ValueChanged<String?> onSelect;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CardsSection> createState() => _CardsSectionState();
+}
+
+class _CardsSectionState extends ConsumerState<CardsSection>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _panelController;
+
+  /// Cached selected card while the detail panel closes so it collapses with
+  /// its real content before unmounting.
+  CardView? _lastSelected;
+
+  /// Index of the previously selected card, used to give in-place figure
+  /// updates the same direction as the carousel swipe.
+  int _lastIndex = -1;
+  int _direction = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _panelController = AnimationController(
+      vsync: this,
+      value: widget.selectedId != null ? 1 : 0,
+      duration: const Duration(milliseconds: 400),
+      reverseDuration: const Duration(milliseconds: 220),
+    )..addStatusListener(_onPanelStatus);
+  }
+
+  void _onPanelStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed &&
+        widget.selectedId == null &&
+        mounted) {
+      setState(() {
+        _lastSelected = null;
+        _lastIndex = -1;
+        _direction = 0;
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(CardsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedId != oldWidget.selectedId) {
+      final reduce = context.reduceMotion;
+      if (widget.selectedId != null && oldWidget.selectedId == null) {
+        _direction = 0;
+        if (reduce) {
+          _panelController.value = 1;
+        } else {
+          _panelController.forward();
+        }
+      } else if (widget.selectedId == null && oldWidget.selectedId != null) {
+        if (reduce) {
+          _panelController.value = 0;
+          _lastSelected = null;
+          _lastIndex = -1;
+          _direction = 0;
+        } else {
+          _panelController.reverse();
+        }
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _panelController.removeStatusListener(_onPanelStatus);
+    _panelController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final wallet = ref.watch(walletProvider).value;
     if (wallet == null) return const SizedBox.shrink();
     if (wallet.cards.isEmpty) {
@@ -63,15 +137,29 @@ class CardsSection extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider);
     final today = ref.watch(todayProvider);
     final c = context.colors;
-    final selected = wallet.cards
-        .where((v) => v.card.id == selectedId)
-        .firstOrNull;
+
+    final selectedIndex = widget.selectedId == null
+        ? -1
+        : wallet.cards.indexWhere((v) => v.card.id == widget.selectedId);
+    final selected = selectedIndex >= 0 ? wallet.cards[selectedIndex] : null;
+
+    if (selected != null) {
+      if (_lastIndex >= 0 && selectedIndex != _lastIndex) {
+        _direction = selectedIndex > _lastIndex ? 1 : -1;
+      }
+      _lastIndex = selectedIndex;
+      _lastSelected = selected;
+    }
+
+    final displayCard = selected ?? _lastSelected;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (selected == null)
-          Padding(
+        WalletCollapse(
+          open: selected == null,
+          rise: -6,
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(2, 0, 2, 16),
             child: IntrinsicHeight(
               child: Row(
@@ -94,6 +182,7 @@ class CardsSection extends ConsumerWidget {
               ),
             ),
           ),
+        ),
         CardStack(
           ids: [for (final v in wallet.cards) v.card.id],
           cards: [
@@ -101,23 +190,68 @@ class CardsSection extends ConsumerWidget {
               faceData(v, prefs, today, wallet.defaultPayment),
           ],
           selectedId: selected?.card.id,
-          onSelect: onSelect,
+          onSelect: widget.onSelect,
         ),
-        if (selected == null)
-          Padding(
+        WalletCollapse(
+          open: selected == null,
+          openDuration: const Duration(milliseconds: 300),
+          closeDuration: const Duration(milliseconds: 180),
+          rise: 6,
+          child: Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Text(
               'Ayrıntı için bir karta dokun',
               textAlign: TextAlign.center,
               style: walletText(context, 13, color: c.muted),
             ),
-          )
-        else ...[
-          const SizedBox(height: 12),
-          _Swatches(wallet.cards, selected.card.id, onSelect),
-          const SizedBox(height: 8),
-          _CardPanel(selected, today: today, onSelect: onSelect),
-        ],
+          ),
+        ),
+        if (displayCard != null)
+          AnimatedBuilder(
+            animation: _panelController,
+            builder: (context, child) {
+              final v = _panelController.value;
+              if (v == 0 && selected == null) return const SizedBox.shrink();
+              final heightT = context.reduceMotion
+                  ? (selected != null ? 1.0 : 0.0)
+                  : Motion.curve.transform(v);
+              return ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: heightT.clamp(0.0, 1.0),
+                  child: IgnorePointer(
+                    ignoring: selected == null,
+                    child: child,
+                  ),
+                ),
+              );
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 12),
+                WaveMember(
+                  animation: _panelController,
+                  start: 0.05,
+                  end: 0.62,
+                  rise: 6,
+                  child: _Swatches(
+                    wallet.cards,
+                    displayCard.card.id,
+                    widget.onSelect,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _CardPanel(
+                  displayCard,
+                  today: today,
+                  onSelect: widget.onSelect,
+                  entrance: _panelController,
+                  direction: _direction,
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -133,6 +267,9 @@ class _Swatches extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final reduce = context.reduceMotion;
+    final dur = reduce ? Duration.zero : const Duration(milliseconds: 220);
+
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 6,
@@ -144,25 +281,53 @@ class _Swatches extends StatelessWidget {
               child: Pressable(
                 semanticLabel: '${v.card.name} kartı',
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => onSelect(v.card.id),
+                onTap: () {
+                  if (v.card.id != selectedId) {
+                    HapticFeedback.selectionClick();
+                    onSelect(v.card.id);
+                  }
+                },
                 child: SizedBox(
                   width: 44,
                   height: 44,
                   child: Center(
-                    child: Container(
-                      width: 32,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: cardSkins[v.card.theme].stops,
-                          stops: cardSkins[v.card.theme].positions,
+                    child: AnimatedScale(
+                      scale: v.card.id == selectedId ? 1.12 : 0.96,
+                      duration: dur,
+                      curve: Motion.curve,
+                      child: AnimatedOpacity(
+                        opacity: v.card.id == selectedId ? 1.0 : 0.72,
+                        duration: dur,
+                        curve: Curves.easeOut,
+                        child: AnimatedContainer(
+                          duration: dur,
+                          curve: Motion.curve,
+                          width: 32,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(5),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: cardSkins[v.card.theme].stops,
+                              stops: cardSkins[v.card.theme].positions,
+                            ),
+                            border: v.card.id == selectedId
+                                ? Border.all(color: c.accent, width: 2)
+                                : Border.all(
+                                    color: cardSkins[v.card.theme].edge,
+                                  ),
+                            boxShadow: v.card.id == selectedId
+                                ? const [
+                                    BoxShadow(
+                                      color: Color(0x2B0E0F12),
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ]
+                                : const [],
+                          ),
                         ),
-                        border: v.card.id == selectedId
-                            ? Border.all(color: c.accent, width: 2)
-                            : Border.all(color: cardSkins[v.card.theme].edge),
                       ),
                     ),
                   ),
@@ -176,11 +341,19 @@ class _Swatches extends StatelessWidget {
 }
 
 class _CardPanel extends ConsumerWidget {
-  const _CardPanel(this.v, {required this.today, required this.onSelect});
+  const _CardPanel(
+    this.v, {
+    required this.today,
+    required this.onSelect,
+    required this.entrance,
+    required this.direction,
+  });
 
   final CardView v;
   final DateTime today;
   final ValueChanged<String?> onSelect;
+  final Animation<double> entrance;
+  final int direction;
 
   Future<void> _archive(WidgetRef ref) async {
     final repo = ref.read(cardsRepoProvider);
@@ -203,131 +376,183 @@ class _CardPanel extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider);
     final c = context.colors;
     final muted = walletText(context, 12, color: c.muted);
+    final cardId = v.card.id;
 
-    Widget date(String label, DateTime day) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: muted),
-        Text(
-          shortDate(day, today: today),
-          style: walletText(context, 19, weight: FontWeight.w600),
-        ),
-        Text(dayDistance(day, today), style: muted),
-      ],
-    );
+    Widget date(String label, DateTime day) {
+      final formatted = shortDate(day, today: today);
+      final distance = dayDistance(day, today);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: muted),
+          RollingSwap(
+            direction: direction,
+            duration: const Duration(milliseconds: 270),
+            travel: 8,
+            child: Column(
+              key: ValueKey('$cardId:$label:$formatted:$distance'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  formatted,
+                  style: walletText(context, 19, weight: FontWeight.w600),
+                ),
+                Text(distance, style: muted),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final limitValue = v.overLimit
+        ? prefs.money(-v.leftKurus)
+        : prefs.money(v.leftKurus);
+    final limitLabel = v.overLimit ? 'Limit aşımı' : 'Kalan limit';
+    final debtSummary = v.overpaid
+        ? '${prefs.money(-v.debtKurus)} fazla ödeme'
+        : '${prefs.money(v.debtKurus)} dolu';
+    final limitSummary = 'Limit ${prefs.money(v.card.limitKurus)}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: v.overLimit
-                        ? Figure(
-                            label: 'Limit aşımı',
-                            value: prefs.money(-v.leftKurus),
-                            color: c.danger,
-                          )
-                        : Figure(
-                            label: 'Kalan limit',
-                            value: prefs.money(v.leftKurus),
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          v.overpaid
-                              ? '${prefs.money(-v.debtKurus)} fazla ödeme'
-                              : '${prefs.money(v.debtKurus)} dolu',
-                          textAlign: TextAlign.end,
-                          style: muted,
+        WaveMember(
+          animation: entrance,
+          start: 0.16,
+          end: 0.78,
+          rise: 12,
+          child: MCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: RollingSwap(
+                        direction: direction,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Figure(
+                          key: ValueKey('$cardId:$limitLabel:$limitValue'),
+                          label: limitLabel,
+                          value: limitValue,
+                          color: v.overLimit ? c.danger : null,
                         ),
-                        Text(
-                          'Limit ${prefs.money(v.card.limitKurus)}',
-                          textAlign: TextAlign.end,
-                          style: muted,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              ShareBar(
-                share: v.usedShare,
-                color: v.overLimit ? c.dangerBar : c.text,
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: RollingSwap(
+                        direction: direction,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Column(
+                          key: ValueKey('$cardId:$debtSummary:$limitSummary'),
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              debtSummary,
+                              textAlign: TextAlign.end,
+                              style: muted,
+                            ),
+                            Text(
+                              limitSummary,
+                              textAlign: TextAlign.end,
+                              style: muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ShareBar(
+                  share: v.usedShare,
+                  color: v.overLimit ? c.dangerBar : c.text,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
-        MCard(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: date('Hesap kesim', v.nextCut)),
-                    VerticalDivider(width: 25, thickness: 1, color: c.line),
-                    Expanded(child: date('Son ödeme', v.due)),
-                  ],
+        WaveMember(
+          animation: entrance,
+          start: 0.28,
+          end: 0.90,
+          rise: 10,
+          child: MCard(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: date('Hesap kesim', v.nextCut)),
+                      VerticalDivider(width: 25, thickness: 1, color: c.line),
+                      Expanded(child: date('Son ödeme', v.due)),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Divider(height: 1, thickness: 1, color: c.line),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Pressable(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () =>
-                      showMelfiSheet<void>(context, cardFormPage(card: v)),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(
-                          'Kartı düzenle',
-                          style: walletText(
-                            context,
-                            13,
-                            weight: FontWeight.w600,
-                            color: c.accent,
+                const SizedBox(height: 8),
+                Divider(height: 1, thickness: 1, color: c.line),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Pressable(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () =>
+                        showMelfiSheet<void>(context, cardFormPage(card: v)),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            'Kartı düzenle',
+                            style: walletText(
+                              context,
+                              13,
+                              weight: FontWeight.w600,
+                              color: c.accent,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
-        MButton(
-          label: 'Borcu düzelt',
-          kind: MButtonKind.outline,
-          onPressed: () => showMelfiSheet<void>(context, cardDebtPage(v)),
-        ),
-        const SizedBox(height: 10),
-        MButton(
-          label: 'Kartı arşivle',
-          kind: MButtonKind.danger,
-          onPressed: () => _archive(ref),
+        WaveMember(
+          animation: entrance,
+          start: 0.38,
+          end: 1.0,
+          rise: 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MButton(
+                label: 'Borcu düzelt',
+                kind: MButtonKind.outline,
+                onPressed: () =>
+                    showMelfiSheet<void>(context, cardDebtPage(v)),
+              ),
+              const SizedBox(height: 10),
+              MButton(
+                label: 'Kartı arşivle',
+                kind: MButtonKind.danger,
+                onPressed: () => _archive(ref),
+              ),
+            ],
+          ),
         ),
       ],
     );

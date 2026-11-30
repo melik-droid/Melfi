@@ -7,6 +7,7 @@ import 'accounts_section.dart';
 import 'cards_section.dart';
 import 'order_sheet.dart';
 import 'wallet_model.dart';
+import 'wallet_motion.dart';
 
 enum _Part { cards, accounts }
 
@@ -31,6 +32,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         ? _selected
         : null;
     final showCards = _part == _Part.cards;
+    final hasCards = wallet?.cards.isNotEmpty ?? false;
+    final reduce = context.reduceMotion;
 
     final actions = <Widget>[
       if (selected != null)
@@ -41,7 +44,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           onPressed: () => setState(() => _selected = null),
         )
       else if (showCards) ...[
-        if (wallet?.cards.isNotEmpty ?? false)
+        if (hasCards)
           MButton(
             label: 'Sırala',
             icon: Lu.arrowUpDown,
@@ -62,6 +65,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         ),
     ];
 
+    final actionsKey = selected != null
+        ? 'selected'
+        : showCards
+        ? 'cards-$hasCards'
+        : 'accounts';
+
     return ScreenFrame(
       children: [
         // Actions drop under the title when the screen is too narrow.
@@ -71,31 +80,102 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           runSpacing: 8,
           children: [
             const ScreenTitle('Cüzdan'),
-            Wrap(spacing: 6, runSpacing: 6, children: actions),
+            AnimatedSwitcher(
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              reverseDuration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              switchInCurve: Motion.curve,
+              switchOutCurve: Curves.easeOut,
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: AlignmentDirectional.centerEnd,
+                children: [...previousChildren, ?currentChild],
+              ),
+              transitionBuilder: (child, animation) {
+                if (reduce) return child;
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.08),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                );
+              },
+              child: Wrap(
+                key: ValueKey(actionsKey),
+                spacing: 6,
+                runSpacing: 6,
+                children: actions,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
-        if (selected == null) ...[
-          MSegmented<_Part>(
-            semanticLabel: 'Cüzdan bölümü',
-            segments: const [
-              MSegment(_Part.cards, 'Kartlar'),
-              MSegment(_Part.accounts, 'Hesaplar'),
-            ],
-            value: _part,
-            onChanged: (p) => setState(() => _part = p),
+        WalletCollapse(
+          open: selected == null,
+          rise: -6,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: MSegmented<_Part>(
+              semanticLabel: 'Cüzdan bölümü',
+              segments: const [
+                MSegment(_Part.cards, 'Kartlar'),
+                MSegment(_Part.accounts, 'Hesaplar'),
+              ],
+              value: _part,
+              onChanged: (p) => setState(() => _part = p),
+            ),
           ),
-          const SizedBox(height: 16),
-        ],
+        ),
         if (value.hasError && wallet == null)
           const EmptyState(message: 'Cüzdan açılamadı.')
         else if (wallet != null)
-          showCards
-              ? CardsSection(
-                  selectedId: selected,
-                  onSelect: (id) => setState(() => _selected = id),
-                )
-              : const AccountsSection(),
+          AnimatedSwitcher(
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            reverseDuration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 150),
+            switchInCurve: Motion.curve,
+            switchOutCurve: Curves.easeOut,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previousChildren, ?currentChild],
+            ),
+            transitionBuilder: (child, animation) {
+              if (reduce) return child;
+              final isIncoming =
+                  child.key == ValueKey(showCards ? 'cards' : 'accounts');
+              return AnimatedBuilder(
+                animation: animation,
+                child: child,
+                builder: (context, inner) {
+                  final t = animation.value;
+                  final dy = isIncoming ? (1 - t) * 8.0 : -(1 - t) * 4.0;
+                  return Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(0, dy),
+                      child: inner,
+                    ),
+                  );
+                },
+              );
+            },
+            child: showCards
+                ? CardsSection(
+                    key: const ValueKey('cards'),
+                    selectedId: selected,
+                    onSelect: (id) => setState(() => _selected = id),
+                  )
+                : const AccountsSection(key: ValueKey('accounts')),
+          ),
       ],
     );
   }
