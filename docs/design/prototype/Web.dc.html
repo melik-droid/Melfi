@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Melfi web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--bg); color: var(--text); font-family: Geist, Inter, system-ui, sans-serif; font-feature-settings: 'tnum' 1; {{ themeVars }}">
+
+  <aside style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; border-right: 1px solid var(--line); background: var(--side); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px">
+      <sc-if value="{{ isLight }}" hint-placeholder-val="{{ true }}"><img src="/_blob/b2805a3f7624d1c2315fa39f07d885fe" alt="" style="width: 30px; height: 30px"></sc-if>
+      <sc-if value="{{ isDark }}" hint-placeholder-val="{{ false }}"><img src="/_blob/0196f1d554d3020bcd65a11ae88a626c" alt="" style="width: 30px; height: 30px"></sc-if>
+      <span style="font-size: 18px; font-weight: 600; letter-spacing: -0.02em">Melfi</span>
+    </div>
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="7">
+      <button onClick="{{ n.go }}" style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border: 1px solid {{ n.edge }}; border-radius: 10px; background: {{ n.bg }}; color: {{ n.fg }}; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: {{ n.iconColor }}"><path d="{{ n.icon }}"/></svg>
+        <span style="flex: 1">{{ n.label }}</span>
+        <span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--placeholder)">{{ n.key }}</span>
+      </button>
+    </sc-for>
+    <div style="flex: 1; min-height: 24px"></div>
+    <div role="group" aria-label="Tema" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); position: relative; background: var(--surface); border-radius: 10px; padding: 3px">
+      <span aria-hidden="true" style="position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 2); border-radius: 8px; background: var(--seg-on); box-shadow: 0 1px 3px rgba(0,0,0,0.14); transform: translateX({{ slide.themeSeg.x }}); opacity: {{ slide.themeSeg.op }}; transition: transform 300ms cubic-bezier(0.32,0.72,0,1), opacity 160ms ease"></span>
+      <sc-for list="{{ themeSeg }}" as="t" hint-placeholder-count="2"><button onMouseDown="{{ noFocus }}" onClick="{{ t.pick }}" style="height: 30px; border: 0; border-radius: 8px; position: relative; background: transparent; transition: color 220ms ease; font: inherit; font-size: 13px; font-weight: 500; color: {{ t.fg }}; cursor: pointer">{{ t.label }}</button></sc-for>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 12px"><h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.025em">{{ pageTitle }}</h1><span style="font-size: 14px; color: var(--muted)">Kasım 2026</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button onClick="{{ openPalette }}" style="height: 38px; min-width: 280px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); display: flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span style="flex: 1; text-align: left">Ara veya yaz: 450 migros</span>
+          <kbd style="font-family: 'Geist Mono', monospace; font-size: 11px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface)">⌘K</kbd>
+        </button>
+        <button aria-label="Tutarları gizle veya göster" onClick="{{ toggleHidden }}" style="width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); display: grid; place-items: center; color: var(--text); cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ eyePath }}"/></svg></button>
+        <button onClick="{{ openAdd }}" style="height: 38px; padding: 0 8px 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Gider ekle<kbd style="font-family: 'Geist Mono', monospace; font-size: 11px; padding: 3px 7px; border-radius: 6px; background: rgba(127,127,127,0.25)">N</kbd></button>
+      </div>
+    </header>
+
+    <!-- ÖZET -->
+    <sc-if value="{{ vHome }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+          <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px">
+            <span style="font-size: 13px; color: var(--muted)">Bu ay kalan</span>
+            <div style="font-size: 48px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.15">{{ left }}</div>
+            <div style="display: flex; gap: 3px; height: 8px; margin-top: 14px"><div style="flex: {{ spentFlex }} 1 0; background: var(--text); border-radius: 4px"></div><div style="flex: {{ leftFlex }} 1 0; background: var(--surface); border-radius: 4px"></div></div>
+            <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px"><span><span style="color: var(--muted)">Giden </span><span style="font-weight: 600">{{ spent }}</span></span><span><span style="color: var(--muted)">Gelen </span><span style="font-weight: 600; color: var(--income)">{{ income }}</span></span></div>
+          </section>
+          <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted)"><span>Günlük harcama</span><span style="color: var(--text); font-weight: 600">{{ dayLabel }}</span></div>
+            <div style="flex: 1; display: flex; align-items: flex-end; gap: 4px; min-height: 100px; margin-top: 12px"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="30"><button aria-label="{{ b.aria }}" onClick="{{ b.pick }}" onMouseEnter="{{ b.pick }}" style="flex: 1; height: 100px; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; cursor: pointer"><span style="display: block; width: 100%; height: {{ b.h }}px; border-radius: 4px; background: {{ b.color }}; transition: background-color 120ms ease"></span></button></sc-for></div>
+            <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--placeholder)"><span>1 Kas</span><span>15 Kas</span><span>30 Kas</span></div>
+          </section>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section style="flex: 999 1 520px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Son hareketler</h2><button onClick="{{ goMoves }}" style="border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer">Tümü</button></div>
+            <div style="overflow-x: auto"><div style="min-width: 520px"><sc-for list="{{ recent }}" as="m" hint-placeholder-count="7"><button onClick="{{ m.open }}" style="width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 110px; align-items: center; gap: 12px; padding: 10px 18px; border: 0; border-top: 1px solid var(--line); background: {{ m.bg }}; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer"><span style="width: 36px; height: 36px; border-radius: 11px; background: var(--surface); display: grid; place-items: center; font-weight: 600; color: var(--ink2)">{{ m.mono }}</span><span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ m.title }}</span><span style="font-size: 12px; color: var(--muted)">{{ m.when }}</span></span><span style="color: var(--muted)">{{ m.cat }}</span><span style="color: var(--muted)">{{ m.payName }}</span><span style="text-align: right; font-weight: 600; color: {{ m.color }}">{{ m.amountText }}</span></button></sc-for></div></div>
+          </section>
+          <div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 16px">
+            <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px">
+              <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Cüzdan</h2><span style="font-size: 13px; color: var(--muted)">Borç {{ cardDebtTotal }}</span></div>
+              <div style="position: relative; width: 300px; max-width: 100%; height: 301px; margin: 14px auto 0">
+                <sc-for list="{{ cards }}" as="c" hint-placeholder-count="3">
+                  <button aria-label="{{ c.aria }}" onClick="{{ c.open }}" style="position: absolute; left: 0; top: {{ c.stackY }}px; width: 300px; height: 189px; padding: 0; border-radius: 16px; overflow: hidden; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font: inherit; text-align: left; box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 -6px 18px -10px rgba(0,0,0,0.5); cursor: pointer">
+                    <svg viewBox="0 0 350 221" width="300" height="189" fill="none" stroke="{{ c.line }}" stroke-width="1.25" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="{{ c.art }}"/></svg>
+                    <span style="position: absolute; left: 16px; top: 12px; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">{{ c.name }}</span><span style="font-size: 11px; opacity: 0.74">{{ c.bank }}</span></span>
+                    <span style="position: absolute; right: 16px; top: 12px; font-size: 16px; font-weight: 600">{{ c.debt }}</span>
+                    <span style="position: absolute; left: 16px; top: 74px; width: 38px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #E8D29A, #C2A25C)"></span>
+                    <span style="position: absolute; left: 16px; bottom: 34px; font-family: 'Geist Mono', monospace; font-size: 14px; letter-spacing: 0.1em">•••• •••• •••• {{ c.last4 }}</span>
+                    <span style="position: absolute; right: 16px; bottom: 12px; font-size: 12px; font-weight: 600">Kalan {{ c.leftText }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+            <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Bütçe</h2><span style="font-size: 13px; color: var(--muted)">{{ budgetSpent }} / {{ budgetLimit }}</span></div>
+              <sc-for list="{{ budgetsTop }}" as="b" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{ b.name }}</span><span style="color: {{ b.color }}; font-weight: 500">{{ b.note }}</span></div><div style="height: 5px; border-radius: 3px; background: var(--surface); overflow: hidden"><div style="height: 5px; width: {{ b.pct }}; background: {{ b.bar }}"></div></div></div></sc-for>
+            </section>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- HAREKETLER -->
+    <sc-if value="{{ vMoves }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <input aria-label="Hareket ara" value="{{ query }}" onChange="{{ onQuery }}" placeholder="Ara: migros, yemek, maximum…" style="flex: 1 1 260px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: 14px">
+          <div role="group" aria-label="Filtre" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; background: var(--surface); border-radius: 10px; padding: 3px"><span aria-hidden="true" style="position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 4); border-radius: 8px; background: var(--seg-on); box-shadow: 0 1px 3px rgba(0,0,0,0.14); transform: translateX({{ slide.filters.x }}); opacity: {{ slide.filters.op }}; transition: transform 300ms cubic-bezier(0.32,0.72,0,1), opacity 160ms ease"></span><sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><button onMouseDown="{{ noFocus }}" onClick="{{ f.pick }}" style="height: 34px; padding: 0 16px; border: 0; border-radius: 8px; position: relative; background: transparent; transition: color 220ms ease; font: inherit; font-size: 13px; font-weight: 500; color: {{ f.fg }}; cursor: pointer">{{ f.label }}</button></sc-for></div>
+        </div>
+        <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto"><div style="min-width: 560px">
+          <div style="display: grid; grid-template-columns: 38px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 12px; padding: 11px 18px; font-size: 12px; font-weight: 500; color: var(--muted)"><span></span><span>Açıklama</span><span>Kategori</span><span>Ödeme</span><span style="text-align: right">Tutar</span></div>
+          <sc-for list="{{ found }}" as="m" hint-placeholder-count="8"><button onClick="{{ m.open }}" style="width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 110px; align-items: center; gap: 12px; padding: 10px 18px; border: 0; border-top: 1px solid var(--line); background: {{ m.bg }}; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer"><span style="width: 36px; height: 36px; border-radius: 11px; background: var(--surface); display: grid; place-items: center; font-weight: 600; color: var(--ink2)">{{ m.mono }}</span><span style="display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 500">{{ m.title }}</span><span style="font-size: 12px; color: var(--muted)">{{ m.when }}</span></span><span style="color: var(--muted)">{{ m.cat }}</span><span style="color: var(--muted)">{{ m.payName }}</span><span style="text-align: right; font-weight: 600; color: {{ m.color }}">{{ m.amountText }}</span></button></sc-for>
+          <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}"><div style="padding: 32px 18px; border-top: 1px solid var(--line); text-align: center; font-size: 14px; color: var(--muted)">Eşleşen hareket yok.</div></sc-if>
+        </div></section>
+      </div>
+    </sc-if>
+
+    <!-- CÜZDAN -->
+    <sc-if value="{{ vWallet }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px">
+          <sc-for list="{{ cards }}" as="c" hint-placeholder-count="3">
+            <button aria-label="{{ c.aria }}" onClick="{{ c.select }}" style="position: relative; width: 340px; height: 214px; padding: 0; border-radius: 18px; overflow: hidden; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font: inherit; text-align: left; box-shadow: {{ c.ring }}; transform: translateY({{ c.lift }}px); transition: transform 220ms cubic-bezier(0.23,1,0.32,1), box-shadow 220ms ease; cursor: pointer">
+              <svg viewBox="0 0 350 221" width="340" height="214" fill="none" stroke="{{ c.line }}" stroke-width="1.25" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="{{ c.art }}"/></svg>
+              <span style="position: absolute; left: 20px; top: 14px; display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 600">{{ c.name }}</span><span style="font-size: 12px; opacity: 0.74">{{ c.bank }}</span></span>
+              <span style="position: absolute; right: 20px; top: 14px; display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 17px; font-weight: 600">{{ c.debt }}</span><span style="font-size: 12px; opacity: 0.74">borç</span></span>
+              <svg width="46" height="35" viewBox="0 0 46 35" aria-hidden="true" style="position: absolute; left: 20px; top: 80px"><rect x="0.5" y="0.5" width="45" height="34" rx="6.5" fill="#D9BE7E" stroke="#B59653"/><path d="M0 12h14c3 0 4 2 4 4v3c0 2-1 4-4 4H0 M46 12H32c-3 0-4 2-4 4v3c0 2 1 4 4 4h14 M18 17h10 M23 0v11c0 2-2 3-5 3 M23 35V24c0-2 2-3 5-3" fill="none" stroke="#9C7F41"/></svg>
+              <span style="position: absolute; left: 20px; bottom: 46px; font-family: 'Geist Mono', monospace; font-size: 16px; letter-spacing: 0.1em">•••• •••• •••• {{ c.last4 }}</span>
+              <span style="position: absolute; left: 20px; bottom: 15px; font-size: 11px; opacity: 0.74">Limit {{ c.limit }}</span>
+              <span style="position: absolute; right: 20px; bottom: 15px; font-size: 12px; font-weight: 600">Kalan {{ c.leftText }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section style="flex: 1 1 340px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end"><div style="display: flex; flex-direction: column"><span style="font-size: 13px; color: var(--muted)">{{ sel.name }} · kalan limit</span><span style="font-size: 32px; font-weight: 600; letter-spacing: -0.03em">{{ sel.leftText }}</span></div><span style="font-size: 13px; color: var(--muted)">{{ sel.usedText }} dolu</span></div>
+            <div style="height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden"><div style="height: 8px; width: {{ sel.used }}; background: var(--text); transition: width 300ms cubic-bezier(0.23,1,0.32,1)"></div></div>
+            <div style="display: flex; gap: 10px"><input aria-label="Ödeme tutarı" value="{{ payValue }}" onChange="{{ onPayValue }}" onKeyDown="{{ payKey }}" inputmode="decimal" placeholder="Ödeme tutarı" style="flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px"><button onClick="{{ payCard }}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Ödeme gir</button></div>
+            <sc-for list="{{ sel.inst }}" as="i" hint-placeholder-count="2"><div style="padding-top: 12px; border-top: 1px solid var(--line)"><div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 500">{{ i.title }}</span><span style="font-weight: 600">{{ i.per }} / ay</span></div><div style="display: flex; gap: 3px; margin-top: 8px"><sc-for list="{{ i.segs }}" as="s" hint-placeholder-count="6"><span style="flex: 1; height: 5px; border-radius: 3px; background: {{ s.color }}"></span></sc-for></div><div style="margin-top: 6px; font-size: 12px; color: var(--muted)">{{ i.note }}</div></div></sc-for>
+          </section>
+          <section style="flex: 1 1 340px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+            <h2 style="margin: 0; padding: 14px 18px; font-size: 15px; font-weight: 600">Bu karttan</h2>
+            <sc-for list="{{ sel.moves }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.open }}" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer"><span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 500">{{ m.title }}</span><span style="font-size: 12px; color: var(--muted)">{{ m.when }}</span></span><span style="font-weight: 600; color: {{ m.color }}">{{ m.amountText }}</span></button></sc-for>
+          </section>
+          <section style="flex: 1 1 300px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600">Krediler ve borçlar</h2>
+            <sc-for list="{{ loans }}" as="d" hint-placeholder-count="3"><div><div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 500">{{ d.name }}</span><span style="font-weight: 600">{{ d.left }}</span></div><div style="height: 5px; margin-top: 8px; border-radius: 3px; background: var(--surface); overflow: hidden"><div style="height: 5px; width: {{ d.pct }}; background: var(--accent)"></div></div><div style="margin-top: 6px; font-size: 12px; color: var(--muted)">{{ d.note }}</div></div></sc-for>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- BİRİKİM -->
+    <sc-if value="{{ vSave }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+          <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><span style="font-size: 13px; color: var(--muted)">Toplam birikim</span><div style="font-size: 40px; font-weight: 600; letter-spacing: -0.035em">{{ saveTotal }}</div><span style="font-size: 13px; color: var(--muted)">Varlıklarda <span style="color: var(--income); font-weight: 600">{{ plTotal }}</span></span></section>
+          <sc-for list="{{ goals }}" as="g" hint-placeholder-count="2"><section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px"><div style="position: relative; width: 76px; height: 76px; flex-shrink: 0"><svg width="76" height="76" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" style="stroke: var(--surface)" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" style="stroke: var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="{{ g.dash }}" transform="rotate(-90 28 28)"/></svg><span style="position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 600">{{ g.pct }}</span></div><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{ g.name }}</span><span style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em">{{ g.saved }}</span><span style="font-size: 12px; color: var(--muted)">Hedef {{ g.target }}</span></div></section></sc-for>
+        </div>
+        <section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+          <h2 style="margin: 0; padding: 14px 18px; font-size: 15px; font-weight: 600">Varlıklar</h2>
+          <sc-for list="{{ assets }}" as="a" hint-placeholder-count="2"><button onClick="{{ a.open }}" style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 18px; border: 0; border-top: 1px solid var(--line); background: {{ a.bg }}; font: inherit; color: var(--text); text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 999px; background: var(--surface); display: grid; place-items: center; font-size: 14px; font-weight: 600">{{ a.code }}</span><span style="flex: 1 1 180px; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">{{ a.name }}</span><span style="font-size: 13px; color: var(--muted)">{{ a.sub }}</span></span><svg width="160" height="40" viewBox="0 0 342 80" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ a.points }}" fill="none" style="stroke: var(--income)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span style="min-width: 130px; display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 17px; font-weight: 600">{{ a.value }}</span><span style="font-size: 13px; color: var(--income)">{{ a.pl }}</span></span></button></sc-for>
+        </section>
+      </div>
+    </sc-if>
+
+    <!-- BÜTÇELER -->
+    <sc-if value="{{ vBudget }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px">
+        <sc-for list="{{ budgets }}" as="b" hint-placeholder-count="6"><section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 600">{{ b.name }}</span><span style="display: flex; gap: 6px"><button aria-label="{{ b.minusLabel }}" onClick="{{ b.minus }}" style="width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 16px; cursor: pointer">−</button><button aria-label="{{ b.plusLabel }}" onClick="{{ b.plus }}" style="width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 16px; cursor: pointer">+</button></span></div><div><span style="font-size: 28px; font-weight: 600; letter-spacing: -0.025em; color: {{ b.color }}">{{ b.spent }}</span><span style="font-size: 13px; color: var(--muted)"> / {{ b.limit }}</span></div><div style="height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden"><div style="height: 8px; width: {{ b.pct }}; background: {{ b.bar }}; transition: width 220ms cubic-bezier(0.23,1,0.32,1)"></div></div><span style="font-size: 13px; color: {{ b.color }}">{{ b.note }}</span></section></sc-for>
+      </div>
+    </sc-if>
+
+    <!-- TEKRARLAYANLAR -->
+    <sc-if value="{{ vRec }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section style="flex: 999 1 520px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto"><div style="min-width: 540px">
+          <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) 80px 110px 64px; gap: 12px; padding: 11px 18px; font-size: 12px; font-weight: 500; color: var(--muted)"><span>Ad</span><span>Sıklık</span><span>Sıradaki</span><span style="text-align: right">Tutar</span><span style="text-align: right">Açık</span></div>
+          <sc-for list="{{ rules }}" as="r" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) 80px 110px 64px; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 14px; background: {{ r.bg }}"><button onClick="{{ r.edit }}" style="border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: var(--text); text-align: left; cursor: pointer; opacity: {{ r.opacity }}">{{ r.name }}</button><span style="color: var(--muted); opacity: {{ r.opacity }}">{{ r.desc }}</span><span style="opacity: {{ r.opacity }}">{{ r.next }}</span><span style="text-align: right; font-weight: 600; color: {{ r.color }}; opacity: {{ r.opacity }}">{{ r.amount }}</span><span style="display: flex; justify-content: flex-end"><button aria-label="{{ r.toggleLabel }}" aria-pressed="{{ r.pressed }}" onClick="{{ r.toggle }}" style="position: relative; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: {{ r.track }}; cursor: pointer"><span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF; transform: translateX({{ r.knob }}px); transition: transform 220ms cubic-bezier(0.23,1,0.32,1)"></span></button></span></div></sc-for>
+        </div></section>
+        <section style="flex: 1 1 320px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600">{{ form.title }}</h2>
+          <label style="display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted)">Ad<input value="{{ form.name }}" onChange="{{ form.onName }}" style="height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px"></label>
+          <label style="display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted)">Tutar (₺)<input value="{{ form.amount }}" onChange="{{ form.onAmount }}" inputmode="decimal" style="height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; font-weight: 600"></label>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ form.freqs }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{ c.label }}</button></sc-for></div>
+          <div style="display: flex; align-items: center; justify-content: space-between; font-size: 14px"><span>{{ form.dayLabel }}</span><span style="display: flex; align-items: center; gap: 10px"><button aria-label="Önceki gün" onClick="{{ form.dayMinus }}" style="width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; cursor: pointer">−</button><span style="min-width: 76px; text-align: center; font-weight: 600">{{ form.dayText }}</span><button aria-label="Sonraki gün" onClick="{{ form.dayPlus }}" style="width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; cursor: pointer">+</button></span></div>
+          <div style="display: flex; gap: 8px"><button onClick="{{ form.save }}" style="flex: 1; height: 40px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Kaydet</button><button onClick="{{ form.reset }}" style="height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: 14px; cursor: pointer">Yeni</button></div>
+        </section>
+      </div>
+    </sc-if>
+
+    <!-- AYARLAR -->
+    <sc-if value="{{ vSettings }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start">
+        <sc-for list="{{ settings }}" as="g" hint-placeholder-count="5"><section style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden"><h2 style="margin: 0; padding: 14px 18px 10px; font-size: 15px; font-weight: 600">{{ g.title }}</h2><sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3"><button aria-pressed="{{ r.pressed }}" onClick="{{ r.go }}" style="width: 100%; min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 9px 18px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14px; color: {{ r.color }}; text-align: left; cursor: pointer"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span>{{ r.label }}</span><sc-if value="{{ r.sub }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: var(--muted)">{{ r.sub }}</span></sc-if></span><span style="font-size: 13px; color: var(--muted)">{{ r.value }}</span><sc-if value="{{ r.isToggle }}" hint-placeholder-val="{{ false }}"><span style="position: relative; width: 40px; height: 24px; border-radius: 999px; background: {{ r.track }}"><span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF; transform: translateX({{ r.knob }}px); transition: transform 220ms cubic-bezier(0.23,1,0.32,1)"></span></span></sc-if></button></sc-for></section></sc-for>
+      </div>
+    </sc-if>
+  </main>
+
+  <!-- SAĞ PANEL -->
+  <aside aria-label="Ayrıntı" style="position: fixed; top: 12px; bottom: 12px; right: 12px; z-index: 20; width: 360px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 20px; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -20px rgba(0,0,0,0.4); transform: translateX({{ panelX }}); visibility: {{ panelVis }}; transition: transform 320ms cubic-bezier(0.32,0.72,0,1), visibility 320ms">
+    <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 600">{{ panel.title }}</span><button aria-label="Paneli kapat" onClick="{{ closePanel }}" style="width: 30px; height: 30px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer">✕</button></div>
+    <div style="padding: 22px 0 16px; text-align: center"><div style="font-size: 40px; font-weight: 600; letter-spacing: -0.035em; color: {{ panel.color }}">{{ panel.amount }}</div><div style="font-size: 13px; color: var(--muted)">{{ panel.sub }}</div></div>
+    <div style="border: 1px solid var(--line); border-radius: 14px"><sc-for list="{{ panel.rows }}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: {{ r.border }}; font-size: 14px"><span style="color: var(--muted)">{{ r.k }}</span><span style="font-weight: 500; text-align: right">{{ r.v }}</span></div></sc-for></div>
+    <sc-if value="{{ panel.canDelete }}" hint-placeholder-val="{{ true }}"><button onClick="{{ panel.remove }}" style="width: 100%; height: 42px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--danger-soft); color: var(--danger); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Sil</button></sc-if>
+  </aside>
+
+  <!-- GİDER MODALI -->
+  <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+    <div onKeyDown="{{ addKey }}" style="position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px">
+      <button aria-label="Kapat" onClick="{{ closeModal }}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.45)"></button>
+      <div role="dialog" aria-label="Hareket ekle" style="position: relative; width: 460px; max-width: 100%; box-sizing: border-box; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 14px">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); position: relative; background: var(--surface); border-radius: 10px; padding: 3px"><span aria-hidden="true" style="position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 2); border-radius: 8px; background: var(--seg-on); box-shadow: 0 1px 3px rgba(0,0,0,0.14); transform: translateX({{ slide.types.x }}); opacity: {{ slide.types.op }}; transition: transform 300ms cubic-bezier(0.32,0.72,0,1), opacity 160ms ease"></span><sc-for list="{{ types }}" as="t" hint-placeholder-count="2"><button onMouseDown="{{ noFocus }}" onClick="{{ t.pick }}" style="flex: 1; height: 32px; border: 0; border-radius: 8px; position: relative; background: transparent; transition: color 220ms ease; font: inherit; font-size: 13px; font-weight: 500; color: {{ t.fg }}; cursor: pointer">{{ t.label }}</button></sc-for></div>
+        <input aria-label="Tutar" value="{{ amount }}" onChange="{{ onAmount }}" inputmode="decimal" placeholder="₺0" autofocus="{{ true }}" style="height: 64px; text-align: center; border: 0; background: none; color: var(--text); font: inherit; font-size: 44px; font-weight: 600; letter-spacing: -0.035em">
+        <input aria-label="Not" value="{{ note }}" onChange="{{ onNote }}" placeholder="Not: migros, kahve…" style="height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="6"><button onClick="{{ c.pick }}" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{ c.label }}</button></sc-for></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; padding: 2px"><sc-for list="{{ pays }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="width: 78px; height: 50px; padding: 0 8px; border-radius: 9px; border: 1px solid {{ p.edge }}; background: {{ p.bg }}; color: {{ p.fg }}; box-shadow: {{ p.ring }}; font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer">{{ p.name }}</button></sc-for></div>
+        <sc-if value="{{ showInst }}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; background: var(--surface); border-radius: 10px; padding: 3px"><span aria-hidden="true" style="position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 6); border-radius: 8px; background: var(--seg-on); box-shadow: 0 1px 3px rgba(0,0,0,0.14); transform: translateX({{ slide.insts.x }}); opacity: {{ slide.insts.op }}; transition: transform 300ms cubic-bezier(0.32,0.72,0,1), opacity 160ms ease"></span><sc-for list="{{ insts }}" as="n" hint-placeholder-count="6"><button onMouseDown="{{ noFocus }}" onClick="{{ n.pick }}" style="flex: 1; height: 30px; border: 0; border-radius: 8px; position: relative; background: transparent; transition: color 220ms ease; font: inherit; font-size: 13px; font-weight: 500; color: {{ n.fg }}; cursor: pointer">{{ n.label }}</button></sc-for></div></sc-if>
+        <button onClick="{{ save }}" style="height: 44px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 15px; font-weight: 600; opacity: {{ saveOpacity }}; cursor: pointer">Kaydet · Enter</button>
+        <span style="text-align: center; font-size: 12px; color: var(--muted)">{{ instNote }} · Tab ile gez, Esc ile kapat</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- KOMUT PALETİ -->
+  <sc-if value="{{ palOpen }}" hint-placeholder-val="{{ false }}">
+    <div onKeyDown="{{ palKey }}" style="position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-start; padding: 96px 16px 16px">
+      <button aria-label="Kapat" onClick="{{ closeModal }}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.45)"></button>
+      <div role="dialog" aria-label="Komut paleti" style="position: relative; width: 580px; max-width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.5); overflow: hidden">
+        <input aria-label="Komut veya hızlı giriş" value="{{ pal }}" onChange="{{ onPal }}" autofocus="{{ true }}" placeholder="450 migros maximum 3 taksit, ya da bir sayfa adı" style="width: 100%; box-sizing: border-box; height: 54px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 16px; outline: 0">
+        <sc-if value="{{ hasQuick }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 8px"><div style="padding: 4px 10px; font-size: 12px; color: var(--muted)">Hızlı giriş</div><button onClick="{{ quickSave }}" style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border: 0; border-radius: 10px; background: var(--accent-soft); font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer"><span style="font-size: 18px; font-weight: 600">{{ quick.amount }}</span><sc-for list="{{ quick.tags }}" as="t" hint-placeholder-count="3"><span style="padding: 3px 8px; border-radius: 7px; background: var(--card); font-size: 12px; font-weight: 500">{{ t.label }}</span></sc-for><span style="flex: 1"></span><span style="font-size: 12px; color: var(--muted)">Enter ile kaydet</span></button></div>
+        </sc-if>
+        <div style="padding: 8px; max-height: 320px; overflow-y: auto"><div style="padding: 4px 10px; font-size: 12px; color: var(--muted)">Git ve yap</div><sc-for list="{{ commands }}" as="c" hint-placeholder-count="6"><button onClick="{{ c.run }}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer"><span>{{ c.label }}</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--placeholder)">{{ c.key }}</span></button></sc-for></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <div role="status" style="position: fixed; left: 50%; bottom: 24px; z-index: 40; display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 8px 0 16px; border-radius: 12px; background: var(--hero); color: #FFFFFF; font-size: 14px; box-shadow: 0 16px 32px -12px rgba(0,0,0,0.5); transform: translate(-50%, {{ toastY }}px); opacity: {{ toastOpacity }}; visibility: {{ toastVis }}; transition: transform 280ms cubic-bezier(0.23,1,0.32,1), opacity 200ms ease, visibility 280ms">
+    <span style="white-space: nowrap">{{ toastText }}</span>
+    <sc-if value="{{ toastUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ undo }}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #3A3D46; color: #A9BCFF; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Geri al</button></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"view":{"editor":"enum","options":["ozet","hareketler","cuzdan","birikim","butce","tekrar","ayarlar"],"default":"ozet"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  S() {
+    const p = this.props || {};
+    return Object.assign({
+      view: p.view || 'ozet', theme: p.theme || 'light', card: 'max', day: 30, filter: 'tumu', query: '', panel: null, panelOpen: false, modal: null,
+      type: 'gider', amount: '', note: '', cat: null, pay: 'max', inst: 1, pal: '', payValue: '', extra: [], gone: {}, adj: {}, limits: {}, rules: null, fid: 'netflix', fd: null,
+      prefs: { hidden: false, kurus: true, nDaily: true, nRec: false, sync: true, bInst: false, bCarry: false, lock: true }, toast: null, prev: null
+    }, this.state || {});
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  num(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0; }
+  money(n) {
+    const p = this.pf || { kurus: true };
+    if (p.hidden) return '₺•••';
+    return '₺' + Math.abs(n).toLocaleString('tr-TR', { maximumFractionDigits: p.kurus ? 2 : 0 });
+  }
+  toast(patch, text, canUndo) {
+    const s = this.S(), prev = {};
+    Object.keys(patch).forEach((k) => { prev[k] = s[k]; });
+    this.setState(Object.assign({}, patch, { toast: text, prev: canUndo ? prev : null }));
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.setState({ toast: null }), 4000);
+  }
+  seg(on) { return on ? { bg: 'var(--seg-on)', fg: 'var(--text)', shadow: '0 1px 3px rgba(0,0,0,0.14)' } : { bg: 'transparent', fg: 'var(--muted)', shadow: 'none' }; }
+  chip(on, label, pick) { return { label: label, pick: pick, bg: on ? 'var(--text)' : 'var(--card)', fg: on ? 'var(--bg)' : 'var(--text)', border: on ? 'var(--text)' : 'var(--line)' }; }
+
+  renderVals() {
+    const s = this.S(); this.pf = s.prefs;
+    const money = (n) => this.money(n);
+    const dark = s.theme === 'dark';
+    const palette = {
+      bg: ['#FCFCFD', '#0E0F12'], side: ['#F6F7F8', '#121317'], card: ['#FFFFFF', '#17181C'], surface: ['#F3F4F6', '#222429'], line: ['#E4E5E9', '#2A2C33'], text: ['#16171B', '#EDEEF1'], muted: ['#62656D', '#9A9DA6'],
+      ink2: ['#3E4048', '#C9CBD2'], placeholder: ['#8A8D96', '#74777F'], faint: ['#D3D6DE', '#3C3F47'], accent: ['#2D5BE3', '#7D9BFF'], 'on-accent': ['#FFFFFF', '#0E0F12'], 'accent-soft': ['#EEF2FD', '#1E2644'],
+      income: ['#12864F', '#3DD68C'], danger: ['#B4262C', '#FF8A8D'], 'danger-bar': ['#E5484D', '#FF6B6F'], 'danger-soft': ['#FDECEC', '#34191C'], hero: ['#16171B', '#2A2D35'], 'seg-on': ['#FFFFFF', '#35373F']
+    };
+    const themeVars = Object.keys(palette).map((k) => '--' + k + ': ' + palette[k][dark ? 1 : 0]).join('; ') + '; color-scheme: ' + (dark ? 'dark' : 'light');
+
+    const themes = [
+      { bg: 'linear-gradient(135deg, #2B2D34 0%, #121317 58%, #1E2026 100%)', fg: '#FFFFFF', line: 'rgba(255,255,255,0.16)', edge: '#34363E' },
+      { bg: 'linear-gradient(135deg, #416FEA 0%, #2D5BE3 45%, #1C3FA8 100%)', fg: '#FFFFFF', line: 'rgba(255,255,255,0.2)', edge: '#2A4FC4' },
+      { bg: 'linear-gradient(135deg, #F4F5F7 0%, #D8DBE2 55%, #E9EBEF 100%)', fg: '#16171B', line: 'rgba(22,23,27,0.13)', edge: '#C9CCD4' }
+    ];
+    const arts = [
+      'M350 20a130 130 0 0 0 0 260 M350 50a100 100 0 0 0 0 200 M350 80a70 70 0 0 0 0 140 M350 110a40 40 0 0 0 0 80',
+      'M170 230L300 -10 M200 230L330 -10 M230 230L360 -10 M260 230L390 -10 M290 230L420 -10',
+      'M-5 140C80 95 160 190 240 145S340 105 360 120 M-5 160C80 115 160 210 240 165S340 125 360 140 M-5 180C80 135 160 230 240 185S340 145 360 160'
+    ];
+    const cardBase = [
+      { id: 'max', name: 'Maximum', bank: 'İş Bankası', last4: '4821', debt: 12300, limit: 60000 },
+      { id: 'bonus', name: 'Bonus', bank: 'Garanti BBVA', last4: '1190', debt: 3100, limit: 20000 },
+      { id: 'bankkart', name: 'Bankkart', bank: 'Ziraat Bankası', last4: '0356', debt: 4250, limit: 25000 }
+    ].map((c, i) => Object.assign(c, themes[i], { art: arts[i], debt: Math.max(0, c.debt + (s.adj[c.id] || 0)) }));
+    const payName = (id) => { const c = cardBase.find((x) => x.id === id); return c ? c.name : id === 'nakit' ? 'Nakit' : 'Banka'; };
+
+    const base = [
+      ['migros', 30, 'Migros', 'Market', 'max', 450, 'out'], ['tv', 30, 'Televizyon', 'Elektronik', 'max', 1000, 'out', [2, 6]], ['shell', 28, 'Shell', 'Ulaşım', 'bonus', 1850, 'out'],
+      ['kahve', 28, 'Kahve Dünyası', 'Yemek', 'nakit', 240, 'out'], ['odeme', 27, 'Kart ödemesi', 'Transfer', 'max', 8000, 'move'], ['kredi', 25, 'İhtiyaç kredisi', 'Kredi', 'banka', 3450, 'out', [8, 24]],
+      ['giyim', 22, 'LC Waikiki', 'Giyim', 'bankkart', 860, 'out'], ['eczane', 20, 'Eczane', 'Sağlık', 'nakit', 320, 'out'], ['maas', 15, 'Maaş', 'Maaş', 'banka', 42000, 'in', null, true],
+      ['spotify', 12, 'Spotify', 'Abonelik', 'bonus', 99.99, 'out', null, true], ['kira', 1, 'Kira', 'Kira', 'banka', 9000, 'out', null, true]
+    ].map((a) => ({ id: a[0], day: a[1], title: a[2], cat: a[3], pay: a[4], amount: a[5], kind: a[6], inst: a[7] || null, rec: !!a[8] }));
+    const all = s.extra.concat(base);
+    const live = all.filter((m) => !s.gone[m.id]);
+    const diff = (kind, test) => s.extra.filter((m) => !s.gone[m.id] && m.kind === kind && (!test || test(m))).reduce((t, m) => t + m.amount, 0)
+      - base.filter((m) => s.gone[m.id] && m.kind === kind && (!test || test(m))).reduce((t, m) => t + m.amount, 0);
+    const spentN = 28450 + diff('out'), incomeN = 42000 + diff('in');
+    const openTx = (id) => () => this.setState({ panel: { kind: 'tx', id: id }, panelOpen: true });
+    const view = (m) => Object.assign({}, m, {
+      mono: m.title.charAt(0).toLocaleUpperCase('tr-TR'), payName: payName(m.pay),
+      when: (m.day === 30 ? 'Bugün' : m.day + ' Kasım') + (m.inst ? ' · taksit ' + m.inst[0] + '/' + m.inst[1] : m.kind === 'move' ? ' · gidere sayılmaz' : ''),
+      amountText: (m.kind === 'in' ? '+' : m.kind === 'out' ? '−' : '') + money(m.amount),
+      color: m.kind === 'in' ? 'var(--income)' : m.kind === 'move' ? 'var(--muted)' : 'var(--text)',
+      bg: s.panelOpen && s.panel && s.panel.id === m.id ? 'var(--accent-soft)' : 'transparent', open: openTx(m.id)
+    });
+
+    const dayBase = [9000,320,0,890,1240,410,1860,0,560,380,640,100,740,0,1320,260,480,0,910,1500,220,860,340,0,3450,150,0,2090,0,1450];
+    const dayVals = dayBase.map((v, i) => Math.max(0, v + diff('out', (m) => m.day === i + 1)));
+    const bars = dayVals.map((v, i) => ({ h: v ? Math.max(8, Math.round(Math.sqrt(Math.min(v, 4000) / 4000) * 100)) : 4, color: s.day === i + 1 ? 'var(--accent)' : v ? 'var(--faint)' : 'var(--surface)', aria: (i + 1) + ' Kasım, ' + money(v), pick: () => this.setState({ day: i + 1 }) }));
+
+    const cards = cardBase.map((c, i) => {
+      const on = s.card === c.id, left = Math.max(0, c.limit - c.debt);
+      return { name: c.name, bank: c.bank, last4: c.last4, bg: c.bg, fg: c.fg, line: c.line, edge: c.edge, art: c.art, debt: money(c.debt), limit: money(c.limit), leftText: money(left),
+        aria: c.name + ' kartı, borç ' + money(c.debt), stackY: i * 56, lift: on ? -4 : 0,
+        ring: on ? '0 0 0 3px var(--bg), 0 0 0 5px var(--accent), 0 18px 28px -16px rgba(0,0,0,0.6)' : '0 12px 22px -16px rgba(0,0,0,0.6)',
+        open: () => this.setState({ view: 'cuzdan', card: c.id, panelOpen: false }), select: () => this.setState({ card: c.id, payValue: '' }) };
+    });
+    const sc = cardBase.find((c) => c.id === s.card) || cardBase[0];
+    const parts = (n, t) => Array.from({ length: t }, (_, i) => ({ color: i < n ? 'var(--text)' : 'var(--surface)' }));
+    const instAll = [{ title: 'Televizyon', card: 'max', n: 2, total: 6, per: 1000 }, { title: 'Kulaklık', card: 'max', n: 1, total: 3, per: 600 }, { title: 'Telefon', card: 'bonus', n: 9, total: 12, per: 850 }]
+      .concat(s.extra.filter((m) => m.inst && !s.gone[m.id]).map((m) => ({ title: m.title, card: m.pay, n: 1, total: m.inst[1], per: m.amount })));
+    const sel = { name: sc.name, leftText: money(Math.max(0, sc.limit - sc.debt)), used: Math.min(100, Math.round(sc.debt / sc.limit * 100)) + '%', usedText: '%' + Math.round(sc.debt / sc.limit * 100),
+      inst: instAll.filter((i) => i.card === sc.id).map((i) => ({ title: i.title, per: money(i.per), segs: parts(i.n, i.total), note: i.n + '/' + i.total + ' · kalan ' + money((i.total - i.n) * i.per) })),
+      moves: live.filter((m) => m.pay === sc.id).map(view) };
+    const payCard = () => {
+      const v = this.num(s.payValue); if (!v) return;
+      this.toast({ adj: Object.assign({}, s.adj, { [sc.id]: (s.adj[sc.id] || 0) - v }), extra: [{ id: 'p' + Date.now(), day: 30, title: 'Kart ödemesi', cat: 'Transfer', pay: sc.id, amount: v, kind: 'move' }].concat(s.extra), payValue: '' }, money(v) + ' ödeme kaydedildi', true);
+    };
+
+    const budgets = [['market', 'Market', 6240, 8000], ['yemek', 'Yemek', 3180, 3000], ['ulasim', 'Ulaşım', 2850, 3500], ['giyim', 'Giyim', 1200, 2000], ['eglence', 'Eğlence', 740, 1000], ['abonelik', 'Abonelik', 330, 500]].map((b) => {
+      const spent = b[2] + diff('out', (m) => m.cat === b[1]), limit = s.limits[b[0]] || b[3], over = spent > limit;
+      const setL = (v) => () => this.setState({ limits: Object.assign({}, s.limits, { [b[0]]: Math.max(500, v) }) });
+      return { name: b[1], spentN: spent, limitN: limit, spent: money(spent), limit: money(limit), pct: Math.min(100, Math.round(spent / limit * 100)) + '%', bar: over ? 'var(--danger-bar)' : 'var(--text)', color: over ? 'var(--danger)' : 'var(--text)',
+        note: over ? money(spent - limit) + ' aşıldı' : money(limit - spent) + ' kaldı', minus: setL(limit - 500), plus: setL(limit + 500), minusLabel: b[1] + ' sınırını azalt', plusLabel: b[1] + ' sınırını artır' };
+    });
+
+    const q = s.query.toLocaleLowerCase('tr-TR').trim();
+    const found = live.filter((m) => (s.filter === 'tumu' || (s.filter === 'gider' && m.kind === 'out') || (s.filter === 'gelir' && m.kind === 'in') || (s.filter === 'tekrar' && m.rec)) && (!q || (m.title + ' ' + m.cat + ' ' + payName(m.pay)).toLocaleLowerCase('tr-TR').indexOf(q) >= 0)).sort((a, b) => b.day - a.day).map(view);
+
+    const goals = [['Acil fon', 40000, 72000], ['Tatil', 8500, 25000]].map((g) => { const r = g[1] / g[2], c = 2 * Math.PI * 24; return { name: g[0], saved: money(g[1]), target: money(g[2]), pct: '%' + Math.round(r * 100), dash: (c * r).toFixed(1) + ' ' + c.toFixed(1) }; });
+    const assetBase = [
+      { id: 'altin', code: 'Au', name: 'Gram altın', price: 4320, unit: ' gr', series: [3650,3700,3820,3980,3940,4050,4120,4080,4210,4260,4320], lots: [['12 Ocak', 10, 3650], ['3 Nisan', 10, 3980], ['18 Eylül', 10, 4210]] },
+      { id: 'usd', code: '$', name: 'Dolar', price: 42.3, unit: ' USD', series: [37.9,38.4,38.8,39.1,39.0,39.5,39.65,40.4,41.1,41.8,42.3], lots: [['5 Şubat', 600, 38.4], ['22 Ağustos', 400, 39.65]] }
+    ].map((a) => {
+      const qty = a.lots.reduce((t, l) => t + l[1], 0), cost = a.lots.reduce((t, l) => t + l[1] * l[2], 0), value = qty * a.price;
+      const min = Math.min.apply(null, a.series), max = Math.max.apply(null, a.series);
+      return Object.assign(a, { qty: qty, valueN: value, plN: value - cost, points: a.series.map((v, i) => (i * 34.2).toFixed(1) + ',' + (74 - (v - min) / (max - min) * 68).toFixed(1)).join(' ') });
+    });
+    const assets = assetBase.map((a) => ({ code: a.code, name: a.name, sub: a.qty.toLocaleString('tr-TR') + a.unit + ' · güncel ' + money(a.price), points: a.points, value: money(Math.round(a.valueN)), pl: '+' + money(Math.round(a.plN)),
+      bg: s.panelOpen && s.panel && s.panel.id === a.id ? 'var(--accent-soft)' : 'transparent', open: () => this.setState({ panel: { kind: 'asset', id: a.id }, panelOpen: true }) }));
+
+    // Tekrarlayanlar
+    const rules = s.rules || [
+      { id: 'kira', name: 'Kira', amount: '9.000', freq: 'ay', day: 1, type: 'gider' }, { id: 'netflix', name: 'Netflix', amount: '229,99', freq: 'ay', day: 1, type: 'gider' },
+      { id: 'temizlik', name: 'Temizlik', amount: '900', freq: 'hafta', day: 6, type: 'gider' }, { id: 'spotify', name: 'Spotify', amount: '99,99', freq: 'ay', day: 12, type: 'gider' },
+      { id: 'maas', name: 'Maaş', amount: '42.000', freq: 'ay', day: 15, type: 'gelir' }, { id: 'elektrik', name: 'Elektrik', amount: '640', freq: 'ay', day: 18, type: 'gider' },
+      { id: 'kredi', name: 'İhtiyaç kredisi', amount: '3.450', freq: 'ay', day: 25, type: 'gider' }, { id: 'kasko', name: 'Araç sigortası', amount: '8.400', freq: 'yil', day: 15, type: 'gider' }
+    ];
+    const WD = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+    const desc = (r) => r.freq === 'hafta' ? 'Her hafta ' + WD[r.day - 1] : r.freq === '3ay' ? '3 ayda bir, ' + r.day + '. gün' : r.freq === 'yil' ? 'Her yıl ' + r.day + ' Mart' : 'Her ay, ' + r.day + '. gün';
+    const nextOf = (r) => r.freq === 'hafta' ? (r.day + 4) + ' Ara' : r.freq === 'yil' ? r.day + ' Mar' : r.day + ' Ara';
+    const fd = s.fd || rules.find((r) => r.id === s.fid) || rules[0];
+    const upd = (patch) => this.setState({ fd: Object.assign({}, fd, patch) });
+    const ruleRows = rules.map((r) => ({ name: r.name, desc: desc(r), next: r.paused ? '—' : nextOf(r), amount: (r.type === 'gelir' ? '+' : '−') + money(this.num(r.amount)), color: r.type === 'gelir' ? 'var(--income)' : 'var(--text)',
+      opacity: r.paused ? 0.45 : 1, bg: fd.id === r.id ? 'var(--accent-soft)' : 'transparent', pressed: r.paused ? 'false' : 'true', track: r.paused ? 'var(--faint)' : 'var(--accent)', knob: r.paused ? 0 : 16, toggleLabel: r.name + ' açık veya kapalı',
+      edit: () => this.setState({ fid: r.id, fd: Object.assign({}, r) }), toggle: () => this.toast({ rules: rules.map((x) => x.id === r.id ? Object.assign({}, x, { paused: !x.paused }) : x) }, r.name + (r.paused ? ' devam ediyor' : ' duraklatıldı'), true) }));
+    const maxDay = fd.freq === 'hafta' ? 7 : 31;
+    const form = {
+      title: fd.id ? 'Tekrarlayanı düzenle' : 'Yeni tekrarlayan', name: fd.name, amount: fd.amount, onName: (e) => upd({ name: e.target.value }), onAmount: (e) => upd({ amount: e.target.value }),
+      freqs: [['hafta', 'Haftalık'], ['ay', 'Aylık'], ['3ay', '3 ayda bir'], ['yil', 'Yıllık']].map((f) => this.chip(fd.freq === f[0], f[1], () => upd({ freq: f[0], day: 1 }))),
+      dayLabel: fd.freq === 'hafta' ? 'Hangi gün' : 'Ayın günü', dayText: fd.freq === 'hafta' ? WD[fd.day - 1] : String(fd.day),
+      dayMinus: () => upd({ day: fd.day <= 1 ? maxDay : fd.day - 1 }), dayPlus: () => upd({ day: fd.day >= maxDay ? 1 : fd.day + 1 }),
+      reset: () => this.setState({ fid: null, fd: { id: null, name: '', amount: '', freq: 'ay', day: 1, type: 'gider' } }),
+      save: () => { if (!fd.name.trim() || !this.num(fd.amount)) return; const item = Object.assign({}, fd, { id: fd.id || 'r' + Date.now() }); this.toast({ rules: fd.id ? rules.map((r) => r.id === fd.id ? item : r) : rules.concat([item]), fd: item }, item.name + ' kaydedildi', true); }
+    };
+
+    // Ayarlar
+    const pf = s.prefs;
+    const sw = (label, key, sub) => ({ label: label, sub: sub || '', isToggle: true, pressed: pf[key] ? 'true' : 'false', track: pf[key] ? 'var(--accent)' : 'var(--faint)', knob: pf[key] ? 16 : 0, color: 'var(--text)', go: () => this.setState({ prefs: Object.assign({}, pf, { [key]: !pf[key] }) }) });
+    const act = (label, value, go, color) => ({ label: label, value: value, color: color || 'var(--text)', go: go || (() => {}) });
+    const say = (t) => () => this.toast({}, t, false);
+    const settings = [
+      { title: 'Görünüm', rows: [act('Tema', dark ? 'Koyu' : 'Açık', () => this.setState({ theme: dark ? 'light' : 'dark' })), sw('Kuruşları göster', 'kurus'), sw('Tutarları gizle', 'hidden')] },
+      { title: 'Bildirimler', rows: [sw('Akşam hatırlatması', 'nDaily', '21:00, o gün kayıt yoksa. Telefonda gelir.'), sw('Tekrarlayan yazıldığında', 'nRec')] },
+      { title: 'Bütçe', rows: [sw('Taksitler bütçeye girsin', 'bInst'), sw('Kalanı sonraki aya devret', 'bCarry')] },
+      { title: 'Eşitleme ve güvenlik', rows: [sw('Telefon ve web eşitlensin', 'sync'), sw('Telefonda Face ID kilidi', 'lock'), act('Şimdi eşitle', 'az önce', say('Eşitlendi'), 'var(--accent)')] },
+      { title: 'Verilerim', rows: [act('CSV olarak dışa aktar', '', say('CSV hazırlandı'), 'var(--accent)'), act('Excel olarak dışa aktar', '', say('Excel dosyası hazırlandı'), 'var(--accent)'), act('Yedek indir', '', say('Yedek hazırlandı'), 'var(--accent)')] }
+    ];
+
+    // Ekleme ve hızlı giriş
+    const keys = { Market: ['migros', 'bim', 'a101', 'şok', 'market'], Yemek: ['kahve', 'yemek', 'restoran'], 'Ulaşım': ['shell', 'opet', 'taksi', 'benzin'], Fatura: ['fatura', 'elektrik', 'internet'], 'Sağlık': ['eczane', 'doktor'] };
+    const guessOf = (text) => { const t = text.toLocaleLowerCase('tr-TR'); return Object.keys(keys).find((k) => keys[k].some((w) => t.indexOf(w) >= 0)); };
+    const isOut = s.type === 'gider';
+    const catNames = isOut ? ['Market', 'Yemek', 'Ulaşım', 'Fatura', 'Giyim', 'Sağlık', 'Elektronik', 'Diğer'] : ['Maaş', 'Ek iş', 'Hediye', 'Diğer'];
+    const guess = isOut ? guessOf(s.note) : null;
+    const cat = s.cat && catNames.indexOf(s.cat) >= 0 ? s.cat : guess || catNames[0];
+    const payIds = (isOut ? cardBase.map((c) => c.id) : []).concat(['banka', 'nakit']);
+    const pay = payIds.indexOf(s.pay) >= 0 ? s.pay : 'banka';
+    const showInst = isOut && cardBase.some((c) => c.id === pay);
+    const add = (o) => {
+      const count = o.count || 1, monthly = Math.round(o.value / count * 100) / 100;
+      const entry = { id: 'u' + Date.now(), day: 30, title: o.title, cat: o.cat, pay: o.pay, amount: monthly, full: o.value, kind: o.kind, inst: count > 1 ? [1, count] : null };
+      const adj = Object.assign({}, s.adj);
+      if (o.kind === 'out' && cardBase.some((c) => c.id === o.pay)) adj[o.pay] = (adj[o.pay] || 0) + o.value;
+      this.toast({ extra: [entry].concat(s.extra), adj: adj, modal: null, pal: '', amount: '', note: '', cat: null, inst: 1 }, money(o.value) + ' kaydedildi', true);
+    };
+    const value = this.num(s.amount);
+    const save = () => { if (value) add({ value: value, count: showInst ? s.inst : 1, title: s.note.trim() || cat, cat: cat, pay: pay, kind: isOut ? 'out' : 'in' }); };
+
+    const quickOf = (text) => {
+      let t = ' ' + text.toLocaleLowerCase('tr-TR') + ' ';
+      let count = 1;
+      t = t.replace(/\s(\d+)\s*taksit/, (m, n) => { count = Number(n) || 1; return ' '; });
+      const am = t.match(/\s(\d[\d.]*(,\d{1,2})?)\s/);
+      if (!am) return null;
+      t = t.replace(am[1], ' ');
+      const card = cardBase.find((c) => t.indexOf(c.name.toLocaleLowerCase('tr-TR')) >= 0);
+      if (card) t = t.replace(card.name.toLocaleLowerCase('tr-TR'), ' ');
+      const words = t.trim().replace(/\s+/g, ' ');
+      const title = words ? words.charAt(0).toLocaleUpperCase('tr-TR') + words.slice(1) : 'Gider';
+      return { value: this.num(am[1]), count: card ? count : 1, title: title, cat: guessOf(words) || 'Diğer', pay: card ? card.id : 'nakit', kind: 'out' };
+    };
+    const quick = quickOf(s.pal);
+    const goto = (v) => () => this.setState({ view: v, modal: null, pal: '', panelOpen: false });
+    const navDefs = [
+      ['ozet', 'Özet', 'G O', 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+      ['hareketler', 'Hareketler', 'G H', 'M16 3l4 4-4 4 M20 7H4 M8 21l-4-4 4-4 M4 17h16'],
+      ['cuzdan', 'Cüzdan', 'G C', 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'],
+      ['birikim', 'Birikim', 'G B', 'M22 7l-8.5 8.5-5-5L2 17 M16 7h6v6'],
+      ['butce', 'Bütçeler', 'G Ü', 'M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z M21.21 15.89A10 10 0 1 1 8 2.83'],
+      ['tekrar', 'Tekrarlayanlar', 'G T', 'M17 2l4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3'],
+      ['ayarlar', 'Ayarlar', 'G A', 'M20 7h-9 M14 17H5 M17 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M7 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z']
+    ];
+    const cmdAll = navDefs.map((n) => ({ label: n[1] + ' sayfasına git', key: n[2], run: goto(n[0]) })).concat([
+      { label: 'Gider ekle', key: 'N', run: () => this.setState({ modal: 'add', pal: '', type: 'gider' }) },
+      { label: dark ? 'Açık temaya geç' : 'Koyu temaya geç', key: '', run: () => this.setState({ theme: dark ? 'light' : 'dark', modal: null, pal: '' }) },
+      { label: pf.hidden ? 'Tutarları göster' : 'Tutarları gizle', key: '', run: () => this.setState({ prefs: Object.assign({}, pf, { hidden: !pf.hidden }), modal: null, pal: '' }) }
+    ]);
+    const pq = s.pal.toLocaleLowerCase('tr-TR').trim();
+    const commands = cmdAll.filter((c) => !pq || quick || c.label.toLocaleLowerCase('tr-TR').indexOf(pq) >= 0);
+
+    // Panel
+    let panel = { title: '', amount: '', sub: '', rows: [], color: 'var(--text)', canDelete: false, remove: () => {} };
+    const lines = (r) => r.map((x, i) => Object.assign(x, { border: i === 0 ? '0' : '1px solid var(--line)' }));
+    if (s.panel && s.panel.kind === 'tx') {
+      const m = all.find((x) => x.id === s.panel.id);
+      if (m) {
+        const v = view(m);
+        panel = { title: m.title, amount: v.amountText, color: v.color, sub: v.when, canDelete: true,
+          rows: lines([{ k: 'Kategori', v: m.cat }, { k: 'Ödeme', v: v.payName }, { k: 'Tarih', v: m.day + ' Kasım 2026' }, { k: 'Tür', v: m.inst ? 'Taksit ' + m.inst[0] + '/' + m.inst[1] : m.rec ? 'Her ay tekrarlar' : m.kind === 'move' ? 'Kart ödemesi' : 'Tek seferlik' }]),
+          remove: () => { const adj = Object.assign({}, s.adj); if (cardBase.some((c) => c.id === m.pay)) adj[m.pay] = (adj[m.pay] || 0) + (m.kind === 'move' ? m.amount : -(m.full || m.amount)); this.toast({ gone: Object.assign({}, s.gone, { [m.id]: true }), adj: adj, panelOpen: false }, m.title + ' silindi', true); } };
+      }
+    } else if (s.panel && s.panel.kind === 'asset') {
+      const a = assetBase.find((x) => x.id === s.panel.id);
+      panel = { title: a.name, amount: money(Math.round(a.valueN)), color: 'var(--text)', sub: '+' + money(Math.round(a.plN)) + ' kâr · ' + a.qty.toLocaleString('tr-TR') + a.unit, canDelete: false, remove: () => {},
+        rows: lines(a.lots.map((l) => ({ k: l[0] + ' · ' + l[1].toLocaleString('tr-TR') + a.unit + ' × ' + money(l[2]), v: '+' + money(Math.round(l[1] * (a.price - l[2]))) }))) };
+    }
+    const titles = { ozet: 'Özet', hareketler: 'Hareketler', cuzdan: 'Cüzdan', birikim: 'Birikim', butce: 'Bütçeler', tekrar: 'Tekrarlayanlar', ayarlar: 'Ayarlar' };
+
+    const out = {
+      themeVars: themeVars, isDark: dark, isLight: !dark, pageTitle: titles[s.view],
+      nav: navDefs.map((n) => { const on = s.view === n[0]; return { label: n[1], key: n[2], icon: n[3], go: goto(n[0]), bg: on ? 'var(--card)' : 'transparent', edge: on ? 'var(--line)' : 'transparent', fg: on ? 'var(--text)' : 'var(--muted)', iconColor: on ? 'var(--accent)' : 'currentColor' }; }),
+      themeSeg: [['light', 'Açık'], ['dark', 'Koyu']].map((t) => Object.assign(this.seg(s.theme === t[0]), { label: t[1], pick: () => this.setState({ theme: t[0] }) })),
+      vHome: s.view === 'ozet', vMoves: s.view === 'hareketler', vWallet: s.view === 'cuzdan', vSave: s.view === 'birikim', vBudget: s.view === 'butce', vRec: s.view === 'tekrar', vSettings: s.view === 'ayarlar',
+      toggleHidden: () => this.setState({ prefs: Object.assign({}, pf, { hidden: !pf.hidden }) }),
+      eyePath: pf.hidden ? 'M3 3l18 18 M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-2.6 3.4 M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4.4-1' : 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+      openAdd: () => this.setState({ modal: 'add', type: 'gider', amount: '', note: '', cat: null, inst: 1 }), openPalette: () => this.setState({ modal: 'pal', pal: '' }), closeModal: () => this.setState({ modal: null }),
+      addOpen: s.modal === 'add', palOpen: s.modal === 'pal',
+      left: (incomeN < spentN ? '−' : '') + money(incomeN - spentN), spent: money(spentN), income: money(incomeN), spentFlex: Math.round(spentN), leftFlex: Math.max(0, Math.round(incomeN - spentN)),
+      bars: bars, dayLabel: s.day + ' Kasım · ' + money(dayVals[s.day - 1]),
+      recent: live.slice().sort((a, b) => b.day - a.day).slice(0, 7).map(view), goMoves: goto('hareketler'),
+      cards: cards, cardDebtTotal: money(cardBase.reduce((t, c) => t + c.debt, 0)), sel: sel, payValue: s.payValue, onPayValue: (e) => this.setState({ payValue: e.target.value }), payCard: payCard, payKey: (e) => { if (e.key === 'Enter') payCard(); },
+      loans: [{ name: 'İhtiyaç kredisi', left: money(55200), pct: '33%', note: '8/24 taksit · ayda ' + money(3450) }, { name: 'Ek hesap (KMH)', left: money(2400), pct: '24%', note: 'Limit ' + money(10000) }, { name: 'Kardeşime borç', left: money(1500), pct: '50%', note: 'Toplam ' + money(3000) }],
+      budgets: budgets, budgetsTop: budgets.slice(0, 4), budgetSpent: money(budgets.reduce((t, b) => t + b.spentN, 0)), budgetLimit: money(budgets.reduce((t, b) => t + b.limitN, 0)),
+      query: s.query, onQuery: (e) => this.setState({ query: e.target.value }), found: found, noResults: found.length === 0,
+      filters: [['tumu', 'Tümü'], ['gider', 'Gider'], ['gelir', 'Gelir'], ['tekrar', 'Tekrarlayan']].map((f) => Object.assign(this.seg(s.filter === f[0]), { label: f[1], pick: () => this.setState({ filter: f[0] }) })),
+      goals: goals, assets: assets, saveTotal: money(Math.round(48500 + assetBase.reduce((t, a) => t + a.valueN, 0))), plTotal: '+' + money(Math.round(assetBase.reduce((t, a) => t + a.plN, 0))),
+      rules: ruleRows, form: form, settings: settings,
+      panel: panel, panelX: s.panelOpen ? '0px' : '400px', panelVis: s.panelOpen ? 'visible' : 'hidden', closePanel: () => this.setState({ panelOpen: false }),
+      types: [['gider', 'Gider'], ['gelir', 'Gelir']].map((t) => Object.assign(this.seg(s.type === t[0]), { label: t[1], pick: () => this.setState({ type: t[0], cat: null }) })),
+      amount: s.amount, onAmount: (e) => this.setState({ amount: e.target.value.replace(/[^\d.,]/g, '') }), note: s.note, onNote: (e) => this.setState({ note: e.target.value, cat: null }),
+      cats: catNames.map((c) => this.chip(c === cat, c, () => this.setState({ cat: c }))),
+      pays: payIds.map((id) => { const c = cardBase.find((x) => x.id === id); return { name: payName(id), bg: c ? c.bg : 'var(--card)', fg: c ? c.fg : 'var(--text)', edge: c ? c.edge : 'var(--line)', ring: id === pay ? '0 0 0 2px var(--card), 0 0 0 4px var(--accent)' : 'none', pick: () => this.setState({ pay: id }) }; }),
+      showInst: showInst, insts: [1, 2, 3, 6, 9, 12].map((n) => Object.assign(this.seg(n === s.inst), { label: n === 1 ? 'Tek' : String(n), pick: () => this.setState({ inst: n }) })),
+      instNote: showInst && s.inst > 1 ? s.inst + ' × ' + money(Math.round(value / s.inst * 100) / 100) : 'Tek çekim', save: save, saveOpacity: value ? 1 : 0.45,
+      addKey: (e) => { if (e.key === 'Escape') this.setState({ modal: null }); else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } },
+      pal: s.pal, onPal: (e) => this.setState({ pal: e.target.value }), hasQuick: !!quick,
+      quick: quick ? { amount: money(quick.value), tags: [quick.title, quick.cat, payName(quick.pay)].concat(quick.count > 1 ? [quick.count + ' taksit'] : []).map((l) => ({ label: l })) } : { amount: '', tags: [] },
+      quickSave: () => { if (quick) add(quick); }, commands: commands,
+      palKey: (e) => { if (e.key === 'Escape') this.setState({ modal: null }); else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (quick) add(quick); else if (commands[0]) commands[0].run(); } },
+      toastText: s.toast || '', toastUndo: !!s.prev, toastY: s.toast ? 0 : 16, toastOpacity: s.toast ? 1 : 0, toastVis: s.toast ? 'visible' : 'hidden',
+      undo: () => { clearTimeout(this.timer); this.setState(Object.assign({}, this.S().prev || {}, { toast: null, prev: null })); }
+    };
+    out.noFocus = (e) => e.preventDefault();
+    out.slide = {};
+    ['themeSeg', 'filters', 'types', 'insts'].forEach((name) => {
+      const list = name.split('.').reduce((o, k) => o && o[k], out) || [];
+      const i = list.findIndex((x) => x.bg !== 'transparent');
+      out.slide[name.replace('.', '_')] = { x: Math.max(0, i) * 100 + '%', op: i < 0 ? 0 : 1 };
+    });
+    return out;
+  }
+}
+</script>
+</body>
+</html>
