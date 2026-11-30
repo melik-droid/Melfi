@@ -1,0 +1,111 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens.dart';
+
+/// The base of everything tappable: press feedback, keyboard activation and a
+/// visible focus ring.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.semanticLabel,
+    this.borderRadius = BorderRadius.zero,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  /// Replaces the child's semantics when set.
+  final String? semanticLabel;
+
+  /// The child's corner radius, so the focus ring can follow it.
+  final BorderRadius borderRadius;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  static const double _ringGap = 2;
+  static const double _ringWidth = 2;
+
+  bool _pressed = false;
+  bool _focused = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  void _activate() => widget.onTap?.call();
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    const outset = _ringGap + _ringWidth;
+
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: widget.semanticLabel,
+      excludeSemantics: widget.semanticLabel != null,
+      onTap: widget.onTap,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+        },
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: enabled ? (_) => _setPressed(true) : null,
+          onTapUp: enabled ? (_) => _setPressed(false) : null,
+          onTapCancel: enabled ? () => _setPressed(false) : null,
+          child: AnimatedScale(
+            scale: _pressed && enabled && !context.reduceMotion ? 0.97 : 1,
+            duration: Motion.press,
+            curve: Motion.toastCurve,
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.passthrough,
+              children: [
+                widget.child,
+                if (_focused && enabled)
+                  Positioned(
+                    left: -outset,
+                    top: -outset,
+                    right: -outset,
+                    bottom: -outset,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: const Key('focusRing'),
+                        decoration: BoxDecoration(
+                          borderRadius: widget.borderRadius.add(
+                            BorderRadius.circular(outset),
+                          ),
+                          border: Border.all(
+                            color: context.colors.accent,
+                            width: _ringWidth,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
