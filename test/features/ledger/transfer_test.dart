@@ -460,6 +460,156 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.backspace);
     await t.pump();
     expect(find.text('₺25,'), findsOneWidget);
+
+    await simulateKeyDownEvent(LogicalKeyboardKey.digit4, character: r'$');
+    await simulateKeyUpEvent(LogicalKeyboardKey.digit4);
+    await t.pump();
+    expect(find.text('₺25,'), findsOneWidget);
+  });
+
+  group('mapHardwareKeypadKey', () {
+    KeyDownEvent key(
+      LogicalKeyboardKey logicalKey, {
+      PhysicalKeyboardKey physicalKey = PhysicalKeyboardKey.digit4,
+      String? character,
+    }) => KeyDownEvent(
+      physicalKey: physicalKey,
+      logicalKey: logicalKey,
+      character: character,
+      timeStamp: Duration.zero,
+    );
+
+    test('uses event.character first so shifted keys do not type digits', () {
+      // Shift+4 produces '$' (US) or '+' (TR) with digit4 as logicalKey.
+      expect(
+        mapHardwareKeypadKey(key(LogicalKeyboardKey.digit4, character: r'$')),
+        isNull,
+      );
+      expect(
+        mapHardwareKeypadKey(key(LogicalKeyboardKey.digit4, character: '+')),
+        isNull,
+      );
+      // Shifted comma/period must not map to ','.
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.comma,
+            physicalKey: PhysicalKeyboardKey.comma,
+            character: '<',
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.period,
+            physicalKey: PhysicalKeyboardKey.period,
+            character: ':',
+          ),
+        ),
+        isNull,
+      );
+      // Printable digits and decimal separators map via character.
+      expect(
+        mapHardwareKeypadKey(key(LogicalKeyboardKey.digit4, character: '4')),
+        '4',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.period,
+            physicalKey: PhysicalKeyboardKey.period,
+            character: '.',
+          ),
+        ),
+        ',',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.comma,
+            physicalKey: PhysicalKeyboardKey.comma,
+            character: ',',
+          ),
+        ),
+        ',',
+      );
+    });
+
+    test('falls back to logicalKey maps only when event.character is null', () {
+      expect(mapHardwareKeypadKey(key(LogicalKeyboardKey.digit4)), '4');
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.numpad7,
+            physicalKey: PhysicalKeyboardKey.numpad7,
+          ),
+        ),
+        '7',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.numpadDecimal,
+            physicalKey: PhysicalKeyboardKey.numpadDecimal,
+          ),
+        ),
+        ',',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.numpadComma,
+            physicalKey: PhysicalKeyboardKey.numpadComma,
+          ),
+        ),
+        ',',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(LogicalKeyboardKey.comma, physicalKey: PhysicalKeyboardKey.comma),
+        ),
+        ',',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.period,
+            physicalKey: PhysicalKeyboardKey.period,
+          ),
+        ),
+        ',',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(LogicalKeyboardKey.keyA, physicalKey: PhysicalKeyboardKey.keyA),
+        ),
+        isNull,
+      );
+    });
+
+    test('maps backspace to del', () {
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.backspace,
+            physicalKey: PhysicalKeyboardKey.backspace,
+          ),
+        ),
+        'del',
+      );
+      expect(
+        mapHardwareKeypadKey(
+          key(
+            LogicalKeyboardKey.backspace,
+            physicalKey: PhysicalKeyboardKey.backspace,
+            character: '\b',
+          ),
+        ),
+        'del',
+      );
+    });
   });
 
   testWidgets('no overflow at 320×640, text scale 1.6', (t) async {

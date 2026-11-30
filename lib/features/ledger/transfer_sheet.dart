@@ -82,7 +82,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
     if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) {
       return KeyEventResult.ignored;
     }
-    final mapped = _mapHardwareKey(event);
+    final mapped = mapHardwareKeypadKey(event);
     if (mapped == null) return KeyEventResult.ignored;
     _onKey(mapped);
     return KeyEventResult.handled;
@@ -407,47 +407,4 @@ class _PreviewRow extends StatelessWidget {
       ),
     );
   }
-}
-
-final Map<LogicalKeyboardKey, String> _hardwareDigits = {
-  LogicalKeyboardKey.digit0: '0',
-  LogicalKeyboardKey.digit1: '1',
-  LogicalKeyboardKey.digit2: '2',
-  LogicalKeyboardKey.digit3: '3',
-  LogicalKeyboardKey.digit4: '4',
-  LogicalKeyboardKey.digit5: '5',
-  LogicalKeyboardKey.digit6: '6',
-  LogicalKeyboardKey.digit7: '7',
-  LogicalKeyboardKey.digit8: '8',
-  LogicalKeyboardKey.digit9: '9',
-  LogicalKeyboardKey.numpad0: '0',
-  LogicalKeyboardKey.numpad1: '1',
-  LogicalKeyboardKey.numpad2: '2',
-  LogicalKeyboardKey.numpad3: '3',
-  LogicalKeyboardKey.numpad4: '4',
-  LogicalKeyboardKey.numpad5: '5',
-  LogicalKeyboardKey.numpad6: '6',
-  LogicalKeyboardKey.numpad7: '7',
-  LogicalKeyboardKey.numpad8: '8',
-  LogicalKeyboardKey.numpad9: '9',
-};
-
-String? _mapHardwareKey(KeyEvent event) {
-  final k = event.logicalKey;
-  if (k == LogicalKeyboardKey.backspace) return 'del';
-  if (k == LogicalKeyboardKey.comma ||
-      k == LogicalKeyboardKey.period ||
-      k == LogicalKeyboardKey.numpadComma ||
-      k == LogicalKeyboardKey.numpadDecimal) {
-    return ',';
-  }
-  final digit = _hardwareDigits[k];
-  if (digit != null) return digit;
-  final ch = event.character;
-  if (ch == ',' || ch == '.') return ',';
-  if (ch != null && ch.length == 1) {
-    final code = ch.codeUnitAt(0);
-    if (code >= 0x30 && code <= 0x39) return ch;
-  }
-  return null;
 }

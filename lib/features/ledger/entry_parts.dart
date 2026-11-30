@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
@@ -118,6 +119,56 @@ class Keypad extends StatelessWidget {
       ),
     );
   }
+}
+
+final Map<LogicalKeyboardKey, String> _hardwareDigits = {
+  LogicalKeyboardKey.digit0: '0',
+  LogicalKeyboardKey.digit1: '1',
+  LogicalKeyboardKey.digit2: '2',
+  LogicalKeyboardKey.digit3: '3',
+  LogicalKeyboardKey.digit4: '4',
+  LogicalKeyboardKey.digit5: '5',
+  LogicalKeyboardKey.digit6: '6',
+  LogicalKeyboardKey.digit7: '7',
+  LogicalKeyboardKey.digit8: '8',
+  LogicalKeyboardKey.digit9: '9',
+  LogicalKeyboardKey.numpad0: '0',
+  LogicalKeyboardKey.numpad1: '1',
+  LogicalKeyboardKey.numpad2: '2',
+  LogicalKeyboardKey.numpad3: '3',
+  LogicalKeyboardKey.numpad4: '4',
+  LogicalKeyboardKey.numpad5: '5',
+  LogicalKeyboardKey.numpad6: '6',
+  LogicalKeyboardKey.numpad7: '7',
+  LogicalKeyboardKey.numpad8: '8',
+  LogicalKeyboardKey.numpad9: '9',
+};
+
+/// Maps a hardware key event to a [Keypad] token (`'0'`–`'9'`, `','`, `'del'`),
+/// or `null` if it does not belong to the numeric keypad.
+///
+/// Checks [KeyEvent.character] first so shifted keys (such as Shift+4 → `$`)
+/// do not type digits, falling back to [KeyEvent.logicalKey] only when
+/// [KeyEvent.character] is `null`.
+String? mapHardwareKeypadKey(KeyEvent event) {
+  final k = event.logicalKey;
+  if (k == LogicalKeyboardKey.backspace) return 'del';
+  final ch = event.character;
+  if (ch != null) {
+    if (ch == ',' || ch == '.') return ',';
+    if (ch.length == 1) {
+      final code = ch.codeUnitAt(0);
+      if (code >= 0x30 && code <= 0x39) return ch;
+    }
+    return null;
+  }
+  if (k == LogicalKeyboardKey.comma ||
+      k == LogicalKeyboardKey.period ||
+      k == LogicalKeyboardKey.numpadComma ||
+      k == LogicalKeyboardKey.numpadDecimal) {
+    return ',';
+  }
+  return _hardwareDigits[k];
 }
 
 /// Horizontal category selector with a trailing "Yeni" dashed square.
