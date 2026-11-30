@@ -127,4 +127,27 @@ void main() {
     expect(find.bySemanticsLabel('Maximum'), findsNothing);
     semantics.dispose();
   });
+
+  testWidgets('right-hand texts sit at the right edge', (t) async {
+    await t.pumpWidget(
+      host(
+        const CardFace(
+          data: CardFaceData(
+            name: 'Maximum',
+            bank: 'İş Bankası',
+            theme: 0,
+            art: 0,
+            debtText: '₺0',
+            debtLabel: 'borç',
+            leftText: '₺1',
+          ),
+        ),
+      ),
+    );
+    final face = t.getTopRight(find.byType(CardFace)).dx;
+    for (final text in ['₺0', 'borç', '₺1']) {
+      expect(t.getTopRight(find.text(text)).dx, closeTo(face - 20, 1),
+          reason: text);
+    }
+  });
 }

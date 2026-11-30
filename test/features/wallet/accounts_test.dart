@@ -255,4 +255,10 @@ void main() {
     expect(t.takeException(), isNull);
     expect(cashAccountId, isNotEmpty);
   });
+
+  testWidgets('balances sit at the right edge', (t) async {
+    await pump(t);
+    final card = t.getTopRight(find.byType(MCard)).dx;
+    expect(t.getTopRight(find.text('₺0').last).dx, closeTo(card - 15, 1));
+  });
 }

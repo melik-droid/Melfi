@@ -236,8 +236,9 @@ class _CardPanel extends ConsumerWidget {
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
+                  Flexible(
                     child: v.overLimit
                         ? Figure(
                             label: 'Limit aşımı',

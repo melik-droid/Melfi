@@ -83,49 +83,58 @@ class _AccountRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Column(
           children: [
-            Row(
-              children: [
-                LetterTile(v.account.name),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        v.account.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: walletText(context, 15, weight: FontWeight.w500),
-                      ),
-                      if (sub != null && sub.isNotEmpty)
-                        Text(
-                          sub,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: walletText(context, 12, color: c.muted),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  flex: 2,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      prefs.money(v.balanceKurus),
-                      style: walletText(
-                        context,
-                        15,
-                        weight: FontWeight.w600,
-                        color: negative ? c.danger : c.text,
+            LayoutBuilder(
+              builder: (context, box) {
+                final width = box.maxWidth;
+                return Row(
+                  children: [
+                    LetterTile(v.account.name),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            v.account.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: walletText(
+                              context,
+                              15,
+                              weight: FontWeight.w500,
+                            ),
+                          ),
+                          if (sub != null && sub.isNotEmpty)
+                            Text(
+                              sub,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: walletText(context, 12, color: c.muted),
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                ),
-              ],
+                    const SizedBox(width: 12),
+                    // Up to 45 % of the row; a long amount shrinks to fit.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: width * 0.45),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          prefs.money(v.balanceKurus),
+                          style: walletText(
+                            context,
+                            15,
+                            weight: FontWeight.w600,
+                            color: negative ? c.danger : c.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             if (negative && hasLimit) ...[
               const SizedBox(height: 8),

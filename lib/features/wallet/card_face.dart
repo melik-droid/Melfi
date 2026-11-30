@@ -171,7 +171,6 @@ class CardFace extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 3,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -186,8 +185,8 @@ class CardFace extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Flexible(
-                      flex: 2,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -242,7 +241,8 @@ class CardFace extends StatelessWidget {
                       child: line(data.dueText ?? '', style(11, opacity: 0.8)),
                     ),
                     const SizedBox(width: 12),
-                    Flexible(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 170),
                       child: line(
                         data.leftText,
                         style(12, weight: FontWeight.w600),

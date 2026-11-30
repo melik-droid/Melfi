@@ -317,4 +317,14 @@ void main() {
     await openForm(t);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('panel figures sit at the right edge', (t) async {
+    await pump(
+      t,
+      initial: 'z',
+      wallet: testWallet(cards: [cardRow('z', name: 'Z', limit: 100)]),
+    );
+    final panel = t.getTopRight(find.byType(MCard).first).dx;
+    expect(t.getTopRight(find.text('₺0 dolu')).dx, closeTo(panel - 15, 1));
+  });
 }
