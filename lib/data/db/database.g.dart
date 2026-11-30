@@ -7522,6 +7522,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MovementsTable movements = $MovementsTable(this);
   late final $CardStatementsTable cardStatements = $CardStatementsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final Index oneCash = Index(
+    'one_cash',
+    'CREATE UNIQUE INDEX one_cash ON accounts (kind) WHERE kind = \'cash\' AND deleted_at IS NULL',
+  );
   late final Index categoryName = Index(
     'category_name',
     'CREATE UNIQUE INDEX category_name ON categories (kind, name_key) WHERE deleted_at IS NULL',
@@ -7553,6 +7557,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     movements,
     cardStatements,
     settings,
+    oneCash,
     categoryName,
     movementRuleDate,
     movementDate,

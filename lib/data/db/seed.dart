@@ -1,7 +1,16 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/format/text.dart';
 import 'database.dart';
+
+/// A fixed id for a seeded row: the same on every device, and a real UUID so
+/// it fits a `uuid` column when sync arrives.
+String seedId(String name) =>
+    const Uuid().v5(Namespace.url.value, 'melfi/seed/$name');
+
+/// The one cash account.
+final cashAccountId = seedId('cash');
 
 /// First-launch rows. Their ids are fixed so two devices that sync later do not
 /// end up with duplicates.
@@ -10,11 +19,13 @@ Future<void> seedDatabase(AppDatabase db) async {
       .into(db.accounts)
       .insert(
         AccountsCompanion.insert(
-          id: const Value('seed-cash'),
+          id: Value(cashAccountId),
           name: 'Nakit',
           kind: 'cash',
           openingBalanceKurus: 0,
-          openingAt: DateTime.now(),
+          openingAt: db.now(),
+          createdAt: Value(db.now()),
+          updatedAt: Value(db.now()),
         ),
       );
   await _categories(db, 'expense', 'exp', _expense);
@@ -55,7 +66,7 @@ Future<void> _categories(
         .into(db.categories)
         .insert(
           CategoriesCompanion.insert(
-            id: Value('seed-cat-$prefix-$index'),
+            id: Value(seedId('cat-$prefix-$index')),
             name: name,
             nameKey: trLower(name),
             kind: kind,

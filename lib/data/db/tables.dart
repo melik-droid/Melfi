@@ -20,6 +20,10 @@ mixin SyncColumns on Table {
 }
 
 @DataClassName('Account')
+@TableIndex.sql(
+  "CREATE UNIQUE INDEX one_cash ON accounts (kind) "
+  "WHERE kind = 'cash' AND deleted_at IS NULL",
+)
 class Accounts extends Table with SyncColumns {
   TextColumn get name => text()();
 
@@ -35,7 +39,10 @@ class Accounts extends Table with SyncColumns {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 
   @override
-  List<String> get customConstraints => ["CHECK (kind IN ('bank', 'cash'))"];
+  List<String> get customConstraints => [
+    "CHECK (kind IN ('bank', 'cash'))",
+    "CHECK (kind <> 'cash' OR archived_at IS NULL)",
+  ];
 }
 
 @DataClassName('CardRow')
@@ -59,6 +66,9 @@ class Cards extends Table with SyncColumns {
   @override
   List<String> get customConstraints => [
     'CHECK (theme BETWEEN 0 AND 5)',
+    'CHECK (limit_kurus > 0)',
+    "CHECK (last4 IS NULL OR "
+        "(length(last4) = 4 AND last4 NOT GLOB '*[^0-9]*'))",
     'CHECK (statement_day BETWEEN 1 AND 31)',
     'CHECK (due_day BETWEEN 1 AND 31)',
   ];
@@ -139,6 +149,8 @@ class Movements extends Table with SyncColumns {
     'CHECK (amount_kurus > 0)',
     "CHECK (status IN ('posted', 'pending', 'skipped'))",
     'CHECK ((purchase_id IS NULL) = (installment_no IS NULL))',
+    "CHECK (purchase_id IS NULL OR (kind = 'expense' AND card_id IS NOT NULL))",
+    'CHECK (installment_no IS NULL OR installment_no BETWEEN 1 AND 36)',
     'CHECK ((rule_id IS NULL) = (rule_date IS NULL))',
     "CHECK ("
         "(kind = 'expense' AND (account_id IS NULL) <> (card_id IS NULL) "
@@ -227,6 +239,8 @@ class RecurringRules extends Table with SyncColumns {
     "CHECK (frequency IN "
         "('weekly', 'monthly', 'quarterly', 'yearly', 'custom'))",
     "CHECK (end_kind IN ('never', 'until', 'count'))",
+    "CHECK ((kind = 'expense' AND (account_id IS NULL) <> (card_id IS NULL)) "
+        "OR (kind = 'income' AND account_id IS NOT NULL AND card_id IS NULL))",
   ];
 }
 
@@ -241,6 +255,11 @@ class Loans extends Table with SyncColumns {
   TextColumn get accountId => text().nullable().references(Accounts, #id)();
   TextColumn get cardId => text().nullable().references(Cards, #id)();
   DateTimeColumn get closedAt => dateTime().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK ((account_id IS NULL) <> (card_id IS NULL))',
+  ];
 }
 
 @DataClassName('PersonalDebt')

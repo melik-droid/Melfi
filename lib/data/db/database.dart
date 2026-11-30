@@ -7,6 +7,9 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
+/// Where the current time comes from; tests pass their own.
+typedef Clock = DateTime Function();
+
 @DriftDatabase(
   tables: [
     Accounts,
@@ -22,7 +25,19 @@ part 'database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
+  AppDatabase([QueryExecutor? executor, this.clock = DateTime.now])
+    : super(executor ?? _open());
+
+  final Clock clock;
+
+  /// The clock's time in whole seconds: timestamps are stored in seconds, so
+  /// values compare the same in memory and on disk.
+  DateTime now() {
+    final t = clock();
+    return t.subtract(
+      Duration(milliseconds: t.millisecond, microseconds: t.microsecond),
+    );
+  }
 
   /// Not `melfi_db`: an older build with that file may be installed.
   static const dbName = 'melfi2';
@@ -54,6 +69,12 @@ class AppDatabase extends _$AppDatabase {
     for (final row in await select(settings).get()) row.key: row.value,
   };
 
-  Future<void> setSetting(String key, String value) => into(settings)
-      .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+  Future<void> setSetting(String key, String value) =>
+      into(settings).insertOnConflictUpdate(
+        SettingsCompanion.insert(
+          key: key,
+          value: value,
+          updatedAt: Value(now()),
+        ),
+      );
 }

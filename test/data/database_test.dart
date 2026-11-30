@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/core/format/text.dart';
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/seed.dart';
 
 import '../support/db.dart';
 
@@ -73,7 +74,7 @@ void main() {
           InstallmentPurchasesCompanion.insert(
             id: const Value('purchase'),
             cardId: 'card',
-            categoryId: 'seed-cat-exp-0',
+            categoryId: seedId('cat-exp-0'),
             totalKurus: 60000,
             installmentCount: 6,
             purchaseDate: day,
@@ -93,7 +94,8 @@ void main() {
             endKind: 'never',
             autoPost: true,
             remind: false,
-            categoryId: 'seed-cat-exp-9',
+            accountId: const Value('bank'),
+            categoryId: seedId('cat-exp-9'),
           ),
         );
   }
@@ -136,7 +138,7 @@ void main() {
 
   test('seeds cash and categories', () async {
     final account = await db.select(db.accounts).getSingle();
-    expect(account.id, 'seed-cash');
+    expect(account.id, cashAccountId);
     expect(account.name, 'Nakit');
     expect(account.kind, 'cash');
     expect(account.openingBalanceKurus, 0);
@@ -162,7 +164,7 @@ void main() {
     expect(income.map((c) => c.name), ['Maaş', 'Ek iş', 'Hediye', 'Diğer']);
     expect(expense.where((c) => c.isFallback).single.name, 'Diğer');
     expect(income.where((c) => c.isFallback).single.name, 'Diğer');
-    expect(expense.first.id, 'seed-cat-exp-0');
+    expect(expense.first.id, seedId('cat-exp-0'));
     expect(expense.first.icon, 'shopping-cart');
     expect(expense.first.keywords, ['migros', 'bim', 'a101', 'şok', 'market']);
     expect(expense.first.nameKey, 'market');
@@ -277,7 +279,7 @@ void main() {
     await move('expense', card: 'card');
     await move('expense', card: 'card', purchase: 'purchase', installment: 1);
     await move('income', account: 'bank');
-    await move('transfer', account: 'bank', to: 'seed-cash');
+    await move('transfer', account: 'bank', to: cashAccountId);
     await move('card_payment', account: 'bank', card: 'card');
     await move('debt_payment', account: 'bank', debt: 'debt');
     expect(await db.select(db.movements).get(), hasLength(7));
@@ -388,5 +390,158 @@ void main() {
     await db.setSetting('theme_mode', 'dark');
     await db.setSetting('theme_mode', 'light');
     expect(await db.readSettings(), {'theme_mode': 'light'});
+  });
+
+  final uuidV5 = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+  );
+
+  test('seed ids are fixed UUID v5', () async {
+    expect(cashAccountId, matches(uuidV5));
+    expect(cashAccountId, seedId('cash'));
+    expect((await db.select(db.accounts).getSingle()).id, cashAccountId);
+    for (final c in await db.select(db.categories).get()) {
+      expect(c.id, matches(uuidV5), reason: c.name);
+    }
+  });
+
+  test('installments are card expenses only', () async {
+    await fixtures();
+    await expectLater(
+      move('expense', account: 'bank', purchase: 'purchase', installment: 1),
+      fails('CHECK'),
+    );
+    await expectLater(
+      move('income', account: 'bank', purchase: 'purchase', installment: 1),
+      fails('CHECK'),
+    );
+    await expectLater(
+      move('expense', card: 'card', purchase: 'purchase', installment: 37),
+      fails('CHECK'),
+    );
+  });
+
+  test('recurring payment shape', () async {
+    await fixtures();
+    var n = 0;
+    Future<void> rule(String kind, {String? account, String? card}) => db
+        .into(db.recurringRules)
+        .insert(
+          RecurringRulesCompanion.insert(
+            id: Value('r${n++}'),
+            kind: kind,
+            name: 'Kural',
+            amountKurus: 100,
+            isVariable: false,
+            frequency: 'monthly',
+            startDate: day,
+            endKind: 'never',
+            autoPost: true,
+            remind: false,
+            accountId: Value(account),
+            cardId: Value(card),
+            categoryId: seedId('cat-exp-0'),
+          ),
+        );
+    await expectLater(
+      rule('expense', account: 'bank', card: 'card'),
+      fails('CHECK'),
+    );
+    await expectLater(rule('expense'), fails('CHECK'));
+    await expectLater(rule('income', card: 'card'), fails('CHECK'));
+    await expectLater(
+      rule('income', account: 'bank', card: 'card'),
+      fails('CHECK'),
+    );
+    await rule('expense', card: 'card');
+    await rule('expense', account: 'bank');
+    await rule('income', account: 'bank');
+  });
+
+  test('a loan is paid from exactly one place', () async {
+    await fixtures();
+    var n = 0;
+    Future<void> loan({String? account, String? card}) => db
+        .into(db.loans)
+        .insert(
+          LoansCompanion.insert(
+            id: Value('l${n++}'),
+            name: 'Konut',
+            installmentKurus: 100,
+            totalCount: 12,
+            paidAtStart: 0,
+            paymentDay: 5,
+            accountId: Value(account),
+            cardId: Value(card),
+          ),
+        );
+    await expectLater(loan(account: 'bank', card: 'card'), fails('CHECK'));
+    await expectLater(loan(), fails('CHECK'));
+    await loan(account: 'bank');
+    await loan(card: 'card');
+  });
+
+  test('one cash account that cannot be archived', () async {
+    await expectLater(
+      db
+          .into(db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              name: 'Cüzdan',
+              kind: 'cash',
+              openingBalanceKurus: 0,
+              openingAt: day,
+            ),
+          ),
+      fails('UNIQUE'),
+    );
+    await expectLater(
+      db.customStatement(
+        "UPDATE accounts SET archived_at = 1 WHERE kind = 'cash'",
+      ),
+      fails('CHECK'),
+    );
+  });
+
+  test('card limit and last four', () async {
+    var n = 0;
+    Future<void> card({int limit = 100, String? last4}) => db
+        .into(db.cards)
+        .insert(
+          CardsCompanion.insert(
+            id: Value('c${n++}'),
+            name: 'Kart',
+            bankName: 'Banka',
+            last4: Value(last4),
+            theme: 0,
+            limitKurus: limit,
+            openingDebtKurus: 0,
+            openingAt: day,
+            statementDay: 1,
+            dueDay: 10,
+          ),
+        );
+    await expectLater(card(limit: 0), fails('CHECK'));
+    await expectLater(card(last4: '12a4'), fails('CHECK'));
+    await expectLater(card(last4: '123'), fails('CHECK'));
+    await card();
+    await card(last4: '0356');
+  });
+
+  test('setSetting bumps updatedAt', () async {
+    var t = DateTime(2026, 11, 30, 10, 0, 0, 700);
+    final timed = testDb(clock: () => t);
+    addTearDown(timed.close);
+    await timed.setSetting('theme_mode', 'dark');
+    t = t.add(const Duration(seconds: 5));
+    await timed.setSetting('theme_mode', 'light');
+    final row = await timed.select(timed.settings).getSingle();
+    expect(row.updatedAt, DateTime(2026, 11, 30, 10, 0, 5));
+  });
+
+  test('now() is whole seconds', () {
+    final timed = testDb(clock: () => DateTime(2026, 11, 30, 10, 0, 0, 700));
+    addTearDown(timed.close);
+    expect(timed.now(), DateTime(2026, 11, 30, 10));
   });
 }

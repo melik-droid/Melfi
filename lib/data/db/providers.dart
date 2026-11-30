@@ -7,3 +7,8 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   ref.onDispose(db.close);
   return db;
 });
+
+/// The current time. Tests override it.
+final clockProvider = Provider<Clock>(
+  (ref) => ref.watch(databaseProvider).clock,
+);
