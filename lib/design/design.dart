@@ -4,6 +4,7 @@ export 'components/empty_state.dart';
 export 'components/field.dart';
 export 'components/pressable.dart';
 export 'components/segmented.dart';
+export 'components/sheet.dart';
 export 'components/switch_row.dart';
 export 'icons.g.dart';
 export 'theme.dart';
