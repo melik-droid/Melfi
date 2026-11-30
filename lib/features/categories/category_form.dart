@@ -118,6 +118,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           icon: _icon,
           color: _color,
           keywords: keywords,
+          monthlyLimitKurus: existing.monthlyLimitKurus,
         );
         id = existing.id;
         toast.show(

@@ -65,8 +65,10 @@ class CategoriesRepo {
     required String icon,
     int? color,
     List<String> keywords = const [],
+    int? monthlyLimitKurus,
   }) => db.transaction(() async {
     final trimmed = _name(name);
+    _checkLimit(kind, monthlyLimitKurus);
     await _checkUnique(kind, trimmed);
     final max = db.categories.sortOrder.max();
     final last =
@@ -91,6 +93,7 @@ class CategoriesRepo {
             icon: icon,
             color: Value(color),
             keywords: Value(_keywords(keywords)),
+            monthlyLimitKurus: Value(monthlyLimitKurus),
             sortOrder: Value(last == null ? 0 : last + 1),
             createdAt: now,
             updatedAt: now,
@@ -106,9 +109,11 @@ class CategoriesRepo {
     required String icon,
     int? color,
     required List<String> keywords,
+    required int? monthlyLimitKurus,
   }) => db.transaction(() async {
     final row = await _byId(id);
     final trimmed = _name(name);
+    _checkLimit(row.kind, monthlyLimitKurus);
     if (row.isFallback && trimmed != row.name) {
       throw StateError('"${row.name}" yeniden adlandırılamaz.');
     }
@@ -121,8 +126,15 @@ class CategoriesRepo {
         icon: Value(icon),
         color: Value(color),
         keywords: Value(_keywords(keywords)),
+        monthlyLimitKurus: Value(monthlyLimitKurus),
       ),
     );
+  });
+
+  /// Sets the monthly limit of an expense category; null removes it.
+  Future<void> setLimit(String id, int? kurus) => db.transaction(() async {
+    _checkLimit((await _byId(id)).kind, kurus);
+    await _write(id, CategoriesCompanion(monthlyLimitKurus: Value(kurus)));
   });
 
   /// Puts back [snapshot] as it was (undo of an edit).
@@ -238,6 +250,14 @@ String _name(String name) {
     throw ArgumentError.value(name, 'name', 'is blank');
   }
   return trimmed;
+}
+
+/// Only expense categories have a limit, and it is above zero.
+void _checkLimit(String kind, int? kurus) {
+  if (kurus == null) return;
+  if (kurus <= 0 || kind != 'expense') {
+    throw ArgumentError.value(kurus, 'monthlyLimitKurus', 'is not allowed');
+  }
 }
 
 /// Trimmed, without blanks.

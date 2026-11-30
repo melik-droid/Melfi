@@ -69,11 +69,23 @@ void main() {
 
       final yemek = seedId('cat-exp-1');
       await expectLater(
-        repo.update(yemek, name: 'MARKET', icon: 'x', keywords: []),
+        repo.update(
+          yemek,
+          name: 'MARKET',
+          icon: 'x',
+          keywords: [],
+          monthlyLimitKurus: null,
+        ),
         throwsA(isA<DuplicateCategoryName>()),
       );
       // Its own name, in another case, is fine.
-      await repo.update(yemek, name: 'YEMEK', icon: 'x', keywords: []);
+      await repo.update(
+        yemek,
+        name: 'YEMEK',
+        icon: 'x',
+        keywords: [],
+        monthlyLimitKurus: null,
+      );
       expect((await category(yemek)).nameKey, 'yemek');
 
       // A deleted name can be used again.
@@ -84,7 +96,13 @@ void main() {
 
   test('Diğer cannot be renamed or deleted', () async {
     await expectLater(
-      repo.update(otherExpense, name: 'Başka', icon: 'ellipsis', keywords: []),
+      repo.update(
+        otherExpense,
+        name: 'Başka',
+        icon: 'ellipsis',
+        keywords: [],
+        monthlyLimitKurus: null,
+      ),
       throwsA(isA<StateError>()),
     );
     await expectLater(repo.delete(otherIncome), throwsA(isA<StateError>()));
@@ -94,6 +112,7 @@ void main() {
       name: 'Diğer',
       icon: 'circle',
       keywords: ['çeşitli'],
+      monthlyLimitKurus: null,
     );
     final c = await category(otherExpense);
     expect(c.icon, 'circle');
@@ -111,6 +130,7 @@ void main() {
       icon: 'store',
       color: 0x12864F,
       keywords: ['bakkal'],
+      monthlyLimitKurus: null,
     );
     final after = await category(id);
     expect(after.name, 'Bakkal');
@@ -229,5 +249,132 @@ void main() {
     expect(back.deletedAt, isNull);
     expect(back.updatedAt, t);
     expect((await repo.watchAll().first).map((c) => c.id), contains(id));
+  });
+
+  test('add keeps an optional monthly limit', () async {
+    final id = await repo.add(
+      kind: 'expense',
+      name: 'Kırtasiye',
+      icon: 'pencil',
+      monthlyLimitKurus: 150000,
+    );
+    expect((await category(id)).monthlyLimitKurus, 150000);
+    final bare = await repo.add(kind: 'expense', name: 'Evcil', icon: 'tag');
+    expect((await category(bare)).monthlyLimitKurus, isNull);
+  });
+
+  test('update writes the limit it is given', () async {
+    final id = await repo.add(
+      kind: 'expense',
+      name: 'Kırtasiye',
+      icon: 'pencil',
+      monthlyLimitKurus: 150000,
+    );
+    Future<void> save(int? limit) => repo.update(
+      id,
+      name: 'Kırtasiye',
+      icon: 'pencil',
+      keywords: const [],
+      monthlyLimitKurus: limit,
+    );
+    await save(200000);
+    expect((await category(id)).monthlyLimitKurus, 200000);
+    await save(null);
+    expect((await category(id)).monthlyLimitKurus, isNull);
+  });
+
+  test('setLimit sets, changes, clears and is undone by restore', () async {
+    final market = seedId('cat-exp-0');
+    final before = await category(market);
+    expect(before.monthlyLimitKurus, isNull);
+
+    tick();
+    await repo.setLimit(market, 800000);
+    final set = await category(market);
+    expect(set.monthlyLimitKurus, 800000);
+    expect(set.updatedAt, t);
+    expect(set.name, before.name);
+    expect(set.keywords, before.keywords);
+
+    await repo.setLimit(market, 850000);
+    expect((await category(market)).monthlyLimitKurus, 850000);
+    await repo.setLimit(market, null);
+    expect((await category(market)).monthlyLimitKurus, isNull);
+
+    tick();
+    await repo.restore(set);
+    final back = await category(market);
+    expect(back.monthlyLimitKurus, 800000);
+    expect(back.updatedAt, t);
+  });
+
+  test('Diğer takes a limit', () async {
+    await repo.setLimit(otherExpense, 100000);
+    expect((await category(otherExpense)).monthlyLimitKurus, 100000);
+  });
+
+  test('a limit of zero or less and any limit on income are refused', () async {
+    final market = seedId('cat-exp-0');
+    for (final bad in [0, -1]) {
+      await expectLater(repo.setLimit(market, bad), throwsArgumentError);
+      await expectLater(
+        repo.add(
+          kind: 'expense',
+          name: 'Yeni $bad',
+          icon: 'tag',
+          monthlyLimitKurus: bad,
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repo.update(
+          market,
+          name: 'Market',
+          icon: 'tag',
+          keywords: const [],
+          monthlyLimitKurus: bad,
+        ),
+        throwsArgumentError,
+      );
+    }
+    await expectLater(repo.setLimit(otherIncome, 100), throwsArgumentError);
+    await expectLater(
+      repo.add(
+        kind: 'income',
+        name: 'Kira geliri',
+        icon: 'tag',
+        monthlyLimitKurus: 100,
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repo.update(
+        otherIncome,
+        name: 'Diğer',
+        icon: 'tag',
+        keywords: const [],
+        monthlyLimitKurus: 100,
+      ),
+      throwsArgumentError,
+    );
+    // Clearing an income category's absent limit is no limit at all.
+    await repo.setLimit(otherIncome, null);
+    expect((await category(otherIncome)).monthlyLimitKurus, isNull);
+    expect((await category(market)).monthlyLimitKurus, isNull);
+    expect(await db.select(db.categories).get(), hasLength(15));
+  });
+
+  test('a deleted category takes its limit away and back', () async {
+    final market = seedId('cat-exp-0');
+    await repo.setLimit(market, 800000);
+    final removal = await repo.delete(market);
+    final live = await repo.watchAll().first;
+    expect(live.map((c) => c.id), isNot(contains(market)));
+    expect(
+      live.singleWhere((c) => c.id == otherExpense).monthlyLimitKurus,
+      isNull,
+    );
+    await repo.undoDelete(removal);
+    expect((await category(market)).monthlyLimitKurus, 800000);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:melfi/app/prefs.dart';
@@ -69,6 +70,7 @@ Category catRow(
   List<String> keywords = const [],
   bool fallback = false,
   int order = 0,
+  int? limit,
   DateTime? created,
   DateTime? deletedAt,
 }) => Category(
@@ -82,6 +84,7 @@ Category catRow(
   icon: icon,
   color: color,
   keywords: keywords,
+  monthlyLimitKurus: limit,
   isFallback: fallback,
   sortOrder: order,
 );
@@ -409,10 +412,14 @@ class FakeCategories implements CategoriesRepo {
     required String icon,
     int? color,
     List<String> keywords = const [],
+    int? monthlyLimitKurus,
   }) async {
     await delay?.call();
     if (_isDuplicate(name)) throw const DuplicateCategoryName();
-    calls.add('add $kind|$name|$icon|$color|${keywords.join(',')}');
+    calls.add(
+      'add $kind|$name|$icon|$color|${keywords.join(',')}'
+      '${_limitSuffix(monthlyLimitKurus)}',
+    );
     return 'new';
   }
 
@@ -423,16 +430,36 @@ class FakeCategories implements CategoriesRepo {
     required String icon,
     int? color,
     required List<String> keywords,
+    required int? monthlyLimitKurus,
   }) async {
     await delay?.call();
     if (_isDuplicate(name)) throw const DuplicateCategoryName();
-    calls.add('update $id|$name|$icon|$color|${keywords.join(',')}');
+    calls.add(
+      'update $id|$name|$icon|$color|${keywords.join(',')}'
+      '${_limitSuffix(monthlyLimitKurus)}',
+    );
+  }
+
+  /// A limit shows in the log only when there is one.
+  String _limitSuffix(int? kurus) => kurus == null ? '' : '|$kurus';
+
+  @override
+  Future<void> setLimit(String id, int? kurus) async {
+    calls.add('setLimit $id $kurus');
+    await delay?.call();
+    setCategories([
+      for (final c in _categories)
+        c.id == id ? c.copyWith(monthlyLimitKurus: Value(kurus)) : c,
+    ]);
   }
 
   @override
   Future<void> restore(Category snapshot) async {
     calls.add('restore ${snapshot.id}');
     await delay?.call();
+    setCategories([
+      for (final c in _categories) c.id == snapshot.id ? snapshot : c,
+    ]);
   }
 
   @override
