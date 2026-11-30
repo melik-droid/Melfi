@@ -184,6 +184,26 @@ void main() {
     }
   });
 
+  testWidgets(
+    'compact text field draws a 42 high box on desktop and phone',
+    (t) async {
+      await t.pumpWidget(
+        host(const MTextField(label: 'Not', showLabel: false, compact: true)),
+      );
+      final box = find
+          .descendant(
+            of: find.byType(InputDecorator),
+            matching: find.byType(CustomPaint),
+          )
+          .first;
+      expect(t.getSize(box).height, 42);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
   testWidgets('empty state hides the button without an action', (t) async {
     await t.pumpWidget(
       host(const EmptyState(message: 'Boş', actionLabel: 'Ekle')),

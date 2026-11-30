@@ -73,7 +73,7 @@ class MTextField extends StatelessWidget {
           constraints: compact ? const BoxConstraints(minHeight: 42) : null,
           contentPadding: EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: compact ? 10 : 14,
+            vertical: compact ? 10.5 : 14,
           ),
           enabledBorder: border(c.line),
           focusedBorder: border(c.accent, 2),
