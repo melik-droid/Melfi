@@ -5,6 +5,8 @@ import '../../app/prefs.dart';
 import '../../core/format/dates.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
+import '../debts/debts_model.dart';
+import '../payments/payment_sheet.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'entry_sheet.dart';
@@ -35,11 +37,13 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
 
   void _edit(BuildContext context, MoveView view) {
     final sheet = SheetController.of(context);
-    if (view.move.kind == 'transfer') {
-      sheet.push(transferPage(editing: view.move));
-    } else {
-      sheet.push(entryPage(editing: EntryEdit.fromView(view)));
-    }
+    final m = view.move;
+    sheet.push(switch (m.kind) {
+      'transfer' => transferPage(editing: m),
+      'card_payment' => cardPaymentPage(m.cardId!, editing: m),
+      'debt_payment' => debtPaymentPage(m.personalDebtId!, editing: m),
+      _ => entryPage(editing: EntryEdit.fromView(view)),
+    });
   }
 
   Future<void> _remove(BuildContext context, MoveView view) async {
@@ -124,9 +128,7 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
     ];
 
     final editable =
-        move.kind == 'transfer' ||
-        move.kind == 'income' ||
-        (move.kind == 'expense' && (!isInstallment || purchase != null));
+        move.kind != 'expense' || !isInstallment || purchase != null;
     // The edit forms only offer live accounts and cards, so saving a record on
     // an archived one would silently move it elsewhere.
     final wallet = ref.watch(walletProvider).value;
@@ -140,7 +142,17 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
       move.toAccountId,
     ].nonNulls;
     final archived = wallet != null && !used.every(live.contains);
-    final canEdit = editable && wallet != null && !archived;
+    // A debt payment needs its debt, which may have been removed.
+    final paysDebt = move.kind == 'debt_payment';
+    final debts = paysDebt ? ref.watch(debtsProvider).value : null;
+    final debtGone =
+        debts != null &&
+        !debts.debts.any((d) => d.debt.id == move.personalDebtId);
+    final canEdit =
+        editable &&
+        wallet != null &&
+        !archived &&
+        (!paysDebt || (debts != null && !debtGone));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,10 +215,13 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
             'Bu alışverişin ${purchase.installmentCount} taksidinin hepsi silinir.',
           ),
         ],
-        if (editable && archived) ...[
+        if (editable && (archived || debtGone)) ...[
           const SizedBox(height: 14),
-          const FormNote(
-            'Bu kaydın hesabı ya da kartı arşivde, bu yüzden düzenlenemez.',
+          FormNote(
+            debtGone
+                ? 'Bu ödemenin borcu kaldırılmış, bu yüzden düzenlenemez.'
+                : 'Bu kaydın hesabı ya da kartı arşivde, '
+                      'bu yüzden düzenlenemez.',
           ),
         ],
         SizedBox(height: _confirmDelete ? 12 : 16),

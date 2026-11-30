@@ -11,6 +11,8 @@ import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
+import 'package:melfi/data/repos/statements_repo.dart';
+import 'package:melfi/features/debts/debts_model.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/domain/ledger.dart';
 import 'package:melfi/domain/year_month.dart';
@@ -549,6 +551,42 @@ class FakeRecurring implements RecurringRepo {
       _log('reopen $movementId $amountKurus');
 }
 
+/// Records the statements the screens save.
+class FakeStatements implements StatementsRepo {
+  FakeStatements({this.previous});
+
+  final calls = <String>[];
+  Future<void> Function()? delay;
+
+  /// What [save] says there was before.
+  final CardStatement? previous;
+
+  @override
+  AppDatabase get db => throw UnimplementedError();
+
+  @override
+  Stream<List<CardStatement>> watchAll() => const Stream.empty();
+
+  @override
+  Future<CardStatement?> save(
+    String cardId,
+    DateTime cut,
+    int amountKurus,
+  ) async {
+    calls.add('save $cardId ${_day.toSql(cut)} $amountKurus');
+    await delay?.call();
+    return previous;
+  }
+
+  @override
+  Future<void> undoSave(
+    String cardId,
+    DateTime cut,
+    CardStatement? previous,
+  ) async =>
+      calls.add('undoSave $cardId ${_day.toSql(cut)} ${previous?.amountKurus}');
+}
+
 /// Provider overrides for widget and provider tests that touch the ledger.
 List<Override> ledgerOverrides({
   Clock? clock,
@@ -558,6 +596,8 @@ List<Override> ledgerOverrides({
   FakeMoves? moves,
   FakeCategories? categories,
   FakeRecurring? recurring,
+  FakeStatements? statements,
+  DebtsView debts = const DebtsView(loans: [], debts: []),
 }) {
   final w = wallet ?? defaultLedgerWallet();
   final m = moves ?? FakeMoves(names: _walletNames(w));
@@ -571,5 +611,7 @@ List<Override> ledgerOverrides({
     movesRepoProvider.overrideWithValue(m),
     categoriesRepoProvider.overrideWithValue(c),
     recurringRepoProvider.overrideWithValue(recurring ?? FakeRecurring()),
+    statementsRepoProvider.overrideWithValue(statements ?? FakeStatements()),
+    debtsProvider.overrideWithValue(AsyncData(debts)),
   ];
 }

@@ -10,6 +10,7 @@ import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../../domain/opening.dart';
+import '../payments/amount_parts.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'entry_parts.dart';
@@ -239,7 +240,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                   runSpacing: 0,
                   children: [
                     for (final a in accounts)
-                      _AccountChip(
+                      PickChip(
                         label: a.account.name,
                         selected:
                             from != null && a.account.id == from.account.id,
@@ -259,7 +260,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                   runSpacing: 0,
                   children: [
                     for (final a in toAccounts)
-                      _AccountChip(
+                      PickChip(
                         label: a.account.name,
                         selected: to != null && a.account.id == to.account.id,
                         onTap: from == null
@@ -283,12 +284,12 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                 ),
                 child: Column(
                   children: [
-                    _PreviewRow(
+                    PreviewRow(
                       label: '${from.account.name} şu olacak',
                       value: prefs.money(_previewBalance(from, -amount)),
                     ),
                     Divider(height: 1, thickness: 1, color: c.line),
-                    _PreviewRow(
+                    PreviewRow(
                       label: '${to.account.name} şu olacak',
                       value: prefs.money(_previewBalance(to, amount)),
                     ),
@@ -310,109 +311,6 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AccountChip extends StatelessWidget {
-  const _AccountChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return MergeSemantics(
-      child: Semantics(
-        selected: selected,
-        child: Pressable(
-          semanticLabel: label,
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          haptic: selected ? null : Haptic.select,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Center(
-              widthFactor: 1,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: selected ? c.text : c.card,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: selected ? c.text : c.line),
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: walletText(
-                      context,
-                      13,
-                      weight: FontWeight.w500,
-                      color: selected ? c.bg : c.text,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PreviewRow extends StatelessWidget {
-  const _PreviewRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      child: LayoutBuilder(
-        builder: (context, box) => Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: walletText(context, 14, color: c.muted),
-              ),
-            ),
-            const SizedBox(width: 12),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  style: walletText(context, 14, weight: FontWeight.w600),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

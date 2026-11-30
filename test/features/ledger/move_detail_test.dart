@@ -5,12 +5,14 @@ import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/debts/debts_model.dart';
 import 'package:melfi/features/ledger/move_detail.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_ui.dart';
 
 import '../../support/host.dart';
 import '../../support/ledger.dart';
+import '../../support/payments.dart';
 
 void main() {
   late FakeMoves moves;
@@ -24,6 +26,7 @@ void main() {
     List<Category>? cats,
     Map<String, String>? names,
     Wallet? wallet,
+    DebtsView debts = const DebtsView(loans: [], debts: []),
     AppPrefs prefs = const AppPrefs(),
     Size size = const Size(390, 844),
     double textScale = 1,
@@ -47,6 +50,7 @@ void main() {
         textScale: textScale,
         overrides: ledgerOverrides(
           wallet: wallet,
+          debts: debts,
           prefs: prefs,
           moves: moves,
           categories: categories,
@@ -654,5 +658,42 @@ void main() {
       expect(find.textContaining('arşivde'), findsOneWidget);
       expect(find.text('Sil'), findsOneWidget);
     }
+  });
+
+  testWidgets('a card payment can be edited in the payment sheet', (t) async {
+    await pumpDetail(
+      t,
+      'm1',
+      items: [mv('m1', kind: 'card_payment', account: 'is', card: 'max')],
+    );
+    expect(find.text('Kart ödemesi'), findsWidgets);
+    await t.tap(find.widgetWithText(MButton, 'Düzenle'));
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel('Ödemeyi düzenle'), findsWidgets);
+    expect(find.text('Nereden ödedin?'), findsOneWidget);
+  });
+
+  testWidgets('a debt payment can be edited while its debt is there', (
+    t,
+  ) async {
+    final payment = mv('m1', kind: 'debt_payment', account: 'is', debt: 'ali');
+    await pumpDetail(t, 'm1', items: [payment], debts: aliDebts());
+    await t.tap(find.widgetWithText(MButton, 'Düzenle'));
+    await t.pumpAndSettle();
+    expect(find.text('Ali · kalan ₺1.600'), findsOneWidget);
+  });
+
+  testWidgets('a removed debt’s payment cannot be edited', (t) async {
+    await pumpDetail(
+      t,
+      'm1',
+      items: [mv('m1', kind: 'debt_payment', account: 'is', debt: 'gone')],
+    );
+    expect(find.text('Düzenle'), findsNothing);
+    expect(
+      find.text('Bu ödemenin borcu kaldırılmış, bu yüzden düzenlenemez.'),
+      findsOneWidget,
+    );
+    expect(find.text('Sil'), findsOneWidget);
   });
 }
