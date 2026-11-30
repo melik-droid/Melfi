@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/prefs.dart';
 import '../../data/db/database.dart';
 import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
@@ -26,6 +27,7 @@ class _CategoriesState extends ConsumerState<_Categories> {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
     final all = ref.watch(categoriesProvider).value ?? const <Category>[];
+    final prefs = ref.watch(prefsProvider);
     final items = [
       for (final cat in all)
         if (cat.kind == _kind) cat,
@@ -61,6 +63,7 @@ class _CategoriesState extends ConsumerState<_Categories> {
                   if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
                   _CategoryRow(
                     category: cat,
+                    prefs: prefs,
                     onTap: () => sheet.push(categoryFormPage(category: cat)),
                   ),
                 ],
@@ -81,15 +84,28 @@ class _CategoriesState extends ConsumerState<_Categories> {
 }
 
 class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.category, required this.onTap});
+  const _CategoryRow({
+    required this.category,
+    required this.prefs,
+    required this.onTap,
+  });
 
   final Category category;
+  final AppPrefs prefs;
   final VoidCallback onTap;
 
   static String _keywordsSub(List<String> keywords) {
     if (keywords.isEmpty) return 'Tanıma kelimesi yok';
     final head = keywords.take(3).join(', ');
     return keywords.length > 3 ? '$head…' : head;
+  }
+
+  /// `₺8.000 sınır · migros…`, or only the keywords.
+  String get _sub {
+    final words = _keywordsSub(category.keywords);
+    final limit = category.monthlyLimitKurus;
+    if (category.kind != 'expense' || limit == null) return words;
+    return '${prefs.money(limit)} sınır · $words';
   }
 
   @override
@@ -128,7 +144,7 @@ class _CategoryRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _keywordsSub(category.keywords),
+                      _sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall!.copyWith(color: c.muted),

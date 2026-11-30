@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/prefs.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/categories/categories_page.dart';
 import 'package:melfi/features/categories/category_form.dart';
 
+import '../../support/haptics.dart';
 import '../../support/ledger.dart';
 
 void main() {
@@ -16,6 +18,7 @@ void main() {
     WidgetTester t, {
     required SheetPage page,
     FakeCategories? categories,
+    AppPrefs prefs = const AppPrefs(),
     Size size = const Size(390, 844),
     double textScale = 1,
   }) async {
@@ -25,7 +28,7 @@ void main() {
     repo = categories ?? FakeCategories();
     await t.pumpWidget(
       ProviderScope(
-        overrides: ledgerOverrides(categories: repo),
+        overrides: ledgerOverrides(prefs: prefs, categories: repo),
         child: MaterialApp(
           theme: buildTheme(Brightness.light),
           builder: (context, app) => MediaQuery(
@@ -191,7 +194,8 @@ void main() {
     await t.pumpAndSettle();
 
     expect(nameField(), findsNothing);
-    expect(find.byType(TextField), findsOneWidget);
+    // The limit and the new keyword.
+    expect(find.byType(TextField), findsNWidgets(2));
     expect(
       find.text('“Diğer” yeniden adlandırılamaz ve silinemez.'),
       findsOneWidget,
@@ -333,5 +337,230 @@ void main() {
     await t.tap(find.text(long));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+  });
+
+  group('monthly limit', () {
+    const label = 'Aylık sınır, isteğe bağlı (₺)';
+    const hidden = AppPrefs(hideAmounts: true);
+
+    Finder limitInput() => find.descendant(
+      of: find.widgetWithText(MTextField, label),
+      matching: find.byType(TextField),
+    );
+
+    MTextField limitField(WidgetTester t) =>
+        t.widget<MTextField>(find.widgetWithText(MTextField, label));
+
+    Future<void> typeLimit(WidgetTester t, String text) async {
+      await t.ensureVisible(limitInput());
+      await t.enterText(limitInput(), text);
+      await t.pump();
+    }
+
+    Future<void> save(WidgetTester t) async {
+      await t.ensureVisible(find.text('Kaydet'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Kaydet'));
+      await t.pumpAndSettle();
+    }
+
+    final withLimit = catRow(
+      'market',
+      name: 'Market',
+      icon: 'shopping-cart',
+      keywords: const ['migros'],
+      limit: 800000,
+    );
+
+    FakeCategories limited() => FakeCategories(categories: [withLimit]);
+
+    Future<void> openNew(
+      WidgetTester t, {
+      AppPrefs prefs = const AppPrefs(),
+    }) async {
+      await openSheet(t, page: categoryFormPage(), prefs: prefs);
+      await t.enterText(nameField(), 'Hobi');
+    }
+
+    testWidgets('a new expense category saves the typed limit', (t) async {
+      await openNew(t);
+      expect(limitField(t).hint, 'Sınır yok');
+      await typeLimit(t, '1.500');
+      await save(t);
+      expect(repo.calls, ['add expense|Hobi|ellipsis|null||150000']);
+    });
+
+    for (final blank in ['', '  ', '0']) {
+      testWidgets('"$blank" saves no limit', (t) async {
+        await openNew(t);
+        await typeLimit(t, blank);
+        await save(t);
+        expect(repo.calls, ['add expense|Hobi|ellipsis|null|']);
+      });
+    }
+
+    testWidgets('bad text and a negative limit are refused', (t) async {
+      final haptics = recordHaptics(t);
+      await openNew(t);
+      await typeLimit(t, 'abc');
+      haptics.clear();
+      await save(t);
+      expect(find.text('Tutarı 1.250,50 gibi yaz.'), findsOneWidget);
+      expect(haptics, ['errorNotification']);
+      await typeLimit(t, '-5');
+      expect(find.text('Tutarı 1.250,50 gibi yaz.'), findsNothing);
+      await save(t);
+      expect(find.text('Sınır eksi olamaz.'), findsOneWidget);
+      expect(repo.calls, isEmpty);
+    });
+
+    testWidgets('a saved limit fills the field and survives a rename', (
+      t,
+    ) async {
+      await openSheet(
+        t,
+        page: categoryFormPage(category: withLimit),
+        categories: limited(),
+      );
+      expect(limitField(t).controller!.text, '8.000');
+      await t.enterText(nameField(), 'Bakkal');
+      await save(t);
+      expect(repo.calls, [
+        'update market|Bakkal|shopping-cart|null|migros|800000',
+      ]);
+    });
+
+    for (final cleared in ['', '0']) {
+      testWidgets('changing the field to "$cleared" removes the limit', (
+        t,
+      ) async {
+        await openSheet(
+          t,
+          page: categoryFormPage(category: withLimit),
+          categories: limited(),
+        );
+        await typeLimit(t, cleared);
+        await save(t);
+        expect(repo.calls, ['update market|Market|shopping-cart|null|migros']);
+      });
+    }
+
+    testWidgets('hidden amounts keep the limit when left blank', (t) async {
+      await openSheet(
+        t,
+        page: categoryFormPage(category: withLimit),
+        categories: limited(),
+        prefs: hidden,
+      );
+      expect(limitField(t).controller!.text, isEmpty);
+      expect(limitField(t).hint, '₺•••');
+      await save(t);
+      expect(repo.calls, [
+        'update market|Market|shopping-cart|null|migros|800000',
+      ]);
+    });
+
+    for (final (typed, suffix) in [('900', '|90000'), ('0', '')]) {
+      testWidgets('hidden amounts still take "$typed"', (t) async {
+        await openSheet(
+          t,
+          page: categoryFormPage(category: withLimit),
+          categories: limited(),
+          prefs: hidden,
+        );
+        await typeLimit(t, typed);
+        await save(t);
+        expect(repo.calls, [
+          'update market|Market|shopping-cart|null|migros$suffix',
+        ]);
+      });
+    }
+
+    testWidgets('hidden amounts with no limit still say Sınır yok', (t) async {
+      await openNew(t, prefs: hidden);
+      expect(limitField(t).hint, 'Sınır yok');
+    });
+
+    testWidgets('Diğer takes a limit', (t) async {
+      final other = catRow(
+        'diger',
+        name: 'Diğer',
+        icon: 'ellipsis',
+        fallback: true,
+      );
+      await openSheet(t, page: categoryFormPage(category: other));
+      await typeLimit(t, '100');
+      await save(t);
+      expect(repo.calls, ['update diger|Diğer|ellipsis|null||10000']);
+    });
+
+    testWidgets('income categories have no limit field', (t) async {
+      await openSheet(
+        t,
+        page: categoryFormPage(kind: 'income', kindFixed: true),
+      );
+      expect(find.text(label), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      final salary = catRow('maas', name: 'Maaş', kind: 'income');
+      await openSheet(t, page: categoryFormPage(category: salary));
+      expect(find.text(label), findsNothing);
+      await save(t);
+      expect(repo.calls, ['update maas|Maaş|tag|null|']);
+    });
+
+    testWidgets('switching to income hides the field and saves none', (
+      t,
+    ) async {
+      await openNew(t);
+      await typeLimit(t, 'abc');
+      await t.ensureVisible(find.text('Gelir'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Gelir'));
+      await t.pumpAndSettle();
+      expect(find.text(label), findsNothing);
+      await save(t);
+      expect(repo.calls, ['add income|Hobi|ellipsis|null|']);
+    });
+
+    testWidgets('the list names a limit before the keywords', (t) async {
+      await openSheet(
+        t,
+        page: categoriesPage(),
+        categories: FakeCategories(
+          categories: [
+            withLimit,
+            catRow('hobi', name: 'Hobi', limit: 10000, order: 1),
+            catRow('yemek', name: 'Yemek', keywords: const ['döner'], order: 2),
+          ],
+        ),
+      );
+      expect(find.text('₺8.000 sınır · migros'), findsOneWidget);
+      expect(find.text('₺100 sınır · Tanıma kelimesi yok'), findsOneWidget);
+      expect(find.text('döner'), findsOneWidget);
+    });
+
+    testWidgets('the list hides a limit with the other amounts', (t) async {
+      await openSheet(
+        t,
+        page: categoriesPage(),
+        categories: limited(),
+        prefs: hidden,
+      );
+      expect(find.text('₺••• sınır · migros'), findsOneWidget);
+      expect(find.textContaining('8.000'), findsNothing);
+    });
+
+    testWidgets('no overflow at 320×640, text scale 1.6', (t) async {
+      await openSheet(
+        t,
+        page: categoryFormPage(category: withLimit),
+        categories: limited(),
+        size: const Size(320, 640),
+        textScale: 1.6,
+      );
+      await t.ensureVisible(limitInput());
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
   });
 }

@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/prefs.dart';
 import '../../core/format/text.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/categories_repo.dart';
 import '../../design/design.dart';
+import '../wallet/wallet_ui.dart';
 import 'category_style.dart';
 
 /// Adds a new category or edits an existing one.
@@ -59,17 +61,31 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
   late String _icon = widget.category?.icon ?? 'ellipsis';
   late final List<String> _keywords = [...?widget.category?.keywords];
   final _kw = TextEditingController();
+  // Read at the start: [dispose] must not touch ref.
+  late final AppPrefs _prefs;
+  late final TextEditingController _limit;
 
   String? _nameError;
+  String? _limitError;
   bool _saving = false;
 
   bool get _isEdit => widget.category != null;
   bool get _isFallback => widget.category?.isFallback ?? false;
 
   @override
+  void initState() {
+    super.initState();
+    _prefs = ref.read(prefsProvider);
+    _limit = TextEditingController(
+      text: amountPrefill(widget.category?.monthlyLimitKurus, _prefs),
+    );
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _kw.dispose();
+    _limit.dispose();
     super.dispose();
   }
 
@@ -84,15 +100,35 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     if (_saving) return;
     final existing = widget.category;
     final name = _isFallback ? existing!.name : _name.text.trim();
-    if (!_isFallback && name.isEmpty) {
+    final nameError = !_isFallback && name.isEmpty
+        ? 'Kategoriye bir ad ver.'
+        : null;
+    // Income categories have no limit, whatever the hidden field holds.
+    final (typed, typedOk) = _kind == 'expense'
+        ? readAmount(
+            _limit.text,
+            blank: blankMeans(existing?.monthlyLimitKurus, _prefs, null),
+          )
+        : (null, true);
+    final limitError = !typedOk
+        ? 'Tutarı 1.250,50 gibi yaz.'
+        : (typed ?? 0) < 0
+        ? 'Sınır eksi olamaz.'
+        : null;
+    if (nameError != null || limitError != null) {
       Haptics.play(Haptic.error);
-      setState(() => _nameError = 'Kategoriye bir ad ver.');
+      setState(() {
+        _nameError = nameError;
+        _limitError = limitError;
+      });
       return;
     }
+    final limit = typed == 0 ? null : typed;
 
     setState(() {
       _saving = true;
       _nameError = null;
+      _limitError = null;
     });
 
     final repo = ref.read(categoriesRepoProvider);
@@ -109,6 +145,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           icon: _icon,
           color: _color,
           keywords: keywords,
+          monthlyLimitKurus: limit,
         );
         toast.show('$name eklendi', onUndo: () => unawaited(repo.delete(id)));
       } else {
@@ -118,7 +155,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           icon: _icon,
           color: _color,
           keywords: keywords,
-          monthlyLimitKurus: existing.monthlyLimitKurus,
+          monthlyLimitKurus: limit,
         );
         id = existing.id;
         toast.show(
@@ -202,6 +239,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             onChanged: (value) => setState(() {
               _kind = value;
               _nameError = null;
+              _limitError = null;
             }),
           ),
         ],
@@ -227,6 +265,26 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
               if (_nameError != null) setState(() => _nameError = null);
             },
           ),
+        if (_kind == 'expense') ...[
+          const SizedBox(height: 16),
+          MTextField(
+            label: 'Aylık sınır, isteğe bağlı (₺)',
+            hint: amountHint(
+              widget.category?.monthlyLimitKurus,
+              _prefs,
+              'Sınır yok',
+            ),
+            controller: _limit,
+            keyboardType: const TextInputType.numberWithOptions(
+              signed: true,
+              decimal: true,
+            ),
+            errorText: _limitError,
+            onChanged: (_) {
+              if (_limitError != null) setState(() => _limitError = null);
+            },
+          ),
+        ],
         const SizedBox(height: 16),
         Text('Renk', style: sectionStyle),
         const SizedBox(height: 8),
