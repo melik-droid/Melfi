@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../screen_frame.dart';
-import '../settings/appearance_page.dart';
+import '../settings/settings_page.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
             MIconButton(
               icon: Lu.slidersHorizontal,
               label: 'Ayarlar',
-              onPressed: () => showMelfiSheet<void>(context, appearancePage()),
+              onPressed: () => showMelfiSheet<void>(context, settingsPage()),
             ),
           ],
         ),

@@ -334,4 +334,18 @@ void main() {
     await t.pumpAndSettle();
     expect(results, ['tamam']);
   });
+
+  testWidgets('a page header replaces the title', (t) async {
+    await open(
+      t,
+      page: SheetPage(
+        title: 'T',
+        header: (_) => const Text('H'),
+        builder: (_) => const Text('gövde'),
+      ),
+    );
+    expect(find.text('H'), findsOneWidget);
+    expect(find.text('T'), findsNothing);
+    expect(find.bySemanticsLabel('T'), findsOneWidget);
+  });
 }

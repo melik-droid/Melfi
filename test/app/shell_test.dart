@@ -105,11 +105,23 @@ void main() {
     expect(logo(), 'assets/brand/mark-dark.png');
   });
 
+  testWidgets('Ayarlar lists Görünüm and Kategoriler', (t) async {
+    await pumpApp(t);
+    await t.tap(find.bySemanticsLabel('Ayarlar'));
+    await t.pumpAndSettle();
+    expect(find.text('Ayarlar'), findsOneWidget);
+    expect(find.text('Görünüm'), findsOneWidget);
+    expect(find.text('Kategoriler'), findsOneWidget);
+  });
+
   testWidgets('settings changes the theme and stores it', (t) async {
     await pumpApp(t, prefs: const AppPrefs(themeMode: ThemeMode.light));
     await t.tap(find.bySemanticsLabel('Ayarlar'));
     await t.pumpAndSettle();
     expect(find.text('Görünüm'), findsOneWidget);
+
+    await t.tap(find.text('Görünüm'));
+    await t.pumpAndSettle();
 
     await t.tap(find.text('Koyu'));
     await t.pumpAndSettle();

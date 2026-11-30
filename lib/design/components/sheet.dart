@@ -9,10 +9,14 @@ import 'button.dart';
 
 /// One screen inside a bottom sheet.
 class SheetPage {
-  const SheetPage({required this.title, required this.builder});
+  const SheetPage({required this.title, required this.builder, this.header});
 
   final String title;
   final WidgetBuilder builder;
+
+  /// Replaces the visible title in the sheet header; [title] stays the route's
+  /// semantic label.
+  final WidgetBuilder? header;
 }
 
 /// Lets a sheet's content move between pages or close the sheet.
@@ -355,13 +359,18 @@ class _SheetViewState extends State<_SheetView>
                 else
                   const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    _pages[top].title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge!
-                        .copyWith(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                  child: _pages[top].header != null
+                      ? Builder(builder: _pages[top].header!)
+                      : Text(
+                          _pages[top].title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge!
+                              .copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
                 ),
                 MIconButton(
                   icon: Lu.x,
