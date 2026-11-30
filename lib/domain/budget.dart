@@ -54,6 +54,23 @@ class Budget {
 double _share(int spent, int limit) =>
     limit <= 0 ? 0 : (spent / limit).clamp(0, 1).toDouble();
 
+/// What each category took out of the movements a month shows.
+Map<String, int> spentByCategory(Iterable<Movement> shown) {
+  final spent = <String, int>{};
+  for (final m in shown) {
+    final id = m.categoryId;
+    if (m.kind != 'expense' || id == null) continue;
+    spent[id] = (spent[id] ?? 0) + m.amountKurus;
+  }
+  return spent;
+}
+
+/// Whether [c] is an expense category still without a limit.
+bool lacksLimit(Category c) =>
+    c.deletedAt == null &&
+    c.kind == 'expense' &&
+    (c.monthlyLimitKurus ?? 0) <= 0;
+
 /// The budget of the movements a month shows. Only live expense categories with
 /// a limit take part; a category is near its limit from [warnPercent] of it.
 Budget budgetOf(
@@ -61,12 +78,7 @@ Budget budgetOf(
   Iterable<Movement> shown, {
   required int warnPercent,
 }) {
-  final spent = <String, int>{};
-  for (final m in shown) {
-    final id = m.categoryId;
-    if (m.kind != 'expense' || id == null) continue;
-    spent[id] = (spent[id] ?? 0) + m.amountKurus;
-  }
+  final spent = spentByCategory(shown);
   final limited = [
     for (final c in categories)
       if (c.deletedAt == null &&

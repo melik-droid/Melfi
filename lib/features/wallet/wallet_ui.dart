@@ -72,11 +72,15 @@ class ShareBar extends StatelessWidget {
     required this.share,
     required this.color,
     this.height = 8,
+    this.track,
   });
 
   final double share;
   final Color color;
   final double height;
+
+  /// Behind the filled part; the surface colour unless given.
+  final Color? track;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +98,7 @@ class ShareBar extends StatelessWidget {
       child: Container(
         key: const Key('shareTrack'),
         height: height,
-        color: context.colors.surface,
+        color: track ?? context.colors.surface,
         alignment: AlignmentDirectional.centerStart,
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(end: target),

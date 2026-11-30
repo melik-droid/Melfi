@@ -44,7 +44,7 @@ class TypedAmount {
 /// A bottom-sheet body that takes one amount: a line saying what it is for,
 /// the amount, presets, extra choices, a preview, the keypad and the button.
 /// [calendar] takes the place of the preview and keypad while it is open.
-class AmountSheet extends StatefulWidget {
+class AmountSheet extends StatelessWidget {
   const AmountSheet({
     super.key,
     required this.line,
@@ -73,11 +73,101 @@ class AmountSheet extends StatefulWidget {
   final Widget button;
 
   @override
-  State<AmountSheet> createState() => _AmountSheetState();
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const side = EdgeInsets.symmetric(horizontal: 20);
+    final note = warning;
+    final days = calendar;
+
+    return KeypadFocus(
+      onKey: onKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: side,
+            child: Text(
+              line,
+              textAlign: TextAlign.center,
+              style: walletText(context, 13, color: c.muted),
+            ),
+          ),
+          Padding(
+            padding: side,
+            child: AmountDisplay(
+              text: display,
+              empty: empty,
+              size: 52,
+              height: 70,
+            ),
+          ),
+          if (chips.isNotEmpty)
+            Padding(
+              padding: side,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                children: chips,
+              ),
+            ),
+          for (final choice in choices) Padding(padding: side, child: choice),
+          const SizedBox(height: 10),
+          if (days != null)
+            Padding(padding: side, child: days)
+          else ...[
+            if (note != null)
+              Padding(
+                padding: side.copyWith(bottom: 8),
+                child: Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style: walletText(context, 13, color: c.danger),
+                ),
+              ),
+            Padding(
+              padding: side,
+              child: Container(
+                key: const Key('previewBox'),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    for (final (i, (label, value)) in rows.indexed) ...[
+                      if (i > 0)
+                        Divider(height: 1, thickness: 1, color: c.line),
+                      PreviewRow(label: label, value: value),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Keypad(onKey: onKey, keyHeight: 46),
+          ],
+          const SizedBox(height: 2),
+          Padding(padding: side, child: button),
+        ],
+      ),
+    );
+  }
 }
 
-class _AmountSheetState extends State<AmountSheet> {
-  final _focus = FocusNode(debugLabel: 'amountSheet');
+/// Hands the hardware keyboard's digits, comma and backspace to [onKey].
+class KeypadFocus extends StatefulWidget {
+  const KeypadFocus({super.key, required this.onKey, required this.child});
+
+  final ValueChanged<String> onKey;
+  final Widget child;
+
+  @override
+  State<KeypadFocus> createState() => _KeypadFocusState();
+}
+
+class _KeypadFocusState extends State<KeypadFocus> {
+  final _focus = FocusNode(debugLabel: 'keypad');
 
   @override
   void dispose() {
@@ -102,89 +192,12 @@ class _AmountSheetState extends State<AmountSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    const side = EdgeInsets.symmetric(horizontal: 20);
-    final warning = widget.warning;
-    final calendar = widget.calendar;
-
-    return Focus(
-      focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: _onKeyEvent,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: side,
-            child: Text(
-              widget.line,
-              textAlign: TextAlign.center,
-              style: walletText(context, 13, color: c.muted),
-            ),
-          ),
-          Padding(
-            padding: side,
-            child: AmountDisplay(
-              text: widget.display,
-              empty: widget.empty,
-              size: 52,
-              height: 70,
-            ),
-          ),
-          if (widget.chips.isNotEmpty)
-            Padding(
-              padding: side,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                children: widget.chips,
-              ),
-            ),
-          for (final choice in widget.choices)
-            Padding(padding: side, child: choice),
-          const SizedBox(height: 10),
-          if (calendar != null)
-            Padding(padding: side, child: calendar)
-          else ...[
-            if (warning != null)
-              Padding(
-                padding: side.copyWith(bottom: 8),
-                child: Text(
-                  warning,
-                  textAlign: TextAlign.center,
-                  style: walletText(context, 13, color: c.danger),
-                ),
-              ),
-            Padding(
-              padding: side,
-              child: Container(
-                key: const Key('previewBox'),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    for (final (i, (label, value)) in widget.rows.indexed) ...[
-                      if (i > 0)
-                        Divider(height: 1, thickness: 1, color: c.line),
-                      PreviewRow(label: label, value: value),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Keypad(onKey: widget.onKey, keyHeight: 46),
-          ],
-          const SizedBox(height: 2),
-          Padding(padding: side, child: widget.button),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    autofocus: true,
+    onKeyEvent: _onKeyEvent,
+    child: widget.child,
+  );
 }
 
 /// A rounded choice among a few, filled while chosen.

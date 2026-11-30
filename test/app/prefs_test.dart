@@ -104,6 +104,31 @@ void main() {
     expect(const AppPrefs(hideAmounts: true).money(-45000), '−₺•••');
     expect(const AppPrefs().money(4200000, plusSign: true), '+₺42.000');
   });
+
+  test('the budget warning share is 80, 90 or 100, else 90', () {
+    int read(String? stored) =>
+        AppPrefs.fromSettings({'budget_warn_percent': ?stored}).budgetWarn;
+    expect(read('80'), 80);
+    expect(read('90'), 90);
+    expect(read('100'), 100);
+    expect(read('85'), 90);
+    expect(read('x'), 90);
+    expect(read(null), 90);
+  });
+
+  test('the budget warning share persists', () async {
+    final db = testDb();
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+    await container.read(prefsProvider.notifier).setBudgetWarn(80);
+    expect(container.read(prefsProvider).budgetWarn, 80);
+    final stored = await db.readSettings();
+    expect(stored['budget_warn_percent'], '80');
+    expect(AppPrefs.fromSettings(stored).budgetWarn, 80);
+  });
 }
 
 class _BrokenSettings extends AppDatabase {

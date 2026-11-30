@@ -10,6 +10,7 @@ const _themeKey = 'theme_mode';
 const _kurusKey = 'show_kurus';
 const _hideKey = 'hide_amounts';
 const _hapticsKey = 'haptics';
+const _budgetWarnKey = 'budget_warn_percent';
 
 /// What the user chose in settings.
 @immutable
@@ -19,6 +20,7 @@ class AppPrefs {
     this.showKurus = true,
     this.hideAmounts = false,
     this.haptics = true,
+    this.budgetWarn = 90,
   });
 
   /// Reads stored settings; anything unknown keeps its default.
@@ -35,6 +37,11 @@ class AppPrefs {
       showKurus: flag(_kurusKey, defaults.showKurus),
       hideAmounts: flag(_hideKey, defaults.hideAmounts),
       haptics: flag(_hapticsKey, defaults.haptics),
+      budgetWarn: switch (s[_budgetWarnKey]) {
+        '80' => 80,
+        '100' => 100,
+        _ => defaults.budgetWarn,
+      },
     );
   }
 
@@ -43,16 +50,22 @@ class AppPrefs {
   final bool hideAmounts;
   final bool haptics;
 
+  /// The share of a budget limit, in percent, where the warning starts: 80, 90
+  /// or 100.
+  final int budgetWarn;
+
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? showKurus,
     bool? hideAmounts,
     bool? haptics,
+    int? budgetWarn,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     showKurus: showKurus ?? this.showKurus,
     hideAmounts: hideAmounts ?? this.hideAmounts,
     haptics: haptics ?? this.haptics,
+    budgetWarn: budgetWarn ?? this.budgetWarn,
   );
 }
 
@@ -100,6 +113,9 @@ class PrefsNotifier extends Notifier<AppPrefs> {
 
   Future<void> setHaptics(bool value) =>
       _change(state.copyWith(haptics: value), _hapticsKey, value ? '1' : '0');
+
+  Future<void> setBudgetWarn(int percent) =>
+      _change(state.copyWith(budgetWarn: percent), _budgetWarnKey, '$percent');
 
   /// Shows [next] at once; if saving fails, goes back and says so.
   Future<void> _change(AppPrefs next, String key, String value) async {

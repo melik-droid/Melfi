@@ -13,6 +13,7 @@ import '../../domain/year_month.dart';
 import '../ledger/entry_sheet.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/month_picker.dart';
+import '../ledger/month_switcher.dart';
 import '../ledger/move_row.dart';
 import '../screen_frame.dart';
 import '../wallet/wallet_ui.dart';
@@ -265,30 +266,11 @@ class _MonthBar extends StatelessWidget {
       builder: (context, box) => Row(
         children: [
           Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _MonthArrow(
-                      icon: Lu.chevronLeft,
-                      label: 'Önceki ay',
-                      onTap: onPrev,
-                    ),
-                    const SizedBox(width: 1),
-                    _MonthButton(label: title, onTap: onPick),
-                    const SizedBox(width: 1),
-                    _MonthArrow(
-                      icon: Lu.chevronRight,
-                      label: 'Sonraki ay',
-                      onTap: onNext,
-                    ),
-                  ],
-                ),
-              ),
+            child: MonthSwitcher(
+              title: title,
+              onPrev: onPrev,
+              onNext: onNext,
+              onPick: onPick,
             ),
           ),
           const SizedBox(width: 8),
@@ -321,90 +303,6 @@ class _MonthBar extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MonthArrow extends StatelessWidget {
-  const _MonthArrow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Opacity(
-      opacity: onTap == null ? 0.35 : 1,
-      child: Pressable(
-        semanticLabel: label,
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: SizedBox.square(
-          dimension: 44,
-          child: Center(
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: c.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: c.line),
-              ),
-              child: Center(child: Icon(icon, size: 16, color: c.text)),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthButton extends StatelessWidget {
-  const _MonthButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Pressable(
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        child: Center(
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 34),
-            padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
-            decoration: BoxDecoration(
-              color: c.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: c.line),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: walletText(context, 14, weight: FontWeight.w500),
-                ),
-                const SizedBox(width: 6),
-                ExcludeSemantics(
-                  child: Icon(Lu.chevronDown, size: 14, color: c.muted),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
