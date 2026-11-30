@@ -6,18 +6,21 @@ import '../../domain/year_month.dart';
 import '../wallet/wallet_ui.dart';
 
 /// A month grid for picking a past or current date, with year/month navigation
-/// and Bugün / Dün shortcuts.
+/// and Bugün / Dün shortcuts. With [forward] it picks today or a later date
+/// instead, with Bugün / Yarın.
 class MonthCalendar extends StatefulWidget {
   const MonthCalendar({
     super.key,
     required this.selected,
     required this.today,
     required this.onPick,
+    this.forward = false,
   });
 
   final DateTime selected;
   final DateTime today;
   final ValueChanged<DateTime> onPick;
+  final bool forward;
 
   @override
   State<MonthCalendar> createState() => _MonthCalendarState();
@@ -30,7 +33,9 @@ class _MonthCalendarState extends State<MonthCalendar> {
 
   YearMonth get _currentMonth => YearMonth.of(widget.today);
 
-  YearMonth _clamp(YearMonth m) => m > _currentMonth ? _currentMonth : m;
+  YearMonth _clamp(YearMonth m) => widget.forward
+      ? (m < _currentMonth ? _currentMonth : m)
+      : (m > _currentMonth ? _currentMonth : m);
 
   @override
   void initState() {
@@ -43,8 +48,8 @@ class _MonthCalendarState extends State<MonthCalendar> {
     super.didUpdateWidget(oldWidget);
     if (dateOnly(oldWidget.selected) != dateOnly(widget.selected)) {
       _month = _clamp(YearMonth.of(widget.selected));
-    } else if (_month > _currentMonth) {
-      _month = _currentMonth;
+    } else {
+      _month = _clamp(_month);
     }
   }
 
@@ -53,7 +58,8 @@ class _MonthCalendarState extends State<MonthCalendar> {
     final c = context.colors;
     final todayDay = dateOnly(widget.today);
     final selectedDay = dateOnly(widget.selected);
-    final canGoNext = _month < _currentMonth;
+    final canGoNext = widget.forward || _month < _currentMonth;
+    final canGoPrevious = !widget.forward || _month > _currentMonth;
     final lead = _month.first.weekday - 1;
     final days = _month.days;
 
@@ -67,13 +73,17 @@ class _MonthCalendarState extends State<MonthCalendar> {
               icon: Lu.chevronsLeft,
               label: 'Önceki yıl',
               color: c.muted,
-              onTap: () => setState(() => _month = _month + -12),
+              onTap: canGoPrevious
+                  ? () => setState(() => _month = _clamp(_month + -12))
+                  : null,
             ),
             _NavButton(
               icon: Lu.chevronLeft,
               label: 'Önceki ay',
               color: c.text,
-              onTap: () => setState(() => _month = _month + -1),
+              onTap: canGoPrevious
+                  ? () => setState(() => _month = _month + -1)
+                  : null,
             ),
             Expanded(
               child: Center(
@@ -163,11 +173,15 @@ class _MonthCalendarState extends State<MonthCalendar> {
             const SizedBox(width: 10),
             Expanded(
               child: MButton(
-                label: 'Dün',
+                label: widget.forward ? 'Yarın' : 'Dün',
                 kind: MButtonKind.outline,
                 haptic: Haptic.select,
                 onPressed: () => widget.onPick(
-                  DateTime(todayDay.year, todayDay.month, todayDay.day - 1),
+                  DateTime(
+                    todayDay.year,
+                    todayDay.month,
+                    todayDay.day + (widget.forward ? 1 : -1),
+                  ),
                 ),
               ),
             ),
@@ -185,6 +199,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
       today: today,
       selected: selected,
       onPick: widget.onPick,
+      forward: widget.forward,
     );
   }
 }
@@ -225,9 +240,11 @@ class _DayCell extends StatelessWidget {
     required this.today,
     required this.selected,
     required this.onPick,
+    required this.forward,
   });
 
   final DateTime day;
+  final bool forward;
   final DateTime today;
   final DateTime selected;
   final ValueChanged<DateTime> onPick;
@@ -235,7 +252,8 @@ class _DayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isFuture = day.isAfter(today);
+    // Outside the range this calendar picks from.
+    final isOff = forward ? day.isBefore(today) : day.isAfter(today);
     final isToday = day == today;
     final isSelected = day == selected;
 
@@ -257,7 +275,7 @@ class _DayCell extends StatelessWidget {
             weight: isSelected || isToday ? FontWeight.w700 : FontWeight.w500,
             color: isSelected
                 ? c.onAccent
-                : isFuture
+                : isOff
                 ? c.disabled
                 : isToday
                 ? c.accent
@@ -267,7 +285,7 @@ class _DayCell extends StatelessWidget {
       ),
     );
 
-    if (isFuture) {
+    if (isOff) {
       return Semantics(
         container: true,
         button: true,

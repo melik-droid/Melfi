@@ -213,28 +213,19 @@ void main() {
       ),
     );
     expect(of(Frequency.weekly, weekday: 5), 'Her hafta Cuma');
-    expect(
-      of(Frequency.quarterly, month: 2, day: 5),
-      '3 ayda bir, ayın 5’i',
-    );
+    expect(of(Frequency.quarterly, month: 2, day: 5), '3 ayda bir, ayın 5’i');
     expect(
       of(Frequency.quarterly, month: 2, day: 0),
       '3 ayda bir, ayın son günü',
     );
     expect(of(Frequency.yearly, month: 3, day: 15), 'Her yıl 15 Mart');
     expect(of(Frequency.yearly, month: 3, day: 0), 'Her yıl Mart sonu');
-    expect(
-      of(Frequency.custom, n: 10, unit: IntervalUnit.day),
-      '10 günde bir',
-    );
+    expect(of(Frequency.custom, n: 10, unit: IntervalUnit.day), '10 günde bir');
     expect(
       of(Frequency.custom, n: 2, unit: IntervalUnit.week),
       '2 haftada bir',
     );
-    expect(
-      of(Frequency.custom, n: 3, unit: IntervalUnit.month),
-      '3 ayda bir',
-    );
+    expect(of(Frequency.custom, n: 3, unit: IntervalUnit.month), '3 ayda bir');
   });
 
   test('monthly averages', () {

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../categories/categories_page.dart';
+import '../recurring/rules_page.dart';
 import 'appearance_page.dart';
 
 /// The root Ayarlar sheet page.
@@ -28,6 +29,11 @@ class _Settings extends StatelessWidget {
           _SettingRow(
             label: 'Kategoriler',
             onTap: () => sheet.push(categoriesPage()),
+          ),
+          Divider(height: 1, thickness: 1, color: c.line),
+          _SettingRow(
+            label: 'Tekrarlayanlar',
+            onTap: () => sheet.push(rulesPage()),
           ),
         ],
       ),

@@ -1,0 +1,278 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/prefs.dart';
+import '../../app/today.dart';
+import '../../core/format/dates.dart';
+import '../../design/design.dart';
+import '../../domain/recurrence.dart';
+import '../ledger/ledger_model.dart';
+import '../wallet/wallet_model.dart';
+import '../wallet/wallet_ui.dart';
+import 'recurring_model.dart';
+import 'rule_form.dart';
+
+/// Every recurring rule, with what they add up to.
+SheetPage rulesPage() =>
+    SheetPage(title: 'Tekrarlayanlar', builder: (_) => const _Rules());
+
+class _Rules extends ConsumerStatefulWidget {
+  const _Rules();
+
+  @override
+  ConsumerState<_Rules> createState() => _RulesState();
+}
+
+class _RulesState extends ConsumerState<_Rules> {
+  /// null | expense | income
+  String? _kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final rules = ref.watch(rulesProvider).value;
+    final written = ref.watch(writtenProvider).value;
+    final wallet = ref.watch(walletProvider).value;
+    final names = ref.watch(namesProvider).value;
+    if (rules == null || written == null || wallet == null || names == null) {
+      return const SizedBox.shrink();
+    }
+    final prefs = ref.watch(prefsProvider);
+    final today = ref.watch(todayProvider);
+    final c = context.colors;
+    final sheet = SheetController.of(context);
+    final views = ruleViews(
+      rules,
+      written: written,
+      wallet: wallet,
+      names: names,
+      today: today,
+    );
+    final shown = [
+      for (final v in views)
+        if (_kind == null || v.rule.kind == _kind) v,
+    ];
+
+    int monthly(String kind) => views
+        .where((v) => v.running && v.rule.kind == kind)
+        .fold(
+          0,
+          (sum, v) =>
+              sum + monthlyKurus(v.rule.amountKurus, Schedule.of(v.rule)),
+        );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (views.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              'Henüz tekrarlayan kaydın yok.',
+              textAlign: TextAlign.center,
+              style: walletText(context, 14, color: c.muted),
+            ),
+          )
+        else ...[
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, (label, kind)) in const [
+                  ('Aylık sabit gider', 'expense'),
+                  ('Aylık düzenli gelir', 'income'),
+                ].indexed) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: MCard(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Figure(
+                            label: label,
+                            value: prefs.money(monthly(kind)),
+                            size: 20,
+                            color: kind == 'income' ? c.income : null,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'yılda ${prefs.money(monthly(kind) * 12)}',
+                            style: walletText(context, 12, color: c.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          MSegmented<String?>(
+            semanticLabel: 'Filtre',
+            segments: const [
+              MSegment(null, 'Tümü'),
+              MSegment('expense', 'Gider'),
+              MSegment('income', 'Gelir'),
+            ],
+            value: _kind,
+            onChanged: (value) => setState(() => _kind = value),
+          ),
+          const SizedBox(height: 14),
+          if (shown.isNotEmpty)
+            MCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, v) in shown.indexed) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                    _RuleRow(
+                      key: Key('rule-${v.rule.id}'),
+                      view: v,
+                      amount:
+                          '${v.rule.kind == 'income' ? '+' : '−'}'
+                          '${prefs.money(v.rule.amountKurus)}',
+                      onTap: () => sheet.push(ruleFormPage(rule: v.rule)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 14),
+        MButton(
+          label: 'Yeni tekrarlayan',
+          kind: MButtonKind.outline,
+          icon: Lu.plus,
+          onPressed: () => sheet.push(ruleFormPage()),
+        ),
+      ],
+    );
+  }
+}
+
+class _RuleRow extends StatelessWidget {
+  const _RuleRow({
+    super.key,
+    required this.view,
+    required this.amount,
+    required this.onTap,
+  });
+
+  final RuleView view;
+  final String amount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final rule = view.rule;
+    final next = view.next;
+    final sub = '${describeSchedule(Schedule.of(rule))} · ${view.payment}';
+    final tag = view.tag;
+
+    return MergeSemantics(
+      child: Pressable(
+        onTap: onTap,
+        insetRing: true,
+        child: Opacity(
+          opacity: view.running ? 1 : 0.55,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  SizedBox(
+                    width: 40,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        children: [
+                          Text(
+                            next == null ? '—' : '${next.day}',
+                            style: walletText(
+                              context,
+                              17,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          if (next != null)
+                            Text(
+                              _capitals(monthShort(next.month)),
+                              style: walletText(context, 10, color: c.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rule.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: walletText(
+                            context,
+                            15,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          sub,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: walletText(context, 12, color: c.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(
+                            amount,
+                            maxLines: 1,
+                            style: walletText(
+                              context,
+                              15,
+                              weight: FontWeight.w600,
+                              color: rule.kind == 'income' ? c.income : c.text,
+                            ),
+                          ),
+                        ),
+                        if (tag != null)
+                          Text(
+                            tag,
+                            textAlign: TextAlign.end,
+                            style: walletText(context, 11, color: c.muted),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Turkish capitals: `Nis` becomes `NİS`.
+String _capitals(String s) =>
+    s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
