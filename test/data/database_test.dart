@@ -11,6 +11,18 @@ import '../support/db.dart';
 Matcher fails(String constraint) =>
     throwsA(predicate((e) => '$e'.contains('$constraint constraint failed')));
 
+/// The real first-launch setup, with the app dying right after it and before
+/// Drift saves the schema version.
+class _DiesBeforeVersionIsSaved extends AppDatabase {
+  _DiesBeforeVersionIsSaved(super.executor);
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: super.migration.onCreate,
+    beforeOpen: (_) async => throw StateError('killed'),
+  );
+}
+
 void main() {
   late AppDatabase db;
   final day = DateTime(2026, 3, 29);
@@ -174,6 +186,63 @@ void main() {
       expect(await onDisk.select(onDisk.categories).get(), hasLength(15));
       await onDisk.close();
     }
+  });
+
+  test('a first launch killed before the version is saved recovers', () async {
+    final dir = Directory.systemTemp.createTempSync('melfi');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+
+    final dying = _DiesBeforeVersionIsSaved(NativeDatabase(file));
+    await expectLater(dying.readSettings(), throwsA(isA<StateError>()));
+    await dying.close();
+
+    final next = AppDatabase(NativeDatabase(file));
+    addTearDown(next.close);
+    expect(await next.select(next.accounts).get(), hasLength(1));
+    expect(await next.select(next.categories).get(), hasLength(15));
+  });
+
+  test('a first launch that fails halfway leaves nothing behind', () async {
+    final dir = Directory.systemTemp.createTempSync('melfi');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+
+    // A planted table that refuses the fourth category stops the seeding.
+    final failing = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) => raw.execute(
+          'CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT, '
+          'name_key TEXT, kind TEXT, icon TEXT, color INTEGER, '
+          "keywords TEXT DEFAULT '[]', monthly_limit_kurus INTEGER, "
+          'is_fallback INTEGER, sort_order INTEGER CHECK (sort_order < 3), '
+          'created_at INTEGER, updated_at INTEGER, deleted_at INTEGER)',
+        ),
+      ),
+    );
+    await expectLater(failing.readSettings(), fails('CHECK'));
+    await failing.close();
+
+    final leftovers = <Object?>[];
+    final next = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) {
+          leftovers.addAll(
+            raw
+                .select(
+                  "SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'",
+                )
+                .map((row) => row['name']),
+          );
+          raw.execute('DROP TABLE categories');
+        },
+      ),
+    );
+    addTearDown(next.close);
+    expect(await next.select(next.categories).get(), hasLength(15));
+    expect(leftovers, ['categories'], reason: 'only the planted table');
   });
 
   test('rejects wrong movement shapes', () async {

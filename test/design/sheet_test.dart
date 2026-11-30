@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/design/design.dart';
@@ -218,6 +219,71 @@ void main() {
     await t.tap(find.byKey(back));
     await t.pumpAndSettle();
     expect(find.text('migros'), findsOneWidget);
+  });
+
+  testWidgets('Tab cannot reach a field on a covered page', (t) async {
+    await open(
+      t,
+      page: SheetPage(
+        title: 'Form',
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const MTextField(label: 'Not'),
+            MButton(
+              label: 'ileri',
+              onPressed: () => SheetController.of(context).push(
+                SheetPage(title: 'Alt', builder: (_) => const Text('ikinci')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await t.tap(find.text('ileri'));
+    await t.pumpAndSettle();
+    final field = t.widget<EditableText>(
+      find.byType(EditableText, skipOffstage: false),
+    );
+    for (var i = 0; i < 8; i++) {
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pump();
+      expect(field.focusNode.hasFocus, isFalse, reason: 'tab $i');
+    }
+  });
+
+  testWidgets('a page keeps its scroll position while covered', (t) async {
+    await open(
+      t,
+      page: SheetPage(
+        title: 'Uzun form',
+        builder: (context) => Column(
+          children: [
+            for (var i = 0; i < 30; i++)
+              SizedBox(height: 50, child: Text('satır $i')),
+            MButton(
+              label: 'ileri',
+              onPressed: () => SheetController.of(context).push(
+                SheetPage(title: 'Alt', builder: (_) => const Text('ikinci')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await t.ensureVisible(find.text('ileri'));
+    await t.pumpAndSettle();
+    final before = t.getTopLeft(find.text('ileri')).dy;
+    await t.tap(find.text('ileri'));
+    await t.pumpAndSettle();
+    expect(
+      t.getSize(find.byKey(sheet)).height,
+      lessThan(200),
+      reason: 'a short page makes a short sheet',
+    );
+    await t.tap(find.byKey(back));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('ileri')).dy, closeTo(before, 0.5));
   });
 
   testWidgets('system back pops the page, then closes', (t) async {

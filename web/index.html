@@ -44,6 +44,12 @@
   <title>Melfi</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#FCFCFD">
+
+  <!-- The page behind the app while it loads, so a dark system sees no flash. -->
+  <style>
+    html, body { background: #FCFCFD; }
+    @media (prefers-color-scheme: dark) { html, body { background: #0E0F12; } }
+  </style>
 </head>
 <body>
   <!--

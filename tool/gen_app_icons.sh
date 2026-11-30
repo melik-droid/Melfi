@@ -19,10 +19,16 @@ opaque() {
 rounded=assets/brand/app-icon.svg
 square=assets/brand/app-icon-square.svg
 maskable=assets/brand/maskable.svg
+foreground=assets/brand/foreground.svg
 symbols=docs/design/logo/symbol
 
 for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   render "$rounded" "${pair#*:}" "android/app/src/main/res/mipmap-${pair%:*}/ic_launcher.png"
+done
+
+# Android 8+ adaptive icon: a 108 dp layer over the background colour.
+for pair in mdpi:108 hdpi:162 xhdpi:216 xxhdpi:324 xxxhdpi:432; do
+  render "$foreground" "${pair#*:}" "android/app/src/main/res/mipmap-${pair%:*}/ic_launcher_foreground.png"
 done
 
 ios=ios/Runner/Assets.xcassets/AppIcon.appiconset

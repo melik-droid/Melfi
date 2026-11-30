@@ -234,19 +234,20 @@ class _SheetViewState extends State<_SheetView>
                   children: [
                     _header(context, top),
                     Flexible(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                      // Covered pages stay alive, with the same space as the
+                      // top one, so their text and scroll position survive.
+                      child: Stack(
+                        alignment: Alignment.topCenter,
                         children: [
-                          // Hidden pages stay alive so their state survives.
                           for (var i = 0; i <= top; i++)
-                            Flexible(
-                              flex: i == top ? 1 : 0,
+                            ExcludeFocus(
+                              key: ObjectKey(_pages[i]),
+                              excluding: i != top,
                               child: Offstage(
                                 offstage: i != top,
                                 child: TickerMode(
                                   enabled: i == top,
                                   child: _SheetBody(
-                                    key: ObjectKey(_pages[i]),
                                     page: _pages[i],
                                     bottomPadding:
                                         16 +
@@ -380,7 +381,6 @@ class _SheetViewState extends State<_SheetView>
 /// A page's scrolling body. It drags the sheet only when it cannot scroll.
 class _SheetBody extends StatefulWidget {
   const _SheetBody({
-    super.key,
     required this.page,
     required this.bottomPadding,
     required this.onDragStart,

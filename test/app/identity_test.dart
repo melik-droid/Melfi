@@ -88,6 +88,97 @@ void main() {
     });
   });
 
+  test('the web page is dark before the app loads in a dark system', () {
+    final index = File('web/index.html').readAsStringSync();
+    expect(
+      index,
+      matches(
+        RegExp(
+          r'prefers-color-scheme:\s*dark\)\s*\{[^}]*background:\s*#0E0F12',
+        ),
+      ),
+    );
+    expect(index, matches(RegExp(r'background:\s*#FCFCFD')));
+  });
+
+  test('the iOS launch screen follows the system theme', () {
+    final storyboard = File('ios/Runner/Base.lproj/LaunchScreen.storyboard')
+        .readAsStringSync();
+    expect(
+      storyboard,
+      contains('<color key="backgroundColor" name="LaunchBackground"/>'),
+    );
+    expect(storyboard, contains('<namedColor name="LaunchBackground">'));
+    final colors =
+        (jsonDecode(
+              File(
+                'ios/Runner/Assets.xcassets/LaunchBackground.colorset/Contents.json',
+              ).readAsStringSync(),
+            ) as Map<String, dynamic>)['colors']
+            as List;
+    Map<String, dynamic> components(bool dark) =>
+        (colors.singleWhere((c) => (c['appearances'] != null) == dark)['color']
+                as Map<String, dynamic>)['components']
+            as Map<String, dynamic>;
+    expect(components(false)['red'], '0xFC');
+    expect(components(true)['red'], '0x0E');
+    expect(components(true)['blue'], '0x12');
+  });
+
+  test('Android 8+ gets an adaptive icon on the dark brand colour', () {
+    const res = 'android/app/src/main/res';
+    final icon = File('$res/mipmap-anydpi-v26/ic_launcher.xml')
+        .readAsStringSync();
+    expect(icon, contains('<adaptive-icon'));
+    expect(icon, contains('@color/ic_launcher_background'));
+    expect(icon, contains('@mipmap/ic_launcher_foreground'));
+    expect(
+      File('$res/values/colors.xml').readAsStringSync(),
+      contains('<color name="ic_launcher_background">#0E0F12</color>'),
+    );
+    const sizes = {
+      'mdpi': 108,
+      'hdpi': 162,
+      'xhdpi': 216,
+      'xxhdpi': 324,
+      'xxxhdpi': 432,
+    };
+    sizes.forEach((density, size) {
+      expect(png('$res/mipmap-$density/ic_launcher_foreground.png'), (
+        size,
+        size,
+        true,
+      ), reason: density);
+    });
+  });
+
+  testWidgets('the adaptive foreground stays inside the safe circle', (
+    t,
+  ) async {
+    await t.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(
+        File(
+          'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png',
+        ).readAsBytesSync(),
+      );
+      final image = (await codec.getNextFrame()).image;
+      final data = (await image.toByteData())!;
+      // Android guarantees the middle 66 of 108 dp.
+      final radius = image.width * 33 / 108;
+      var painted = 0, outside = 0;
+      for (var y = 0; y < image.height; y++) {
+        for (var x = 0; x < image.width; x++) {
+          if (data.getUint8((y * image.width + x) * 4 + 3) == 0) continue;
+          painted++;
+          final dx = x - image.width / 2, dy = y - image.height / 2;
+          if (dx * dx + dy * dy > radius * radius) outside++;
+        }
+      }
+      expect(painted, greaterThan(1000));
+      expect(outside, 0);
+    });
+  });
+
   test('Android launcher icons exist at every density', () {
     const sizes = {
       'mdpi': 48,

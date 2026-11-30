@@ -40,10 +40,13 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async {
+    // One transaction, version included: Drift saves the version only after
+    // this returns, so a launch killed halfway would otherwise never open again.
+    onCreate: (m) => transaction(() async {
       await m.createAll();
       await seedDatabase(this);
-    },
+      await customStatement('PRAGMA user_version = $schemaVersion');
+    }),
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
