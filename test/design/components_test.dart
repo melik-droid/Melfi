@@ -157,6 +157,33 @@ void main() {
     expect(typed, '450');
   });
 
+  testWidgets('compact unlabelled text field supports submit', (t) async {
+    final semantics = t.ensureSemantics();
+    try {
+      String? submitted;
+      await t.pumpWidget(
+        host(
+          MTextField(
+            label: 'Not',
+            hint: 'Not: migros',
+            showLabel: false,
+            compact: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (v) => submitted = v,
+          ),
+        ),
+      );
+      expect(find.text('Not'), findsNothing);
+      expect(t.getSemantics(find.byType(TextField)).label, 'Not\nNot: migros');
+      expect(t.getSize(find.byType(TextField)).height, 42);
+      await t.enterText(find.byType(TextField), 'kahve');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      expect(submitted, 'kahve');
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   testWidgets('empty state hides the button without an action', (t) async {
     await t.pumpWidget(
       host(const EmptyState(message: 'Boş', actionLabel: 'Ekle')),

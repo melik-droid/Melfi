@@ -9,7 +9,12 @@ import 'button.dart';
 
 /// One screen inside a bottom sheet.
 class SheetPage {
-  const SheetPage({required this.title, required this.builder, this.header});
+  const SheetPage({
+    required this.title,
+    required this.builder,
+    this.header,
+    this.padded = true,
+  });
 
   final String title;
   final WidgetBuilder builder;
@@ -17,6 +22,9 @@ class SheetPage {
   /// Replaces the visible title in the sheet header; [title] stays the route's
   /// semantic label.
   final WidgetBuilder? header;
+
+  /// Whether the sheet body gets the default 20 px horizontal padding.
+  final bool padded;
 }
 
 /// Lets a sheet's content move between pages or close the sheet.
@@ -432,7 +440,12 @@ class _SheetBodyState extends State<_SheetBody> {
         onNotification: _onMetrics,
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(20, 8, 20, widget.bottomPadding),
+          padding: EdgeInsets.fromLTRB(
+            widget.page.padded ? 20 : 0,
+            8,
+            widget.page.padded ? 20 : 0,
+            widget.bottomPadding,
+          ),
           child: Builder(builder: widget.page.builder),
         ),
       ),

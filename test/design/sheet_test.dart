@@ -348,4 +348,23 @@ void main() {
     expect(find.text('T'), findsNothing);
     expect(find.bySemanticsLabel('T'), findsOneWidget);
   });
+
+  testWidgets('padded: false spans the full sheet width', (t) async {
+    await open(
+      t,
+      page: SheetPage(
+        title: 'T',
+        padded: false,
+        builder: (_) => const SizedBox(
+          key: Key('fullBleed'),
+          width: double.infinity,
+          height: 40,
+        ),
+      ),
+    );
+    expect(
+      t.getSize(find.byKey(const Key('fullBleed'))).width,
+      t.getSize(find.byKey(sheet)).width,
+    );
+  });
 }
