@@ -32,6 +32,7 @@ class SummaryNames {
     this.coffee = 'Kahve',
     this.netflix = 'Netflix',
     this.power = 'Elektrik',
+    this.cash = 'Nakit',
   });
 
   /// Every name replaced by a marker no other text holds.
@@ -54,6 +55,9 @@ class SummaryNames {
 
   final String account, card, secondCard, bank, oldAccount, oldCard, loan;
   final String person, salary, market, tv, coffee, netflix, power;
+
+  /// The cash account's name, which the user may change.
+  final String cash;
 
   List<String> get shops => [
     salary,
@@ -207,7 +211,7 @@ SummaryData summaryData({
       catRow('maas', name: 'Maaş', kind: 'income'),
     ],
     names: {
-      cashAccountId: 'Nakit',
+      cashAccountId: n.cash,
       'is': n.account,
       'old': n.oldAccount,
       'max': n.card,
@@ -229,7 +233,7 @@ SummaryData summaryData({
     },
     wallet: Wallet(
       accounts: [
-        AccountView(cashAcc(), 45000),
+        AccountView(acc(cashAccountId, name: n.cash, kind: 'cash'), 45000),
         AccountView(
           acc('is', name: n.account, bank: n.bank, limit: 500000),
           -120000,

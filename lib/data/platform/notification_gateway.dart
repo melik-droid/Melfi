@@ -21,9 +21,10 @@ abstract class NotificationGateway {
   /// Asks for that permission; true when it is there afterwards.
   Future<bool> requestPermission();
 
-  /// Makes [planned] the only scheduled notifications. Ones already on screen
-  /// stay.
-  Future<void> replace(List<Notice> planned);
+  /// Schedules [planned] and drops what else is scheduled, except [overdue]:
+  /// notices whose time has come, still true, that the phone has not delivered
+  /// yet. Ones already on screen stay.
+  Future<void> replace(List<Notice> planned, {List<Notice> overdue});
 
   /// Shows [notice] now.
   Future<void> show(Notice notice);
@@ -34,6 +35,16 @@ abstract class NotificationGateway {
   /// The route of the notification that started the app, if one did.
   Future<String?> launchRoute();
 }
+
+/// The scheduled ids to cancel: those neither [planned] again nor [overdue].
+Set<int> staleIds(
+  Iterable<int> scheduled,
+  List<Notice> planned,
+  List<Notice> overdue,
+) => scheduled.toSet().difference({
+  for (final notice in planned) notice.id,
+  for (final notice in overdue) notice.id,
+});
 
 /// Where there are no notifications.
 class NoNotifications implements NotificationGateway {
@@ -49,7 +60,10 @@ class NoNotifications implements NotificationGateway {
   Future<bool> requestPermission() async => false;
 
   @override
-  Future<void> replace(List<Notice> planned) async {}
+  Future<void> replace(
+    List<Notice> planned, {
+    List<Notice> overdue = const [],
+  }) async {}
 
   @override
   Future<void> show(Notice notice) async {}
@@ -152,9 +166,17 @@ class PluginNotificationGateway implements NotificationGateway {
   }
 
   @override
-  Future<void> replace(List<Notice> planned) async {
+  Future<void> replace(
+    List<Notice> planned, {
+    List<Notice> overdue = const [],
+  }) async {
     await _init();
-    await _plugin.cancelAllPendingNotifications();
+    final waiting = await _plugin.pendingNotificationRequests();
+    final ids = [for (final request in waiting) request.id];
+    for (final id in staleIds(ids, planned, overdue)) {
+      await _plugin.cancel(id: id);
+    }
+    // Scheduling an id again replaces it.
     for (final notice in planned) {
       final at = notice.at!;
       // The same wall clock time in the phone's zone.

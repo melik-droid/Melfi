@@ -19,8 +19,10 @@ class FakeNotices implements NotificationGateway {
 
   final calls = <String>[];
 
-  /// What is scheduled, and what was shown at once.
+  /// The last plan, what the phone still waits to deliver, and what was
+  /// shown at once.
   var planned = <Notice>[];
+  final pending = <int, Notice>{};
   final shown = <Notice>[];
 
   Object? error;
@@ -36,6 +38,11 @@ class FakeNotices implements NotificationGateway {
 
   List<String> get keys => [for (final n in planned) n.key];
 
+  List<String> get pendingKeys => [for (final n in pending.values) n.key];
+
+  /// The phone delivers [key]; it waits no longer.
+  void deliver(String key) => pending.removeWhere((_, n) => n.key == key);
+
   @override
   Future<bool> allowed() async => granted;
 
@@ -46,7 +53,10 @@ class FakeNotices implements NotificationGateway {
   }
 
   @override
-  Future<void> replace(List<Notice> notices) async {
+  Future<void> replace(
+    List<Notice> notices, {
+    List<Notice> overdue = const [],
+  }) async {
     calls.add('replace ${notices.length}');
     _running++;
     if (_running > mostRunning) mostRunning = _running;
@@ -54,6 +64,10 @@ class FakeNotices implements NotificationGateway {
       await delay?.call();
       if (error case final error?) throw error;
       planned = notices;
+      staleIds(pending.keys, notices, overdue).forEach(pending.remove);
+      for (final n in notices) {
+        pending[n.id] = n;
+      }
     } finally {
       _running--;
     }

@@ -44,6 +44,31 @@ String backupFileName(DateTime now) =>
     '${now.day.toString().padLeft(2, '0')}.json';
 
 const _app = 'melfi';
+
+/// Where the JSON object that opens [bytes] closes, or null if it never does.
+int? _objectEnd(Uint8List bytes) {
+  const quote = 0x22, backslash = 0x5C, open = 0x7B, close = 0x7D;
+  var depth = 0;
+  var inText = false;
+  for (var i = 0; i < bytes.length; i++) {
+    final byte = bytes[i];
+    if (inText) {
+      if (byte == backslash) {
+        i++;
+      } else if (byte == quote) {
+        inText = false;
+      }
+    } else if (byte == quote) {
+      inText = true;
+    } else if (byte == open) {
+      depth++;
+    } else if (byte == close && --depth == 0) {
+      return i + 1;
+    }
+  }
+  return null;
+}
+
 const _format = 1;
 
 /// Settings that point at records, and so leave with them.
@@ -81,12 +106,20 @@ class BackupRepo {
     const newer = BackupException(BackupProblem.newer);
     const broken = BackupException(BackupProblem.broken);
 
-    final Object? json;
+    Object? json;
     try {
       json = jsonDecode(utf8.decode(bytes));
     } on FormatException {
       final start = utf8.decode(bytes.take(32).toList(), allowMalformed: true);
-      throw start.startsWith('{"app":"$_app"') ? broken : notBackup;
+      if (!start.startsWith('{"app":"$_app"')) throw notBackup;
+      // Android can write over a longer file without cutting off the rest.
+      final end = _objectEnd(bytes);
+      if (end == null) throw broken;
+      try {
+        json = jsonDecode(utf8.decode(Uint8List.sublistView(bytes, 0, end)));
+      } on FormatException {
+        throw broken;
+      }
     }
     if (json is! Map || json['app'] != _app) throw notBackup;
     final format = json['format'];

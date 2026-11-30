@@ -178,6 +178,22 @@ void main() {
     expect(await dump(), before);
   });
 
+  test('what a longer file left behind is ignored', () async {
+    await fill();
+    final before = await dump();
+    final file = await repo.export();
+    // Android may write over a file without cutting off the rest.
+    for (final tail in <List<int>>[
+      utf8.encode('"x"}]}}'),
+      [0xA7, 0x7D, 0x7D],
+      file,
+    ]) {
+      await repo.wipe();
+      await repo.restore(Uint8List.fromList([...file, ...tail]));
+      expect(await dump(), before);
+    }
+  });
+
   test('a file that is no Melfi backup', () async {
     await fill();
     final before = await dump();

@@ -74,17 +74,25 @@ final noticeSyncProvider = Provider<void>((ref) {
       (prefs.notices.budget && budget == null)) {
     return;
   }
-  final planned = planNotices(
-    now: ref.read(clockProvider)(),
+  final now = ref.read(clockProvider)();
+  List<Notice> plan(DateTime from) => planNotices(
+    now: from,
     prefs: prefs,
     wallet: wallet,
     rules: views,
     written: written,
     moves: moves,
   );
+  final planned = plan(now);
+  // Scheduling is inexact, so a notice of today may still be on its way. It is
+  // kept while what it says holds.
+  final overdue = [
+    for (final notice in plan(DateTime(today.year, today.month, today.day)))
+      if (!notice.at!.isAfter(now)) notice,
+  ];
   final db = ref.read(databaseProvider);
   ref.read(_queueProvider).submit(() async {
-    await gateway.replace(planned);
+    await gateway.replace(planned, overdue: overdue);
     if (budget != null) {
       await _tell(db, gateway, budget, month, prefs);
     }

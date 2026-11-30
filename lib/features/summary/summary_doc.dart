@@ -455,10 +455,12 @@ class _Writer {
 
   String _name(String? id) => d.names[id] ?? '—';
 
-  String _account(String? id) =>
-      !o.hideNames || id == null || id == cashAccountId
-      ? _name(id)
-      : _alias(_accounts, 'Hesap', id);
+  String _account(String? id) {
+    if (!o.hideNames || id == null) return _name(id);
+    // The cash account can be renamed; hidden, it is only cash.
+    if (id == cashAccountId) return 'Nakit';
+    return _alias(_accounts, 'Hesap', id);
+  }
 
   String _card(String? id) =>
       !o.hideNames || id == null ? _name(id) : _alias(_cards, 'Kart', id);

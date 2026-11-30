@@ -420,6 +420,24 @@ void main() {
       );
     });
 
+    test('a renamed cash account is hidden too', () {
+      const renamed = SummaryNames(cash: 'S-nakit');
+      expect(build(names: renamed), contains('S-nakit'));
+      final doc = build(
+        names: renamed,
+        options: const SummaryOptions(hideNames: true),
+      );
+      expect(doc, isNot(contains('S-nakit')));
+      expect(
+        section(doc, 'Hesaplar ve bakiyeler'),
+        contains('| Nakit | ₺450 | — |'),
+      );
+      expect(
+        section(doc, 'Bu ayın hareketleri'),
+        contains('| 20 | Kahve | Yemek | Nakit | −₺450 |'),
+      );
+    });
+
     test('both switches together leave no name at all', () {
       final doc = build(
         names: n,

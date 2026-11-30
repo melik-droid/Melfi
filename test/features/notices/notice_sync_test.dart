@@ -24,12 +24,13 @@ void main() {
   late AppDatabase db;
   late FakeNotices gateway;
   late ProviderContainer container;
-  final now = DateTime(2026, 11, 30, 9);
+  var now = DateTime(2026, 11, 30, 9);
   final today = DateTime(2026, 11, 30);
 
   Future<void> settle() => pumpEventQueue(times: 200);
 
   setUp(() {
+    now = DateTime(2026, 11, 30, 9);
     TestWidgetsFlutterBinding.ensureInitialized();
     db = testDb(clock: () => now);
     gateway = FakeNotices();
@@ -178,6 +179,68 @@ void main() {
         .setNotices(const NoticePrefs(eveningHour: 20));
     await settle();
     expect(gateway.planned.first.at!.hour, 20);
+  });
+
+  group('a notice due today the phone has not delivered yet', () {
+    test('the payment reminder outlives a replan', () async {
+      final card = await CardsRepo(db).add(
+        name: 'Maximum',
+        bankName: 'Banka',
+        theme: 0,
+        limitKurus: 1000000,
+        debtKurus: 5000,
+        statementDay: 20,
+        dueDay: 30,
+      );
+      await StatementsRepo(db).save(card, DateTime(2026, 11, 20), 5000);
+      await start();
+      final due = 'due:$card:2026-11-30:0';
+      expect(gateway.pendingKeys, contains(due));
+
+      // 10:00 has passed, the alarm is late, and something else changes.
+      now = DateTime(2026, 11, 30, 10, 3);
+      await MovesRepo(db).add(expense(100));
+      await settle();
+      expect(gateway.keys, isNot(contains(due)));
+      expect(gateway.pendingKeys, contains(due));
+
+      // Paid: now it has nothing to say.
+      await MovesRepo(db).add(
+        CardPaymentDraft(
+          accountId: cashAccountId,
+          cardId: card,
+          amountKurus: 5000,
+          date: today,
+        ),
+      );
+      await settle();
+      expect(gateway.pendingKeys, isNot(contains(due)));
+    });
+
+    test('tonight\'s reminder too, until a record is entered', () async {
+      now = DateTime(2026, 11, 30, 20);
+      await start();
+      const tonight = 'evening:2026-11-30';
+      expect(gateway.pendingKeys, contains(tonight));
+      now = DateTime(2026, 11, 30, 21, 3);
+      await container.read(prefsProvider.notifier).setHideAmounts(true);
+      await settle();
+      expect(gateway.pendingKeys, contains(tonight));
+      await MovesRepo(db).add(expense(100));
+      await settle();
+      expect(gateway.pendingKeys, isNot(contains(tonight)));
+    });
+
+    test('a delivered one is not scheduled again', () async {
+      now = DateTime(2026, 11, 30, 20);
+      await start();
+      const tonight = 'evening:2026-11-30';
+      now = DateTime(2026, 11, 30, 21, 3);
+      gateway.deliver(tonight);
+      await container.read(prefsProvider.notifier).setHideAmounts(true);
+      await settle();
+      expect(gateway.pendingKeys, isNot(contains(tonight)));
+    });
   });
 
   group('budget', () {
