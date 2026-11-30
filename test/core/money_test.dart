@@ -70,4 +70,14 @@ void main() {
       expect(parseMoney(moneyInput(x)), x, reason: '$x');
     }
   });
+
+  test('short amounts for the month grid', () {
+    expect(shortAmount(0), '0');
+    expect(shortAmount(85000), '850');
+    expect(shortAmount(99950), '1 B');
+    expect(shortAmount(100000), '1 B');
+    expect(shortAmount(1240000), '12,4 B');
+    expect(shortAmount(12500000), '125 B');
+    expect(shortAmount(85000, hidden: true), '•••');
+  });
 }

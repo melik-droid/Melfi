@@ -26,11 +26,29 @@ DateTime clampDay(int year, int month, int day) {
 /// Turkish month name for [month] 1–12.
 String monthName(int month) => _months[month - 1];
 
+/// `Kas`, `Ağu`: the first three letters of [monthName].
+String monthShort(int month) => monthName(month).substring(0, 3);
+
 String monthTitle(int year, int month) => '${monthName(month)} $year';
+
+/// `30 Kasım 2026`.
+String longDate(DateTime d) => '${d.day} ${monthName(d.month)} ${d.year}';
+
+/// A heading for a day's movements: `Bugün · 30 Kasım`, `Dün · 29 Kasım`,
+/// `25 Kasım`, or `25 Kasım 2025` in another year.
+String dayGroupLabel(DateTime d, {required DateTime today}) {
+  final day = dateOnly(d);
+  final text = '${d.day} ${monthName(d.month)}';
+  if (day == dateOnly(today)) return 'Bugün · $text';
+  if (day == DateTime(today.year, today.month, today.day - 1)) {
+    return 'Dün · $text';
+  }
+  return d.year == today.year ? text : '$text ${d.year}';
+}
 
 /// `5 Kas`, or `5 Ağu 2025` when the year differs from [today].
 String shortDate(DateTime d, {required DateTime today}) {
-  final text = '${d.day} ${monthName(d.month).substring(0, 3)}';
+  final text = '${d.day} ${monthShort(d.month)}';
   return d.year == today.year ? text : '$text ${d.year}';
 }
 

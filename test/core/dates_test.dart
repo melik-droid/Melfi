@@ -53,4 +53,38 @@ void main() {
       '2 gün sonra',
     );
   });
+
+  test('long dates', () {
+    expect(longDate(DateTime(2026, 11, 30)), '30 Kasım 2026');
+    expect(longDate(DateTime(2026, 8, 1, 22)), '1 Ağustos 2026');
+  });
+
+  test('day group labels', () {
+    expect(
+      dayGroupLabel(DateTime(2026, 11, 30), today: today),
+      'Bugün · 30 Kasım',
+    );
+    expect(
+      dayGroupLabel(DateTime(2026, 11, 29), today: today),
+      'Dün · 29 Kasım',
+    );
+    expect(dayGroupLabel(DateTime(2026, 11, 25), today: today), '25 Kasım');
+    expect(
+      dayGroupLabel(DateTime(2025, 11, 25), today: today),
+      '25 Kasım 2025',
+    );
+    expect(
+      dayGroupLabel(DateTime(2026, 12, 1), today: DateTime(2026, 12, 1)),
+      'Bugün · 1 Aralık',
+    );
+    expect(
+      dayGroupLabel(DateTime(2026, 2, 28), today: DateTime(2026, 3, 1)),
+      'Dün · 28 Şubat',
+    );
+  });
+
+  test('short month names', () {
+    expect(monthShort(8), 'Ağu');
+    expect(monthShort(1), 'Oca');
+  });
 }
