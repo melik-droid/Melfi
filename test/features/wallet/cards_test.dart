@@ -215,6 +215,7 @@ void main() {
     await type(t, 'Limit (₺)', '0');
     await type(t, 'Güncel borç (₺)', '1,234');
     await t.ensureVisible(find.text('Kartı ekle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı ekle'));
     await t.pumpAndSettle();
     for (final error in [
@@ -242,17 +243,21 @@ void main() {
     await type(t, 'Güncel borç (₺)', '1.250,50');
     await t.tap(find.bySemanticsLabel('Orman'));
     await t.ensureVisible(find.text('Hesap kesim günü'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Hesap kesim günü'));
     await t.pump();
     await t.ensureVisible(find.text('28'));
+    await t.pumpAndSettle();
     await t.tap(find.text('28'));
     await t.pump();
     expect(find.text('Ayın 28. günü'), findsOneWidget);
     await t.ensureVisible(find.text('9'));
+    await t.pumpAndSettle();
     await t.tap(find.text('9'));
     await t.pump();
     expect(find.text('Ayın 9. günü'), findsOneWidget);
     await t.ensureVisible(find.text('Kartı ekle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı ekle'));
     await t.pump();
     await t.tap(find.text('Kartı ekle'), warnIfMissed: false);
@@ -274,6 +279,7 @@ void main() {
     expect(find.text('Ayın 25. günü'), findsOneWidget);
     await type(t, 'Kart adı', 'Maximum Gold');
     await t.ensureVisible(find.text('Kaydet'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kaydet'));
     await t.pumpAndSettle();
     expect(repo.calls, [
@@ -288,6 +294,7 @@ void main() {
   testWidgets('debt fix saves and undo restores', (t) async {
     await pump(t, initial: 'max');
     await t.ensureVisible(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Borcu düzelt'));
     await t.pumpAndSettle();
     expect(
@@ -311,6 +318,7 @@ void main() {
   testWidgets('archive shows the undo toast and deselects', (t) async {
     await pump(t, initial: 'max');
     await t.ensureVisible(find.text('Kartı arşivle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı arşivle'));
     await t.pumpAndSettle();
     expect(repo.calls, ['archive max']);
@@ -354,6 +362,7 @@ void main() {
     await pump(t, initial: 'max');
     repo.delay = () => Future<void>.delayed(const Duration(milliseconds: 200));
     await t.ensureVisible(find.text('Kartı arşivle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı arşivle'));
     await t.pump(const Duration(milliseconds: 300));
     await t.pumpAndSettle();
@@ -382,6 +391,7 @@ void main() {
   testWidgets('hidden amounts do not leak into the debt fix', (t) async {
     await pump(t, initial: 'max', prefs: const AppPrefs(hideAmounts: true));
     await t.ensureVisible(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Borcu düzelt'));
     await t.pumpAndSettle();
     expect(find.text('12.300'), findsNothing);
@@ -396,6 +406,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('60.000'), findsNothing);
     await t.ensureVisible(find.text('Kaydet'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kaydet'));
     await t.pumpAndSettle();
     expect(repo.calls.single, contains('|6000000|'));
@@ -431,6 +442,7 @@ void main() {
     expect(btn.expand, isTrue);
 
     await t.ensureVisible(btnFinder);
+    await t.pumpAndSettle();
     await t.tap(btnFinder);
     await t.pumpAndSettle();
 
@@ -564,6 +576,7 @@ void main() {
     expect(find.text('Bonus harcama'), findsNothing);
 
     await t.ensureVisible(find.text('Migros'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Migros'));
     await t.pumpAndSettle();
     expect(find.text('Ayrıntı'), findsOneWidget);

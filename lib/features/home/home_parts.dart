@@ -7,6 +7,7 @@ import '../../app/prefs.dart';
 import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
+import '../payments/due_widgets.dart';
 import '../wallet/card_face.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
@@ -815,7 +816,11 @@ class MiniCard extends StatelessWidget {
     const radius = BorderRadius.all(Radius.circular(12));
 
     return Pressable(
-      semanticLabel: '${view.card.name} kartı, borç $debt',
+      semanticLabel: [
+        '${view.card.name} kartı',
+        'borç $debt',
+        ?view.due.chip,
+      ].join(', '),
       borderRadius: radius,
       onTap: onTap,
       child: Container(
@@ -877,6 +882,8 @@ class MiniCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (view.due.chip case final chip?)
+                Positioned(left: 12, top: 33, child: DueChip(chip)),
               Positioned(
                 left: 12,
                 right: 12,

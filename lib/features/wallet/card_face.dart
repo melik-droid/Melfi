@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
+import '../payments/due_widgets.dart';
 
 /// One of the six card colours the user can pick.
 class CardSkin {
@@ -85,6 +86,7 @@ class CardFaceData {
     required this.leftText,
     this.dueText,
     this.isDefault = false,
+    this.chip,
   });
 
   final String name;
@@ -97,6 +99,9 @@ class CardFaceData {
   final String leftText;
   final String? dueText;
   final bool isDefault;
+
+  /// A payment warning shown between the name and the debt.
+  final String? chip;
 }
 
 /// A bank-card-like face, drawn at 350×221 and scaled to [width].
@@ -202,6 +207,13 @@ class CardFace extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (data.chip != null) ...[
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: DueChip(data.chip!),
+                      ),
+                    ],
                     const SizedBox(width: 12),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 140),
@@ -279,7 +291,11 @@ class CardFace extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '${data.name} kartı, ${data.debtLabel} ${data.debtText}',
+      label: [
+        '${data.name} kartı',
+        '${data.debtLabel} ${data.debtText}',
+        ?data.chip,
+      ].join(', '),
       child: ExcludeSemantics(
         child: SizedBox(
           width: width,

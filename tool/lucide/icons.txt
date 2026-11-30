@@ -53,3 +53,4 @@ arrow-down-left
 chevrons-left
 chevrons-right
 minus
+clock

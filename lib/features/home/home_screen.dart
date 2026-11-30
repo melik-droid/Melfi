@@ -15,6 +15,7 @@ import '../ledger/ledger_model.dart';
 import '../ledger/month_picker.dart';
 import '../ledger/move_detail.dart';
 import '../ledger/move_row.dart';
+import '../payments/due_widgets.dart';
 import '../screen_frame.dart';
 import '../settings/settings_page.dart';
 import '../wallet/wallet_model.dart';
@@ -94,6 +95,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onExpense: () => openEntry(context),
           onIncome: () => openEntry(context, kind: EntryKind.income),
         ),
+        // Warnings speak about now, so a past month leaves them out.
+        if (isCurrent && wallet != null)
+          for (final v in wallet.warnings) ...[
+            const SizedBox(height: 10),
+            DueStrip(
+              view: v,
+              onOpen: () => _openWallet((view) => view.showCard(v.card.id)),
+            ),
+          ],
         if (pending.isNotEmpty && lookup != null) ...[
           const SizedBox(height: 16),
           PendingList(views: [for (final m in pending) moveView(m, lookup)]),

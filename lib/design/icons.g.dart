@@ -59,4 +59,5 @@ abstract final class Lu {
   static const IconData chevronsLeft = IconData(0xe072, fontFamily: 'Lucide');
   static const IconData chevronsRight = IconData(0xe073, fontFamily: 'Lucide');
   static const IconData minus = IconData(0xe11c, fontFamily: 'Lucide');
+  static const IconData clock = IconData(0xe087, fontFamily: 'Lucide');
 }

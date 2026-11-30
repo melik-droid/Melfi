@@ -13,6 +13,7 @@ import 'package:melfi/features/wallet/wallet_model.dart';
 import '../support/db.dart';
 import '../support/haptics.dart';
 import '../support/ledger.dart';
+import '../support/payments.dart';
 import '../support/wallet.dart';
 
 void main() {
@@ -288,5 +289,18 @@ void main() {
     final screen = find.ancestor(of: text, matching: find.byType(ListView));
     expect(t.getSize(screen).width, 560);
     expect(t.getCenter(screen).dx, 600);
+  });
+
+  testWidgets('a near or late card payment dots the Cüzdan tab', (t) async {
+    final handle = t.ensureSemantics();
+    await pumpApp(t, wallet: paymentWallet());
+    expect(find.byKey(const Key('walletDot')), findsOneWidget);
+    expect(find.bySemanticsLabel('Cüzdan, ödeme uyarısı'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('no warning, no dot', (t) async {
+    await pumpApp(t);
+    expect(find.byKey(const Key('walletDot')), findsNothing);
   });
 }

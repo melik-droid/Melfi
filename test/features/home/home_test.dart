@@ -19,6 +19,7 @@ import 'package:melfi/features/wallet/wallet_view.dart';
 
 import '../../support/db.dart';
 import '../../support/ledger.dart';
+import '../../support/payments.dart';
 import '../../support/wallet.dart';
 
 /// November 2026: ₺42.000 in, ₺2.950 out, ₺39.050 left. October: ₺37.850 left.
@@ -95,6 +96,10 @@ Wallet walletWith({int cash = 45000, int bank = 1250000, int cards = 1}) =>
             limit: 2400000,
             order: i,
           ),
+      ],
+      statements: [
+        for (var i = 0; i < cards; i++)
+          statementRow(0, cardId: i == 0 ? 'max' : 'card$i'),
       ],
     );
 

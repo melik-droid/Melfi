@@ -12,6 +12,8 @@ import '../ledger/entry_sheet.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/move_detail.dart';
 import '../ledger/move_row.dart';
+import '../payments/due_widgets.dart';
+import '../payments/payment_sheet.dart';
 import 'card_face.dart';
 import 'card_sheets.dart';
 import 'card_stack.dart';
@@ -42,6 +44,7 @@ CardFaceData faceData(
       : 'Kalan ${prefs.money(v.leftKurus)}',
   dueText: 'Son ödeme ${shortDate(v.due.due, today: today)}',
   isDefault: defaultPayment == PaymentRef(PaymentKind.card, v.card.id),
+  chip: v.due.chip,
 );
 
 /// The Kartlar part of Cüzdan.
@@ -391,7 +394,7 @@ class _CardPanel extends ConsumerWidget {
         if (m.move.cardId == cardId) m,
     ];
 
-    Widget date(String label, DateTime day) {
+    Widget date(String label, DateTime day, {Color? color}) {
       final formatted = shortDate(day, today: today);
       final distance = dayDistance(day, today);
       return Column(
@@ -408,9 +411,19 @@ class _CardPanel extends ConsumerWidget {
               children: [
                 Text(
                   formatted,
-                  style: walletText(context, 19, weight: FontWeight.w600),
+                  style: walletText(
+                    context,
+                    19,
+                    weight: FontWeight.w600,
+                    color: color,
+                  ),
                 ),
-                Text(distance, style: muted),
+                Text(
+                  distance,
+                  style: color == null || color == c.text
+                      ? muted
+                      : walletText(context, 12, color: color),
+                ),
               ],
             ),
           ),
@@ -497,6 +510,7 @@ class _CardPanel extends ConsumerWidget {
           end: 0.76,
           rise: 10,
           child: MCard(
+            color: dueFill(c, v.due, c.card),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -507,36 +521,62 @@ class _CardPanel extends ConsumerWidget {
                     children: [
                       Expanded(child: date('Hesap kesim', v.nextCut)),
                       VerticalDivider(width: 25, thickness: 1, color: c.line),
-                      Expanded(child: date('Son ödeme', v.due.due)),
+                      Expanded(
+                        key: const Key('dueDate'),
+                        child: date(
+                          'Son ödeme',
+                          v.due.due,
+                          color: dueColor(c, v.due),
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 8),
+                StatementBlock(view: v),
                 Divider(height: 1, thickness: 1, color: c.line),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Pressable(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () =>
-                        showMelfiSheet<void>(context, cardFormPage(card: v)),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Center(
-                          widthFactor: 1,
-                          child: Text(
-                            'Kartı düzenle',
-                            style: walletText(
-                              context,
-                              13,
-                              weight: FontWeight.w600,
-                              color: c.accent,
+                LayoutBuilder(
+                  builder: (context, box) => Row(
+                    children: [
+                      Expanded(child: Text(dueNote(v.due), style: muted)),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * 0.6,
+                        ),
+                        child: Pressable(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => showMelfiSheet<void>(
+                            context,
+                            cardFormPage(card: v),
+                          ),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Center(
+                                widthFactor: 1,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Kartı düzenle',
+                                    maxLines: 1,
+                                    style: walletText(
+                                      context,
+                                      13,
+                                      weight: FontWeight.w600,
+                                      color: c.accent,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ],
@@ -549,13 +589,29 @@ class _CardPanel extends ConsumerWidget {
           start: 0.30,
           end: 0.84,
           rise: 8,
-          child: MButton(
-            label: 'Harcama ekle',
-            icon: Lu.plus,
-            kind: MButtonKind.outline,
-            onPressed: () => openEntry(
-              context,
-              payment: PaymentRef(PaymentKind.card, cardId),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: MButton(
+                    label: 'Ödeme gir',
+                    onPressed: () => openCardPayment(context, cardId),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: MButton(
+                    label: 'Harcama ekle',
+                    icon: Lu.plus,
+                    kind: MButtonKind.outline,
+                    onPressed: () => openEntry(
+                      context,
+                      payment: PaymentRef(PaymentKind.card, cardId),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

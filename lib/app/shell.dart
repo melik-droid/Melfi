@@ -26,6 +26,9 @@ class MelfiShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final urgent = ref.watch(
+      walletProvider.select((w) => w.value?.hasUrgent ?? false),
+    );
     // Tabs are not entries in the navigation history, so without this the
     // system back button would close the app from any of them. Back goes to
     // Özet first (closing an open card on the way) and leaves only from there.
@@ -52,16 +55,19 @@ class MelfiShell extends ConsumerWidget {
             ),
           ),
         ),
-        bottomNavigationBar: _BottomBar(shell: shell),
+        bottomNavigationBar: _BottomBar(shell: shell, urgent: urgent),
       ),
     );
   }
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.shell});
+  const _BottomBar({required this.shell, required this.urgent});
 
   final StatefulNavigationShell shell;
+
+  /// A card payment is near or late.
+  final bool urgent;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +94,7 @@ class _BottomBar extends StatelessWidget {
                         label: label,
                         icon: icon,
                         selected: index == shell.currentIndex,
+                        dot: index == _walletTab && urgent,
                         onTap: () => shell.goBranch(
                           index,
                           initialLocation: index == shell.currentIndex,
@@ -110,12 +117,16 @@ class _Tab extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.onTap,
+    this.dot = false,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Marks a payment warning behind this tab.
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -147,13 +158,34 @@ class _Tab extends StatelessWidget {
                         : c.accentSoft.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, size: 21, color: color),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(icon, size: 21, color: color),
+                      if (dot)
+                        Positioned(
+                          top: 3,
+                          right: 11,
+                          child: Container(
+                            key: const Key('walletDot'),
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: c.dangerBar,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: c.card, width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 3),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     label,
+                    semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
                     maxLines: 1,
                     style: Theme.of(context).textTheme.labelSmall!.copyWith(
                       fontSize: 11,
