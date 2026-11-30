@@ -20,6 +20,7 @@ class LoanDraft {
     required this.paymentDay,
     required this.payment,
     this.todayCounted = true,
+    this.writtenSeen,
   });
 
   final String name;
@@ -36,6 +37,11 @@ class LoanDraft {
 
   /// On the payment day: today's installment is among [paidCount].
   final bool todayCounted;
+
+  /// How many written installments [paidCount] includes: those the form saw.
+  /// One written while it was open then adds to the paid count. Null means all
+  /// there are now.
+  final int? writtenSeen;
 }
 
 /// Loans, each with the recurring rule that writes its installments, and
@@ -146,12 +152,18 @@ class DebtsRepo {
       final written = rows
           .where((m) => m.deletedAt == null && m.status == 'posted')
           .length;
-      _check(d, written: written, adding: false);
+      final seen = d.writtenSeen ?? written;
+      _check(d, written: seen, adding: false);
+      final paidAtStart = d.paidCount - seen;
+      if (paidAtStart + written > d.totalCount) {
+        throw ArgumentError.value(d.paidCount, 'paidCount', 'is out of date');
+      }
       final today = dateOnly(db.now());
       final settled = monthSettled(
         today,
         day: d.paymentDay,
         oldDay: rule.dayOfMonth,
+        through: rule.generatedThrough,
         written: rows.map((m) => m.ruleDate!),
       );
       final from = installmentFrom(
@@ -167,7 +179,6 @@ class DebtsRepo {
       // today's installment is still to come.
       final old = rule.generatedThrough;
       if (!todayAsked && old != null && old.isAfter(through)) through = old;
-      final paidAtStart = d.paidCount - written;
 
       await _writeLoan(id, _loan(d).copyWith(paidAtStart: Value(paidAtStart)));
       await _writeRule(
@@ -236,6 +247,8 @@ class DebtsRepo {
     return id;
   }
 
+  /// [paidKurus] is what was paid outside the app; with the payments recorded
+  /// here it cannot pass [totalKurus].
   Future<void> updateDebt(
     String id, {
     required String personName,
@@ -243,14 +256,28 @@ class DebtsRepo {
     int paidKurus = 0,
   }) async {
     _checkDebt(personName, totalKurus, paidKurus);
-    await _writeDebt(
-      id,
-      PersonalDebtsCompanion(
-        personName: Value(personName.trim()),
-        totalKurus: Value(totalKurus),
-        paidAtStartKurus: Value(paidKurus),
-      ),
-    );
+    await db.transaction(() async {
+      final payments =
+          await (db.select(db.movements)..where(
+                (m) =>
+                    m.personalDebtId.equals(id) &
+                    m.deletedAt.isNull() &
+                    m.status.equals('posted'),
+              ))
+              .get();
+      final recorded = payments.fold(0, (sum, m) => sum + m.amountKurus);
+      if (paidKurus + recorded > totalKurus) {
+        throw ArgumentError.value(totalKurus, 'totalKurus', 'is paid past');
+      }
+      await _writeDebt(
+        id,
+        PersonalDebtsCompanion(
+          personName: Value(personName.trim()),
+          totalKurus: Value(totalKurus),
+          paidAtStartKurus: Value(paidKurus),
+        ),
+      );
+    });
   }
 
   /// Puts back [snapshot] as it was (undo).

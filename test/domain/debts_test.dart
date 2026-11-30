@@ -105,6 +105,20 @@ void main() {
       );
     });
 
+    test('this month is settled while the rule has already moved past it', () {
+      final nov12 = DateTime(2026, 11, 12);
+      bool settled(DateTime through) => monthSettled(
+        nov12,
+        day: 20,
+        oldDay: 20,
+        through: through,
+        written: const [],
+      );
+      expect(settled(DateTime(2026, 11, 30)), isTrue);
+      expect(settled(nov12), isFalse);
+      expect(settled(DateTime(2026, 10, 31)), isFalse);
+    });
+
     test('waits for next month once this month is settled', () {
       expect(
         installmentFrom(today, day: 30, settled: true, todayCounted: false),

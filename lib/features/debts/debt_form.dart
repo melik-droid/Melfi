@@ -80,12 +80,19 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
   late final _total = TextEditingController(
     text: amountPrefill(_editing?.debt.totalKurus, _prefs),
   );
-  late final int? _paidBefore = switch (_editing?.debt.paidAtStartKurus) {
-    null || 0 => null,
+
+  /// What was paid through the app.
+  late final int _recorded =
+      _editing?.payments.fold<int>(0, (sum, m) => sum + m.amountKurus) ?? 0;
+
+  /// Everything paid so far, or null when nothing was.
+  late final int? _paidSoFar = switch ((_editing?.debt.paidAtStartKurus ?? 0) +
+      _recorded) {
+    0 => null,
     final paid => paid,
   };
   late final _paid = TextEditingController(
-    text: amountPrefill(_paidBefore, _prefs),
+    text: amountPrefill(_paidSoFar, _prefs),
   );
 
   String? _nameError, _totalError, _paidError;
@@ -114,7 +121,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     );
     final (paid, paidOk) = readAmount(
       _paid.text,
-      blank: blankMeans(_paidBefore, _prefs, 0),
+      blank: blankMeans(_paidSoFar, _prefs, 0),
     );
     final totalGood = totalOk && total != null && total > 0;
     setState(() {
@@ -122,6 +129,8 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       _totalError = totalGood ? null : 'Tutarı 1.250,50 gibi yaz.';
       _paidError = !paidOk || paid! < 0
           ? 'Tutarı 1.250,50 gibi yaz.'
+          : paid < _recorded
+          ? 'Kayıtlı ödemeler ${_prefs.money(_recorded)}; daha az olamaz.'
           : totalGood && paid > total
           ? 'Ödenen toplamdan fazla olamaz.'
           : null;
@@ -149,7 +158,8 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
           before.id,
           personName: name,
           totalKurus: total!,
-          paidKurus: paid!,
+          // Stored apart from the recorded payments, which count themselves.
+          paidKurus: paid! - _recorded,
         );
         undoToast(toast, '$name kaydedildi', () => repo.restoreDebt(before));
       }
@@ -203,7 +213,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       MTextField(
         label: 'Şimdiye kadar ödenen, isteğe bağlı (₺)',
         controller: _paid,
-        hint: amountHint(_paidBefore, _prefs, '0'),
+        hint: amountHint(_paidSoFar, _prefs, '0'),
         keyboardType: _amountKeys,
         errorText: _paidError,
       ),

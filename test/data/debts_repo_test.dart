@@ -36,6 +36,7 @@ void main() {
     int day = 25,
     PaymentRef? payment,
     bool todayCounted = true,
+    int? writtenSeen,
   }) => LoanDraft(
     name: name,
     bankName: 'Ziraat',
@@ -45,6 +46,7 @@ void main() {
     paymentDay: day,
     payment: payment ?? cash,
     todayCounted: todayCounted,
+    writtenSeen: writtenSeen,
   );
 
   Future<Loan> loan(String id) =>
@@ -236,6 +238,133 @@ void main() {
     expect((await loan(id)).installmentKurus, 345000);
     expect((await ruleOf(id)).dayOfMonth, 25);
     expect(await run(DateTime(2026, 12, 25, 9)), 1);
+  });
+
+  test('a form left open across an installment keeps the paid count', () async {
+    now = DateTime(2026, 11, 24, 9);
+    final id = await repo.addLoan(draft());
+    // The form opens showing 8 paid and nothing written; the day turns.
+    await run(DateTime(2026, 11, 25, 9));
+    await repo.updateLoan(id, draft(name: 'Yeni ad', writtenSeen: 0));
+    expect((await loan(id)).paidAtStart, 8);
+    expect((await state(id)).paid, 9);
+    await run(DateTime(2029, 1, 31, 9));
+    expect(await live(), hasLength(16));
+    expect((await state(id)).paid, 24);
+  });
+
+  test('the same with nothing paid before saves', () async {
+    now = DateTime(2026, 11, 24, 9);
+    final id = await repo.addLoan(draft(paid: 0));
+    await run(DateTime(2026, 11, 25, 9));
+    await repo.updateLoan(id, draft(paid: 0, writtenSeen: 0));
+    expect((await state(id)).paid, 1);
+  });
+
+  test('an old form cannot push the paid count past the total', () async {
+    now = DateTime(2026, 11, 24, 9);
+    final id = await repo.addLoan(draft());
+    await run(DateTime(2026, 11, 25, 9));
+    await expectLater(
+      repo.updateLoan(id, draft(paid: 24, writtenSeen: 0)),
+      throwsArgumentError,
+    );
+    expect((await loan(id)).paidAtStart, 8);
+  });
+
+  test('a moved day stays settled when the loan is saved again', () async {
+    now = DateTime(2026, 11, 10, 9);
+    final id = await repo.addLoan(draft(day: 5));
+    await repo.updateLoan(id, draft(day: 20));
+    now = DateTime(2026, 11, 20, 9);
+    final written = await repo.updateLoan(
+      id,
+      draft(day: 20, todayCounted: false),
+    );
+    expect(written, isEmpty);
+    expect(await run(DateTime(2026, 12, 20, 9)), 1);
+  });
+
+  test('a debt cannot owe less than what was paid through the app', () async {
+    final id = await repo.addDebt(personName: 'Ali', totalKurus: 100000);
+    await MovesRepo(db).add(
+      DebtPaymentDraft(
+        accountId: cashAccountId,
+        debtId: id,
+        amountKurus: 60000,
+        date: DateTime(2026, 11, 30),
+      ),
+    );
+    for (final (total, before) in [(50000, 0), (100000, 50000)]) {
+      await expectLater(
+        repo.updateDebt(
+          id,
+          personName: 'Ali',
+          totalKurus: total,
+          paidKurus: before,
+        ),
+        throwsArgumentError,
+      );
+    }
+    await repo.updateDebt(
+      id,
+      personName: 'Ali',
+      totalKurus: 100000,
+      paidKurus: 40000,
+    );
+  });
+
+  test('a loan record cannot become a purchase or an income', () async {
+    final card = await CardsRepo(db).add(
+      name: 'Kart',
+      bankName: 'Banka',
+      theme: 0,
+      limitKurus: 10000000,
+      debtKurus: 0,
+      statementDay: 25,
+      dueDay: 5,
+    );
+    final id = await repo.addLoan(draft(day: 30, todayCounted: false));
+    final moves = MovesRepo(db);
+    final old = MoveRef((await rows()).single.id);
+    for (final bad in [
+      EntryDraft(
+        kind: EntryKind.expense,
+        amountKurus: 345000,
+        date: DateTime(2026, 11, 30),
+        categoryId: seedId('cat-exp-10'),
+        payment: PaymentRef(PaymentKind.card, card),
+        installments: 3,
+      ),
+      EntryDraft(
+        kind: EntryKind.income,
+        amountKurus: 345000,
+        date: DateTime(2026, 11, 30),
+        categoryId: seedId('cat-inc-0'),
+        payment: cash,
+      ),
+    ]) {
+      await expectLater(moves.replace(old, bad), throwsArgumentError);
+    }
+    expect((await live()).single.loanId, id);
+    expect((await state(id)).paid, 9);
+  });
+
+  test('a record that is already gone cannot be replaced', () async {
+    final debt = await repo.addDebt(personName: 'Ali', totalKurus: 100000);
+    final moves = MovesRepo(db);
+    DebtPaymentDraft pay(int amount) => DebtPaymentDraft(
+      accountId: cashAccountId,
+      debtId: debt,
+      amountKurus: amount,
+      date: DateTime(2026, 11, 30),
+    );
+    final a = await moves.add(pay(100));
+    final b = await moves.replace(a, pay(200));
+    // The edit is undone while its record is open for another edit.
+    await moves.undoReplace(b, a);
+    await expectLater(moves.replace(b, pay(300)), throwsStateError);
+    expect((await live()).map((m) => m.amountKurus), [100]);
   });
 
   test('impossible loans are refused', () async {

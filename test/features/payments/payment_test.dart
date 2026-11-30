@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
@@ -164,6 +165,32 @@ void main() {
       gate.complete();
       await t.pumpAndSettle();
       expect(moves.calls, hasLength(1));
+    });
+
+    testWidgets('figures hold still while the sheet saves and leaves', (
+      t,
+    ) async {
+      final gate = Completer<void>();
+      final fake = FakeMoves()..delay = () => gate.future;
+      await open(t, cardPaymentPage('max'), fake: fake);
+      await t.tap(find.text('Ödedim'));
+      await t.pump();
+      // The saved payment reaches the wallet before the sheet is gone.
+      final scope = ProviderScope.containerOf(
+        t.element(find.byType(AmountDisplay)),
+      );
+      scope.updateOverrides(
+        ledgerOverrides(
+          wallet: paymentWallet(debt: 50000),
+          moves: fake,
+          debts: aliDebts(),
+        ).cast(),
+      );
+      await t.pump();
+      expect(preview(t, 'Kalan borç şu olacak'), '₺200');
+      expect(preview(t, 'Maaş hesabı hesabında kalacak'), '₺9.200');
+      gate.complete();
+      await t.pumpAndSettle();
     });
 
     testWidgets('hidden amounts show no digit until a key', (t) async {

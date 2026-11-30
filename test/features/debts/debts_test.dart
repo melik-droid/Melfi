@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import 'package:melfi/features/debts/debt_form.dart';
 import 'package:melfi/features/debts/debts_model.dart';
 import 'package:melfi/features/debts/debts_section.dart';
 import 'package:melfi/features/debts/loan_form.dart';
+import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/move_detail.dart';
 import 'package:melfi/features/recurring/rules_page.dart';
 import 'package:melfi/features/recurring/upcoming.dart';
@@ -303,8 +305,18 @@ void main() {
         'updateLoan kredi İhtiyaç kredisi|Ziraat|345000|24|9|25|'
             'account:is|true',
       ]);
+      // What the form saw goes with it, so a record written meanwhile counts.
+      expect(repo.drafts.single.writtenSeen, 1);
       await tapOn(t, find.text('Geri al'));
       expect(repo.calls.last, 'restoreLoan kredi rule-kredi w1');
+    });
+
+    testWidgets('a month the rule has moved past is settled', (t) async {
+      final view = loanView('kredi', day: 30, through: DateTime(2026, 12, 31));
+      await open(t, loanFormPage(view));
+      expect(find.text('Bugünkü taksit ödenen sayısında'), findsNothing);
+      expect(find.textContaining('sıradaki taksit 30 Oca'), findsNothing);
+      expect(find.textContaining('sıradaki taksit 30 Ara'), findsOneWidget);
     });
 
     testWidgets('a settled month does not ask about today', (t) async {
@@ -421,7 +433,8 @@ void main() {
       await open(t, debtFormPage(ali));
       expect(field(t, 'Kime borçlusun?'), 'Ali');
       expect(field(t, 'Toplam borç'), '3.000');
-      expect(field(t, 'Şimdiye kadar ödenen'), '1.000');
+      // Everything paid so far: 1.000 before and 500 through Melfi.
+      expect(field(t, 'Şimdiye kadar ödenen'), '1.500');
       expect(find.text('Ödemeler'), findsOneWidget);
       expect(find.text('−₺500'), findsNothing);
       expect(find.text('₺500'), findsOneWidget);
@@ -430,6 +443,25 @@ void main() {
       expect(repo.calls, ['updateDebt ali Ali|400000|100000']);
       await tapOn(t, find.text('Geri al'));
       expect(repo.calls.last, 'restoreDebt ali');
+    });
+
+    testWidgets('paid cannot drop below the recorded payments', (t) async {
+      await open(t, debtFormPage(ali));
+      await typeInto(t, 'Şimdiye kadar ödenen', '400');
+      await tapOn(t, find.text('Kaydet'));
+      expect(
+        find.text('Kayıtlı ödemeler ₺500; daha az olamaz.'),
+        findsOneWidget,
+      );
+      await typeInto(t, 'Şimdiye kadar ödenen', '1.500');
+      await typeInto(t, 'Toplam borç', '1.200');
+      await tapOn(t, find.text('Kaydet'));
+      expect(find.text('Ödenen toplamdan fazla olamaz.'), findsOneWidget);
+      expect(repo.calls, isEmpty);
+      await typeInto(t, 'Toplam borç', '3.000');
+      await typeInto(t, 'Şimdiye kadar ödenen', '2.000');
+      await tapOn(t, find.text('Kaydet'));
+      expect(repo.calls, ['updateDebt ali Ali|300000|150000']);
     });
 
     testWidgets('removing offers undo', (t) async {
@@ -507,6 +539,24 @@ void main() {
       await pumpSection(t, child: UpcomingGroup(rules: [rule]));
       await tapOn(t, find.text('İhtiyaç kredisi'));
       expect(find.text('Krediyi kaldır'), findsOneWidget);
+    });
+
+    testWidgets('editing its record offers no installments or income', (
+      t,
+    ) async {
+      final move = loanMove(
+        'kredi',
+        DateTime(2026, 11, 25),
+      ).copyWith(accountId: const Value(null), cardId: const Value('max'));
+      await pumpSheet(
+        t,
+        moveDetailPage(move.id),
+        overrides: ledgerOverrides(moves: FakeMoves(moves: [move])),
+      );
+      await tapOn(t, find.text('Düzenle'));
+      expect(find.byType(InstallmentPicker), findsNothing);
+      expect(find.text('Gelir'), findsNothing);
+      expect(find.text('Neyle ödedin?'), findsOneWidget);
     });
 
     testWidgets('its record is a loan installment', (t) async {

@@ -118,6 +118,7 @@ LoanView loanView(
   String payment = 'Maaş hesabı',
   String account = 'is',
   bool payable = true,
+  DateTime? through,
 }) {
   final left = total - paid;
   return LoanView(
@@ -138,6 +139,7 @@ LoanView loanView(
       count: total - paid + written,
       day: day,
       account: account,
+      through: through,
     ),
     state: LoanState(paid: paid, leftCount: left, leftKurus: left * amount),
     writtenCount: written,
@@ -152,6 +154,8 @@ LoanView loanView(
 class FakeDebts implements DebtsRepo {
   final calls = <String>[];
   Future<void> Function()? delay;
+
+  final drafts = <LoanDraft>[];
 
   /// The ids [updateLoan] says it wrote.
   List<String> written = const [];
@@ -189,6 +193,7 @@ class FakeDebts implements DebtsRepo {
 
   @override
   Future<List<String>> updateLoan(String id, LoanDraft d) async {
+    drafts.add(d);
     await _log('updateLoan $id ${_draft(d)}');
     return written;
   }

@@ -35,6 +35,7 @@ class EntryEdit {
     required this.categoryId,
     required this.payment,
     this.installments = 1,
+    this.isLoan = false,
   });
 
   factory EntryEdit.fromView(MoveView v) {
@@ -74,6 +75,7 @@ class EntryEdit {
       note: m.note,
       categoryId: m.categoryId ?? '',
       payment: payment,
+      isLoan: m.loanId != null,
     );
   }
 
@@ -85,6 +87,9 @@ class EntryEdit {
   final String categoryId;
   final PaymentRef payment;
   final int installments;
+
+  /// A loan's installment: it stays a single expense.
+  final bool isLoan;
 }
 
 /// Add or edit an income or expense inside a bottom sheet.
@@ -97,7 +102,9 @@ SheetPage entryPage({
   return SheetPage(
     title: editing == null ? 'Hareket ekle' : 'Hareketi düzenle',
     padded: false,
-    header: (_) => _KindHeader(kindBus: kindBus),
+    header: editing?.isLoan ?? false
+        ? null
+        : (_) => _KindHeader(kindBus: kindBus),
     builder: (_) => _EntrySheet(
       kindBus: kindBus,
       initialPayment: payment,
@@ -667,7 +674,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                   });
                 },
               ),
-            if (selectedCard != null)
+            if (selectedCard != null && !(editing?.isLoan ?? false))
               InstallmentPicker(
                 count: _installments,
                 custom: _customInstallments,

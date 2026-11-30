@@ -162,6 +162,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       today,
       day: day,
       oldDay: loan.loan.paymentDay,
+      through: loan.rule.generatedThrough,
       written: loan.dates,
     );
   }
@@ -249,6 +250,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       paymentDay: _day!,
       payment: payment!,
       todayCounted: _todayCounted,
+      writtenSeen: editing?.writtenCount,
     );
     try {
       if (editing == null) {

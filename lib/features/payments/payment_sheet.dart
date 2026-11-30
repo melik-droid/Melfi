@@ -77,6 +77,11 @@ class _PaymentState extends ConsumerState<_Payment> {
   bool _calendarOpen = false;
   bool _saving = false;
 
+  /// What the sheet showed when saving began: the saved payment must not be
+  /// counted a second time while the sheet leaves.
+  Wallet? _heldWallet;
+  DebtsView? _heldDebts;
+
   Movement? get _old => widget.editing;
 
   _Target? _card(Wallet wallet, AppPrefs prefs, DateTime today) {
@@ -206,7 +211,11 @@ class _PaymentState extends ConsumerState<_Payment> {
 
   Future<void> _save(Draft draft, int amount) async {
     if (_saving) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _heldWallet = ref.read(walletProvider).value;
+      _heldDebts = widget.debtId == null ? null : ref.read(debtsProvider).value;
+    });
     final repo = ref.read(movesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
     final prefs = ref.read(prefsProvider);
@@ -231,7 +240,13 @@ class _PaymentState extends ConsumerState<_Payment> {
       }
       if (mounted) sheet.close();
     } catch (_) {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _heldWallet = null;
+          _heldDebts = null;
+        });
+      }
       failedToast(toast);
     }
   }
@@ -240,8 +255,12 @@ class _PaymentState extends ConsumerState<_Payment> {
   Widget build(BuildContext context) {
     final prefs = ref.watch(prefsProvider);
     final today = ref.watch(todayProvider);
-    final wallet = ref.watch(walletProvider).value;
-    final debts = widget.debtId == null ? null : ref.watch(debtsProvider).value;
+    final liveWallet = ref.watch(walletProvider).value;
+    final liveDebts = widget.debtId == null
+        ? null
+        : ref.watch(debtsProvider).value;
+    final wallet = _heldWallet ?? liveWallet;
+    final debts = _heldDebts ?? liveDebts;
     if (wallet == null) return const SizedBox.shrink();
     final target = widget.cardId != null
         ? _card(wallet, prefs, today)

@@ -46,17 +46,20 @@ int debtLeft(PersonalDebt debt, Iterable<Movement> moves) {
 }
 
 /// Whether the month of [today] already has its installment for a loan paid on
-/// [day]: one of the [written] dates falls in it, or the day was moved away
-/// from an [oldDay] that has passed.
+/// [day]: one of the [written] dates falls in it, the rule has already moved
+/// past today ([through], after the day was changed), or the day is being moved
+/// away from an [oldDay] that has passed.
 bool monthSettled(
   DateTime today, {
   required int day,
   int? oldDay,
+  DateTime? through,
   required Iterable<DateTime> written,
 }) {
   if (written.any((d) => d.year == today.year && d.month == today.month)) {
     return true;
   }
+  if (through != null && through.isAfter(dateOnly(today))) return true;
   return oldDay != null &&
       oldDay != day &&
       !clampDay(today.year, today.month, oldDay).isAfter(dateOnly(today));

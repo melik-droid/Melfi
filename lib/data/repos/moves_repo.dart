@@ -136,18 +136,34 @@ class MovesRepo {
   }
 
   /// Soft deletes [old] and saves [d] in its place, keeping [old]'s
-  /// `createdAt` so the opening rule judges it the same way.
+  /// `createdAt` so the opening rule judges it the same way. Throws
+  /// [StateError] if [old] is already gone (an undo while it was open), and
+  /// [ArgumentError] if a loan installment would stop being a single expense.
   Future<EntryRef> replace(EntryRef old, Draft d) async {
     _check(d);
     return db.transaction(() async {
-      final createdAt = switch (old) {
-        MoveRef(:final id) => (await (db.select(
-          db.movements,
-        )..where((m) => m.id.equals(id))).getSingle()).createdAt,
-        PurchaseRef(:final id) => (await (db.select(
-          db.installmentPurchases,
-        )..where((p) => p.id.equals(id))).getSingle()).createdAt,
-      };
+      final DateTime createdAt;
+      final DateTime? deletedAt;
+      switch (old) {
+        case MoveRef(:final id):
+          final row = await (db.select(
+            db.movements,
+          )..where((m) => m.id.equals(id))).getSingle();
+          (createdAt, deletedAt) = (row.createdAt, row.deletedAt);
+          final singleExpense =
+              d is EntryDraft &&
+              d.kind == EntryKind.expense &&
+              d.installments == 1;
+          if (row.loanId != null && !singleExpense) {
+            throw ArgumentError.value(d, 'd', 'a loan installment stays one');
+          }
+        case PurchaseRef(:final id):
+          final row = await (db.select(
+            db.installmentPurchases,
+          )..where((p) => p.id.equals(id))).getSingle();
+          (createdAt, deletedAt) = (row.createdAt, row.deletedAt);
+      }
+      if (deletedAt != null) throw StateError('$old is already deleted');
       await _setDeleted(old, db.now());
       final added = await _insert(d, createdAt);
       await _moveRuleLink(old, added);
