@@ -29,6 +29,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/brand/mark-light.png
+    - assets/brand/mark-dark.png
+
   fonts:
     - family: Geist
       fonts:

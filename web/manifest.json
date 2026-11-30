@@ -3,9 +3,9 @@
     "short_name": "Melfi",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Kişisel finans, borç ve birikim yönetimi",
+    "background_color": "#FCFCFD",
+    "theme_color": "#FCFCFD",
+    "description": "Gelir ve gider takibi",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
