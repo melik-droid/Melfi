@@ -10,6 +10,7 @@ import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
+import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/domain/ledger.dart';
 import 'package:melfi/domain/year_month.dart';
@@ -449,6 +450,89 @@ class FakeCategories implements CategoriesRepo {
   }
 }
 
+/// In-memory recurring rules with a call log.
+class FakeRecurring implements RecurringRepo {
+  FakeRecurring({
+    List<RecurringRule> rules = const [],
+    List<Movement> pending = const [],
+    this.written = const {},
+  }) : _rules = [...rules],
+       _pending = [...pending];
+
+  final calls = <String>[];
+  final drafts = <RuleDraft>[];
+  Future<void> Function()? delay;
+  final List<RecurringRule> _rules;
+  final List<Movement> _pending;
+  final Map<String, int> written;
+
+  Future<void> _log(String call) async {
+    calls.add(call);
+    await delay?.call();
+  }
+
+  @override
+  AppDatabase get db => throw UnimplementedError();
+
+  @override
+  Stream<List<RecurringRule>> watchRules() => Stream.value(_rules);
+
+  @override
+  Stream<Map<String, int>> watchWritten() => Stream.value(written);
+
+  @override
+  Stream<List<Movement>> watchPending() => Stream.value(_pending);
+
+  @override
+  Future<String> add(RuleDraft d) async {
+    drafts.add(d);
+    await _log('add ${d.name}');
+    return 'new';
+  }
+
+  @override
+  Future<void> update(String id, RuleDraft d) async {
+    drafts.add(d);
+    await _log('update $id');
+  }
+
+  @override
+  Future<void> restore(RecurringRule snapshot) =>
+      _log('restore ${snapshot.id}');
+
+  @override
+  Future<void> pause(String id) => _log('pause $id');
+
+  @override
+  Future<void> resume(String id) => _log('resume $id');
+
+  @override
+  Future<RuleRemoval> delete(String id) async {
+    await _log('delete $id');
+    return RuleRemoval(ruleId: id, pendingIds: const []);
+  }
+
+  @override
+  Future<void> undoDelete(RuleRemoval r) => _log('undoDelete ${r.ruleId}');
+
+  @override
+  Future<void> undoAdd(String id) => _log('undoAdd $id');
+
+  @override
+  Future<int> generate(DateTime today) async => 0;
+
+  @override
+  Future<void> approve(String movementId, int amountKurus) =>
+      _log('approve $movementId $amountKurus');
+
+  @override
+  Future<void> skip(String movementId) => _log('skip $movementId');
+
+  @override
+  Future<void> reopen(String movementId, int amountKurus) =>
+      _log('reopen $movementId $amountKurus');
+}
+
 /// Provider overrides for widget and provider tests that touch the ledger.
 List<Override> ledgerOverrides({
   Clock? clock,
@@ -457,6 +541,7 @@ List<Override> ledgerOverrides({
   Wallet? wallet,
   FakeMoves? moves,
   FakeCategories? categories,
+  FakeRecurring? recurring,
 }) {
   final w = wallet ?? defaultLedgerWallet();
   final m = moves ?? FakeMoves(names: _walletNames(w));
@@ -469,5 +554,6 @@ List<Override> ledgerOverrides({
     walletProvider.overrideWithValue(AsyncData(w)),
     movesRepoProvider.overrideWithValue(m),
     categoriesRepoProvider.overrideWithValue(c),
+    recurringRepoProvider.overrideWithValue(recurring ?? FakeRecurring()),
   ];
 }

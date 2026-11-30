@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/recurring/recurring_model.dart';
 import 'prefs.dart';
 import 'router.dart';
 
@@ -28,6 +29,8 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
   @override
   Widget build(BuildContext context) {
     Haptics.enabled = ref.watch(prefsProvider.select((p) => p.haptics));
+    // Writes the recurring records that fell due, now and on each new day.
+    ref.listen(generationProvider, (_, _) {});
     return MaterialApp.router(
       title: 'Melfi',
       debugShowCheckedModeBanner: false,

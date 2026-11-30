@@ -119,7 +119,9 @@ class MovesRepo {
         )..where((p) => p.id.equals(id))).getSingle()).createdAt,
       };
       await _setDeleted(old, db.now());
-      return _insert(d, createdAt);
+      final added = await _insert(d, createdAt);
+      await _moveRuleLink(old, added);
+      return added;
     });
   }
 
@@ -135,8 +137,34 @@ class MovesRepo {
   Future<void> undoReplace(EntryRef added, EntryRef old) =>
       db.transaction(() async {
         await _setDeleted(added, db.now());
+        await _moveRuleLink(added, old);
         await _setDeleted(old, null);
       });
+
+  /// Hands a recurring record's rule link to the row that replaces it, so the
+  /// rule keeps one record per date (the unique index covers deleted rows).
+  /// Purchases are never written by rules.
+  Future<void> _moveRuleLink(EntryRef from, EntryRef to) async {
+    if (from is! MoveRef || to is! MoveRef) return;
+    final source = await (db.select(
+      db.movements,
+    )..where((m) => m.id.equals(from.id))).getSingle();
+    if (source.ruleId == null) return;
+    await (db.update(db.movements)..where((m) => m.id.equals(from.id))).write(
+      MovementsCompanion(
+        ruleId: const Value(null),
+        ruleDate: const Value(null),
+        updatedAt: Value(db.now()),
+      ),
+    );
+    await (db.update(db.movements)..where((m) => m.id.equals(to.id))).write(
+      MovementsCompanion(
+        ruleId: Value(source.ruleId),
+        ruleDate: Value(source.ruleDate),
+        updatedAt: Value(db.now()),
+      ),
+    );
+  }
 
   SimpleSelectStatement<$MovementsTable, Movement> _posted() =>
       db.select(db.movements)
