@@ -177,9 +177,9 @@ class UpcomingGroup extends ConsumerWidget {
   }
 }
 
-/// Özet's card naming what is written next; it opens the list.
-class NextRuleCard extends ConsumerWidget {
-  const NextRuleCard({super.key, required this.rules});
+/// Özet's row naming what is written next; it opens the list.
+class NextRuleRow extends ConsumerWidget {
+  const NextRuleRow({super.key, required this.rules});
 
   final List<RuleView> rules;
 
@@ -199,9 +199,9 @@ class NextRuleCard extends ConsumerWidget {
 
     return MergeSemantics(
       child: Pressable(
-        borderRadius: BorderRadius.circular(Radii.card),
+        insetRing: true,
         onTap: () => showMelfiSheet<void>(context, rulesPage()),
-        child: MCard(
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: LayoutBuilder(
             builder: (context, box) => Row(

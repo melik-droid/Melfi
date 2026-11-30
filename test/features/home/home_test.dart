@@ -9,6 +9,8 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/budget/budget_screen.dart';
+import 'package:melfi/features/wallet/wallet_ui.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_screen.dart';
@@ -20,6 +22,7 @@ import 'package:melfi/features/wallet/wallet_view.dart';
 import '../../support/db.dart';
 import '../../support/ledger.dart';
 import '../../support/payments.dart';
+import '../../support/recurring.dart';
 import '../../support/wallet.dart';
 
 /// November 2026: ₺42.000 in, ₺2.950 out, ₺39.050 left. October: ₺37.850 left.
@@ -115,6 +118,8 @@ void main() {
     double textScale = 1,
     Clock? clock,
     String location = '/',
+    List<Category>? categories,
+    List<RecurringRule>? rules,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -134,6 +139,8 @@ void main() {
             clock: clock,
             wallet: wallet ?? walletWith(),
             moves: FakeMoves(moves: moves),
+            categories: FakeCategories(categories: categories),
+            recurring: FakeRecurring(rules: rules ?? const []),
           ),
         ],
         child: MelfiApp(router: router),
@@ -677,5 +684,193 @@ void main() {
     await t.drag(find.byType(ListView).first, const Offset(0, 2000));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull, reason: 'past month top');
+  });
+
+  group('budget card', () {
+    /// November spends ₺1.000 in Market, ₺450 in Yemek and ₺1.500 in Diğer.
+    List<Category> limits({int? market, int? yemek, int? other}) => [
+      catRow('market', name: 'Market', order: 0, limit: market),
+      catRow('yemek', name: 'Yemek', order: 1, limit: yemek),
+      catRow('diger', name: 'Diğer', fallback: true, order: 2, limit: other),
+      catRow('maas', name: 'Maaş', kind: 'income'),
+    ];
+
+    final netflix = rec('netflix', name: 'Netflix', amount: 22999, day: 1);
+
+    Finder card() => find.byKey(const Key('planCard'));
+
+    Finder inCard(Finder f) => find.descendant(of: card(), matching: f);
+
+    Future<void> reveal(WidgetTester t) async {
+      await t.scrollUntilVisible(
+        card(),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(card());
+      await t.pumpAndSettle();
+    }
+
+    ShareBar budgetBar(WidgetTester t) =>
+        t.widget<ShareBar>(find.byKey(const Key('homeBudgetBar')));
+
+    Color? colorOf(WidgetTester t, String text) =>
+        t.widget<Text>(find.text(text)).style?.color;
+
+    testWidgets('sums the limited categories and says all is well', (t) async {
+      await pumpHome(
+        t,
+        moves: novemberMoves(),
+        categories: limits(market: 800000, yemek: 300000),
+      );
+      await reveal(t);
+      expect(inCard(find.text('Bütçe')), findsOneWidget);
+      expect(inCard(find.text('₺1.450 / ₺11.000')), findsOneWidget);
+      expect(
+        inCard(find.text('Tüm kategoriler sınırın içinde')),
+        findsOneWidget,
+      );
+      expect(
+        colorOf(t, 'Tüm kategoriler sınırın içinde'),
+        MelfiColors.light.muted,
+      );
+      expect(budgetBar(t).share, closeTo(145000 / 1100000, 1e-9));
+      expect(budgetBar(t).color, MelfiColors.light.text);
+      expect(find.textContaining('Sıradaki tekrarlayan'), findsNothing);
+    });
+
+    testWidgets('names the categories near their limit', (t) async {
+      await pumpHome(
+        t,
+        moves: novemberMoves(),
+        categories: limits(market: 105000, yemek: 50000),
+      );
+      await reveal(t);
+      const note = 'Market, Yemek sınıra yaklaşıyor';
+      expect(inCard(find.text(note)), findsOneWidget);
+      expect(colorOf(t, note), MelfiColors.light.warn);
+    });
+
+    testWidgets('names every category over its limit, before the near ones', (
+      t,
+    ) async {
+      await pumpHome(
+        t,
+        moves: novemberMoves(),
+        categories: limits(market: 80000, yemek: 30000, other: 155000),
+      );
+      await reveal(t);
+      const note = 'Market ₺200 aşıldı · Yemek ₺150 aşıldı';
+      expect(inCard(find.text(note)), findsOneWidget);
+      expect(colorOf(t, note), MelfiColors.light.danger);
+      expect(inCard(find.textContaining('yaklaşıyor')), findsNothing);
+      // ₺2.950 of ₺2.650.
+      expect(budgetBar(t).color, MelfiColors.light.dangerBar);
+      expect(budgetBar(t).share, 1);
+    });
+
+    testWidgets('a tap opens the Bütçe tab', (t) async {
+      await pumpHome(
+        t,
+        moves: novemberMoves(),
+        categories: limits(market: 800000),
+      );
+      await reveal(t);
+      await t.tap(inCard(find.text('Bütçe')));
+      await t.pumpAndSettle();
+      expect(find.byType(BudgetScreen), findsOneWidget);
+      expect(find.text('Harcanan'), findsOneWidget);
+    });
+
+    testWidgets('shares its card with the next rule, which opens the list', (
+      t,
+    ) async {
+      await pumpHome(
+        t,
+        moves: novemberMoves(),
+        categories: limits(market: 800000),
+        rules: [netflix],
+      );
+      await reveal(t);
+      expect(inCard(find.text('Bütçe')), findsOneWidget);
+      expect(inCard(find.text('Netflix')), findsOneWidget);
+      expect(inCard(find.text('Sıradaki tekrarlayan · Yarın')), findsOneWidget);
+      expect(
+        t.getTopLeft(find.text('Netflix')).dy,
+        greaterThan(t.getTopLeft(inCard(find.text('Bütçe'))).dy),
+      );
+      await t.tap(find.text('Netflix'));
+      await t.pumpAndSettle();
+      expect(find.text('Aylık sabit gider'), findsOneWidget);
+    });
+
+    testWidgets('without a limit the next rule stands alone', (t) async {
+      await pumpHome(t, moves: novemberMoves(), rules: [netflix]);
+      await reveal(t);
+      expect(inCard(find.text('Netflix')), findsOneWidget);
+      expect(inCard(find.text('Bütçe')), findsNothing);
+      expect(find.byKey(const Key('homeBudgetBar')), findsNothing);
+    });
+
+    testWidgets('with neither there is no card', (t) async {
+      await pumpHome(t, moves: novemberMoves());
+      await t.drag(find.byType(ListView).first, const Offset(0, -2000));
+      await t.pumpAndSettle();
+      expect(card(), findsNothing);
+    });
+
+    testWidgets('a past month leaves it out', (t) async {
+      final container = await pumpHome(
+        t,
+        moves: [...novemberMoves(), ...octoberMoves()],
+        categories: limits(market: 800000),
+        rules: [netflix],
+      );
+      container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).first, const Offset(0, -2000));
+      await t.pumpAndSettle();
+      expect(card(), findsNothing);
+    });
+
+    testWidgets('hidden amounts show no digit', (t) async {
+      await pumpHome(
+        t,
+        moves: novemberMoves(),
+        categories: limits(market: 80000),
+        prefs: const AppPrefs(hideAmounts: true),
+      );
+      await reveal(t);
+      expect(inCard(find.text('₺••• / ₺•••')), findsOneWidget);
+      expect(inCard(find.text('Market ₺••• aşıldı')), findsOneWidget);
+      expect(inCard(find.textContaining(RegExp(r'\d'))), findsNothing);
+    });
+
+    testWidgets('the figure sits at the right edge with short text', (t) async {
+      await pumpHome(
+        t,
+        size: const Size(600, 844),
+        moves: novemberMoves(),
+        categories: limits(market: 800000),
+      );
+      await reveal(t);
+      expect(
+        t.getTopRight(find.text('₺1.000 / ₺8.000')).dx,
+        closeTo(t.getTopRight(card()).dx - 15, 1),
+      );
+    });
+
+    testWidgets('no overflow at 320×640, text scale 1.6', (t) async {
+      await pumpHome(
+        t,
+        size: const Size(320, 640),
+        textScale: 1.6,
+        moves: novemberMoves(),
+        categories: limits(market: 1, yemek: 1, other: 999999999),
+        rules: [netflix],
+      );
+      await reveal(t);
+      expect(t.takeException(), isNull);
+    });
   });
 }

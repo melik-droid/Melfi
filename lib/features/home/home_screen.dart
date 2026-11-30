@@ -10,6 +10,7 @@ import '../recurring/upcoming.dart';
 import '../recurring/recurring_model.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
+import '../budget/budget_model.dart';
 import '../ledger/entry_sheet.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/month_picker.dart';
@@ -61,7 +62,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final pending = [...?ref.watch(pendingProvider).value]..sort(compareMoves);
     final lookup = ref.watch(lookupProvider).value;
-    final upcoming = upcomingRules(ref.watch(ruleViewsProvider), today);
+    // The budget and the next rule speak about now, like the warnings.
+    final upcoming = isCurrent
+        ? upcomingRules(ref.watch(ruleViewsProvider), today)
+        : const <RuleView>[];
+    final budgetNow = isCurrent
+        ? ref.watch(budgetProvider(viewed)).value
+        : null;
+    final budget = budgetNow == null || budgetNow.isEmpty ? null : budgetNow;
 
     return ScreenFrame(
       children: [
@@ -136,9 +144,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ],
-        if (isCurrent && upcoming.isNotEmpty) ...[
+        if (budget != null || upcoming.isNotEmpty) ...[
           const SizedBox(height: 16),
-          NextRuleCard(rules: upcoming),
+          PlanCard(
+            key: const Key('planCard'),
+            budget: budget,
+            rules: upcoming,
+            prefs: prefs,
+            onBudget: () => context.go('/butce'),
+          ),
         ],
         if (ledger != null) ...[
           const SizedBox(height: 16),

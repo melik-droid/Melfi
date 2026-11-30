@@ -6,8 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../core/format/dates.dart';
 import '../../design/design.dart';
+import '../../domain/budget.dart';
+import '../budget/budget_model.dart';
 import '../ledger/ledger_model.dart';
 import '../payments/due_widgets.dart';
+import '../recurring/recurring_model.dart';
+import '../recurring/upcoming.dart';
 import '../wallet/card_face.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
@@ -951,4 +955,145 @@ class CardsStrip extends StatelessWidget {
         MiniCard(view: v, prefs: prefs, onTap: () => onOpen(v.card.id)),
     ],
   );
+}
+
+/// What is spent against the limits and what is written next, in one card.
+/// Either shows alone when the other has nothing to say.
+class PlanCard extends StatelessWidget {
+  const PlanCard({
+    super.key,
+    required this.budget,
+    required this.rules,
+    required this.prefs,
+    required this.onBudget,
+  });
+
+  /// Null while no category has a limit.
+  final Budget? budget;
+
+  /// Rules sharing the soonest date.
+  final List<RuleView> rules;
+  final AppPrefs prefs;
+  final VoidCallback onBudget;
+
+  @override
+  Widget build(BuildContext context) {
+    final budget = this.budget;
+    return MCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (budget != null)
+            _BudgetRow(budget: budget, prefs: prefs, onTap: onBudget),
+          if (budget != null && rules.isNotEmpty)
+            Divider(height: 1, thickness: 1, color: context.colors.line),
+          if (rules.isNotEmpty) NextRuleRow(rules: rules),
+        ],
+      ),
+    );
+  }
+}
+
+class _BudgetRow extends StatelessWidget {
+  const _BudgetRow({
+    required this.budget,
+    required this.prefs,
+    required this.onTap,
+  });
+
+  final Budget budget;
+  final AppPrefs prefs;
+  final VoidCallback onTap;
+
+  /// The categories over their limit, else those near it.
+  (String, Color) _note(MelfiColors c) {
+    final over = budget.overLines;
+    if (over.isNotEmpty) {
+      final each = [
+        for (final l in over)
+          '${l.category.name} ${budgetLeftText(prefs, l.leftKurus)}',
+      ];
+      return (each.join(' · '), c.danger);
+    }
+    final near = budget.nearLines;
+    if (near.isNotEmpty) {
+      final names = near.map((l) => l.category.name).join(', ');
+      return ('$names sınıra yaklaşıyor', c.warn);
+    }
+    return ('Tüm kategoriler sınırın içinde', c.muted);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final (note, noteColor) = _note(c);
+    return MergeSemantics(
+      child: Pressable(
+        insetRing: true,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Bütçe',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: walletText(context, 14, weight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: box.maxWidth * 0.65,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: prefs.money(budget.spentKurus),
+                                style: walletText(
+                                  context,
+                                  14,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' / ${prefs.money(budget.limitKurus)}',
+                                style: walletText(context, 14, color: c.muted),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              ShareBar(
+                key: const Key('homeBudgetBar'),
+                share: budget.share,
+                color: budget.over ? c.dangerBar : c.text,
+                height: 6,
+              ),
+              const SizedBox(height: 10),
+              Text(note, style: walletText(context, 13, color: noteColor)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
