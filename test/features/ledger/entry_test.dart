@@ -613,8 +613,12 @@ void main() {
       await t.tap(find.bySemanticsLabel('Hareket ekle'));
       await t.pumpAndSettle();
 
-      expect(find.byKey(const Key('sheet')), findsOneWidget);
-      expect(isSelected(t, 'Gider'), isTrue);
+      final sheet = find.byKey(const Key('sheet'));
+      expect(sheet, findsOneWidget);
+      final giderNode = t.getSemantics(
+        find.descendant(of: sheet, matching: find.bySemanticsLabel('Gider')),
+      );
+      expect(giderNode.flagsCollection.isSelected.toBoolOrNull(), isTrue);
       expect(find.text('Neyle ödedin?'), findsOneWidget);
     });
   });

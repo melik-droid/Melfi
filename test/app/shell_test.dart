@@ -8,9 +8,9 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
-import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../support/db.dart';
+import '../support/ledger.dart';
 import '../support/wallet.dart';
 
 void main() {
@@ -38,8 +38,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          initialPrefsProvider.overrideWithValue(prefs),
-          walletProvider.overrideWithValue(AsyncData(testWallet())),
+          ...ledgerOverrides(prefs: prefs, wallet: testWallet()),
         ],
         child: MelfiApp(router: router),
       ),
@@ -73,7 +72,7 @@ void main() {
     await pumpApp(t);
     expect(find.text('Henüz kayıt yok.'), findsOneWidget);
     for (final (label, sentence) in [
-      ('Hareketler', 'Henüz hareket yok.'),
+      ('Hareketler', 'Bu ayda kayıt yok.'),
       ('Cüzdan', 'Henüz kart eklemedin.'),
       ('Bütçe', 'Henüz bütçe sınırı yok.'),
       ('Özet', 'Henüz kayıt yok.'),
