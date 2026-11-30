@@ -32,7 +32,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -42,7 +42,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -172,7 +172,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -182,7 +182,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -345,7 +345,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -355,7 +355,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -502,7 +502,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -512,7 +512,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -602,7 +602,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -612,7 +612,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -761,7 +761,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -771,7 +771,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -947,7 +947,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -957,7 +957,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -1325,7 +1325,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -1335,7 +1335,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -1678,7 +1678,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -1688,7 +1688,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           },
           {
@@ -1795,7 +1795,7 @@
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
-            "default_client_dart": "DateTime.now",
+            "default_client_dart": null,
             "dsl_features": []
           }
         ],
