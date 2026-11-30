@@ -2,7 +2,7 @@
 
 Gelir ve gider takibi. Tek Flutter kod tabanı: telefonda Android ve iOS uygulaması, bilgisayarda web uygulaması. Veriler önce cihazda tutulur (Drift / SQLite) ve internet olmadan çalışır.
 
-Uygulama sıfırdan yeniden yazılıyor. **Şu an temel hazır:** açık ve koyu tema, dört sekme, görünüm ayarları ve yeni veritabanı. Kayıt girme sonraki aşamalarda geliyor.
+Uygulama sıfırdan yeniden yazılıyor. **Şu an hazır:** açık ve koyu tema, dört sekme, görünüm ayarları, yeni veritabanı ve Cüzdan (banka hesapları ve nakit, kartlar, bakiye, borç, limit, kart sırası, varsayılan ödeme). Gelir ve gider girme sonraki aşamada geliyor.
 
 ## Kapsam
 
