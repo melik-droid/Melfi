@@ -256,16 +256,19 @@ void main() {
     await pumpApp(t);
     await t.tap(find.bySemanticsLabel('Ayarlar'));
     await t.pumpAndSettle();
-    final card = find.byType(MCard);
+    final cards = find.byType(MCard);
     final ring = find.byKey(const Key('focusRing'));
     for (var i = 0; i < 12; i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.tab);
       await t.pumpAndSettle();
       if (ring.evaluate().isEmpty) continue;
       final rect = t.getRect(ring);
-      if (t.getRect(card).contains(rect.center)) {
-        expect(t.getRect(card).intersect(rect), rect);
-        return;
+      for (var n = 0; n < cards.evaluate().length; n++) {
+        final card = t.getRect(cards.at(n));
+        if (card.contains(rect.center)) {
+          expect(card.intersect(rect), rect);
+          return;
+        }
       }
     }
     fail('no setting row took focus');

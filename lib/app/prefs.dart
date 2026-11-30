@@ -11,6 +11,7 @@ const _kurusKey = 'show_kurus';
 const _hideKey = 'hide_amounts';
 const _hapticsKey = 'haptics';
 const _budgetWarnKey = 'budget_warn_percent';
+const _openAddKey = 'open_add_on_launch';
 
 /// What the user chose in settings.
 @immutable
@@ -21,6 +22,7 @@ class AppPrefs {
     this.hideAmounts = false,
     this.haptics = true,
     this.budgetWarn = 90,
+    this.openAddOnLaunch = false,
   });
 
   /// Reads stored settings; anything unknown keeps its default.
@@ -42,6 +44,7 @@ class AppPrefs {
         '100' => 100,
         _ => defaults.budgetWarn,
       },
+      openAddOnLaunch: flag(_openAddKey, defaults.openAddOnLaunch),
     );
   }
 
@@ -54,18 +57,23 @@ class AppPrefs {
   /// or 100.
   final int budgetWarn;
 
+  /// Whether the app starts on the add expense sheet.
+  final bool openAddOnLaunch;
+
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? showKurus,
     bool? hideAmounts,
     bool? haptics,
     int? budgetWarn,
+    bool? openAddOnLaunch,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     showKurus: showKurus ?? this.showKurus,
     hideAmounts: hideAmounts ?? this.hideAmounts,
     haptics: haptics ?? this.haptics,
     budgetWarn: budgetWarn ?? this.budgetWarn,
+    openAddOnLaunch: openAddOnLaunch ?? this.openAddOnLaunch,
   );
 }
 
@@ -116,6 +124,18 @@ class PrefsNotifier extends Notifier<AppPrefs> {
 
   Future<void> setBudgetWarn(int percent) =>
       _change(state.copyWith(budgetWarn: percent), _budgetWarnKey, '$percent');
+
+  Future<void> setOpenAddOnLaunch(bool value) => _change(
+    state.copyWith(openAddOnLaunch: value),
+    _openAddKey,
+    value ? '1' : '0',
+  );
+
+  /// Reads the stored settings again, after the data was replaced.
+  Future<void> reload() async {
+    final stored = await ref.read(databaseProvider).readSettings();
+    if (ref.mounted) state = AppPrefs.fromSettings(stored);
+  }
 
   /// Shows [next] at once; if saving fails, goes back and says so.
   Future<void> _change(AppPrefs next, String key, String value) async {

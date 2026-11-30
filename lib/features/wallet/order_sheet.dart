@@ -130,7 +130,7 @@ class _Order extends ConsumerWidget {
         const SizedBox(height: 12),
         Pressable(
           borderRadius: BorderRadius.circular(Radii.button),
-          onTap: () => SheetController.of(context).push(_defaultPage()),
+          onTap: () => SheetController.of(context).push(defaultPaymentPage()),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -337,7 +337,8 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
   }
 }
 
-SheetPage _defaultPage() => SheetPage(
+/// The choice of what a new expense is paid with.
+SheetPage defaultPaymentPage() => SheetPage(
   title: 'Varsayılan ödeme',
   builder: (_) => const _DefaultPicker(),
 );

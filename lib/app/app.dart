@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/ledger/entry_sheet.dart';
 import '../features/recurring/recurring_model.dart';
 import 'prefs.dart';
 import 'router.dart';
@@ -19,6 +20,17 @@ class MelfiApp extends ConsumerStatefulWidget {
 
 class _MelfiAppState extends ConsumerState<MelfiApp> {
   late final GoRouter _router = widget.router ?? buildRouter();
+
+  @override
+  void initState() {
+    super.initState();
+    if (!ref.read(prefsProvider).openAddOnLaunch) return;
+    // Once per start, as soon as there is a page to open the sheet over.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (context != null && context.mounted) openEntry(context);
+    });
+  }
 
   @override
   void dispose() {
