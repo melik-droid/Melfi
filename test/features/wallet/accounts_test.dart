@@ -4,17 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
+import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/wallet/accounts_section.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../../support/host.dart';
+import '../../support/ledger.dart';
 import '../../support/wallet.dart';
 
 void main() {
   late FakeAccounts repo;
+  late FakeMoves moves;
 
   Future<void> pump(
     WidgetTester t, {
@@ -27,6 +32,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     repo = FakeAccounts();
+    moves = FakeMoves();
     await t.pumpWidget(
       host(
         ListView(
@@ -35,9 +41,11 @@ void main() {
         ),
         textScale: textScale,
         overrides: [
+          clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 10)),
           walletProvider.overrideWithValue(AsyncData(wallet ?? testWallet())),
           initialPrefsProvider.overrideWithValue(prefs),
           accountsRepoProvider.overrideWithValue(repo),
+          movesRepoProvider.overrideWithValue(moves),
         ],
       ),
     );
@@ -318,5 +326,95 @@ void main() {
     await t.tap(find.text('Kaydet'));
     await t.pumpAndSettle();
     expect(repo.calls, ['update b Ek hesap|Garanti|1000000']);
+  });
+
+  testWidgets('one account: no Aktar anywhere', (t) async {
+    await pump(t, wallet: testWallet(accounts: [cashAcc(balance: 50000)]));
+    expect(find.text('Aktar'), findsNothing);
+    await t.tap(find.text('Nakit'));
+    await t.pumpAndSettle();
+    expect(find.text('Aktar'), findsNothing);
+    expect(find.text('Bakiyeyi düzelt'), findsOneWidget);
+  });
+
+  testWidgets('Hesaplar Aktar sits at the right edge with short text', (
+    t,
+  ) async {
+    final shortWallet = testWallet(
+      accounts: [
+        cashAcc(balance: 200),
+        acc('a', name: 'A', balance: 300),
+      ],
+    );
+    await pump(t, wallet: shortWallet, size: const Size(600, 844));
+    final sectionRight = t.getTopRight(find.byType(AccountsSection)).dx;
+    final aktar = find.widgetWithText(MButton, 'Aktar');
+    expect(aktar, findsOneWidget);
+    final btn = t.widget<MButton>(aktar);
+    expect(btn.kind, MButtonKind.outline);
+    expect(btn.icon, Lu.arrowLeftRight);
+    expect(btn.expand, isFalse);
+    expect(t.getTopRight(aktar).dx, closeTo(sectionRight - 2, 1));
+
+    await t.tap(aktar);
+    await t.pumpAndSettle();
+    expect(find.text('Nereden'), findsOneWidget);
+    expect(find.text('Nereye'), findsOneWidget);
+  });
+
+  testWidgets('Aktar in the account detail starts from that account', (
+    t,
+  ) async {
+    await pump(t, wallet: sample);
+    await t.tap(find.text('Nakit'));
+    await t.pumpAndSettle();
+
+    final detailAktar = find.descendant(
+      of: find.byKey(const Key('sheet')),
+      matching: find.widgetWithText(MButton, 'Aktar'),
+    );
+    final fixBtn = find.descendant(
+      of: find.byKey(const Key('sheet')),
+      matching: find.widgetWithText(MButton, 'Bakiyeyi düzelt'),
+    );
+    expect(detailAktar, findsOneWidget);
+    expect(fixBtn, findsOneWidget);
+    expect(t.widget<MButton>(detailAktar).kind, MButtonKind.outline);
+    expect(t.widget<MButton>(fixBtn).kind, MButtonKind.soft);
+    // Side-by-side row: Aktar is to the left of Bakiyeyi düzelt.
+    expect(t.getCenter(detailAktar).dy, closeTo(t.getCenter(fixBtn).dy, 1));
+    expect(t.getTopRight(detailAktar).dx, lessThan(t.getTopLeft(fixBtn).dx));
+
+    await t.tap(detailAktar);
+    await t.pumpAndSettle();
+
+    final fromNakit = find.descendant(
+      of: find.byKey(const Key('transferFrom')),
+      matching: find.bySemanticsLabel('Nakit'),
+    );
+    expect(
+      t.getSemantics(fromNakit).flagsCollection.isSelected.toBoolOrNull(),
+      isTrue,
+    );
+
+    // Tap 5, 0, 0 on keypad and save to confirm fromId is Nakit.
+    for (final k in ['5', '0', '0']) {
+      final key = find.descendant(
+        of: find.byType(Keypad),
+        matching: find.text(k),
+      );
+      await t.ensureVisible(key);
+      await t.tap(key);
+      await t.pump();
+    }
+    final submit = find.descendant(
+      of: find.byKey(const Key('sheet')),
+      matching: find.widgetWithText(MButton, 'Aktar'),
+    );
+    await t.ensureVisible(submit);
+    await t.tap(submit);
+    await t.pumpAndSettle();
+
+    expect(moves.calls, ['add transfer $cashAccountId→a 50000 2026-11-30']);
   });
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../design/design.dart';
+import '../ledger/transfer_sheet.dart';
 import 'account_sheets.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
@@ -32,17 +33,35 @@ class AccountsSection extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider);
     final c = context.colors;
     final total = wallet.totalBalance;
+    final canTransfer = wallet.accounts.length >= 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Figure(
-            label: 'Toplam bakiye',
-            value: prefs.money(total),
-            size: 32,
-            color: total < 0 ? c.danger : null,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Figure(
+                  label: 'Toplam bakiye',
+                  value: prefs.money(total),
+                  size: 32,
+                  color: total < 0 ? c.danger : null,
+                ),
+              ),
+              if (canTransfer) ...[
+                const SizedBox(width: 12),
+                MButton(
+                  label: 'Aktar',
+                  icon: Lu.arrowLeftRight,
+                  kind: MButtonKind.outline,
+                  expand: false,
+                  onPressed: () => openTransfer(context),
+                ),
+              ],
+            ],
           ),
         ),
         const SizedBox(height: 12),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../data/repos/accounts_repo.dart';
 import '../../design/design.dart';
+import '../ledger/transfer_sheet.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
 
@@ -95,12 +96,36 @@ class _AccountDetail extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
-        MButton(
-          label: 'Bakiyeyi düzelt',
-          kind: MButtonKind.soft,
-          onPressed: () =>
-              sheet.push(accountFormPage(AccountFormMode.balance, account: v)),
-        ),
+        if (wallet!.accounts.length >= 2)
+          Row(
+            children: [
+              Expanded(
+                child: MButton(
+                  label: 'Aktar',
+                  kind: MButtonKind.outline,
+                  onPressed: () => sheet.push(transferPage(fromId: id)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MButton(
+                  label: 'Bakiyeyi düzelt',
+                  kind: MButtonKind.soft,
+                  onPressed: () => sheet.push(
+                    accountFormPage(AccountFormMode.balance, account: v),
+                  ),
+                ),
+              ),
+            ],
+          )
+        else
+          MButton(
+            label: 'Bakiyeyi düzelt',
+            kind: MButtonKind.soft,
+            onPressed: () => sheet.push(
+              accountFormPage(AccountFormMode.balance, account: v),
+            ),
+          ),
         const SizedBox(height: 10),
         MButton(
           label: 'Hesabı düzenle',
