@@ -8,6 +8,7 @@ import '../../core/format/money.dart';
 import '../../data/repos/cards_repo.dart';
 import '../../design/design.dart';
 import 'card_face.dart';
+import 'day_grid.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
 
@@ -334,53 +335,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
           dayTile(_DayField.due, 'Son ödeme günü', _due),
         ],
       ),
-      LayoutBuilder(
-        builder: (context, box) {
-          final columns = (box.maxWidth / 44).floor().clamp(5, 7);
-          final cell = box.maxWidth / columns;
-          return Wrap(
-            children: [
-              for (var day = 1; day <= 31; day++)
-                SizedBox(
-                  width: cell,
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: MergeSemantics(
-                      child: Semantics(
-                        selected: day == chosen,
-                        child: Pressable(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => _pickDay(day),
-                          haptic: Haptic.select,
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: day == chosen ? c.text : c.card,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: day == chosen ? c.text : c.line,
-                              ),
-                            ),
-                            child: Text(
-                              '$day',
-                              style: walletText(
-                                context,
-                                14,
-                                weight: FontWeight.w500,
-                                color: day == chosen ? c.bg : c.text,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+      DayGrid(selected: chosen, onPick: _pickDay),
       if (_daysError != null)
         Text(_daysError!, style: walletText(context, 12, color: c.danger)),
       MButton(

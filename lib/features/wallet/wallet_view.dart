@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The two parts of Cüzdan.
-enum WalletPart { cards, accounts }
+/// The parts of Cüzdan.
+enum WalletPart { cards, accounts, debts }
 
 /// What Cüzdan shows: a part, and the card opened in it, if any.
 class WalletView {

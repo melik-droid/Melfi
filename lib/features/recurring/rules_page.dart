@@ -6,6 +6,7 @@ import '../../app/today.dart';
 import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../../domain/recurrence.dart';
+import '../debts/loan_form.dart';
 import '../ledger/ledger_model.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
@@ -134,7 +135,7 @@ class _RulesState extends ConsumerState<_Rules> {
                       amount:
                           '${v.rule.kind == 'income' ? '+' : '−'}'
                           '${prefs.money(v.rule.amountKurus)}',
-                      onTap: () => sheet.push(ruleFormPage(rule: v.rule)),
+                      onTap: () => sheet.push(ruleOrLoanPage(v.rule)),
                     ),
                   ],
                 ],

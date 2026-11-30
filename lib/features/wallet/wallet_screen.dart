@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
+import '../debts/debts_section.dart';
 import '../screen_frame.dart';
 import 'accounts_section.dart';
 import 'cards_section.dart';
@@ -10,7 +11,7 @@ import 'wallet_model.dart';
 import 'wallet_motion.dart';
 import 'wallet_view.dart';
 
-/// Cüzdan: cards and accounts as they are now. The part and the open card live
+/// Cüzdan: cards, accounts and debts as they are now. The part and the open card live
 /// in [walletViewProvider], so Özet can open it on either.
 class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
@@ -52,11 +53,17 @@ class WalletScreen extends ConsumerWidget {
           label: 'Kart ekle',
           onPressed: () => openNewCard(context),
         ),
-      ] else
+      ] else if (view.part == WalletPart.accounts)
         MIconButton(
           icon: Lu.plus,
           label: 'Hesap ekle',
           onPressed: () => openNewAccount(context),
+        )
+      else
+        MIconButton(
+          icon: Lu.plus,
+          label: 'Borç ekle',
+          onPressed: () => openNewDebt(context),
         ),
     ];
 
@@ -64,7 +71,7 @@ class WalletScreen extends ConsumerWidget {
         ? 'selected'
         : showCards
         ? 'cards-$hasCards'
-        : 'accounts';
+        : view.part.name;
 
     return ScreenFrame(
       children: [
@@ -121,6 +128,7 @@ class WalletScreen extends ConsumerWidget {
               segments: const [
                 MSegment(WalletPart.cards, 'Kartlar'),
                 MSegment(WalletPart.accounts, 'Hesaplar'),
+                MSegment(WalletPart.debts, 'Borçlar'),
               ],
               value: view.part,
               onChanged: viewNotifier.showPart,
@@ -145,8 +153,7 @@ class WalletScreen extends ConsumerWidget {
             ),
             transitionBuilder: (child, animation) {
               if (reduce) return child;
-              final isIncoming =
-                  child.key == ValueKey(showCards ? 'cards' : 'accounts');
+              final isIncoming = child.key == ValueKey(view.part);
               return AnimatedBuilder(
                 animation: animation,
                 child: child,
@@ -163,13 +170,19 @@ class WalletScreen extends ConsumerWidget {
                 },
               );
             },
-            child: showCards
-                ? CardsSection(
-                    key: const ValueKey('cards'),
-                    selectedId: selected,
-                    onSelect: viewNotifier.select,
-                  )
-                : const AccountsSection(key: ValueKey('accounts')),
+            child: switch (view.part) {
+              WalletPart.cards => CardsSection(
+                key: const ValueKey(WalletPart.cards),
+                selectedId: selected,
+                onSelect: viewNotifier.select,
+              ),
+              WalletPart.accounts => const AccountsSection(
+                key: ValueKey(WalletPart.accounts),
+              ),
+              WalletPart.debts => const DebtsSection(
+                key: ValueKey(WalletPart.debts),
+              ),
+            },
           ),
       ],
     );

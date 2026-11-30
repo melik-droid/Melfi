@@ -5,12 +5,12 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../core/format/dates.dart';
 import '../../design/design.dart';
+import '../debts/loan_form.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/move_row.dart';
 import '../wallet/wallet_ui.dart';
 import 'pending_page.dart';
 import 'recurring_model.dart';
-import 'rule_form.dart';
 import 'rules_page.dart';
 
 String _signed(AppPrefs prefs, int kurus) =>
@@ -99,7 +99,7 @@ class UpcomingGroup extends ConsumerWidget {
                   insetRing: true,
                   borderRadius: BorderRadius.circular(Radii.card),
                   onTap: () =>
-                      showMelfiSheet<void>(context, ruleFormPage(rule: v.rule)),
+                      showMelfiSheet<void>(context, ruleOrLoanPage(v.rule)),
                   child: Opacity(
                     opacity: 0.55,
                     child: Padding(

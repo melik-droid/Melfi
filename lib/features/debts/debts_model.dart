@@ -4,6 +4,7 @@ import '../../app/today.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/debts_repo.dart';
 import '../../domain/debts.dart';
+import '../../domain/ledger.dart';
 import '../../domain/recurrence.dart';
 import '../ledger/ledger_model.dart';
 import '../recurring/recurring_model.dart';
@@ -43,12 +44,27 @@ class LoanView {
 }
 
 class DebtView {
-  const DebtView(this.debt, this.leftKurus);
+  const DebtView(this.debt, this.leftKurus, {this.payments = const []});
 
   final PersonalDebt debt;
   final int leftKurus;
 
+  /// Payments made through Melfi, newest first.
+  final List<Movement> payments;
+
   bool get closed => leftKurus == 0;
+}
+
+/// [debt] with its payments among [moves].
+DebtView buildDebtView(PersonalDebt debt, Iterable<Movement> moves) {
+  final payments = [
+    for (final m in moves)
+      if (m.personalDebtId == debt.id &&
+          m.deletedAt == null &&
+          m.status == 'posted')
+        m,
+  ]..sort(compareMoves);
+  return DebtView(debt, debtLeft(debt, payments), payments: payments);
 }
 
 /// The Borçlar part: open entries first, then the closed ones.
@@ -114,7 +130,7 @@ DebtsView buildDebts({
       ),
     );
   }
-  final debtViews = [for (final d in debts) DebtView(d, debtLeft(d, moves))];
+  final debtViews = [for (final d in debts) buildDebtView(d, moves)];
 
   List<T> openFirst<T>(List<T> all, bool Function(T) closed) => [
     ...all.where((v) => !closed(v)),

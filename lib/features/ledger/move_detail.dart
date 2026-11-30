@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../core/format/dates.dart';
+import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../debts/debts_model.dart';
@@ -12,6 +13,13 @@ import '../wallet/wallet_ui.dart';
 import 'entry_sheet.dart';
 import 'ledger_model.dart';
 import 'transfer_sheet.dart';
+
+/// What kind of income or expense [m] is.
+String _repeatKind(Movement m) => m.loanId != null
+    ? 'Kredi taksiti'
+    : m.ruleId != null
+    ? 'Tekrarlayan'
+    : 'Tek seferlik';
 
 /// A movement's details: amount, metadata, installment progress, edit and
 /// delete.
@@ -107,12 +115,12 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
         ('Kategori', view.category?.name ?? '—'),
         ('Tarih', longDate(move.date)),
         ('Ödeme', name(move.cardId ?? move.accountId)),
-        ('Tür', move.ruleId != null ? 'Tekrarlayan' : 'Tek seferlik'),
+        ('Tür', _repeatKind(move)),
       ] else if (move.kind == 'income') ...[
         ('Kategori', view.category?.name ?? '—'),
         ('Tarih', longDate(move.date)),
         ('Hesap', name(move.accountId)),
-        ('Tür', move.ruleId != null ? 'Tekrarlayan' : 'Tek seferlik'),
+        ('Tür', _repeatKind(move)),
       ] else if (move.kind == 'transfer') ...[
         (
           'Nereden → nereye',
