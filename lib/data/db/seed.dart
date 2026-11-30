@@ -1,0 +1,69 @@
+import 'package:drift/drift.dart';
+
+import '../../core/format/text.dart';
+import 'database.dart';
+
+/// First-launch rows. Their ids are fixed so two devices that sync later do not
+/// end up with duplicates.
+Future<void> seedDatabase(AppDatabase db) async {
+  await db
+      .into(db.accounts)
+      .insert(
+        AccountsCompanion.insert(
+          id: const Value('seed-cash'),
+          name: 'Nakit',
+          kind: 'cash',
+          openingBalanceKurus: 0,
+          openingAt: DateTime.now(),
+        ),
+      );
+  await _categories(db, 'expense', 'exp', _expense);
+  await _categories(db, 'income', 'inc', _income);
+}
+
+typedef _Seed = (String name, String icon, List<String> keywords);
+
+const List<_Seed> _expense = [
+  ('Market', 'shopping-cart', ['migros', 'bim', 'a101', 'şok', 'market']),
+  ('Yemek', 'utensils', ['kahve', 'yemek', 'restoran', 'döner']),
+  ('Ulaşım', 'car', ['shell', 'opet', 'taksi', 'metro', 'benzin']),
+  ('Fatura', 'receipt', ['fatura', 'elektrik', 'internet', 'doğalgaz']),
+  ('Giyim', 'shirt', ['waikiki', 'ayakkabı']),
+  ('Sağlık', 'heart-pulse', ['eczane', 'doktor']),
+  ('Elektronik', 'tv', []),
+  ('Eğlence', 'ticket', ['sinema', 'konser']),
+  ('Abonelik', 'repeat', ['netflix', 'spotify']),
+  ('Kira', 'house', ['kira']),
+  ('Diğer', 'ellipsis', []),
+];
+
+const List<_Seed> _income = [
+  ('Maaş', 'briefcase', []),
+  ('Ek iş', 'laptop', []),
+  ('Hediye', 'gift', []),
+  ('Diğer', 'ellipsis', []),
+];
+
+Future<void> _categories(
+  AppDatabase db,
+  String kind,
+  String prefix,
+  List<_Seed> seeds,
+) async {
+  for (final (index, (name, icon, keywords)) in seeds.indexed) {
+    await db
+        .into(db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            id: Value('seed-cat-$prefix-$index'),
+            name: name,
+            nameKey: trLower(name),
+            kind: kind,
+            icon: icon,
+            keywords: Value(keywords),
+            isFallback: Value(name == 'Diğer'),
+            sortOrder: Value(index),
+          ),
+        );
+  }
+}
