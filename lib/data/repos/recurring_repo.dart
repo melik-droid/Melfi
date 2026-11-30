@@ -20,6 +20,7 @@ class RuleDraft {
     this.endDate,
     this.remaining,
     required this.autoPost,
+    this.remind = false,
     required this.payment,
     required this.categoryId,
   });
@@ -40,6 +41,9 @@ class RuleDraft {
   /// How many more records may be written, for `count`.
   final int? remaining;
   final bool autoPost;
+
+  /// Whether the phone should say so the day before.
+  final bool remind;
   final PaymentRef payment;
   final String categoryId;
 }
@@ -357,7 +361,7 @@ class RecurringRepo {
       endKind: Value(d.endKind),
       endDate: Value(d.endKind == 'until' ? d.endDate : null),
       autoPost: Value(d.autoPost && !d.isVariable),
-      remind: const Value(false),
+      remind: Value(d.remind),
       accountId: Value(onCard ? null : d.payment.id),
       cardId: Value(onCard ? d.payment.id : null),
       categoryId: Value(d.categoryId),

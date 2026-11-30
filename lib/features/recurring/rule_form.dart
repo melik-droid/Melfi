@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/platform.dart';
 import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../core/format/dates.dart';
@@ -56,6 +57,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
   late String _kind;
   late bool _variable;
   late bool _auto;
+  late bool _remind;
   late Frequency _frequency;
   late int _weekday;
   late int _day;
@@ -98,6 +100,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
         : amountPrefill(_prefilled, prefs);
     _variable = rule?.isVariable ?? prefill?.isVariable ?? false;
     _auto = _variable || (rule?.autoPost ?? prefill?.autoPost ?? true);
+    _remind = rule?.remind ?? prefill?.remind ?? false;
     _frequency = schedule?.frequency ?? Frequency.monthly;
     _weekday = schedule?.weekday ?? today.weekday;
     _day = schedule?.dayOfMonth ?? today.day;
@@ -217,6 +220,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
       endDate: _endKind == 'until' ? _endMonth.last : null,
       remaining: _endKind == 'count' ? _remaining : null,
       autoPost: !_variable && _auto,
+      remind: _remind,
       payment: payment,
       categoryId: category.id,
     );
@@ -546,6 +550,17 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                         : 'Sen onaylayana kadar bekler.',
                     value: _auto,
                     onChanged: (value) => setState(() => _auto = value),
+                  ),
+                ),
+              ],
+              if (ref.watch(phoneProvider)) ...[
+                const SizedBox(height: 14),
+                MCard(
+                  padding: EdgeInsets.zero,
+                  child: MSwitchRow(
+                    label: '1 gün önce haber ver',
+                    value: _remind,
+                    onChanged: (value) => setState(() => _remind = value),
                   ),
                 ),
               ],

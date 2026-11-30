@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/platform.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
@@ -21,6 +22,7 @@ void main() {
     List<RecurringRule> rules = const [],
     Map<String, int> written = const {},
     AppPrefs prefs = const AppPrefs(),
+    bool phone = true,
     Size size = const Size(390, 844),
     double textScale = 1,
   }) async {
@@ -30,7 +32,10 @@ void main() {
     repo = FakeRecurring(rules: rules, written: written);
     await t.pumpWidget(
       ProviderScope(
-        overrides: ledgerOverrides(prefs: prefs, recurring: repo),
+        overrides: [
+          ...ledgerOverrides(prefs: prefs, recurring: repo),
+          phoneProvider.overrideWithValue(phone),
+        ],
         child: MaterialApp(
           theme: buildTheme(Brightness.light),
           builder: (context, app) => MediaQuery(
@@ -158,6 +163,7 @@ void main() {
     expect(draft.payment, PaymentRef(PaymentKind.card, 'max'));
     expect(draft.categoryId, 'market');
     expect(draft.autoPost, isTrue);
+    expect(draft.remind, isFalse);
     expect(draft.endKind, 'never');
     expect(find.text('Kira kaydedildi'), findsOneWidget);
     await tap(t, find.text('Geri al'));
@@ -383,5 +389,40 @@ void main() {
     final gone = rec('r1', name: 'Kira', amount: 100, day: 1, card: 'gone');
     await pumpPage(t, ruleFormPage(rule: gone));
     expect(find.textContaining('arşivde. Yeni bir ödeme'), findsOneWidget);
+  });
+
+  group('one day before', () {
+    const label = '1 gün önce haber ver';
+
+    bool value(WidgetTester t) =>
+        t.widget<MSwitchRow>(find.widgetWithText(MSwitchRow, label)).value;
+
+    testWidgets('a new rule can ask for it', (t) async {
+      await pumpPage(t, ruleFormPage());
+      await t.ensureVisible(find.text(label));
+      expect(value(t), isFalse);
+      await type(t, 'Ad', 'Kira');
+      await type(t, 'Tutar', '10');
+      await tap(t, find.text(label));
+      await tap(t, find.text('Kaydet'));
+      expect(repo.drafts.single.remind, isTrue);
+    });
+
+    testWidgets('a saved rule shows its choice and keeps it', (t) async {
+      final asks = rec('r1', name: 'Kira').copyWith(remind: true);
+      await pumpPage(t, ruleFormPage(rule: asks), rules: [asks]);
+      await t.ensureVisible(find.text(label));
+      expect(value(t), isTrue);
+      await tap(t, find.text('Kaydet'));
+      expect(repo.drafts.single.remind, isTrue);
+    });
+
+    testWidgets('the web has no switch and leaves the choice', (t) async {
+      final asks = rec('r1', name: 'Kira').copyWith(remind: true);
+      await pumpPage(t, ruleFormPage(rule: asks), rules: [asks], phone: false);
+      expect(find.text(label), findsNothing);
+      await tap(t, find.text('Kaydet'));
+      expect(repo.drafts.single.remind, isTrue);
+    });
   });
 }

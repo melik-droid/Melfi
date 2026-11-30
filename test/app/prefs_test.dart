@@ -116,6 +116,23 @@ void main() {
     expect(read(null), 90);
   });
 
+  test('the notice switches persist together', () async {
+    final db = testDb();
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+    const chosen = NoticePrefs(evening: false, eveningHour: 22, written: true);
+    await container.read(prefsProvider.notifier).setNotices(chosen);
+    expect(container.read(prefsProvider).notices, chosen);
+    final stored = await db.readSettings();
+    expect(stored['notify_evening'], '0');
+    expect(stored['notify_evening_hour'], '22');
+    expect(stored['notify_written'], '1');
+    expect(AppPrefs.fromSettings(stored).notices, chosen);
+  });
+
   test('the budget warning share persists', () async {
     final db = testDb();
     addTearDown(db.close);

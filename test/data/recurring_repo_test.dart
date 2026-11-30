@@ -39,6 +39,7 @@ void main() {
     int? remaining,
     DateTime? endDate,
     PaymentRef? payment,
+    bool remind = false,
   }) => RuleDraft(
     kind: 'expense',
     name: name,
@@ -53,6 +54,7 @@ void main() {
     endDate: endDate,
     remaining: remaining,
     autoPost: auto,
+    remind: remind,
     payment: payment ?? PaymentRef(PaymentKind.account, cashAccountId),
     categoryId: category,
   );
@@ -116,6 +118,16 @@ void main() {
     now = DateTime(2027, 4, 30, 9);
     await repo.generate(now);
     expect(await rows(), hasLength(2));
+  });
+
+  test('the reminder is stored, changed and restored', () async {
+    final id = await repo.add(draft(remind: true));
+    final before = await rule(id);
+    expect(before.remind, isTrue);
+    await repo.update(id, draft());
+    expect((await rule(id)).remind, isFalse);
+    await repo.restore(before);
+    expect((await rule(id)).remind, isTrue);
   });
 
   test('editing changes later dates only', () async {
