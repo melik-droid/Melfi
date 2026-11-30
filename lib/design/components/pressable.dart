@@ -11,6 +11,7 @@ class Pressable extends StatefulWidget {
     this.onTap,
     this.semanticLabel,
     this.borderRadius = BorderRadius.zero,
+    this.insetRing = false,
   });
 
   final Widget child;
@@ -21,6 +22,9 @@ class Pressable extends StatefulWidget {
 
   /// The child's corner radius, so the focus ring can follow it.
   final BorderRadius borderRadius;
+
+  /// Draws the focus ring inside the child, for rows inside a clipped card.
+  final bool insetRing;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -42,7 +46,7 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    const outset = _ringGap + _ringWidth;
+    final outset = widget.insetRing ? -_ringGap : _ringGap + _ringWidth;
 
     return Semantics(
       container: true,
@@ -91,7 +95,9 @@ class _PressableState extends State<Pressable> {
                         key: const Key('focusRing'),
                         decoration: BoxDecoration(
                           borderRadius: widget.borderRadius.add(
-                            BorderRadius.circular(outset),
+                            BorderRadius.circular(
+                              widget.insetRing ? 8 : outset,
+                            ),
                           ),
                           border: Border.all(
                             color: context.colors.accent,

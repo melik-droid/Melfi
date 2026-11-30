@@ -1,0 +1,165 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/app.dart';
+import 'package:melfi/app/prefs.dart';
+import 'package:melfi/app/router.dart';
+import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/providers.dart';
+import 'package:melfi/design/design.dart';
+
+import '../support/db.dart';
+
+void main() {
+  late AppDatabase db;
+  const bar = Key('bottomBar');
+
+  Future<void> pumpApp(
+    WidgetTester t, {
+    AppPrefs prefs = const AppPrefs(),
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    String location = '/',
+    bool settle = true,
+  }) async {
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    db = testDb();
+    await t.runAsync(db.readSettings);
+    final router = buildRouter(initialLocation: location);
+    addTearDown(router.dispose);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialPrefsProvider.overrideWithValue(prefs),
+        ],
+        child: MelfiApp(router: router),
+      ),
+    );
+    if (settle) await t.pumpAndSettle();
+  }
+
+  Finder tab(String label) =>
+      find.descendant(of: find.byKey(bar), matching: find.text(label));
+
+  Brightness brightness(WidgetTester t) =>
+      Theme.of(t.element(find.byType(ToastHost))).brightness;
+
+  testWidgets('first frame is dark for a dark user', (t) async {
+    await pumpApp(
+      t,
+      prefs: const AppPrefs(themeMode: ThemeMode.dark),
+      settle: false,
+    );
+    expect(brightness(t), Brightness.dark);
+  });
+
+  testWidgets('four tabs switch screens', (t) async {
+    await pumpApp(t);
+    expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+    for (final (label, sentence) in [
+      ('Hareketler', 'Henüz hareket yok.'),
+      ('Cüzdan', 'Henüz kart ya da hesap eklemedin.'),
+      ('Bütçe', 'Henüz bütçe sınırı yok.'),
+      ('Özet', 'Henüz kayıt yok.'),
+    ]) {
+      await t.tap(tab(label));
+      await t.pumpAndSettle();
+      expect(find.text(sentence), findsOneWidget, reason: label);
+      expect(
+        t.getSemantics(tab(label)),
+        isSemantics(isSelected: true, isButton: true),
+        reason: label,
+      );
+    }
+    expect(t.getSemantics(tab('Bütçe')), isSemantics(isSelected: false));
+    expect(find.byType(MButton), findsNothing);
+  });
+
+  testWidgets('an unknown address opens Özet', (t) async {
+    await pumpApp(t, location: '/yok');
+    expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+  });
+
+  testWidgets('the logo follows the theme', (t) async {
+    String logo() =>
+        (t.widget<Image>(find.byType(Image)).image as AssetImage).assetName;
+    await pumpApp(t, prefs: const AppPrefs(themeMode: ThemeMode.light));
+    expect(logo(), 'assets/brand/mark-light.png');
+    await pumpApp(t, prefs: const AppPrefs(themeMode: ThemeMode.dark));
+    expect(logo(), 'assets/brand/mark-dark.png');
+  });
+
+  testWidgets('settings changes the theme and stores it', (t) async {
+    await pumpApp(t, prefs: const AppPrefs(themeMode: ThemeMode.light));
+    await t.tap(find.bySemanticsLabel('Ayarlar'));
+    await t.pumpAndSettle();
+    expect(find.text('Görünüm'), findsOneWidget);
+
+    await t.tap(find.text('Koyu'));
+    await t.pumpAndSettle();
+    expect(brightness(t), Brightness.dark);
+
+    await t.tap(find.text('Kuruşları göster'));
+    await t.tap(find.text('Tutarları gizle'));
+    await t.pumpAndSettle();
+    final stored = await t.runAsync(db.readSettings);
+    expect(stored, {
+      'theme_mode': 'dark',
+      'show_kurus': '0',
+      'hide_amounts': '1',
+    });
+  });
+
+  testWidgets('a focused setting row keeps its ring inside the card', (
+    t,
+  ) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    await pumpApp(t);
+    await t.tap(find.bySemanticsLabel('Ayarlar'));
+    await t.pumpAndSettle();
+    final card = find.byType(MCard);
+    final ring = find.byKey(const Key('focusRing'));
+    for (var i = 0; i < 12; i++) {
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pumpAndSettle();
+      if (ring.evaluate().isEmpty) continue;
+      final rect = t.getRect(ring);
+      if (t.getRect(card).contains(rect.center)) {
+        expect(t.getRect(card).intersect(rect), rect);
+        return;
+      }
+    }
+    fail('no setting row took focus');
+  });
+
+  testWidgets('no overflow at 320×640 with text scale 1.6', (t) async {
+    await pumpApp(t, size: const Size(320, 640), textScale: 1.6);
+    for (final label in ['Hareketler', 'Cüzdan', 'Bütçe', 'Özet']) {
+      await t.tap(tab(label));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: label);
+    }
+    await t.tap(find.bySemanticsLabel('Ayarlar'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull, reason: 'sheet');
+  });
+
+  testWidgets('content is at most 560 wide on a wide screen', (t) async {
+    await pumpApp(t, size: const Size(1200, 900));
+    final text = find.text('Henüz kayıt yok.');
+    final screen = find.ancestor(of: text, matching: find.byType(ListView));
+    expect(t.getSize(screen).width, 560);
+    expect(t.getCenter(screen).dx, 600);
+  });
+}
