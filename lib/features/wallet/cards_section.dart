@@ -40,7 +40,7 @@ CardFaceData faceData(
   leftText: v.overLimit
       ? 'Limit aşımı ${prefs.money(-v.leftKurus)}'
       : 'Kalan ${prefs.money(v.leftKurus)}',
-  dueText: 'Son ödeme ${shortDate(v.due, today: today)}',
+  dueText: 'Son ödeme ${shortDate(v.due.due, today: today)}',
   isDefault: defaultPayment == PaymentRef(PaymentKind.card, v.card.id),
 );
 
@@ -507,7 +507,7 @@ class _CardPanel extends ConsumerWidget {
                     children: [
                       Expanded(child: date('Hesap kesim', v.nextCut)),
                       VerticalDivider(width: 25, thickness: 1, color: c.line),
-                      Expanded(child: date('Son ödeme', v.due)),
+                      Expanded(child: date('Son ödeme', v.due.due)),
                     ],
                   ),
                 ),

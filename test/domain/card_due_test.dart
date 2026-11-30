@@ -118,7 +118,10 @@ void main() {
     });
 
     test('stays quiet about a period that ended before the card was added', () {
-      final d = read(of: card(added: DateTime(2026, 12, 6, 10)), today: dec6);
+      final d = read(
+        of: card(added: DateTime(2026, 12, 6, 10)),
+        today: dec6,
+      );
       expect(d.status, DueStatus.untracked);
       expect(d.warns, isFalse);
       expect(d.chip, isNull);
@@ -126,17 +129,17 @@ void main() {
 
     test('still warns when the card was added on the due date', () {
       final added = card(added: DateTime(2026, 12, 5, 22));
-      expect(read(of: added, today: DateTime(2026, 12, 5)).status, DueStatus.ask);
+      expect(
+        read(of: added, today: DateTime(2026, 12, 5)).status,
+        DueStatus.ask,
+      );
       expect(read(of: added, today: dec6).status, DueStatus.late);
     });
   });
 
   group('with a statement', () {
     test('subtracts payments made from the cut day on', () {
-      final moves = [
-        pay(30000, nov25),
-        pay(10000, DateTime(2026, 11, 24)),
-      ];
+      final moves = [pay(30000, nov25), pay(10000, DateTime(2026, 11, 24))];
       final soon = read(moves: moves, statements: [stmt(80000, nov25)]);
       expect(soon.statementKurus, 80000);
       expect(soon.paidKurus, 30000);
@@ -179,12 +182,15 @@ void main() {
       expect(read(statements: [stmt(0, nov25)]).status, DueStatus.paid);
     });
 
-    test('with something left is late after the due date, warnings off too', () {
-      final d = read(statements: [stmt(80000, nov25)], today: dec6, warn: 0);
-      expect(d.status, DueStatus.late);
-      expect(d.warns, isTrue);
-      expect(d.chip, 'Gecikti');
-    });
+    test(
+      'with something left is late after the due date, warnings off too',
+      () {
+        final d = read(statements: [stmt(80000, nov25)], today: dec6, warn: 0);
+        expect(d.status, DueStatus.late);
+        expect(d.warns, isTrue);
+        expect(d.chip, 'Gecikti');
+      },
+    );
 
     test('names today and tomorrow in the chip', () {
       final s = [stmt(80000, nov25)];

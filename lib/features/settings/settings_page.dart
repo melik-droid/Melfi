@@ -4,6 +4,7 @@ import '../../design/design.dart';
 import '../categories/categories_page.dart';
 import '../recurring/rules_page.dart';
 import 'appearance_page.dart';
+import 'card_warnings_page.dart';
 
 /// The root Ayarlar sheet page.
 SheetPage settingsPage() =>
@@ -34,6 +35,11 @@ class _Settings extends StatelessWidget {
           _SettingRow(
             label: 'Tekrarlayanlar',
             onTap: () => sheet.push(rulesPage()),
+          ),
+          Divider(height: 1, thickness: 1, color: c.line),
+          _SettingRow(
+            label: 'Kart uyarıları',
+            onTap: () => sheet.push(cardWarningsPage()),
           ),
         ],
       ),

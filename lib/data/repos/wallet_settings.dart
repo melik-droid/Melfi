@@ -7,6 +7,7 @@ import '../db/seed.dart';
 
 const defaultPaymentKey = 'default_payment';
 const cardSortKey = 'card_sort';
+const dueWarnDaysKey = 'due_warn_days';
 
 enum PaymentKind { account, card }
 
@@ -48,6 +49,14 @@ enum CardSort { manual, debt, left }
 CardSort parseCardSort(String? s) =>
     CardSort.values.asNameMap()[s] ?? CardSort.manual;
 
+/// Days before a payment due date at which the app warns; 0 is off.
+int parseWarnDays(String? s) => switch (s) {
+  '0' => 0,
+  '3' => 3,
+  '7' => 7,
+  _ => 5,
+};
+
 Future<void> setDefaultPayment(AppDatabase db, PaymentRef ref) =>
     db.setSetting(defaultPaymentKey, ref.encode());
 
@@ -72,6 +81,8 @@ class WalletSettings {
   Future<void> saveSort(CardSort sort) => setCardSort(db, sort);
 
   Future<void> saveDefault(PaymentRef ref) => setDefaultPayment(db, ref);
+
+  Future<void> saveWarnDays(int days) => db.setSetting(dueWarnDaysKey, '$days');
 }
 
 final walletSettingsProvider = Provider<WalletSettings>(

@@ -54,14 +54,26 @@ Wallet build({
   List<Account>? accounts,
   List<CardRow> cards = const [],
   Map<String, String> settings = const {},
+  List<CardStatement> statements = const [],
 }) => buildWallet(
   accounts: accounts ?? [acc(cashAccountId, kind: 'cash')],
   cards: cards,
   moves: const [],
   purchases: const [],
+  statements: statements,
   settings: settings,
   today: today,
 );
+
+CardStatement statement(String cardId, int amount, DateTime cut) =>
+    CardStatement(
+      id: 's-$cardId',
+      createdAt: t0,
+      updatedAt: t0,
+      cardId: cardId,
+      cutDate: cut,
+      amountKurus: amount,
+    );
 
 void main() {
   final cash = PaymentRef(PaymentKind.account, cashAccountId);
@@ -148,7 +160,44 @@ void main() {
   test('card dates', () {
     final v = build(cards: [card('a')]).cards.single;
     expect(v.nextCut, DateTime(2026, 12, 25));
-    expect(v.due, DateTime(2026, 12, 5));
+    expect(v.due.due, DateTime(2026, 12, 5));
+  });
+
+  test('warn days: 0, 3, 5 or 7, otherwise 5', () {
+    expect(build().warnDays, 5);
+    for (final days in [0, 3, 5, 7]) {
+      expect(build(settings: {dueWarnDaysKey: '$days'}).warnDays, days);
+    }
+    for (final junk in ['4', '-1', 'x', '']) {
+      expect(parseWarnDays(junk), 5);
+    }
+  });
+
+  test('warnings: asking or warning cards, soonest due first', () {
+    final cut = DateTime(2026, 11, 25);
+    final cards = [
+      // Asks; due in 5 days.
+      card('ask', debt: 100, order: 0),
+      // Statement left, due in 5 days.
+      card('soon', debt: 100, order: 1),
+      // No debt, nothing to say.
+      card('none', order: 2),
+      // Paid statement.
+      card('paid', debt: 100, order: 3),
+    ];
+    final statements = [statement('soon', 100, cut), statement('paid', 0, cut)];
+    final w = build(cards: cards, statements: statements);
+    expect(w.warnings.map((c) => c.card.id), ['ask', 'soon']);
+    expect(w.hasUrgent, isTrue);
+
+    // Off: the statement question stays, the yellow warning goes.
+    final off = build(
+      cards: cards,
+      statements: statements,
+      settings: {dueWarnDaysKey: '0'},
+    );
+    expect(off.warnings.map((c) => c.card.id), ['ask']);
+    expect(off.hasUrgent, isFalse);
   });
 
   test('art follows the id, not the position', () {

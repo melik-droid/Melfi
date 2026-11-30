@@ -332,6 +332,12 @@ class FakeMoves implements MovesRepo {
           '${d.installments}',
     TransferDraft() =>
       'transfer ${d.fromId}→${d.toId} ${d.amountKurus} ${_day.toSql(d.date)}',
+    CardPaymentDraft() =>
+      'cardPayment ${d.accountId}→${d.cardId} ${d.amountKurus} '
+          '${_day.toSql(d.date)}',
+    DebtPaymentDraft() =>
+      'debtPayment ${d.accountId}→${d.debtId} ${d.amountKurus} '
+          '${_day.toSql(d.date)}',
   };
 
   String _noteText(String? note) {

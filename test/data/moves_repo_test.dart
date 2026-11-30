@@ -532,6 +532,123 @@ void main() {
     });
   });
 
+  test(
+    'a card payment lowers the balance and the debt, and is no expense',
+    () async {
+      t = DateTime(2026, 11, 20, 9);
+      final card = await addCard(debt: 100000);
+      t = DateTime(2026, 11, 30, 10);
+      final ref = await repo.add(
+        CardPaymentDraft(
+          accountId: cashAccountId,
+          cardId: card,
+          amountKurus: 30000,
+          date: DateTime(2026, 11, 30),
+        ),
+      );
+      final m = await move(ref.id);
+      expect(m.kind, 'card_payment');
+      expect(m.accountId, cashAccountId);
+      expect(m.cardId, card);
+      expect(m.categoryId, isNull);
+
+      final today = DateTime(2026, 11, 30);
+      final c = (await db.select(db.cards).get()).single;
+      expect(cardDebt(c, await allMoves(), const [], today: today), 70000);
+      final account = await (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(cashAccountId))).getSingle();
+      expect(
+        accountBalance(account, await allMoves(), today: today),
+        account.openingBalanceKurus - 30000,
+      );
+      expect(totalsOf(await allMoves()).expense, 0);
+      expect(totalsOf(await allMoves()).income, 0);
+    },
+  );
+
+  test('editing a payment keeps its createdAt; delete and restore', () async {
+    t = DateTime(2026, 11, 20, 9);
+    final card = await addCard(debt: 100000);
+    final draft = CardPaymentDraft(
+      accountId: cashAccountId,
+      cardId: card,
+      amountKurus: 30000,
+      date: DateTime(2026, 11, 20),
+    );
+    final old = await repo.add(draft);
+    t = DateTime(2026, 11, 30, 10);
+    final added = await repo.replace(
+      old,
+      CardPaymentDraft(
+        accountId: cashAccountId,
+        cardId: card,
+        amountKurus: 40000,
+        date: DateTime(2026, 11, 20),
+      ),
+    );
+    expect((await move(added.id)).createdAt, DateTime(2026, 11, 20, 9));
+    expect((await move(old.id)).deletedAt, isNotNull);
+    await repo.remove(added);
+    expect((await move(added.id)).deletedAt, isNotNull);
+    await repo.restore(added);
+    expect((await move(added.id)).deletedAt, isNull);
+  });
+
+  test('a debt payment goes from an account to a person', () async {
+    await db
+        .into(db.personalDebts)
+        .insert(
+          PersonalDebtsCompanion.insert(
+            id: const Value('ali'),
+            personName: 'Ali',
+            totalKurus: 50000,
+            createdAt: t,
+            updatedAt: t,
+          ),
+        );
+    final ref = await repo.add(
+      DebtPaymentDraft(
+        accountId: cashAccountId,
+        debtId: 'ali',
+        amountKurus: 10000,
+        date: DateTime(2026, 11, 30),
+      ),
+    );
+    final m = await move(ref.id);
+    expect(m.kind, 'debt_payment');
+    expect(m.accountId, cashAccountId);
+    expect(m.personalDebtId, 'ali');
+    expect(m.cardId, isNull);
+
+    // A removed debt still names its payments.
+    await db
+        .update(db.personalDebts)
+        .write(PersonalDebtsCompanion(deletedAt: Value(t)));
+    expect((await repo.watchNames().first)['ali'], 'Ali');
+  });
+
+  test('payments need a positive amount and a date up to today', () async {
+    final card = await addCard();
+    for (final draft in <Draft>[
+      CardPaymentDraft(
+        accountId: cashAccountId,
+        cardId: card,
+        amountKurus: 0,
+        date: DateTime(2026, 11, 30),
+      ),
+      DebtPaymentDraft(
+        accountId: cashAccountId,
+        debtId: 'ali',
+        amountKurus: 100,
+        date: DateTime(2026, 12, 1),
+      ),
+    ]) {
+      await expectLater(repo.add(draft), throwsArgumentError);
+    }
+    expect(await allMoves(), isEmpty);
+  });
+
   test('names include archived cards and accounts', () async {
     final card = await addCard();
     final accounts = AccountsRepo(db);

@@ -7,8 +7,10 @@ import '../../data/db/providers.dart';
 import '../../data/db/seed.dart';
 import '../../data/repos/accounts_repo.dart';
 import '../../data/repos/cards_repo.dart';
+import '../../data/repos/statements_repo.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../domain/card_cycle.dart';
+import '../../domain/card_due.dart';
 import '../../domain/wallet_math.dart';
 
 class AccountView {
@@ -45,8 +47,8 @@ class CardView {
   /// The next statement cut, today included.
   final DateTime nextCut;
 
-  /// The payment due date after the last cut.
-  final DateTime due;
+  /// The period since the last cut: due date, statement and warnings.
+  final CardDue due;
 
   /// Which of the three line patterns the face draws.
   final int art;
@@ -63,12 +65,32 @@ class Wallet {
     required this.cards,
     required this.sort,
     required this.defaultPayment,
+    this.warnDays = 5,
   });
 
   final List<AccountView> accounts;
   final List<CardView> cards;
   final CardSort sort;
   final PaymentRef defaultPayment;
+
+  /// The warning threshold in days; 0 when warnings are off.
+  final int warnDays;
+
+  /// Cards asking for their statement amount or warning, soonest due first.
+  List<CardView> get warnings {
+    final found = [
+      for (final (i, c) in cards.indexed)
+        if (c.due.status == DueStatus.ask || c.due.warns) (i, c),
+    ];
+    found.sort(
+      (a, b) =>
+          _then(a.$2.due.daysLeft.compareTo(b.$2.due.daysLeft), a.$1 - b.$1),
+    );
+    return [for (final f in found) f.$2];
+  }
+
+  /// Whether a card's payment is near or late.
+  bool get hasUrgent => cards.any((c) => c.due.warns);
 
   int get totalBalance => accounts.fold(0, (s, a) => s + a.balanceKurus);
   int get totalDebt =>
@@ -91,6 +113,7 @@ Wallet buildWallet({
   required List<Movement> moves,
   required List<InstallmentPurchase> purchases,
   required Map<String, String> settings,
+  List<CardStatement> statements = const [],
   required DateTime today,
 }) {
   final liveAccounts = [
@@ -105,16 +128,28 @@ Wallet buildWallet({
   ];
 
   final sort = parseCardSort(settings[cardSortKey]);
+  final warnDays = parseWarnDays(settings[dueWarnDaysKey]);
+  CardView view(CardRow c) {
+    final debt = cardDebt(c, moves, purchases, today: today);
+    return CardView(
+      card: c,
+      debtKurus: debt,
+      nextCut: nextCutOnOrAfter(c.statementDay, today),
+      due: cardDue(
+        c,
+        moves: moves,
+        statements: statements,
+        debtKurus: debt,
+        warnDays: warnDays,
+        today: today,
+      ),
+      art: _art(c.id),
+    );
+  }
+
   final cardViews = [
     for (final c in cards)
-      if (c.deletedAt == null && c.archivedAt == null)
-        CardView(
-          card: c,
-          debtKurus: cardDebt(c, moves, purchases, today: today),
-          nextCut: nextCutOnOrAfter(c.statementDay, today),
-          due: dueAfter(lastCut(c.statementDay, today), c.dueDay),
-          art: _art(c.id),
-        ),
+      if (c.deletedAt == null && c.archivedAt == null) view(c),
   ];
   int manual(CardView a, CardView b) {
     final c = a.card.sortOrder.compareTo(b.card.sortOrder);
@@ -144,6 +179,7 @@ Wallet buildWallet({
     cards: cardViews,
     sort: sort,
     defaultPayment: exists ? stored! : cash,
+    warnDays: warnDays,
   );
 }
 
@@ -179,6 +215,10 @@ final _settingsStream = StreamProvider<Map<String, String>>((ref) {
       .map((rows) => {for (final r in rows) r.key: r.value});
 });
 
+final _statementsStream = StreamProvider<List<CardStatement>>(
+  (ref) => ref.watch(statementsRepoProvider).watchAll(),
+);
+
 /// Accounts, cards, balances and debts, kept up to date.
 final walletProvider = Provider<AsyncValue<Wallet>>((ref) {
   final parts = (
@@ -187,6 +227,7 @@ final walletProvider = Provider<AsyncValue<Wallet>>((ref) {
     ref.watch(_movesStream),
     ref.watch(_purchasesStream),
     ref.watch(_settingsStream),
+    ref.watch(_statementsStream),
   );
   for (final AsyncValue<Object?> p in [
     parts.$1,
@@ -194,17 +235,24 @@ final walletProvider = Provider<AsyncValue<Wallet>>((ref) {
     parts.$3,
     parts.$4,
     parts.$5,
+    parts.$6,
   ]) {
     if (p.hasError) return AsyncError(p.error!, p.stackTrace!);
   }
-  final (a, c, m, p, s) = (
+  final (a, c, m, p, s, t) = (
     parts.$1.value,
     parts.$2.value,
     parts.$3.value,
     parts.$4.value,
     parts.$5.value,
+    parts.$6.value,
   );
-  if (a == null || c == null || m == null || p == null || s == null) {
+  if (a == null ||
+      c == null ||
+      m == null ||
+      p == null ||
+      s == null ||
+      t == null) {
     return const AsyncLoading();
   }
   return AsyncData(
@@ -214,6 +262,7 @@ final walletProvider = Provider<AsyncValue<Wallet>>((ref) {
       moves: m,
       purchases: p,
       settings: s,
+      statements: t,
       today: ref.watch(todayProvider),
     ),
   );

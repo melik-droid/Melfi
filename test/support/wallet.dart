@@ -65,13 +65,17 @@ Wallet testWallet({
   List<Account>? accounts,
   List<CardRow> cards = const [],
   Map<String, String> settings = const {},
+  List<Movement> moves = const [],
+  List<CardStatement> statements = const [],
+  DateTime? today,
 }) => buildWallet(
   accounts: accounts ?? [cashAcc()],
   cards: cards,
-  moves: const [],
+  moves: moves,
   purchases: const [],
+  statements: statements,
   settings: settings,
-  today: walletToday,
+  today: today ?? walletToday,
 );
 
 /// Records what the screens ask the accounts repository to do.
@@ -212,4 +216,7 @@ class FakeWalletSettings implements WalletSettings {
   @override
   Future<void> saveDefault(PaymentRef ref) async =>
       calls.add('default ${ref.encode()}');
+
+  @override
+  Future<void> saveWarnDays(int days) async => calls.add('warnDays $days');
 }

@@ -56,6 +56,36 @@ class TransferDraft extends Draft {
   final DateTime date;
 }
 
+/// A payment to a card from an account. It is not an expense.
+class CardPaymentDraft extends Draft {
+  const CardPaymentDraft({
+    required this.accountId,
+    required this.cardId,
+    required this.amountKurus,
+    required this.date,
+  });
+
+  final String accountId;
+  final String cardId;
+  final int amountKurus;
+  final DateTime date;
+}
+
+/// A payment of a personal debt from an account. It is not an expense.
+class DebtPaymentDraft extends Draft {
+  const DebtPaymentDraft({
+    required this.accountId,
+    required this.debtId,
+    required this.amountKurus,
+    required this.date,
+  });
+
+  final String accountId;
+  final String debtId;
+  final int amountKurus;
+  final DateTime date;
+}
+
 /// A saved entry: one movement, or an installment purchase with its
 /// movements.
 @immutable
@@ -91,7 +121,7 @@ class PurchaseRef extends EntryRef {
   String get _prefix => 'purchase';
 }
 
-/// Income, expenses, installment purchases and transfers. An edit replaces
+/// Income, expenses, installment purchases, transfers and payments. An edit replaces
 /// the old record with a new one that keeps the old `createdAt`.
 class MovesRepo {
   MovesRepo(this.db);
@@ -196,12 +226,14 @@ class MovesRepo {
     db.installmentPurchases,
   )..where((p) => p.deletedAt.isNull())).watch();
 
-  /// Account and card names by id, archived ones included.
+  /// Account and card names by id, archived ones included, and the people of
+  /// personal debts, removed ones included: their payments stay listed.
   Stream<Map<String, String>> watchNames() => db
       .customSelect(
         'SELECT id, name FROM accounts WHERE deleted_at IS NULL '
-        'UNION ALL SELECT id, name FROM cards WHERE deleted_at IS NULL',
-        readsFrom: {db.accounts, db.cards},
+        'UNION ALL SELECT id, name FROM cards WHERE deleted_at IS NULL '
+        'UNION ALL SELECT id, person_name AS name FROM personal_debts',
+        readsFrom: {db.accounts, db.cards, db.personalDebts},
       )
       .watch()
       .map(
@@ -250,6 +282,8 @@ class MovesRepo {
     final (amount, date) = switch (d) {
       EntryDraft() => (d.amountKurus, d.date),
       TransferDraft() => (d.amountKurus, d.date),
+      CardPaymentDraft() => (d.amountKurus, d.date),
+      DebtPaymentDraft() => (d.amountKurus, d.date),
     };
     if (amount <= 0) {
       throw ArgumentError.value(amount, 'amountKurus', 'must be positive');
@@ -281,6 +315,8 @@ class MovesRepo {
         if (fromId == toId) {
           throw ArgumentError.value(toId, 'toId', 'is the source account');
         }
+      case CardPaymentDraft() || DebtPaymentDraft():
+        break;
     }
   }
 
@@ -305,6 +341,26 @@ class MovesRepo {
               ),
             );
         return MoveRef(id);
+      case CardPaymentDraft():
+        return _insertPayment(
+          createdAt,
+          now,
+          kind: 'card_payment',
+          amountKurus: d.amountKurus,
+          date: d.date,
+          accountId: d.accountId,
+          cardId: d.cardId,
+        );
+      case DebtPaymentDraft():
+        return _insertPayment(
+          createdAt,
+          now,
+          kind: 'debt_payment',
+          amountKurus: d.amountKurus,
+          date: d.date,
+          accountId: d.accountId,
+          debtId: d.debtId,
+        );
       case EntryDraft(installments: > 1):
         return _insertPurchase(d, createdAt, now);
       case EntryDraft():
@@ -328,6 +384,35 @@ class MovesRepo {
             );
         return MoveRef(id);
     }
+  }
+
+  Future<EntryRef> _insertPayment(
+    DateTime createdAt,
+    DateTime now, {
+    required String kind,
+    required int amountKurus,
+    required DateTime date,
+    required String accountId,
+    String? cardId,
+    String? debtId,
+  }) async {
+    final id = newId();
+    await db
+        .into(db.movements)
+        .insert(
+          MovementsCompanion.insert(
+            id: Value(id),
+            kind: kind,
+            amountKurus: amountKurus,
+            date: dateOnly(date),
+            accountId: Value(accountId),
+            cardId: Value(cardId),
+            personalDebtId: Value(debtId),
+            createdAt: createdAt,
+            updatedAt: now,
+          ),
+        );
+    return MoveRef(id);
   }
 
   /// The purchase and its installments, on the cuts of the card's current
