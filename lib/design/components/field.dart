@@ -39,7 +39,10 @@ class MTextField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: text.bodySmall!.copyWith(color: c.muted)),
+        // The field below carries the label for screen readers.
+        ExcludeSemantics(
+          child: Text(label, style: text.bodySmall!.copyWith(color: c.muted)),
+        ),
         const SizedBox(height: 6),
         Semantics(
           label: label,

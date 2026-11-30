@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
+import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
+import 'package:melfi/design/design.dart';
+import 'package:drift/native.dart';
 
 import '../support/db.dart';
 
@@ -76,4 +79,30 @@ void main() {
     expect(prefs.themeMode, ThemeMode.system);
     expect(errors.single, isA<TimeoutException>());
   });
+
+  test('a failed preference save reverts and says so', () async {
+    final db = _BrokenSettings();
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+    await container.read(prefsProvider.notifier).setHideAmounts(true);
+    expect(container.read(prefsProvider).hideAmounts, isFalse);
+    expect(container.read(toastProvider)?.message, 'Ayar kaydedilemedi.');
+  });
+
+  test('money follows preferences', () {
+    expect(const AppPrefs(showKurus: false).money(14050), '₺141');
+    expect(const AppPrefs(hideAmounts: true).money(-45000), '−₺•••');
+    expect(const AppPrefs().money(4200000, plusSign: true), '+₺42.000');
+  });
+}
+
+class _BrokenSettings extends AppDatabase {
+  _BrokenSettings() : super(NativeDatabase.memory());
+
+  @override
+  Future<void> setSetting(String key, String value) async =>
+      throw StateError('disk full');
 }

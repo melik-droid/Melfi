@@ -133,6 +133,13 @@ void main() {
     );
   });
 
+  testWidgets('text field label is announced once', (t) async {
+    final semantics = t.ensureSemantics();
+    await t.pumpWidget(host(const MTextField(label: 'Hesap adı')));
+    expect(find.bySemanticsLabel('Hesap adı'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('text field shows label and error text', (t) async {
     String? typed;
     await t.pumpWidget(

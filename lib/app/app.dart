@@ -30,6 +30,9 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
     return MaterialApp.router(
       title: 'Melfi',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('tr', 'TR'),
+      supportedLocales: const [Locale('tr', 'TR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ref.watch(prefsProvider.select((p) => p.themeMode)),

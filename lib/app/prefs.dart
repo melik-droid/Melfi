@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format/money.dart';
 import '../data/db/providers.dart';
+import '../design/components/toast.dart';
 
 const _themeKey = 'theme_mode';
 const _kurusKey = 'show_kurus';
@@ -47,6 +49,17 @@ class AppPrefs {
   );
 }
 
+extension MoneyPrefs on AppPrefs {
+  /// [kurus] formatted the way the user asked: kuruş shown or not, digits
+  /// hidden or not.
+  String money(int kurus, {bool plusSign = false}) => formatMoney(
+    kurus,
+    showKurus: showKurus,
+    hidden: hideAmounts,
+    plusSign: plusSign,
+  );
+}
+
 /// The preferences at launch. Startup reads them before the first frame so a
 /// dark theme never flashes light.
 Future<AppPrefs> loadPrefs(
@@ -69,23 +82,27 @@ class PrefsNotifier extends Notifier<AppPrefs> {
   @override
   AppPrefs build() => ref.watch(initialPrefsProvider);
 
-  Future<void> setThemeMode(ThemeMode mode) {
-    state = state.copyWith(themeMode: mode);
-    return _store(_themeKey, mode.name);
-  }
+  Future<void> setThemeMode(ThemeMode mode) =>
+      _change(state.copyWith(themeMode: mode), _themeKey, mode.name);
 
-  Future<void> setShowKurus(bool value) {
-    state = state.copyWith(showKurus: value);
-    return _store(_kurusKey, value ? '1' : '0');
-  }
+  Future<void> setShowKurus(bool value) =>
+      _change(state.copyWith(showKurus: value), _kurusKey, value ? '1' : '0');
 
-  Future<void> setHideAmounts(bool value) {
-    state = state.copyWith(hideAmounts: value);
-    return _store(_hideKey, value ? '1' : '0');
-  }
+  Future<void> setHideAmounts(bool value) =>
+      _change(state.copyWith(hideAmounts: value), _hideKey, value ? '1' : '0');
 
-  Future<void> _store(String key, String value) =>
-      ref.read(databaseProvider).setSetting(key, value);
+  /// Shows [next] at once; if saving fails, goes back and says so.
+  Future<void> _change(AppPrefs next, String key, String value) async {
+    final previous = state;
+    state = next;
+    try {
+      await ref.read(databaseProvider).setSetting(key, value);
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      ref.read(toastProvider.notifier).show('Ayar kaydedilemedi.');
+    }
+  }
 }
 
 final prefsProvider = NotifierProvider<PrefsNotifier, AppPrefs>(

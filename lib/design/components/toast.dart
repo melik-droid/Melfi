@@ -86,12 +86,16 @@ class ToastHost extends ConsumerWidget {
                   child: AnimatedBuilder(
                     animation: animation,
                     child: child,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(
-                        0,
-                        reduce ? 0 : 16 * (1 - animation.value),
+                    // A leaving toast no longer takes taps.
+                    builder: (context, child) => IgnorePointer(
+                      ignoring: animation.status == AnimationStatus.reverse,
+                      child: Transform.translate(
+                        offset: Offset(
+                          0,
+                          reduce ? 0 : 16 * (1 - animation.value),
+                        ),
+                        child: child,
                       ),
-                      child: child,
                     ),
                   ),
                 ),

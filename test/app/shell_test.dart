@@ -59,6 +59,13 @@ void main() {
     expect(brightness(t), Brightness.dark);
   });
 
+  testWidgets('Material texts are Turkish', (t) async {
+    await pumpApp(t);
+    final context = t.element(find.byKey(bar));
+    expect(MaterialLocalizations.of(context).okButtonLabel, 'Tamam');
+    expect(Localizations.localeOf(context), const Locale('tr', 'TR'));
+  });
+
   testWidgets('four tabs switch screens', (t) async {
     await pumpApp(t);
     expect(find.text('Henüz kayıt yok.'), findsOneWidget);
