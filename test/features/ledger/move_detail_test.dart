@@ -638,4 +638,21 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a record on an archived card or account cannot be edited', (
+    t,
+  ) async {
+    for (final record in [
+      mv('m1', card: 'archived'),
+      mv('m1', account: 'archived'),
+      mv('m1', kind: 'transfer', account: 'is', toAccount: 'archived'),
+    ]) {
+      await t.pumpWidget(const SizedBox());
+      await pumpDetail(t, 'm1', items: [record]);
+
+      expect(find.text('Düzenle'), findsNothing);
+      expect(find.textContaining('arşivde'), findsOneWidget);
+      expect(find.text('Sil'), findsOneWidget);
+    }
+  });
 }

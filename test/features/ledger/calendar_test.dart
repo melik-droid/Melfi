@@ -61,6 +61,19 @@ void main() {
     expect(t.getCenter(find.text('1')).dx, closeTo(sundayX, 1));
     expect(t.getCenter(find.text('2')).dx, closeTo(mondayX, 1));
 
+    for (final label in const [
+      'Önceki yıl',
+      'Önceki ay',
+      'Sonraki ay',
+      'Sonraki yıl',
+    ]) {
+      expect(
+        t.getSize(find.bySemanticsLabel(label)),
+        const Size.square(44),
+        reason: label,
+      );
+    }
+
     final novHeight = t.getSize(find.byType(MonthCalendar)).height;
     await t.tap(find.bySemanticsLabel('Önceki ay'));
     await t.pump();

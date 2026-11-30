@@ -209,7 +209,7 @@ class _NavButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.field),
         onTap: onTap,
         child: SizedBox.square(
-          dimension: 40,
+          dimension: 44,
           child: Center(child: Icon(icon, size: 18, color: color)),
         ),
       ),

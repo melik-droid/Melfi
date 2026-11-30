@@ -5,6 +5,7 @@ import '../../app/prefs.dart';
 import '../../core/format/dates.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
+import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'entry_sheet.dart';
 import 'ledger_model.dart';
@@ -117,10 +118,24 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
       ],
     ];
 
-    final canEdit =
+    final editable =
         move.kind == 'transfer' ||
         move.kind == 'income' ||
         (move.kind == 'expense' && (!isInstallment || purchase != null));
+    // The edit forms only offer live accounts and cards, so saving a record on
+    // an archived one would silently move it elsewhere.
+    final wallet = ref.watch(walletProvider).value;
+    final live = {
+      ...?wallet?.accounts.map((a) => a.account.id),
+      ...?wallet?.cards.map((c) => c.card.id),
+    };
+    final used = [
+      if (isInstallment) purchase?.cardId else move.cardId,
+      move.accountId,
+      move.toAccountId,
+    ].nonNulls;
+    final archived = wallet != null && !used.every(live.contains);
+    final canEdit = editable && wallet != null && !archived;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,6 +196,12 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
           const SizedBox(height: 14),
           FormNote(
             'Bu alışverişin ${purchase.installmentCount} taksidinin hepsi silinir.',
+          ),
+        ],
+        if (editable && archived) ...[
+          const SizedBox(height: 14),
+          const FormNote(
+            'Bu kaydın hesabı ya da kartı arşivde, bu yüzden düzenlenemez.',
           ),
         ],
         SizedBox(height: _confirmDelete ? 12 : 16),

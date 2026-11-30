@@ -624,4 +624,42 @@ void main() {
     await openSheet(t, wallet: w, size: const Size(320, 640), textScale: 1.6);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('preview ignores a transfer older than the opening balance', (
+    t,
+  ) async {
+    // Both balances were set on 1 Nov, after this October transfer, so
+    // editing it changes neither of them.
+    await openSheet(
+      t,
+      page: transferPage(
+        editing: mv(
+          't1',
+          kind: 'transfer',
+          account: 'is',
+          toAccount: cashAccountId,
+          amount: 50000,
+          date: DateTime(2026, 10, 5),
+          created: DateTime(2026, 10, 5, 12),
+        ),
+      ),
+      wallet: testWallet(
+        accounts: [
+          acc('is', name: 'Maaş hesabı', balance: 100000),
+          cashAcc(balance: 20000),
+        ],
+      ),
+    );
+    await tapKeys(t, ['del', 'del', 'del', '9', '0', '0']);
+
+    final preview = find.byKey(const Key('transferPreview'));
+    expect(
+      find.descendant(of: preview, matching: find.text('₺1.000')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: preview, matching: find.text('₺200')),
+      findsOneWidget,
+    );
+  });
 }

@@ -156,7 +156,13 @@ class _SheetViewState extends State<_SheetView>
   }
 
   @override
-  void close<R>([R? result]) => Navigator.of(context).pop(result);
+  void close<R>([R? result]) {
+    // A save can finish while the sheet is already on its way out; popping
+    // then would remove the page underneath.
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      Navigator.of(context).pop(result);
+    }
+  }
 
   static double _resisted(double raw) => raw >= 0 ? raw : -math.sqrt(-raw) * 2;
 

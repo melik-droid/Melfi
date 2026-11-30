@@ -9,6 +9,7 @@ import '../../core/format/keypad.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
+import '../../domain/opening.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'entry_parts.dart';
@@ -126,15 +127,22 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
     });
   }
 
-  /// Balance of [a] with the edited transfer taken back first.
-  int _baseBalance(AccountView a) {
+  /// Balance of [a] after saving a transfer that moves [delta] on it. An edit
+  /// first takes the old transfer back. A transfer dated before the account's
+  /// opening balance changes nothing (spec 8.2).
+  int _previewBalance(AccountView a, int delta) {
     var balance = a.balanceKurus;
     final old = widget.editing;
-    if (old != null) {
-      if (a.account.id == old.accountId) balance += old.amountKurus;
-      if (a.account.id == old.toAccountId) balance -= old.amountKurus;
-    }
-    return balance;
+    if (old == null) return balance + delta;
+    final counts = countsAfterOpening(
+      date: old.date,
+      createdAt: old.createdAt,
+      openingAt: a.account.openingAt,
+    );
+    if (!counts) return balance;
+    if (a.account.id == old.accountId) balance += old.amountKurus;
+    if (a.account.id == old.toAccountId) balance -= old.amountKurus;
+    return balance + delta;
   }
 
   Future<void> _save({
@@ -277,12 +285,12 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                   children: [
                     _PreviewRow(
                       label: '${from.account.name} şu olacak',
-                      value: prefs.money(_baseBalance(from) - amount),
+                      value: prefs.money(_previewBalance(from, -amount)),
                     ),
                     Divider(height: 1, thickness: 1, color: c.line),
                     _PreviewRow(
                       label: '${to.account.name} şu olacak',
-                      value: prefs.money(_baseBalance(to) + amount),
+                      value: prefs.money(_previewBalance(to, amount)),
                     ),
                   ],
                 ),

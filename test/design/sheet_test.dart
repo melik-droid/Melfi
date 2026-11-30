@@ -367,4 +367,38 @@ void main() {
       t.getSize(find.byKey(sheet)).width,
     );
   });
+
+  testWidgets('close during the exit leaves the page underneath', (t) async {
+    late SheetController controller;
+    await t.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => MButton(
+            label: 'Aç',
+            onPressed: () => showMelfiSheet<void>(
+              context,
+              SheetPage(
+                title: 'T',
+                builder: (context) {
+                  controller = SheetController.of(context);
+                  return const Text('İçerik');
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Aç'));
+    await t.pumpAndSettle();
+
+    controller.close<void>();
+    await t.pump(const Duration(milliseconds: 100));
+    controller.close<void>();
+    await t.pumpAndSettle();
+
+    expect(t.takeException(), isNull);
+    expect(find.text('Aç'), findsOneWidget);
+    expect(find.text('İçerik'), findsNothing);
+  });
 }
