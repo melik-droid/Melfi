@@ -1,43 +1,54 @@
-# Melfi — Kişisel Finans, Borç/Faiz & Birikim Yönetimi
+# Melfi
 
-Tek kod tabanlı **Flutter** projesi: telefonda **mobil uygulama** (Android + iOS), bilgisayarda **web uygulaması** olarak çalışır. **Local-first (Drift / SQLite)** mimari ile çevrimdışı anında çalışır ve opsiyonel **Supabase** bağlantısı ile cihazlar arası senkronizasyon sağlar.
+Gelir ve gider takibi. Tek Flutter kod tabanı: telefonda Android ve iOS uygulaması, bilgisayarda web uygulaması. Veriler önce cihazda tutulur (Drift / SQLite) ve internet olmadan çalışır.
 
-## Özellikler
-- **Dashboard & Net Değer:** Aylık gelir/gider, serbest nakit akışı, kategori harcama grafiği ve yaklaşan kart/kredi ödemeleri.
-- **Kredi Kartları & TR Faiz Simülatörü:** Hesap kesim/son ödeme tarihleri, taksit dağıtımı, BDDK asgari ödeme oranı ve **Akdi / Gecikme Faizi + KKDF (%15) + BSMV (%15)** canlı simülatörü.
-- **Banka Kredileri:** İhtiyaç, Taşıt ve Konut kredisi (konut muafiyeti dahil) anüite amortisman tablosu ve **ara ödeme / erken kapatma tasarruf simülasyonu**.
-- **KMH / Ek Hesap:** Günlük eksi bakiye üzerinden günlük işleyen faiz + KKDF/BSMV sayacı.
-- **Şahsi Borçlar & Borç Kapatma Stratejisi:** **Çığ (Avalanche)** vs **Kartopu (Snowball)** karşılaştırması.
-- **Birikim & Varlıklar:** Hedef kumbaraları + TL Mevduat (stopaj sonrası net getiri), Döviz (USD/EUR) ve Gram Altın portföyü.
-- **Banka Ekstresi İçe Aktarma:** **İş Bankası** ve **Ziraat Bankası** öncelikli CSV, Excel (`.xlsx`) ve PDF ekstre ayrıştırma + mükerrer kayıt (`import_hash`) engelleme.
-- **Supabase Senkronizasyonu:** `supabase/migrations/001_initial_schema.sql` ile RLS korumalı mobil ↔ web senkronizasyonu.
+Uygulama sıfırdan yeniden yazılıyor. **Şu an temel hazır:** açık ve koyu tema, dört sekme, görünüm ayarları ve yeni veritabanı. Kayıt girme sonraki aşamalarda geliyor.
 
-## Dokümantasyon
-Tüm mimari, veritabanı şeması, finansal hesaplama formülleri, ekstre içe aktarma ve kurulum detayları için [`docs/README.md`](./docs/README.md) klasörüne göz atabilirsin.
+## Kapsam
 
-## Geliştirme & Çalıştırma
+- Gelir ve gider girişi, taksit, tekrarlayan kayıtlar.
+- Hareket listesi, geçmiş aylar ve yıllar, arama.
+- Banka hesapları ve nakit: bakiye, ek hesap, aktarım.
+- Kartlar: borç, kalan limit, hesap kesim ve son ödeme tarihi, ekstre, uyarılar.
+- Krediler ve şahsi borçlar.
+- Kategoriler ve bütçeler.
+- Yapay zekâ ile tartışmak için ay sonu özet belgesi.
+- Telefon ve web arasında eşitleme.
+
+Birikim ve varlıklar ileride eklenecek.
+
+## Geliştirme
 
 ```bash
-# Birim testlerini çalıştır
-flutter test
+flutter pub get
 
-# Statik analiz
+# Testler ve statik analiz
+flutter test
 flutter analyze
 
-# Android cihaz/emülatörde çalıştır (ilk kurulumda: flutter doctor --android-licenses)
-flutter run -d android
+# Web için ilk kurulum: sqlite3.wasm ve drift_worker.js indirilir
+./tool/setup_web.sh
 
-# iOS simülatör/cihazda çalıştır (Xcode gerektirir)
+# Çalıştırma
+flutter run -d chrome
+flutter run -d android
 flutter run -d ios
 
-# Bilgisayarda web sürümü (ilk seferde: ./tool/setup_web.sh)
-flutter run -d chrome
+# Veritabanı tabloları değişince
+dart run build_runner build
+dart run drift_dev schema dump lib/data/db/database.dart drift_schemas/
 
-# Web için yayın derlemesi (çıktı: build/web)
-flutter build web --release
+# tool/lucide/icons.txt değişince
+dart run tool/gen_icons.dart
+
+# Logo değişince (rsvg-convert ve sips gerekir)
+./tool/gen_app_icons.sh
 ```
 
-## Supabase Kurulumu (Opsiyonel)
-1. [Supabase](https://supabase.com) üzerinde ücretsiz bir proje oluştur.
-2. SQL Editor'de `supabase/migrations/001_initial_schema.sql` dosyasını çalıştır.
-3. Melfi içinde **Ayarlar → Mobil ↔ Web Bulut Sync** bölümüne Project URL ve Publishable/Anon Key bilgilerini girip oturum aç.
+## Belgeler
+
+- Ürün ve tasarım: [`docs/superpowers/specs/2026-11-30-melfi-yeniden-tasarim-design.md`](docs/superpowers/specs/2026-11-30-melfi-yeniden-tasarim-design.md)
+- Aşama planları: [`docs/superpowers/plans/`](docs/superpowers/plans/)
+- Tasarım prototipi ve logo: [`docs/design/`](docs/design/)
+
+Eski uygulama `berrak-temel` dalında duruyor.
