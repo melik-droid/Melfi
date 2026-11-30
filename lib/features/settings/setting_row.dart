@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
+import '../wallet/wallet_ui.dart';
 
 /// A row of a settings card that leads somewhere.
 class SettingRow extends StatelessWidget {
@@ -83,6 +84,30 @@ class SettingCard extends StatelessWidget {
           row,
         ],
       ],
+    ),
+  );
+}
+
+/// The heading over a group of rows.
+class SettingTitle extends StatelessWidget {
+  const SettingTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: walletText(
+          context,
+          13,
+          weight: FontWeight.w600,
+          color: context.colors.muted,
+        ),
+      ),
     ),
   );
 }

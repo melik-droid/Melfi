@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/platform/notification_gateway.dart';
 import '../design/design.dart';
 import '../features/ledger/entry_sheet.dart';
+import '../features/ledger/ledger_model.dart';
+import '../features/notices/notice_sync.dart';
 import '../features/recurring/recurring_model.dart';
+import '../features/wallet/wallet_model.dart';
+import '../features/wallet/wallet_view.dart';
 import 'prefs.dart';
 import 'router.dart';
 
@@ -21,19 +28,92 @@ class MelfiApp extends ConsumerStatefulWidget {
 class _MelfiAppState extends ConsumerState<MelfiApp> {
   late final GoRouter _router = widget.router ?? buildRouter();
 
+  late final StreamSubscription<String> _taps;
+
   @override
   void initState() {
     super.initState();
-    if (!ref.read(prefsProvider).openAddOnLaunch) return;
-    // Once per start, as soon as there is a page to open the sheet over.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _router.routerDelegate.navigatorKey.currentContext;
-      if (context != null && context.mounted) openEntry(context);
+    final gateway = ref.read(notificationGatewayProvider);
+    _taps = gateway.taps.listen((route) => unawaited(_open(route)));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_start(gateway)),
+    );
+  }
+
+  /// What a start does once there is a page: follows the notification that
+  /// started the app, else opens the keypad if asked to; then asks for the
+  /// notification permission the first time.
+  Future<void> _start(NotificationGateway gateway) async {
+    String? route;
+    try {
+      route = await gateway.launchRoute();
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),
+      );
+    }
+    if (!mounted) return;
+    if (route != null) {
+      await _open(route);
+    } else if (ref.read(prefsProvider).openAddOnLaunch) {
+      _openAdd();
+    }
+    if (mounted) await ref.read(askForNoticesProvider)();
+  }
+
+  /// Shows what a tapped notification is about. Open sheets are closed; a
+  /// place that is gone leads to Özet.
+  Future<void> _open(String route) async {
+    final navigator = _router.routerDelegate.navigatorKey.currentState;
+    if (navigator == null) return;
+    navigator.popUntil((r) => r is! PopupRoute);
+    ref.read(selectedMonthProvider.notifier).thisMonth();
+    if (route.startsWith('card:')) {
+      final id = route.substring('card:'.length);
+      final wallet = await _wallet();
+      if (!mounted) return;
+      if (wallet.cards.any((c) => c.card.id == id)) {
+        ref.read(walletViewProvider.notifier).showCard(id);
+        _router.go('/cuzdan');
+        return;
+      }
+    }
+    if (route == 'budget') {
+      _router.go('/butce');
+      return;
+    }
+    _router.go('/');
+    if (route == 'add') _openAdd();
+  }
+
+  /// The wallet, once it is read: a tap can arrive before that.
+  Future<Wallet> _wallet() {
+    final ready = ref.read(walletProvider).value;
+    if (ready != null) return Future.value(ready);
+    final out = Completer<Wallet>();
+    late final ProviderSubscription<AsyncValue<Wallet>> sub;
+    sub = ref.listenManual(walletProvider, (_, next) {
+      final wallet = next.value;
+      if (wallet == null || out.isCompleted) return;
+      out.complete(wallet);
+      sub.close();
     });
+    return out.future;
+  }
+
+  /// Opens the add sheet over the page that is on screen after this frame.
+  void _openAdd() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final context = _router.routerDelegate.navigatorKey.currentContext;
+        if (context != null && context.mounted) openEntry(context);
+      })
+      ..ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    unawaited(_taps.cancel());
     if (widget.router == null) _router.dispose();
     super.dispose();
   }
@@ -43,6 +123,8 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
     Haptics.enabled = ref.watch(prefsProvider.select((p) => p.haptics));
     // Writes the recurring records that fell due, now and on each new day.
     ref.listen(generationProvider, (_, _) {});
+    // Keeps the phone's notifications in step with the data.
+    ref.listen(noticeSyncProvider, (_, _) {});
     return MaterialApp.router(
       title: 'Melfi',
       debugShowCheckedModeBanner: false,

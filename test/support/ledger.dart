@@ -9,6 +9,7 @@ import 'package:melfi/data/db/converters.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/platform/notification_gateway.dart';
 import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
@@ -18,6 +19,8 @@ import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/domain/ledger.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
+
+import 'notices.dart';
 
 import 'wallet.dart';
 
@@ -625,6 +628,7 @@ List<Override> ledgerOverrides({
   FakeRecurring? recurring,
   FakeStatements? statements,
   DebtsView debts = const DebtsView(loans: [], debts: []),
+  FakeNotices? notices,
 }) {
   final w = wallet ?? defaultLedgerWallet();
   final m = moves ?? FakeMoves(names: _walletNames(w));
@@ -640,5 +644,6 @@ List<Override> ledgerOverrides({
     recurringRepoProvider.overrideWithValue(recurring ?? FakeRecurring()),
     statementsRepoProvider.overrideWithValue(statements ?? FakeStatements()),
     debtsProvider.overrideWithValue(AsyncData(debts)),
+    notificationGatewayProvider.overrideWithValue(notices ?? FakeNotices()),
   ];
 }

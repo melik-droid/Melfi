@@ -241,6 +241,8 @@ void main() {
       'theme_mode': 'dark',
       'show_kurus': '0',
       'hide_amounts': '1',
+      // Written at the first start.
+      'notifications_asked': '1',
     });
   });
 

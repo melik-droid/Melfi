@@ -210,6 +210,10 @@ List<Notice> planNotices({
   return out.length > limit ? out.sublist(0, limit) : out;
 }
 
+/// How every budget notice key of [month] starts.
+String budgetKeyPrefix(YearMonth month) =>
+    'budget:${month.year}-${month.month.toString().padLeft(2, '0')}:';
+
 /// Budget notices not in [sent] yet, one per category, month and level.
 List<Notice> budgetNotices(
   Budget budget,
@@ -218,13 +222,11 @@ List<Notice> budgetNotices(
   AppPrefs prefs,
 ) {
   if (!prefs.notices.budget) return const [];
-  final prefix =
-      'budget:${month.year}-'
-      '${month.month.toString().padLeft(2, '0')}';
+  final prefix = budgetKeyPrefix(month);
   return [
     for (final line in budget.lines)
       if (line.state != BudgetState.within)
-        if ('$prefix:${line.category.id}:${line.state.name}' case final key
+        if ('$prefix${line.category.id}:${line.state.name}' case final key
             when !sent.contains(key))
           Notice(
             key: key,
