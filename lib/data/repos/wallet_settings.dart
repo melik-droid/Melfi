@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database.dart';
+import '../db/providers.dart';
 import '../db/seed.dart';
 
 const defaultPaymentKey = 'default_payment';
@@ -60,3 +62,18 @@ Future<String?> releaseDefault(AppDatabase db, PaymentRef ref) async {
   await setDefaultPayment(db, PaymentRef(PaymentKind.account, cashAccountId));
   return stored;
 }
+
+/// The wallet settings the screens change; tests swap it for a fake.
+class WalletSettings {
+  WalletSettings(this.db);
+
+  final AppDatabase db;
+
+  Future<void> saveSort(CardSort sort) => setCardSort(db, sort);
+
+  Future<void> saveDefault(PaymentRef ref) => setDefaultPayment(db, ref);
+}
+
+final walletSettingsProvider = Provider<WalletSettings>(
+  (ref) => WalletSettings(ref.watch(databaseProvider)),
+);

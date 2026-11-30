@@ -149,30 +149,32 @@ class _Swatches extends StatelessWidget {
       spacing: 6,
       children: [
         for (final v in cards)
-          Semantics(
-            selected: v.card.id == selectedId,
-            child: Pressable(
-              semanticLabel: '${v.card.name} kartı',
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => onSelect(v.card.id),
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: Container(
-                    width: 32,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(5),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: cardSkins[v.card.theme].stops,
-                        stops: cardSkins[v.card.theme].positions,
+          MergeSemantics(
+            child: Semantics(
+              selected: v.card.id == selectedId,
+              child: Pressable(
+                semanticLabel: '${v.card.name} kartı',
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => onSelect(v.card.id),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Container(
+                      width: 32,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: cardSkins[v.card.theme].stops,
+                          stops: cardSkins[v.card.theme].positions,
+                        ),
+                        border: v.card.id == selectedId
+                            ? Border.all(color: c.accent, width: 2)
+                            : Border.all(color: cardSkins[v.card.theme].edge),
                       ),
-                      border: v.card.id == selectedId
-                          ? Border.all(color: c.accent, width: 2)
-                          : Border.all(color: cardSkins[v.card.theme].edge),
                     ),
                   ),
                 ),

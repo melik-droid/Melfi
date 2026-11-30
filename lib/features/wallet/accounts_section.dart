@@ -76,6 +76,7 @@ class _AccountRow extends ConsumerWidget {
     final hasLimit = (v.account.overdraftLimitKurus ?? 0) > 0;
 
     return Pressable(
+      insetRing: true,
       onTap: () =>
           showMelfiSheet<void>(context, accountDetailPage(v.account.id)),
       child: Padding(

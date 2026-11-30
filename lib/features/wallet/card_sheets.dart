@@ -181,29 +181,34 @@ class _CardFormState extends ConsumerState<_CardForm> {
     Widget dayTile(_DayField f, String label, int? day) {
       final on = _active == f;
       return Expanded(
-        child: Semantics(
-          selected: on,
-          child: Pressable(
-            borderRadius: BorderRadius.circular(Radii.field),
-            onTap: () => setState(() => _active = f),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: on ? c.accentSoft : c.card,
-                borderRadius: BorderRadius.circular(Radii.field),
-                border: Border.all(color: on ? c.accent : c.line),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(label, style: walletText(context, 12, color: c.muted)),
-                  Text(
-                    day == null ? 'Seç' : 'Ayın $day. günü',
-                    style: walletText(context, 15, weight: FontWeight.w600),
-                  ),
-                ],
+        child: MergeSemantics(
+          child: Semantics(
+            selected: on,
+            child: Pressable(
+              borderRadius: BorderRadius.circular(Radii.field),
+              onTap: () => setState(() => _active = f),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 56),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: on ? c.accentSoft : c.card,
+                  borderRadius: BorderRadius.circular(Radii.field),
+                  border: Border.all(color: on ? c.accent : c.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(label, style: walletText(context, 12, color: c.muted)),
+                    Text(
+                      day == null ? 'Seç' : 'Ayın $day. günü',
+                      style: walletText(context, 15, weight: FontWeight.w600),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -229,30 +234,32 @@ class _CardFormState extends ConsumerState<_CardForm> {
           spacing: 4,
           children: [
             for (final (i, skin) in cardSkins.indexed)
-              Semantics(
-                selected: i == _theme,
-                child: Pressable(
-                  semanticLabel: skin.label,
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: () => setState(() => _theme = i),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: skin.stops,
-                            stops: skin.positions,
-                          ),
-                          border: Border.all(
-                            color: i == _theme ? c.accent : skin.edge,
-                            width: i == _theme ? 2 : 1,
+              MergeSemantics(
+                child: Semantics(
+                  selected: i == _theme,
+                  child: Pressable(
+                    semanticLabel: skin.label,
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => setState(() => _theme = i),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: skin.stops,
+                              stops: skin.positions,
+                            ),
+                            border: Border.all(
+                              color: i == _theme ? c.accent : skin.edge,
+                              width: i == _theme ? 2 : 1,
+                            ),
                           ),
                         ),
                       ),
@@ -318,27 +325,29 @@ class _CardFormState extends ConsumerState<_CardForm> {
                   height: 44,
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Semantics(
-                      selected: day == chosen,
-                      child: Pressable(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => _pickDay(day),
-                        child: Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: day == chosen ? c.text : c.card,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: day == chosen ? c.text : c.line,
+                    child: MergeSemantics(
+                      child: Semantics(
+                        selected: day == chosen,
+                        child: Pressable(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => _pickDay(day),
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: day == chosen ? c.text : c.card,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: day == chosen ? c.text : c.line,
+                              ),
                             ),
-                          ),
-                          child: Text(
-                            '$day',
-                            style: walletText(
-                              context,
-                              14,
-                              weight: FontWeight.w500,
-                              color: day == chosen ? c.bg : c.text,
+                            child: Text(
+                              '$day',
+                              style: walletText(
+                                context,
+                                14,
+                                weight: FontWeight.w500,
+                                color: day == chosen ? c.bg : c.text,
+                              ),
                             ),
                           ),
                         ),

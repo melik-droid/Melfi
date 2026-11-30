@@ -8,8 +8,10 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../support/db.dart';
+import '../support/wallet.dart';
 
 void main() {
   late AppDatabase db;
@@ -37,6 +39,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           initialPrefsProvider.overrideWithValue(prefs),
+          walletProvider.overrideWithValue(AsyncData(testWallet())),
         ],
         child: MelfiApp(router: router),
       ),
@@ -71,7 +74,7 @@ void main() {
     expect(find.text('Henüz kayıt yok.'), findsOneWidget);
     for (final (label, sentence) in [
       ('Hareketler', 'Henüz hareket yok.'),
-      ('Cüzdan', 'Henüz kart ya da hesap eklemedin.'),
+      ('Cüzdan', 'Henüz kart eklemedin.'),
       ('Bütçe', 'Henüz bütçe sınırı yok.'),
       ('Özet', 'Henüz kayıt yok.'),
     ]) {

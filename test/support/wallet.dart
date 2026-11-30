@@ -2,6 +2,7 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
+import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
 /// "Today" for wallet widget tests.
@@ -194,4 +195,19 @@ class FakeCards implements CardsRepo {
 
   @override
   Future<void> resetOrder() async => calls.add('resetOrder');
+}
+
+/// Records the wallet settings the screens change.
+class FakeWalletSettings implements WalletSettings {
+  final calls = <String>[];
+
+  @override
+  AppDatabase get db => throw UnimplementedError();
+
+  @override
+  Future<void> saveSort(CardSort sort) async => calls.add('sort ${sort.name}');
+
+  @override
+  Future<void> saveDefault(PaymentRef ref) async =>
+      calls.add('default ${ref.encode()}');
 }
