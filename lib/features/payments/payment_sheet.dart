@@ -274,12 +274,23 @@ class _PaymentState extends ConsumerState<_Payment> {
           ),
       ],
       choices: [
+        // The day shares the label's line so the button stays on screen.
         Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Text(
-            'Nereden ödedin?',
-            textAlign: TextAlign.center,
-            style: walletText(context, 12, color: c.muted),
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Nereden ödedin?',
+                  style: walletText(context, 12, color: c.muted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              DateButton(
+                label: relativeDay(date, today: today),
+                onTap: () => setState(() => _calendarOpen = !_calendarOpen),
+              ),
+            ],
           ),
         ),
         Wrap(
@@ -293,15 +304,6 @@ class _PaymentState extends ConsumerState<_Payment> {
                 onTap: () => setState(() => _accountId = a.account.id),
               ),
           ],
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Center(
-            child: DateButton(
-              label: relativeDay(date, today: today),
-              onTap: () => setState(() => _calendarOpen = !_calendarOpen),
-            ),
-          ),
         ),
       ],
       rows: [

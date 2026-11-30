@@ -130,7 +130,7 @@ class _AmountSheetState extends State<AmountSheet> {
               text: widget.display,
               empty: widget.empty,
               size: 52,
-              height: 80,
+              height: 70,
             ),
           ),
           if (widget.chips.isNotEmpty)

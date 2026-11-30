@@ -189,6 +189,14 @@ void main() {
       expect(amount(t), '₺42');
     });
 
+    testWidgets('Ödedim is on screen without scrolling', (t) async {
+      await open(t, cardPaymentPage('max'), size: const Size(390, 760));
+      expect(
+        t.getRect(find.widgetWithText(MButton, 'Ödedim')).bottom,
+        lessThanOrEqualTo(760),
+      );
+    });
+
     testWidgets('preview values sit at the right edge', (t) async {
       await open(t, cardPaymentPage('max'), size: const Size(600, 900));
       final value = t.getTopRight(
