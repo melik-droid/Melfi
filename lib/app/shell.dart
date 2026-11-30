@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/wallet/wallet_model.dart';
+import '../features/wallet/wallet_view.dart';
 
 /// The widest the phone layout gets; the web layout comes later.
 const double _maxWidth = 560;
@@ -13,24 +16,44 @@ const List<(String, IconData)> _tabs = [
   ('Bütçe', Lu.chartPie),
 ];
 
-class MelfiShell extends StatelessWidget {
+const int _home = 0;
+const int _walletTab = 2;
+
+class MelfiShell extends ConsumerWidget {
   const MelfiShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxWidth),
-            child: shell,
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Tabs are not entries in the navigation history, so without this the
+    // system back button would close the app from any of them. Back goes to
+    // Özet first (closing an open card on the way) and leaves only from there.
+    return PopScope(
+      canPop: shell.currentIndex == _home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final selected = ref.read(walletViewProvider).selectedCardId;
+        final cards = ref.read(walletProvider).value?.cards ?? const [];
+        if (shell.currentIndex == _walletTab &&
+            cards.any((c) => c.card.id == selected)) {
+          ref.read(walletViewProvider.notifier).select(null);
+        } else {
+          shell.goBranch(_home);
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              child: shell,
+            ),
           ),
         ),
+        bottomNavigationBar: _BottomBar(shell: shell),
       ),
-      bottomNavigationBar: _BottomBar(shell: shell),
     );
   }
 }

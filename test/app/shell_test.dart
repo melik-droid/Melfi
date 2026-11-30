@@ -8,6 +8,7 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../support/db.dart';
 import '../support/ledger.dart';
@@ -24,6 +25,7 @@ void main() {
     double textScale = 1,
     String location = '/',
     bool settle = true,
+    Wallet? wallet,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -38,7 +40,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          ...ledgerOverrides(prefs: prefs, wallet: testWallet()),
+          ...ledgerOverrides(prefs: prefs, wallet: wallet ?? testWallet()),
         ],
         child: MelfiApp(router: router),
       ),
@@ -51,6 +53,89 @@ void main() {
 
   Brightness brightness(WidgetTester t) =>
       Theme.of(t.element(find.byType(ToastHost))).brightness;
+
+  /// Records whether Android is told that Flutter handles the back button;
+  /// when it is not, the system closes the app without asking.
+  bool Function() trackBackFlag(WidgetTester t) {
+    var handles = false;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          handles = call.arguments as bool;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    return () => handles;
+  }
+
+  Future<bool> back(WidgetTester t) async {
+    final handled = await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    return handled;
+  }
+
+  testWidgets('back returns to Özet from another tab, then leaves the app', (
+    t,
+  ) async {
+    final flag = trackBackFlag(t);
+    await pumpApp(t);
+    for (final label in ['Hareketler', 'Cüzdan', 'Bütçe']) {
+      await t.tap(tab(label));
+      await t.pumpAndSettle();
+      expect(flag(), isTrue, reason: label);
+
+      expect(await back(t), isTrue, reason: label);
+
+      expect(
+        t.getSemantics(tab('Özet')),
+        isSemantics(isSelected: true),
+        reason: label,
+      );
+      expect(flag(), isFalse, reason: label);
+    }
+    expect(await back(t), isFalse);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('back closes an open card before leaving Cüzdan', (t) async {
+    await pumpApp(
+      t,
+      location: '/cuzdan',
+      wallet: testWallet(cards: [cardRow('max', name: 'Maximum')]),
+    );
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(find.text('Tüm kartlar'), findsOneWidget);
+
+    expect(await back(t), isTrue);
+
+    expect(find.text('Tüm kartlar'), findsNothing);
+    expect(t.getSemantics(tab('Cüzdan')), isSemantics(isSelected: true));
+
+    expect(await back(t), isTrue);
+    expect(t.getSemantics(tab('Özet')), isSemantics(isSelected: true));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('back closes a sheet and stays on its tab', (t) async {
+    final flag = trackBackFlag(t);
+    await pumpApp(t, location: '/hareketler');
+    await t.tap(find.bySemanticsLabel('Hareket ekle'));
+    await t.pumpAndSettle();
+    expect(flag(), isTrue);
+
+    expect(await back(t), isTrue);
+
+    expect(find.text('Tutar gir'), findsNothing);
+    expect(t.getSemantics(tab('Hareketler')), isSemantics(isSelected: true));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets('first frame is dark for a dark user', (t) async {
     await pumpApp(
