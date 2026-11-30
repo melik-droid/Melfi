@@ -33,6 +33,7 @@ void main() {
   Future<void> pump(
     WidgetTester t, {
     AppPrefs prefs = const AppPrefs(),
+    Wallet? value,
     Size size = const Size(390, 844),
     double textScale = 1,
   }) async {
@@ -51,7 +52,7 @@ void main() {
         ),
         textScale: textScale,
         overrides: [
-          walletProvider.overrideWithValue(AsyncData(wallet)),
+          walletProvider.overrideWithValue(AsyncData(value ?? wallet)),
           initialPrefsProvider.overrideWithValue(prefs),
           cardsRepoProvider.overrideWithValue(cards),
           walletSettingsProvider.overrideWithValue(settings),
@@ -147,5 +148,21 @@ void main() {
   testWidgets('no overflow at 320×640, text scale 1.6', (t) async {
     await pump(t, size: const Size(320, 640), textScale: 1.6);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the default name sits at the right edge', (t) async {
+    await pump(
+      t,
+      value: testWallet(cards: [cardRow('a', name: 'A')]),
+      size: const Size(900, 844),
+    );
+    final row = find.ancestor(
+      of: find.text('Varsayılan ödeme'),
+      matching: find.byType(Container),
+    ).first;
+    expect(
+      t.getTopRight(find.text('Nakit ›')).dx,
+      closeTo(t.getTopRight(row).dx - 15, 1),
+    );
   });
 }

@@ -103,6 +103,7 @@ class _Order extends ConsumerWidget {
               border: Border.all(color: c.line),
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
                   child: Text(
@@ -111,7 +112,7 @@ class _Order extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
+                Flexible(
                   child: Text(
                     '${paymentName(wallet, wallet.defaultPayment)} ›',
                     textAlign: TextAlign.end,
