@@ -1,0 +1,63 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/core/format/money.dart';
+
+void main() {
+  test('formats lira with Turkish separators', () {
+    expect(formatMoney(1355000), '₺13.550');
+    expect(formatMoney(9999), '₺99,99');
+    expect(formatMoney(14050), '₺140,50');
+    expect(formatMoney(100000000), '₺1.000.000');
+    expect(formatMoney(5), '₺0,05');
+  });
+
+  test('rounds to whole lira when kuruş are not shown', () {
+    expect(formatMoney(14050, showKurus: false), '₺141');
+    expect(formatMoney(-14050, showKurus: false), '−₺141');
+    expect(formatMoney(-40, showKurus: false), '₺0');
+  });
+
+  test('signs', () {
+    expect(formatMoney(-115000), '−₺1.150');
+    expect(formatMoney(4200000, plusSign: true), '+₺42.000');
+    expect(formatMoney(0, plusSign: true), '₺0');
+  });
+
+  test('hidden amounts keep the sign', () {
+    expect(formatMoney(-45000, hidden: true), '−₺•••');
+    expect(formatMoney(45000, hidden: true, plusSign: true), '+₺•••');
+    expect(formatMoney(45000, hidden: true), '₺•••');
+  });
+
+  test('parses typed amounts', () {
+    expect(parseMoney('450'), 45000);
+    expect(parseMoney('0,5'), 50);
+    expect(parseMoney('₺1.234,5'), 123450);
+    expect(parseMoney('1234,56'), 123456);
+    expect(parseMoney(' -1150 '), -115000);
+    expect(parseMoney('−1.150'), -115000);
+    expect(parseMoney('−₺1.150'), -115000);
+    expect(parseMoney('999999999999'), 99999999999900);
+  });
+
+  test('rejects anything else without throwing', () {
+    for (final bad in [
+      '',
+      '  ',
+      '-',
+      '₺',
+      '450.50',
+      '1.2.3',
+      '12,345',
+      ',5',
+      '5,',
+      'abc',
+      '1,2,3',
+      '1 000',
+      '--5',
+      '9999999999999',
+      '9' * 20,
+    ]) {
+      expect(parseMoney(bad), isNull, reason: '"$bad"');
+    }
+  });
+}

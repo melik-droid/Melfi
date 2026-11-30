@@ -1,0 +1,38 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/core/format/dates.dart';
+
+void main() {
+  final today = DateTime(2026, 11, 30);
+
+  test('dateOnly drops the time', () {
+    expect(dateOnly(DateTime(2026, 11, 30, 23, 59)), today);
+  });
+
+  test('clampDay clamps the day and rolls the month over', () {
+    expect(clampDay(2026, 2, 31), DateTime(2026, 2, 28));
+    expect(clampDay(2028, 2, 31), DateTime(2028, 2, 29));
+    expect(clampDay(2026, 13, 31), DateTime(2027, 1, 31));
+    expect(clampDay(2026, 0, 31), DateTime(2025, 12, 31));
+  });
+
+  test('month names', () {
+    expect(monthName(1), 'Ocak');
+    expect(monthName(12), 'Aralık');
+    expect(monthTitle(2026, 11), 'Kasım 2026');
+  });
+
+  test('short dates add the year only when it differs', () {
+    expect(shortDate(DateTime(2026, 11, 5), today: today), '5 Kas');
+    expect(shortDate(DateTime(2025, 8, 5), today: today), '5 Ağu 2025');
+  });
+
+  test('relative days', () {
+    expect(relativeDay(DateTime(2026, 11, 30, 23), today: today), 'Bugün');
+    expect(relativeDay(DateTime(2026, 11, 29), today: today), 'Dün');
+    expect(relativeDay(DateTime(2026, 11, 28), today: today), '28 Kas');
+    expect(
+      relativeDay(DateTime(2026, 10, 31), today: DateTime(2026, 11, 1)),
+      'Dün',
+    );
+  });
+}
