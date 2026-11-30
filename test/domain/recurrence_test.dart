@@ -1,0 +1,258 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/data/db/database.dart';
+import 'package:melfi/domain/recurrence.dart';
+
+DateTime d(int y, int m, int day) => DateTime(y, m, day);
+
+Schedule monthly(int day, {DateTime? start}) => Schedule(
+  frequency: Frequency.monthly,
+  dayOfMonth: day,
+  startDate: start ?? d(2027, 1, 1),
+);
+
+RecurringRule rule({
+  String frequency = 'monthly',
+  int? dayOfMonth = 15,
+  DateTime? start,
+  DateTime? through,
+  String endKind = 'never',
+  DateTime? endDate,
+  int? endCount,
+  DateTime? pausedAt,
+}) => RecurringRule(
+  id: 'r',
+  createdAt: d(2027, 1, 1),
+  updatedAt: d(2027, 1, 1),
+  kind: 'expense',
+  name: 'Kira',
+  amountKurus: 900000,
+  isVariable: false,
+  frequency: frequency,
+  dayOfMonth: dayOfMonth,
+  startDate: start ?? d(2027, 1, 1),
+  generatedThrough: through,
+  endKind: endKind,
+  endDate: endDate,
+  endCount: endCount,
+  autoPost: true,
+  remind: false,
+  pausedAt: pausedAt,
+  categoryId: 'c',
+  accountId: 'a',
+);
+
+List<DateTime> take(Schedule s, DateTime from, int n) =>
+    occurrencesFrom(s, from).take(n).toList();
+
+void main() {
+  test('weekly falls on the chosen weekday', () {
+    final s = Schedule(
+      frequency: Frequency.weekly,
+      weekday: DateTime.friday,
+      startDate: d(2026, 12, 1),
+    );
+    expect(take(s, d(2026, 12, 1), 3), [
+      d(2026, 12, 4),
+      d(2026, 12, 11),
+      d(2026, 12, 18),
+    ]);
+    // The day itself counts, and nothing precedes the start.
+    expect(take(s, d(2026, 12, 4), 1), [d(2026, 12, 4)]);
+    expect(take(s, d(2026, 1, 1), 1), [d(2026, 12, 4)]);
+  });
+
+  test('day 31 clamps to short months without drifting', () {
+    expect(take(monthly(31), d(2027, 1, 1), 4), [
+      d(2027, 1, 31),
+      d(2027, 2, 28),
+      d(2027, 3, 31),
+      d(2027, 4, 30),
+    ]);
+  });
+
+  test('day 0 is the last day of each month', () {
+    expect(take(monthly(0, start: d(2028, 1, 1)), d(2028, 1, 1), 3), [
+      d(2028, 1, 31),
+      d(2028, 2, 29),
+      d(2028, 3, 31),
+    ]);
+  });
+
+  test('yearly 29 February clamps outside leap years', () {
+    final s = Schedule(
+      frequency: Frequency.yearly,
+      anchorMonth: 2,
+      dayOfMonth: 29,
+      startDate: d(2027, 1, 1),
+    );
+    expect(take(s, d(2027, 1, 1), 2), [d(2027, 2, 28), d(2028, 2, 29)]);
+  });
+
+  test('quarterly repeats from its anchor month', () {
+    final s = Schedule(
+      frequency: Frequency.quarterly,
+      anchorMonth: 2,
+      dayOfMonth: 5,
+      startDate: d(2027, 1, 1),
+    );
+    expect(take(s, d(2027, 1, 1), 5), [
+      d(2027, 2, 5),
+      d(2027, 5, 5),
+      d(2027, 8, 5),
+      d(2027, 11, 5),
+      d(2028, 2, 5),
+    ]);
+  });
+
+  test('custom counts from its start date', () {
+    Schedule custom(IntervalUnit unit, int n, DateTime start) => Schedule(
+      frequency: Frequency.custom,
+      intervalUnit: unit,
+      intervalCount: n,
+      startDate: start,
+    );
+    expect(
+      take(custom(IntervalUnit.day, 10, d(2027, 1, 25)), d(2027, 1, 26), 2),
+      [d(2027, 2, 4), d(2027, 2, 14)],
+    );
+    expect(
+      take(custom(IntervalUnit.week, 2, d(2027, 3, 26)), d(2027, 1, 1), 3),
+      [d(2027, 3, 26), d(2027, 4, 9), d(2027, 4, 23)],
+    );
+    expect(
+      take(custom(IntervalUnit.month, 1, d(2027, 1, 31)), d(2027, 1, 1), 3),
+      [d(2027, 1, 31), d(2027, 2, 28), d(2027, 3, 31)],
+    );
+  });
+
+  group('due dates', () {
+    final today = d(2027, 4, 15);
+
+    test('every missed date up to today', () {
+      expect(dueDates(rule(), today: today, written: 0), [
+        d(2027, 1, 15),
+        d(2027, 2, 15),
+        d(2027, 3, 15),
+        d(2027, 4, 15),
+      ]);
+    });
+
+    test('only after what was generated', () {
+      expect(
+        dueDates(rule(through: d(2027, 3, 15)), today: today, written: 3),
+        [d(2027, 4, 15)],
+      );
+    });
+
+    test('stops at the end date', () {
+      expect(
+        dueDates(
+          rule(endKind: 'until', endDate: d(2027, 2, 28)),
+          today: today,
+          written: 0,
+        ),
+        [d(2027, 1, 15), d(2027, 2, 15)],
+      );
+    });
+
+    test('stops at the remaining count', () {
+      final counted = rule(
+        through: d(2027, 2, 15),
+        endKind: 'count',
+        endCount: 3,
+      );
+      expect(dueDates(counted, today: today, written: 2), [d(2027, 3, 15)]);
+      expect(dueDates(counted, today: today, written: 3), isEmpty);
+    });
+
+    test('a paused rule has none, but still shows what comes next', () {
+      final paused = rule(pausedAt: d(2027, 2, 1));
+      expect(dueDates(paused, today: today, written: 0), isEmpty);
+      expect(nextDates(paused, today: today, written: 0, count: 1), [
+        d(2027, 4, 15),
+      ]);
+    });
+
+    test('next dates skip what today already wrote', () {
+      expect(
+        nextDates(rule(through: today), today: today, written: 4, count: 2),
+        [d(2027, 5, 15), d(2027, 6, 15)],
+      );
+    });
+  });
+
+  test('descriptions use Turkish suffixes', () {
+    const suffixes = [
+      'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u', 'u', //
+      'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u', 'si',
+      'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u', 'u', 'i',
+    ];
+    for (var day = 1; day <= 31; day++) {
+      expect(
+        describeSchedule(monthly(day)),
+        'Her ayın $day’${suffixes[day - 1]}',
+      );
+    }
+    expect(describeSchedule(monthly(0)), 'Her ayın son günü');
+    String of(
+      Frequency f, {
+      int? weekday,
+      int? day,
+      int? month,
+      int? n,
+      IntervalUnit? unit,
+    }) => describeSchedule(
+      Schedule(
+        frequency: f,
+        weekday: weekday,
+        dayOfMonth: day,
+        anchorMonth: month,
+        intervalCount: n,
+        intervalUnit: unit,
+        startDate: d(2027, 1, 1),
+      ),
+    );
+    expect(of(Frequency.weekly, weekday: 5), 'Her hafta Cuma');
+    expect(
+      of(Frequency.quarterly, month: 2, day: 5),
+      '3 ayda bir, ayın 5’i',
+    );
+    expect(
+      of(Frequency.quarterly, month: 2, day: 0),
+      '3 ayda bir, ayın son günü',
+    );
+    expect(of(Frequency.yearly, month: 3, day: 15), 'Her yıl 15 Mart');
+    expect(of(Frequency.yearly, month: 3, day: 0), 'Her yıl Mart sonu');
+    expect(
+      of(Frequency.custom, n: 10, unit: IntervalUnit.day),
+      '10 günde bir',
+    );
+    expect(
+      of(Frequency.custom, n: 2, unit: IntervalUnit.week),
+      '2 haftada bir',
+    );
+    expect(
+      of(Frequency.custom, n: 3, unit: IntervalUnit.month),
+      '3 ayda bir',
+    );
+  });
+
+  test('monthly averages', () {
+    int avg(Frequency f, {int? n, IntervalUnit? unit}) => monthlyKurus(
+      120000,
+      Schedule(
+        frequency: f,
+        intervalCount: n,
+        intervalUnit: unit,
+        startDate: d(2027, 1, 1),
+      ),
+    );
+    expect(avg(Frequency.weekly), 520000);
+    expect(avg(Frequency.monthly), 120000);
+    expect(avg(Frequency.quarterly), 40000);
+    expect(avg(Frequency.yearly), 10000);
+    expect(avg(Frequency.custom, n: 10, unit: IntervalUnit.day), 360000);
+    expect(avg(Frequency.custom, n: 2, unit: IntervalUnit.week), 260000);
+    expect(avg(Frequency.custom, n: 3, unit: IntervalUnit.month), 40000);
+  });
+}
