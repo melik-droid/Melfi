@@ -5,11 +5,14 @@ import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
+import 'package:melfi/data/repos/categories_repo.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_screen.dart';
 
+import '../../support/ledger.dart';
 import '../../support/wallet.dart';
 
 void main() {
@@ -40,6 +43,8 @@ void main() {
           initialPrefsProvider.overrideWithValue(const AppPrefs()),
           cardsRepoProvider.overrideWithValue(FakeCards()),
           accountsRepoProvider.overrideWithValue(FakeAccounts()),
+          movesRepoProvider.overrideWithValue(FakeMoves()),
+          categoriesRepoProvider.overrideWithValue(FakeCategories()),
           walletSettingsProvider.overrideWithValue(FakeWalletSettings()),
           clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 10)),
         ],

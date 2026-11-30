@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
+import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
+import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
@@ -27,12 +29,20 @@ void main() {
     AppPrefs prefs = const AppPrefs(),
     Size size = const Size(390, 844),
     double textScale = 1,
+    List<Movement> items = const [],
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     repo = FakeAccounts();
-    moves = FakeMoves();
+    final w = wallet ?? testWallet();
+    moves = FakeMoves(
+      moves: items,
+      names: {
+        for (final a in w.accounts) a.account.id: a.account.name,
+        for (final c in w.cards) c.card.id: c.card.name,
+      },
+    );
     await t.pumpWidget(
       host(
         ListView(
@@ -42,10 +52,11 @@ void main() {
         textScale: textScale,
         overrides: [
           clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 10)),
-          walletProvider.overrideWithValue(AsyncData(wallet ?? testWallet())),
+          walletProvider.overrideWithValue(AsyncData(w)),
           initialPrefsProvider.overrideWithValue(prefs),
           accountsRepoProvider.overrideWithValue(repo),
           movesRepoProvider.overrideWithValue(moves),
+          categoriesRepoProvider.overrideWithValue(FakeCategories()),
         ],
       ),
     );
@@ -198,6 +209,7 @@ void main() {
     await pump(t, wallet: sample);
     await t.tap(find.text('Maaş hesabı'));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Hesabı düzenle'));
     await t.tap(find.text('Hesabı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('Bakiye için “Bakiyeyi düzelt”i kullan.'), findsOneWidget);
@@ -215,6 +227,7 @@ void main() {
     await t.tap(find.text('Nakit'));
     await t.pumpAndSettle();
     expect(find.text('Hesabı arşivle'), findsNothing);
+    await t.ensureVisible(find.text('Hesabı düzenle'));
     await t.tap(find.text('Hesabı düzenle'));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
@@ -258,6 +271,7 @@ void main() {
     await t.tap(find.text(long).first);
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+    await t.ensureVisible(find.text('Hesabı düzenle'));
     await t.tap(find.text('Hesabı düzenle'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
@@ -320,6 +334,7 @@ void main() {
     await pump(t, wallet: sample, prefs: const AppPrefs(hideAmounts: true));
     await t.tap(find.text('Ek hesap'));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Hesabı düzenle'));
     await t.tap(find.text('Hesabı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('10.000'), findsNothing);
@@ -416,5 +431,92 @@ void main() {
     await t.pumpAndSettle();
 
     expect(moves.calls, ['add transfer $cashAccountId→a 50000 2026-11-30']);
+  });
+
+  testWidgets("Bu ay lists this account's movements with its own signs", (
+    t,
+  ) async {
+    await pump(
+      t,
+      wallet: sample,
+      items: [
+        mv(
+          'm1',
+          kind: 'transfer',
+          amount: 50000,
+          date: DateTime(2026, 11, 30),
+          account: 'a',
+          toAccount: cashAccountId,
+        ),
+        mv(
+          'm2',
+          kind: 'expense',
+          amount: 45000,
+          date: DateTime(2026, 11, 29),
+          note: 'Migros',
+          category: 'market',
+          account: cashAccountId,
+        ),
+        mv(
+          'm3',
+          kind: 'expense',
+          amount: 10000,
+          date: DateTime(2026, 11, 28),
+          note: 'Başka hesap',
+          category: 'yemek',
+          account: 'a',
+        ),
+      ],
+    );
+    await t.tap(find.text('Nakit'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Bu ay'), findsOneWidget);
+    expect(find.text('Aktarım'), findsOneWidget);
+    expect(find.text('Bugün · Maaş hesabı → Nakit'), findsOneWidget);
+    final plusText = t.widget<Text>(find.text('+₺500'));
+    expect(plusText.style!.color, MelfiColors.light.income);
+
+    expect(find.text('Migros'), findsOneWidget);
+    expect(find.text('Dün · Market · Nakit'), findsOneWidget);
+    final minusText = t.widget<Text>(find.text('−₺450'));
+    expect(minusText.style!.color, MelfiColors.light.text);
+
+    expect(find.text('Başka hesap'), findsNothing);
+  });
+
+  testWidgets('an empty month says so', (t) async {
+    await pump(t, wallet: sample);
+    await t.tap(find.text('Nakit'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Bu ay'), findsOneWidget);
+    expect(find.text('Bu ay bu hesaptan hareket yok.'), findsOneWidget);
+  });
+
+  testWidgets('a row opens the detail inside the sheet', (t) async {
+    await pump(
+      t,
+      wallet: sample,
+      items: [
+        mv(
+          'm2',
+          kind: 'expense',
+          amount: 45000,
+          date: DateTime(2026, 11, 29),
+          note: 'Migros',
+          category: 'market',
+          account: cashAccountId,
+        ),
+      ],
+    );
+    await t.tap(find.text('Nakit'));
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Migros'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Ayrıntı'), findsOneWidget);
+    expect(find.bySemanticsLabel('Geri'), findsOneWidget);
   });
 }

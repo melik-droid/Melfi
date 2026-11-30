@@ -5,19 +5,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
+import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
+import 'package:melfi/data/repos/categories_repo.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/card_face.dart';
 import 'package:melfi/features/wallet/cards_section.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
+import 'package:melfi/features/wallet/wallet_motion.dart';
 
 import '../../support/host.dart';
+import '../../support/ledger.dart';
 import '../../support/wallet.dart';
 
 void main() {
   late FakeCards repo;
+  late FakeMoves moves;
   String? selected;
 
   final sample = testWallet(
@@ -45,12 +51,24 @@ void main() {
     AppPrefs prefs = const AppPrefs(),
     Size size = const Size(390, 844),
     double textScale = 1,
+    bool reduceMotion = false,
     String? initial,
+    List<Movement> items = const [],
+    List<InstallmentPurchase> purchases = const [],
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     repo = FakeCards();
+    final w = wallet ?? sample;
+    moves = FakeMoves(
+      moves: items,
+      purchases: purchases,
+      names: {
+        for (final a in w.accounts) a.account.id: a.account.name,
+        for (final c in w.cards) c.card.id: c.card.name,
+      },
+    );
     selected = initial;
     await t.pumpWidget(
       host(
@@ -66,10 +84,13 @@ void main() {
           ),
         ),
         textScale: textScale,
+        reduceMotion: reduceMotion,
         overrides: [
-          walletProvider.overrideWithValue(AsyncData(wallet ?? sample)),
+          walletProvider.overrideWithValue(AsyncData(w)),
           initialPrefsProvider.overrideWithValue(prefs),
           cardsRepoProvider.overrideWithValue(repo),
+          movesRepoProvider.overrideWithValue(moves),
+          categoriesRepoProvider.overrideWithValue(FakeCategories()),
           clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 10)),
         ],
       ),
@@ -379,4 +400,323 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.calls.single, contains('|6000000|'));
   });
+
+  List<Movement> sixInstallments({
+    String purchaseId = 'p1',
+    String cardId = 'max',
+    String note = 'Televizyon',
+    required DateTime firstCut,
+  }) => [
+    for (var i = 0; i < 6; i++)
+      mv(
+        '${purchaseId}_$i',
+        kind: 'expense',
+        amount: 100000,
+        date: DateTime(firstCut.year, firstCut.month + i, firstCut.day),
+        note: note,
+        category: 'diger',
+        card: cardId,
+        purchase: purchaseId,
+        installmentNo: i + 1,
+      ),
+  ];
+
+  testWidgets('Harcama ekle opens the form with this card', (t) async {
+    await pump(t, initial: 'bonus');
+    final btnFinder = find.widgetWithText(MButton, 'Harcama ekle');
+    expect(btnFinder, findsOneWidget);
+    final btn = t.widget<MButton>(btnFinder);
+    expect(btn.kind, MButtonKind.outline);
+    expect(btn.icon, Lu.plus);
+    expect(btn.expand, isTrue);
+
+    await t.ensureVisible(btnFinder);
+    await t.tap(btnFinder);
+    await t.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Hareket ekle'), findsOneWidget);
+    expect(
+      t
+          .getSemantics(find.bySemanticsLabel('Bonus'))
+          .flagsCollection
+          .isSelected
+          .toBoolOrNull(),
+      isTrue,
+    );
+  });
+
+  testWidgets('ongoing installments', (t) async {
+    final p1 = purchaseRow(
+      'p1',
+      card: 'max',
+      note: 'Televizyon',
+      total: 600000,
+      count: 6,
+      date: DateTime(2026, 11, 10),
+    );
+    await pump(
+      t,
+      initial: 'max',
+      size: const Size(600, 844),
+      purchases: [p1],
+      items: sixInstallments(firstCut: DateTime(2026, 11, 25)),
+    );
+
+    expect(find.text('Süren taksitler'), findsOneWidget);
+    expect(find.text('Televizyon'), findsWidgets);
+    expect(find.text('₺1.000 / ay'), findsOneWidget);
+    expect(find.text('1/6 · kalan 5 taksit, ₺5.000'), findsOneWidget);
+
+    // Per-month amount sits flush at the right edge of its card.
+    final instCard = find.ancestor(
+      of: find.text('₺1.000 / ay'),
+      matching: find.byType(MCard),
+    );
+    final cardRight = t.getTopRight(instCard).dx;
+    expect(
+      t.getTopRight(find.text('₺1.000 / ay')).dx,
+      closeTo(cardRight - 15, 1),
+    );
+
+    // Segments: 1 text, 5 line.
+    final bars = t
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byKey(const Key('ongoingSegments:p1')),
+            matching: find.byType(Container),
+          ),
+        )
+        .toList();
+    expect(bars, hasLength(6));
+    for (var i = 0; i < 6; i++) {
+      expect(
+        (bars[i].decoration! as BoxDecoration).color,
+        i == 0 ? MelfiColors.light.text : MelfiColors.light.line,
+      );
+    }
+  });
+
+  testWidgets('a first statement next month', (t) async {
+    final p1 = purchaseRow(
+      'p1',
+      card: 'max',
+      note: 'Televizyon',
+      total: 600000,
+      count: 6,
+      date: DateTime(2026, 11, 28),
+    );
+    await pump(
+      t,
+      initial: 'max',
+      purchases: [p1],
+      items: sixInstallments(firstCut: DateTime(2026, 12, 25)),
+    );
+
+    expect(find.text('Süren taksitler'), findsOneWidget);
+    expect(
+      find.text('İlk taksit 25 Ara ekstresine yansıyacak'),
+      findsOneWidget,
+    );
+    final bars = t
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byKey(const Key('ongoingSegments:p1')),
+            matching: find.byType(Container),
+          ),
+        )
+        .toList();
+    expect(bars, hasLength(6));
+    for (final bar in bars) {
+      expect((bar.decoration! as BoxDecoration).color, MelfiColors.light.line);
+    }
+  });
+
+  testWidgets("Bu karttan lists this month's card movements", (t) async {
+    await pump(
+      t,
+      initial: 'max',
+      items: [
+        mv(
+          'm1',
+          kind: 'expense',
+          amount: 45000,
+          date: DateTime(2026, 11, 30),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+        mv(
+          'm2',
+          kind: 'expense',
+          amount: 12000,
+          date: DateTime(2026, 11, 29),
+          note: 'Bonus harcama',
+          category: 'yemek',
+          card: 'bonus',
+        ),
+      ],
+    );
+
+    expect(find.text('Bu karttan'), findsOneWidget);
+    expect(find.text('Migros'), findsOneWidget);
+    expect(find.text('Bugün'), findsOneWidget);
+    expect(find.text('−₺450'), findsOneWidget);
+    expect(find.text('Bonus harcama'), findsNothing);
+
+    await t.ensureVisible(find.text('Migros'));
+    await t.tap(find.text('Migros'));
+    await t.pumpAndSettle();
+    expect(find.text('Ayrıntı'), findsOneWidget);
+
+    // Close detail, switch to Bonus and check empty / own movement.
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('sheet')),
+        matching: find.bySemanticsLabel('Kapat'),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Bonus kartı'));
+    await t.pumpAndSettle();
+    expect(find.text('Bonus harcama'), findsOneWidget);
+    expect(find.text('Dün'), findsOneWidget);
+  });
+
+  testWidgets('Bu karttan empty month says so', (t) async {
+    await pump(t, initial: 'max');
+    expect(find.text('Süren taksitler'), findsNothing);
+    expect(find.text('Bu karttan'), findsOneWidget);
+    expect(find.text('Bu ay bu karttan hareket yok.'), findsOneWidget);
+  });
+
+  testWidgets('hidden amounts in the panel', (t) async {
+    final p1 = purchaseRow(
+      'p1',
+      card: 'max',
+      note: 'Televizyon',
+      total: 600000,
+      count: 6,
+      date: DateTime(2026, 11, 10),
+    );
+    await pump(
+      t,
+      initial: 'max',
+      prefs: const AppPrefs(hideAmounts: true),
+      purchases: [p1],
+      items: [
+        ...sixInstallments(firstCut: DateTime(2026, 11, 25)),
+        mv(
+          'm1',
+          kind: 'expense',
+          amount: 45000,
+          date: DateTime(2026, 11, 30),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+
+    expect(find.text('₺••• / ay'), findsOneWidget);
+    expect(find.text('1/6 · kalan 5 taksit, ₺•••'), findsOneWidget);
+    final digits = RegExp(r'₺\d');
+    for (final w in t.widgetList<Text>(find.byType(Text))) {
+      expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
+    }
+  });
+
+  testWidgets('no overflow with installments and movements at 320×640, 1.6x', (
+    t,
+  ) async {
+    final p1 = purchaseRow(
+      'p1',
+      card: 'max',
+      note: 'Çok uzun bir taksitli alışveriş başlığı',
+      total: 123456789,
+      count: 12,
+      date: DateTime(2026, 11, 10),
+    );
+    await pump(
+      t,
+      initial: 'max',
+      size: const Size(320, 640),
+      textScale: 1.6,
+      purchases: [p1],
+      items: [
+        for (var i = 0; i < 12; i++)
+          mv(
+            'p1_$i',
+            kind: 'expense',
+            amount: 10288065,
+            date: DateTime(2026, 11 + i, 25),
+            note: 'Çok uzun bir taksitli alışveriş başlığı',
+            category: 'diger',
+            card: 'max',
+            purchase: 'p1',
+            installmentNo: i + 1,
+          ),
+        mv(
+          'm1',
+          kind: 'expense',
+          amount: 99999999,
+          date: DateTime(2026, 11, 30),
+          note: 'Çok uzun bir market alışverişi başlığı',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets(
+    'panel motion collapses and switches cleanly under reduced motion',
+    (t) async {
+      final p1 = purchaseRow(
+        'p1',
+        card: 'max',
+        note: 'Televizyon',
+        total: 600000,
+        count: 6,
+        date: DateTime(2026, 11, 10),
+      );
+      await pump(
+        t,
+        reduceMotion: true,
+        purchases: [p1],
+        items: sixInstallments(firstCut: DateTime(2026, 11, 25)),
+      );
+      // Select Maximum: new sections appear at zero elapsed time (zero-ms pumps
+      // flush StreamProvider microtasks without advancing any animation clock).
+      await t.tap(find.text('Maximum'));
+      await t.pump();
+      await t.pump();
+      await t.pump();
+      expect(find.text('Harcama ekle'), findsOneWidget);
+      expect(find.text('Süren taksitler'), findsOneWidget);
+      expect(find.text('Bu karttan'), findsOneWidget);
+      for (final label in ['Harcama ekle', 'Süren taksitler', 'Bu karttan']) {
+        expect(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(WaveMember),
+          ),
+          findsOneWidget,
+          reason: '$label joins the entrance wave',
+        );
+      }
+
+      // Switch to Bonus (no ongoing installments): Süren taksitler disappears immediately.
+      await t.tap(find.bySemanticsLabel('Bonus kartı'));
+      await t.pump();
+      expect(find.text('Süren taksitler'), findsNothing);
+      expect(find.text('Bu ay bu karttan hareket yok.'), findsOneWidget);
+
+      // Deselect card: panel closes immediately under reduced motion.
+      await t.tap(find.text('Bonus'));
+      await t.pump();
+      expect(find.text('Harcama ekle'), findsNothing);
+      expect(find.text('Bu karttan'), findsNothing);
+    },
+  );
 }

@@ -2,8 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
+import '../../app/today.dart';
+import '../../core/format/dates.dart';
 import '../../data/repos/accounts_repo.dart';
 import '../../design/design.dart';
+import '../../domain/year_month.dart';
+import '../ledger/ledger_model.dart';
+import '../ledger/move_detail.dart';
+import '../ledger/move_row.dart';
 import '../ledger/transfer_sheet.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
@@ -46,6 +52,12 @@ class _AccountDetail extends ConsumerWidget {
     final v = wallet?.accounts.where((a) => a.account.id == id).firstOrNull;
     if (v == null) return const SizedBox.shrink();
     final prefs = ref.watch(prefsProvider);
+    final today = ref.watch(todayProvider);
+    final ledger = ref.watch(monthLedgerProvider(YearMonth.of(today))).value;
+    final accountMoves = [
+      for (final m in ledger?.moves ?? const <MoveView>[])
+        if (m.move.accountId == id || m.move.toAccountId == id) m,
+    ];
     final c = context.colors;
     final limit = v.account.overdraftLimitKurus ?? 0;
     final inOverdraft = v.balanceKurus < 0 && limit > 0;
@@ -126,7 +138,28 @@ class _AccountDetail extends ConsumerWidget {
               accountFormPage(AccountFormMode.balance, account: v),
             ),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
+        Text('Bu ay', style: walletText(context, 15, weight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        if (accountMoves.isNotEmpty)
+          MoveList([
+            for (final m in accountMoves)
+              MoveRow(
+                view: m,
+                sub: '${relativeDay(m.move.date, today: today)} · ${m.meta}',
+                forAccount: id,
+                onTap: () => sheet.push(moveDetailPage(m.move.id)),
+              ),
+          ])
+        else if (ledger != null)
+          MCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Text(
+              'Bu ay bu hesaptan hareket yok.',
+              style: walletText(context, 13, color: c.muted),
+            ),
+          ),
+        const SizedBox(height: 12),
         MButton(
           label: 'Hesabı düzenle',
           kind: MButtonKind.outline,

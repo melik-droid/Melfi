@@ -8,6 +8,11 @@ import '../../core/format/dates.dart';
 import '../../data/repos/cards_repo.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
+import '../../domain/year_month.dart';
+import '../ledger/entry_sheet.dart';
+import '../ledger/ledger_model.dart';
+import '../ledger/move_detail.dart';
+import '../ledger/move_row.dart';
 import 'card_face.dart';
 import 'card_sheets.dart';
 import 'card_stack.dart';
@@ -377,6 +382,14 @@ class _CardPanel extends ConsumerWidget {
     final c = context.colors;
     final muted = walletText(context, 12, color: c.muted);
     final cardId = v.card.id;
+    final ongoing =
+        ref.watch(ongoingProvider(cardId)).value ?? const <OngoingPurchase>[];
+    final lookup = ref.watch(lookupProvider).value;
+    final ledger = ref.watch(monthLedgerProvider(YearMonth.of(today))).value;
+    final cardMoves = [
+      for (final m in ledger?.moves ?? const <MoveView>[])
+        if (m.move.cardId == cardId) m,
+    ];
 
     Widget date(String label, DateTime day) {
       final formatted = shortDate(day, today: today);
@@ -419,8 +432,8 @@ class _CardPanel extends ConsumerWidget {
       children: [
         WaveMember(
           animation: entrance,
-          start: 0.16,
-          end: 0.78,
+          start: 0.14,
+          end: 0.68,
           rise: 12,
           child: MCard(
             padding: const EdgeInsets.all(14),
@@ -480,8 +493,8 @@ class _CardPanel extends ConsumerWidget {
         const SizedBox(height: 10),
         WaveMember(
           animation: entrance,
-          start: 0.28,
-          end: 0.90,
+          start: 0.22,
+          end: 0.76,
           rise: 10,
           child: MCard(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
@@ -533,17 +546,107 @@ class _CardPanel extends ConsumerWidget {
         const SizedBox(height: 10),
         WaveMember(
           animation: entrance,
-          start: 0.38,
-          end: 1.0,
+          start: 0.30,
+          end: 0.84,
           rise: 8,
+          child: MButton(
+            label: 'Harcama ekle',
+            icon: Lu.plus,
+            kind: MButtonKind.outline,
+            onPressed: () => openEntry(
+              context,
+              payment: PaymentRef(PaymentKind.card, cardId),
+            ),
+          ),
+        ),
+        WaveMember(
+          animation: entrance,
+          start: 0.36,
+          end: 0.90,
+          rise: 8,
+          child: WalletCollapse(
+            open: ongoing.isNotEmpty,
+            rise: 6,
+            child: ongoing.isEmpty
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Süren taksitler',
+                          style: walletText(
+                            context,
+                            15,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final (i, item) in ongoing.indexed) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          _OngoingCard(
+                            item: item,
+                            title: _ongoingTitle(item, lookup),
+                            prefs: prefs,
+                            today: today,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        WaveMember(
+          animation: entrance,
+          start: 0.42,
+          end: 0.95,
+          rise: 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Bu karttan',
+                style: walletText(context, 15, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              if (cardMoves.isNotEmpty)
+                MoveList([
+                  for (final m in cardMoves)
+                    MoveRow(
+                      view: m,
+                      sub: relativeDay(m.move.date, today: today),
+                      onTap: () => openMove(context, m.move.id),
+                    ),
+                ])
+              else if (ledger != null)
+                MCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Text(
+                    'Bu ay bu karttan hareket yok.',
+                    style: walletText(context, 13, color: c.muted),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        WaveMember(
+          animation: entrance,
+          start: 0.48,
+          end: 1.0,
+          rise: 6,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               MButton(
                 label: 'Borcu düzelt',
                 kind: MButtonKind.outline,
-                onPressed: () =>
-                    showMelfiSheet<void>(context, cardDebtPage(v)),
+                onPressed: () => showMelfiSheet<void>(context, cardDebtPage(v)),
               ),
               const SizedBox(height: 10),
               MButton(
@@ -555,6 +658,103 @@ class _CardPanel extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+String _ongoingTitle(OngoingPurchase item, LedgerLookup? lookup) {
+  final note = item.purchase.note?.trim();
+  if (note != null && note.isNotEmpty) return note;
+  return lookup?.categories[item.purchase.categoryId]?.name ?? '—';
+}
+
+class _OngoingCard extends StatelessWidget {
+  const _OngoingCard({
+    required this.item,
+    required this.title,
+    required this.prefs,
+    required this.today,
+  });
+
+  final OngoingPurchase item;
+  final String title;
+  final AppPrefs prefs;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final count = item.purchase.installmentCount;
+    final leftCount = count - item.shown;
+    final note = item.shown == 0
+        ? 'İlk taksit ${shortDate(item.firstCut, today: today)} ekstresine yansıyacak'
+        : '${item.shown}/$count · kalan $leftCount taksit, ${prefs.money(item.leftKurus)}';
+
+    return MCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: walletText(context, 14, weight: FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text.rich(
+                      TextSpan(
+                        text: prefs.money(item.perKurus),
+                        style: walletText(context, 14, weight: FontWeight.w600),
+                        children: [
+                          TextSpan(
+                            text: ' / ay',
+                            style: walletText(context, 14, color: c.muted),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          ExcludeSemantics(
+            child: Row(
+              key: Key('ongoingSegments:${item.purchase.id}'),
+              children: [
+                for (var i = 0; i < count; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  Expanded(
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i < item.shown ? c.text : c.line,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(note, style: walletText(context, 12, color: c.muted)),
+        ],
+      ),
     );
   }
 }
