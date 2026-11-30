@@ -8,7 +8,10 @@ abstract final class Lu {
   static const IconData arrowLeftRight = IconData(0xe24a, fontFamily: 'Lucide');
   static const IconData wallet = IconData(0xe204, fontFamily: 'Lucide');
   static const IconData chartPie = IconData(0xe06b, fontFamily: 'Lucide');
-  static const IconData slidersHorizontal = IconData(0xe29a, fontFamily: 'Lucide');
+  static const IconData slidersHorizontal = IconData(
+    0xe29a,
+    fontFamily: 'Lucide',
+  );
   static const IconData search = IconData(0xe151, fontFamily: 'Lucide');
   static const IconData plus = IconData(0xe13d, fontFamily: 'Lucide');
   static const IconData x = IconData(0xe1b2, fontFamily: 'Lucide');

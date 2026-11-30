@@ -69,8 +69,8 @@ class AppDatabase extends _$AppDatabase {
     for (final row in await select(settings).get()) row.key: row.value,
   };
 
-  Future<void> setSetting(String key, String value) =>
-      into(settings).insertOnConflictUpdate(
+  Future<void> setSetting(String key, String value) => into(settings)
+      .insertOnConflictUpdate(
         SettingsCompanion.insert(
           key: key,
           value: value,
