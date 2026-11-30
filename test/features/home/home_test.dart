@@ -1,0 +1,676 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/app.dart';
+import 'package:melfi/app/prefs.dart';
+import 'package:melfi/app/router.dart';
+import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/providers.dart';
+import 'package:melfi/design/design.dart';
+import 'package:melfi/domain/year_month.dart';
+import 'package:melfi/features/home/home_parts.dart';
+import 'package:melfi/features/home/home_screen.dart';
+import 'package:melfi/features/ledger/ledger_model.dart';
+import 'package:melfi/features/ledger/move_row.dart';
+import 'package:melfi/features/wallet/wallet_model.dart';
+import 'package:melfi/features/wallet/wallet_view.dart';
+
+import '../../support/db.dart';
+import '../../support/ledger.dart';
+import '../../support/wallet.dart';
+
+/// November 2026: ₺42.000 in, ₺2.950 out, ₺39.050 left. October: ₺37.850 left.
+List<Movement> novemberMoves() => [
+  mv(
+    'salary',
+    kind: 'income',
+    amount: 4200000,
+    date: DateTime(2026, 11, 1),
+    note: 'Maaş',
+    category: 'maas',
+    account: 'is',
+  ),
+  mv(
+    'migros',
+    amount: 100000,
+    date: DateTime(2026, 11, 3),
+    note: 'Migros',
+    category: 'market',
+    card: 'max',
+  ),
+  mv(
+    'fatura',
+    amount: 150000,
+    date: DateTime(2026, 11, 12),
+    note: 'Fatura',
+    category: 'diger',
+    account: 'is',
+  ),
+  mv(
+    'kahve',
+    amount: 45000,
+    date: DateTime(2026, 11, 30),
+    note: 'Kahve',
+    category: 'yemek',
+    card: 'max',
+  ),
+];
+
+List<Movement> octoberMoves({int income = 4000000, int expense = 215000}) => [
+  mv(
+    'oct-in',
+    kind: 'income',
+    amount: income,
+    date: DateTime(2026, 10, 5),
+    note: 'Ekim maaşı',
+    category: 'maas',
+    account: 'is',
+  ),
+  if (expense > 0)
+    mv(
+      'oct-out',
+      amount: expense,
+      date: DateTime(2026, 10, 10),
+      note: 'Ekim gideri',
+      category: 'market',
+      card: 'max',
+    ),
+];
+
+Wallet walletWith({int cash = 45000, int bank = 1250000, int cards = 1}) =>
+    testWallet(
+      accounts: [
+        cashAcc(balance: cash),
+        acc('is', name: 'Maaş hesabı', bank: 'İş Bankası', balance: bank),
+      ],
+      cards: [
+        for (var i = 0; i < cards; i++)
+          cardRow(
+            i == 0 ? 'max' : 'card$i',
+            name: i == 0 ? 'Maximum' : 'Kart $i',
+            theme: i,
+            debt: 600000,
+            limit: 2400000,
+            order: i,
+          ),
+      ],
+    );
+
+void main() {
+  late AppDatabase db;
+
+  Future<ProviderContainer> pumpHome(
+    WidgetTester t, {
+    List<Movement> moves = const [],
+    Wallet? wallet,
+    AppPrefs prefs = const AppPrefs(),
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    Clock? clock,
+    String location = '/',
+  }) async {
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    db = testDb();
+    await t.runAsync(db.readSettings);
+    final router = buildRouter(initialLocation: location);
+    addTearDown(router.dispose);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          ...ledgerOverrides(
+            prefs: prefs,
+            clock: clock,
+            wallet: wallet ?? walletWith(),
+            moves: FakeMoves(moves: moves),
+          ),
+        ],
+        child: MelfiApp(router: router),
+      ),
+    );
+    await t.pumpAndSettle();
+    return ProviderScope.containerOf(t.element(find.byType(HomeScreen)));
+  }
+
+  Future<void> withSemantics(
+    WidgetTester t,
+    Future<void> Function() body,
+  ) async {
+    final handle = t.ensureSemantics();
+    try {
+      await body();
+    } finally {
+      handle.dispose();
+    }
+  }
+
+  Finder inHome(Finder f) =>
+      find.descendant(of: find.byType(HomeScreen), matching: f);
+
+  Finder heroAmount() =>
+      find.byWidgetPredicate((w) => w is Text && w.style?.fontSize == 44);
+
+  String heroText(WidgetTester t) => t.widget<Text>(heroAmount()).data!;
+
+  Finder bar(int day) => find.byKey(ValueKey('bar$day'));
+
+  testWidgets('barHeight scales by square root and caps at ₺4.000', (t) async {
+    expect(barHeight(0), 3);
+    expect(barHeight(400000), 54);
+    expect(barHeight(800000), 54);
+    expect(barHeight(100000), 27);
+    expect(barHeight(100), 5);
+  });
+
+  testWidgets('the hero shows what is left, in and out', (t) async {
+    await pumpHome(t, moves: novemberMoves());
+    expect(find.text('Bu ay kalan'), findsOneWidget);
+    expect(heroText(t), '₺39.050');
+    expect(find.text('Gelen'), findsOneWidget);
+    expect(find.text('Giden'), findsOneWidget);
+    expect(find.text('₺42.000'), findsOneWidget);
+    expect(find.text('₺2.950'), findsOneWidget);
+  });
+
+  testWidgets('a negative month has a minus', (t) async {
+    await pumpHome(
+      t,
+      moves: [
+        mv(
+          'out',
+          amount: 100000,
+          date: DateTime(2026, 11, 3),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+    expect(heroText(t), '−₺1.000');
+    expect(find.text('₺0'), findsOneWidget); // Gelen
+  });
+
+  testWidgets('delta against the previous month', (t) async {
+    await pumpHome(t, moves: [...novemberMoves(), ...octoberMoves()]);
+    final pill = find.text('Önceki aya göre +₺1.200');
+    expect(pill, findsOneWidget);
+    final text = t.widget<Text>(pill);
+    expect(text.style?.color, MelfiColors.light.income);
+    final bg = t.widget<Container>(
+      find.ancestor(of: pill, matching: find.byType(Container)).first,
+    );
+    expect(
+      (bg.decoration as BoxDecoration).color,
+      MelfiColors.light.incomeSoft,
+    );
+    expect(find.text('İlk kayıt ayı'), findsNothing);
+  });
+
+  testWidgets('a worse month is danger', (t) async {
+    await pumpHome(
+      t,
+      moves: [...novemberMoves(), ...octoberMoves(income: 5000000, expense: 0)],
+    );
+    final pill = find.text('Önceki aya göre −₺10.950');
+    expect(pill, findsOneWidget);
+    expect(t.widget<Text>(pill).style?.color, MelfiColors.light.danger);
+    final bg = t.widget<Container>(
+      find.ancestor(of: pill, matching: find.byType(Container)).first,
+    );
+    expect(
+      (bg.decoration as BoxDecoration).color,
+      MelfiColors.light.dangerSoft,
+    );
+  });
+
+  testWidgets('the first month says İlk kayıt ayı', (t) async {
+    await pumpHome(t, moves: novemberMoves());
+    final pill = find.text('İlk kayıt ayı');
+    expect(pill, findsOneWidget);
+    expect(t.widget<Text>(pill).style?.color, MelfiColors.light.muted);
+    expect(find.textContaining('Önceki aya göre'), findsNothing);
+  });
+
+  testWidgets('the eye hides and shows amounts', (t) async {
+    await withSemantics(t, () async {
+      await pumpHome(t, moves: novemberMoves());
+      expect(find.bySemanticsLabel('Tutarları göster'), findsNothing);
+      await t.tap(find.bySemanticsLabel('Tutarları gizle'));
+      await t.pumpAndSettle();
+      expect(heroText(t), '₺•••');
+      expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
+      final digits = RegExp(r'₺\d|\d₺');
+      for (final w in t.widgetList<Text>(find.byType(Text))) {
+        expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
+      }
+      expect(find.text('30 Kasım · ₺•••'), findsOneWidget);
+      final stored = await t.runAsync(db.readSettings);
+      expect(stored?['hide_amounts'], '1');
+
+      await t.tap(find.bySemanticsLabel('Tutarları göster'));
+      await t.pumpAndSettle();
+      expect(heroText(t), '₺39.050');
+      final back = await t.runAsync(db.readSettings);
+      expect(back?['hide_amounts'], '0');
+    });
+  });
+
+  testWidgets("today's bar is selected; tap and drag pick a day", (t) async {
+    await withSemantics(t, () async {
+      await pumpHome(t, moves: novemberMoves());
+      expect(find.text('30 Kasım · ₺450'), findsOneWidget);
+      final colors = MelfiColors.light;
+      Color colorOf(int day) {
+        final inner = find.descendant(
+          of: bar(day),
+          matching: find.byType(AnimatedContainer),
+        );
+        return ((t.widget<AnimatedContainer>(inner).decoration)
+                as BoxDecoration)
+            .color!;
+      }
+
+      expect(colorOf(30), colors.accent);
+      expect(colorOf(3), colors.faint);
+      expect(colorOf(4), colors.surface);
+      expect(t.getSize(bar(4)).height, 3);
+      expect(t.getSize(bar(3)).height, barHeight(100000).toDouble());
+
+      await t.tapAt(t.getCenter(bar(3)));
+      await t.pumpAndSettle();
+      expect(find.text('3 Kasım · ₺1.000'), findsOneWidget);
+      expect(colorOf(3), colors.accent);
+      expect(colorOf(30), colors.faint);
+
+      final from = t.getCenter(bar(5));
+      final to = t.getCenter(bar(12));
+      await t.dragFrom(from, Offset(to.dx - from.dx, 0));
+      await t.pumpAndSettle();
+      expect(find.text('12 Kasım · ₺1.500'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the bars are one adjustable node', (t) async {
+    await withSemantics(t, () async {
+      await pumpHome(t, moves: novemberMoves());
+      final bars = find.byKey(const Key('dailyBars'));
+      expect(
+        t.getSemantics(bars),
+        isSemantics(
+          label: 'Gün seç',
+          value: '30 Kasım · ₺450',
+          hasDecreaseAction: true,
+          hasIncreaseAction: false,
+        ),
+      );
+      t.semantics.performAction(
+        find.semantics.byLabel('Gün seç'),
+        SemanticsAction.decrease,
+      );
+      await t.pumpAndSettle();
+      expect(find.text('29 Kasım · ₺0'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the picked day resets when the month changes', (t) async {
+    final container = await pumpHome(
+      t,
+      moves: [...novemberMoves(), ...octoberMoves()],
+    );
+    await t.tapAt(t.getCenter(bar(3)));
+    await t.pumpAndSettle();
+    expect(find.text('3 Kasım · ₺1.000'), findsOneWidget);
+
+    container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+    await t.pumpAndSettle();
+    expect(find.text('1 Ekim · ₺0'), findsOneWidget);
+
+    container.read(selectedMonthProvider.notifier).thisMonth();
+    await t.pumpAndSettle();
+    expect(find.text('30 Kasım · ₺450'), findsOneWidget);
+  });
+
+  testWidgets('Gider ekle and Gelir open the form with the right type', (
+    t,
+  ) async {
+    await withSemantics(t, () async {
+      await pumpHome(t);
+      bool selected(String label) {
+        final sheet = find.byKey(const Key('sheet'));
+        final node = t.getSemantics(
+          find.descendant(of: sheet, matching: find.bySemanticsLabel(label)),
+        );
+        return node.flagsCollection.isSelected.toBoolOrNull() ?? false;
+      }
+
+      await t.tap(find.text('Gider ekle'));
+      await t.pumpAndSettle();
+      expect(selected('Gider'), isTrue);
+      expect(selected('Gelir'), isFalse);
+      await t.tapAt(const Offset(195, 20));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('sheet')), findsNothing);
+
+      await t.tap(find.text('Gelir'));
+      await t.pumpAndSettle();
+      expect(selected('Gelir'), isTrue);
+      expect(selected('Gider'), isFalse);
+    });
+  });
+
+  testWidgets('the balance row opens Hesaplar', (t) async {
+    await pumpHome(t);
+    expect(find.text('Hesaplarda toplam'), findsOneWidget);
+    expect(find.text('₺12.950'), findsOneWidget);
+    expect(find.text('Maaş hesabı ₺12.500 · Nakit ₺450'), findsOneWidget);
+    await t.tap(find.text('Hesaplarda toplam'));
+    await t.pumpAndSettle();
+    expect(find.text('Toplam bakiye'), findsOneWidget);
+    expect(find.text('Toplam borç'), findsNothing);
+  });
+
+  testWidgets('a card opens in Cüzdan, selected', (t) async {
+    await pumpHome(t, wallet: walletWith(cards: 2));
+    expect(find.text('Kartlar'), findsOneWidget);
+    expect(find.text('Cüzdan · borç ₺12.000'), findsOneWidget);
+    expect(find.byType(MiniCard), findsNWidgets(2));
+    await t.tap(find.byType(MiniCard).last);
+    await t.pumpAndSettle();
+    expect(find.text('Tüm kartlar'), findsOneWidget);
+    expect(find.text('Hesaplar'), findsNothing);
+  });
+
+  testWidgets('Cüzdan · borç opens all cards', (t) async {
+    final container = await pumpHome(t, wallet: walletWith(cards: 2));
+    container.read(walletViewProvider.notifier).showCard('max');
+    await t.tap(find.text('Cüzdan · borç ₺12.000'));
+    await t.pumpAndSettle();
+    expect(find.text('Toplam borç'), findsOneWidget);
+    expect(find.text('Tüm kartlar'), findsNothing);
+  });
+
+  testWidgets('no cards, no card strip', (t) async {
+    await pumpHome(t, wallet: testWallet());
+    expect(find.text('Kartlar'), findsNothing);
+    expect(find.byType(MiniCard), findsNothing);
+    expect(find.textContaining('Cüzdan · borç'), findsNothing);
+  });
+
+  testWidgets('mini cards show name, digits, debt and use', (t) async {
+    await pumpHome(t, wallet: walletWith());
+    expect(t.getSize(find.byType(MiniCard)), const Size(168, 106));
+    expect(find.text('Maximum'), findsOneWidget);
+    expect(find.text('••4821'), findsOneWidget);
+    expect(find.text('₺6.000'), findsOneWidget);
+    final fill = t.getSize(
+      find.descendant(
+        of: find.byType(MiniCard),
+        matching: find.byType(FractionallySizedBox),
+      ),
+    );
+    expect(fill.width, closeTo((168 - 2 - 24) * 0.25, 0.5));
+  });
+
+  testWidgets('the card strip drags with a mouse', (t) async {
+    await pumpHome(t, wallet: walletWith(cards: 3));
+    final first = find.byType(MiniCard).first;
+    final before = t.getTopLeft(first).dx;
+    final gesture = await t.startGesture(
+      t.getCenter(first),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(-60, 0));
+    await gesture.moveBy(const Offset(-60, 0));
+    await gesture.up();
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(first).dx, lessThan(before - 50));
+  });
+
+  testWidgets('recent shows the first four; Tümü opens Hareketler', (t) async {
+    await pumpHome(
+      t,
+      moves: [
+        ...novemberMoves(),
+        mv(
+          'extra',
+          amount: 5000,
+          date: DateTime(2026, 11, 20),
+          note: 'Taksi',
+          category: 'ulasim',
+          account: 'is',
+        ),
+      ],
+    );
+    expect(find.text('Son hareketler'), findsOneWidget);
+    expect(find.byType(MoveRow), findsNWidgets(4));
+    expect(find.text('Kahve'), findsOneWidget);
+    expect(find.text('Taksi'), findsOneWidget);
+    expect(find.text('Fatura'), findsOneWidget);
+    expect(find.text('Migros'), findsOneWidget);
+    expect(find.text('Maaş'), findsNothing);
+
+    await t.ensureVisible(find.text('Migros'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Migros'));
+    await t.pumpAndSettle();
+    expect(find.text('Ayrıntı'), findsOneWidget);
+    await t.tapAt(const Offset(195, 20));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.text('Tümü'));
+    await t.tap(find.text('Tümü'));
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Bu ayda kayıt yok.'), findsNothing);
+  });
+
+  testWidgets(
+    'a past month: banner, its figures, current balance and cards; Bu aya dön',
+    (t) async {
+      final container = await pumpHome(
+        t,
+        size: const Size(390, 1600),
+        moves: [...novemberMoves(), ...octoberMoves()],
+      );
+      expect(find.text('Geçmiş bir aya bakıyorsun'), findsNothing);
+
+      container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+      await t.pumpAndSettle();
+      expect(find.text('Geçmiş bir aya bakıyorsun'), findsOneWidget);
+      expect(find.text('Ekim 2026 kalanı'), findsOneWidget);
+      expect(find.text('Bu ay kalan'), findsNothing);
+      expect(heroText(t), '₺37.850');
+      expect(find.text('Ekim gideri'), findsOneWidget);
+      expect(find.text('Kahve'), findsNothing);
+      // The balance row and cards stay current.
+      expect(find.text('₺12.950'), findsOneWidget);
+      expect(find.byType(MiniCard), findsOneWidget);
+      expect(find.text('İlk kayıt ayı'), findsOneWidget);
+
+      await t.tap(find.text('Bu aya dön'));
+      await t.pumpAndSettle();
+      expect(find.text('Geçmiş bir aya bakıyorsun'), findsNothing);
+      expect(find.text('Bu ay kalan'), findsOneWidget);
+      expect(heroText(t), '₺39.050');
+    },
+  );
+
+  testWidgets('the month label opens the picker', (t) async {
+    await withSemantics(t, () async {
+      await pumpHome(t, moves: novemberMoves());
+      expect(find.bySemanticsLabel('Ay seç, Kasım 2026'), findsOneWidget);
+      await t.tap(find.text('Kasım 2026'));
+      await t.pumpAndSettle();
+      expect(find.text('Ay seç'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the month follows midnight', (t) async {
+    var now = DateTime(2026, 11, 30, 23);
+    await pumpHome(t, clock: () => now);
+    expect(find.text('Kasım 2026'), findsOneWidget);
+    expect(find.text('30 Kasım · ₺0'), findsOneWidget);
+
+    now = DateTime(2026, 12, 1, 0, 0, 5);
+    await t.pump(const Duration(hours: 1, seconds: 5));
+    await t.pumpAndSettle();
+    expect(find.text('Aralık 2026'), findsOneWidget);
+    expect(find.text('1 Aralık · ₺0'), findsOneWidget);
+    expect(find.text('Bu ay kalan'), findsOneWidget);
+  });
+
+  testWidgets('a first launch', (t) async {
+    await pumpHome(t, wallet: testWallet());
+    expect(heroText(t), '₺0');
+    expect(find.text('İlk kayıt ayı'), findsOneWidget);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+    expect(find.byType(MoveRow), findsNothing);
+    expect(find.text('Kartlar'), findsNothing);
+  });
+
+  testWidgets('nothing from later stages', (t) async {
+    await pumpHome(
+      t,
+      moves: [...novemberMoves(), ...octoberMoves()],
+      wallet: walletWith(),
+    );
+    for (final text in [
+      'Ödeme gir',
+      'Bütçe',
+      'Sıradaki tekrarlayan',
+      'Tekrarlayan',
+    ]) {
+      expect(inHome(find.text(text)), findsNothing, reason: text);
+    }
+    expect(inHome(find.textContaining('özeti')), findsNothing);
+    expect(inHome(find.textContaining('Bütçe')), findsNothing);
+  });
+
+  testWidgets('the delta pill and the balance chevron sit at the right edge '
+      'with short text', (t) async {
+    await pumpHome(
+      t,
+      size: const Size(600, 844),
+      moves: [
+        mv(
+          'a',
+          kind: 'income',
+          amount: 700,
+          date: DateTime(2026, 11, 2),
+          note: 'A',
+          category: 'maas',
+          account: 'is',
+        ),
+      ],
+      wallet: walletWith(cash: 500, bank: 0),
+    );
+    final screenRight = t.getTopRight(find.byType(HomeScreen)).dx;
+    final heroRight = t.getTopRight(find.byType(HeroCard)).dx;
+    expect(heroRight, closeTo(screenRight - 20, 1));
+
+    // First month: the pill is the short `İlk kayıt ayı`.
+    final pillText = find.text('İlk kayıt ayı');
+    final pill = find.ancestor(of: pillText, matching: find.byType(Container));
+    expect(t.getTopRight(pill.first).dx, closeTo(heroRight - 19, 1));
+    expect(
+      t.getTopRight(find.text('30 Kasım · ₺0')).dx,
+      closeTo(heroRight - 19, 1),
+    );
+
+    final balanceRight = t.getTopRight(find.byType(BalanceRow)).dx;
+    expect(balanceRight, closeTo(screenRight - 20, 1));
+    expect(
+      t.getTopRight(find.byIcon(Lu.chevronRight)).dx,
+      closeTo(balanceRight - 15, 1),
+    );
+
+    await t.ensureVisible(find.text('Tümü'));
+    await t.pumpAndSettle();
+    expect(t.getTopRight(find.text('Tümü')).dx, closeTo(screenRight - 20, 1));
+    expect(
+      t.getTopRight(find.text('Cüzdan · borç ₺6.000')).dx,
+      closeTo(screenRight - 20, 1),
+    );
+  });
+
+  testWidgets('a delta pill with a figure keeps the right edge too', (t) async {
+    await pumpHome(
+      t,
+      size: const Size(600, 844),
+      moves: [
+        mv(
+          'a',
+          kind: 'income',
+          amount: 700,
+          date: DateTime(2026, 11, 2),
+          note: 'A',
+          category: 'maas',
+          account: 'is',
+        ),
+        mv(
+          'b',
+          kind: 'income',
+          amount: 300,
+          date: DateTime(2026, 10, 2),
+          note: 'B',
+          category: 'maas',
+          account: 'is',
+        ),
+      ],
+    );
+    final heroRight = t.getTopRight(find.byType(HeroCard)).dx;
+    final pill = find.ancestor(
+      of: find.text('Önceki aya göre +₺4'),
+      matching: find.byType(Container),
+    );
+    expect(t.getTopRight(pill.first).dx, closeTo(heroRight - 19, 1));
+  });
+
+  testWidgets('no overflow at 320×640, text scale 1.6', (t) async {
+    final container = await pumpHome(
+      t,
+      size: const Size(320, 640),
+      textScale: 1.6,
+      moves: [
+        mv(
+          'big',
+          kind: 'income',
+          amount: 99999999999,
+          date: DateTime(2026, 11, 2),
+          note: 'Çok uzun bir gelir açıklaması denemesi burada',
+          category: 'maas',
+          account: 'is',
+        ),
+        mv(
+          'out',
+          amount: 88888888,
+          date: DateTime(2026, 11, 29),
+          note: 'Çok uzun bir harcama açıklaması denemesi burada',
+          category: 'market',
+          card: 'max',
+        ),
+        ...octoberMoves(),
+      ],
+      wallet: walletWith(cards: 3, bank: 99999999999),
+    );
+    expect(t.takeException(), isNull);
+    for (var i = 0; i < 4; i++) {
+      await t.drag(find.byType(ListView).first, const Offset(0, -300));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: 'scrolled $i');
+    }
+
+    container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull, reason: 'past month');
+    await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull, reason: 'past month top');
+  });
+}

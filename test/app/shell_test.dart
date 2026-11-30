@@ -70,12 +70,12 @@ void main() {
 
   testWidgets('four tabs switch screens', (t) async {
     await pumpApp(t);
-    expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
     for (final (label, sentence) in [
       ('Hareketler', 'Bu ayda kayıt yok.'),
       ('Cüzdan', 'Henüz kart eklemedin.'),
       ('Bütçe', 'Henüz bütçe sınırı yok.'),
-      ('Özet', 'Henüz kayıt yok.'),
+      ('Özet', 'Bu ayda kayıt yok.'),
     ]) {
       await t.tap(tab(label));
       await t.pumpAndSettle();
@@ -87,12 +87,15 @@ void main() {
       );
     }
     expect(t.getSemantics(tab('Bütçe')), isSemantics(isSelected: false));
-    expect(find.byType(MButton), findsNothing);
+    // Özet's only button is `Gider ekle`.
+    expect(find.byType(MButton), findsOneWidget);
+    expect(find.text('Gider ekle'), findsOneWidget);
   });
 
   testWidgets('an unknown address opens Özet', (t) async {
     await pumpApp(t, location: '/yok');
-    expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ay kalan'), findsOneWidget);
   });
 
   testWidgets('the logo follows the theme', (t) async {
@@ -178,7 +181,7 @@ void main() {
 
   testWidgets('content is at most 560 wide on a wide screen', (t) async {
     await pumpApp(t, size: const Size(1200, 900));
-    final text = find.text('Henüz kayıt yok.');
+    final text = find.text('Bu ayda kayıt yok.');
     final screen = find.ancestor(of: text, matching: find.byType(ListView));
     expect(t.getSize(screen).width, 560);
     expect(t.getCenter(screen).dx, 600);

@@ -8,30 +8,25 @@ import 'cards_section.dart';
 import 'order_sheet.dart';
 import 'wallet_model.dart';
 import 'wallet_motion.dart';
+import 'wallet_view.dart';
 
-enum _Part { cards, accounts }
-
-/// Cüzdan: cards and accounts as they are now.
-class WalletScreen extends ConsumerStatefulWidget {
+/// Cüzdan: cards and accounts as they are now. The part and the open card live
+/// in [walletViewProvider], so Özet can open it on either.
+class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
 
   @override
-  ConsumerState<WalletScreen> createState() => _WalletScreenState();
-}
-
-class _WalletScreenState extends ConsumerState<WalletScreen> {
-  _Part _part = _Part.cards;
-  String? _selected;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(walletProvider);
     final wallet = value.value;
+    final view = ref.watch(walletViewProvider);
+    final viewNotifier = ref.read(walletViewProvider.notifier);
     // A card that was archived or deleted is no longer selected.
-    final selected = wallet?.cards.any((c) => c.card.id == _selected) ?? false
-        ? _selected
+    final selected =
+        wallet?.cards.any((c) => c.card.id == view.selectedCardId) ?? false
+        ? view.selectedCardId
         : null;
-    final showCards = _part == _Part.cards;
+    final showCards = view.part == WalletPart.cards;
     final hasCards = wallet?.cards.isNotEmpty ?? false;
     final reduce = context.reduceMotion;
 
@@ -41,7 +36,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           label: 'Tüm kartlar',
           kind: MButtonKind.outline,
           expand: false,
-          onPressed: () => setState(() => _selected = null),
+          onPressed: () => viewNotifier.select(null),
         )
       else if (showCards) ...[
         if (hasCards)
@@ -121,14 +116,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           rise: -6,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: MSegmented<_Part>(
+            child: MSegmented<WalletPart>(
               semanticLabel: 'Cüzdan bölümü',
               segments: const [
-                MSegment(_Part.cards, 'Kartlar'),
-                MSegment(_Part.accounts, 'Hesaplar'),
+                MSegment(WalletPart.cards, 'Kartlar'),
+                MSegment(WalletPart.accounts, 'Hesaplar'),
               ],
-              value: _part,
-              onChanged: (p) => setState(() => _part = p),
+              value: view.part,
+              onChanged: viewNotifier.showPart,
             ),
           ),
         ),
@@ -172,7 +167,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 ? CardsSection(
                     key: const ValueKey('cards'),
                     selectedId: selected,
-                    onSelect: (id) => setState(() => _selected = id),
+                    onSelect: viewNotifier.select,
                   )
                 : const AccountsSection(key: ValueKey('accounts')),
           ),

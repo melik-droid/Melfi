@@ -11,6 +11,7 @@ import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_screen.dart';
+import 'package:melfi/features/wallet/wallet_view.dart';
 
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
@@ -110,6 +111,63 @@ void main() {
   testWidgets('an error says so', (t) async {
     await pump(t, value: AsyncError(StateError('x'), StackTrace.empty));
     expect(find.text('Cüzdan açılamadı.'), findsOneWidget);
+  });
+
+  testWidgets('the wallet view provider drives the part and the selection', (
+    t,
+  ) async {
+    await pump(t);
+    final container = ProviderScope.containerOf(
+      t.element(find.byType(WalletScreen)),
+    );
+    final view = container.read(walletViewProvider.notifier);
+    expect(container.read(walletViewProvider).part, WalletPart.cards);
+    expect(container.read(walletViewProvider).selectedCardId, isNull);
+
+    view.showAccounts();
+    await t.pumpAndSettle();
+    expect(find.text('Toplam bakiye'), findsOneWidget);
+    expect(find.text('Toplam borç'), findsNothing);
+
+    view.showCard('bonus');
+    await t.pumpAndSettle();
+    expect(container.read(walletViewProvider).part, WalletPart.cards);
+    expect(find.text('Tüm kartlar'), findsOneWidget);
+    expect(find.text('Toplam bakiye'), findsNothing);
+
+    await t.tap(find.text('Tüm kartlar'));
+    await t.pumpAndSettle();
+    expect(container.read(walletViewProvider).selectedCardId, isNull);
+    expect(find.text('Toplam borç'), findsOneWidget);
+
+    // Picking a card on screen is the same state.
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(container.read(walletViewProvider).selectedCardId, 'max');
+
+    // A selection is dropped when the part changes to accounts.
+    view.showPart(WalletPart.accounts);
+    expect(container.read(walletViewProvider).selectedCardId, isNull);
+    await t.pumpAndSettle();
+    expect(find.text('Toplam bakiye'), findsOneWidget);
+
+    await t.tap(find.text('Kartlar'));
+    await t.pumpAndSettle();
+    expect(container.read(walletViewProvider).part, WalletPart.cards);
+    expect(find.text('Toplam borç'), findsOneWidget);
+  });
+
+  testWidgets('a card archived while selected is no longer shown selected', (
+    t,
+  ) async {
+    await pump(t);
+    final container = ProviderScope.containerOf(
+      t.element(find.byType(WalletScreen)),
+    );
+    container.read(walletViewProvider.notifier).showCard('gone');
+    await t.pumpAndSettle();
+    expect(find.text('Tüm kartlar'), findsNothing);
+    expect(find.text('Toplam borç'), findsOneWidget);
   });
 
   testWidgets('no overflow at 320×640, text scale 1.6', (t) async {
