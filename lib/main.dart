@@ -1,30 +1,34 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'app/router.dart';
-import 'app/theme.dart';
+import 'app/app.dart';
+import 'app/prefs.dart';
+import 'data/db/database.dart';
+import 'data/db/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('tr_TR');
-  runApp(const ProviderScope(child: MelfiApp()));
-}
 
-class MelfiApp extends ConsumerWidget {
-  const MelfiApp({super.key});
+  final db = AppDatabase();
+  final prefs = await loadPrefs(
+    db.readSettings,
+    onError: (error, stack) => FlutterError.reportError(
+      FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),
+    ),
+  );
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeModeProvider);
-
-    return MaterialApp.router(
-      title: 'Melfi — Kişisel Finans',
-      debugShowCheckedModeBanner: false,
-      theme: buildLightTheme(),
-      darkTheme: buildDarkTheme(),
-      themeMode: themeMode,
-      routerConfig: appRouter,
-    );
-  }
+  runApp(
+    ProviderScope(
+      overrides: [
+        databaseProvider.overrideWith((ref) {
+          ref.onDispose(db.close);
+          return db;
+        }),
+        initialPrefsProvider.overrideWithValue(prefs),
+      ],
+      child: const MelfiApp(),
+    ),
+  );
 }

@@ -1,0 +1,161 @@
+import 'package:material_ui/material_ui.dart';
+
+/// The Melfi palette. Colour carries meaning only: [accent] for the main
+/// action and selection, [income] green, [danger] red, [warn] amber.
+class MelfiColors extends ThemeExtension<MelfiColors> {
+  const MelfiColors({
+    required this.bg,
+    required this.card,
+    required this.surface,
+    required this.line,
+    required this.text,
+    required this.muted,
+    required this.ink2,
+    required this.faint,
+    required this.disabled,
+    required this.accent,
+    required this.onAccent,
+    required this.accentSoft,
+    required this.income,
+    required this.incomeSoft,
+    required this.danger,
+    required this.dangerBar,
+    required this.dangerSoft,
+    required this.warn,
+    required this.warnSoft,
+    required this.hero,
+    required this.segmentThumb,
+  });
+
+  final Color bg;
+  final Color card;
+  final Color surface;
+  final Color line;
+  final Color text;
+  final Color muted;
+  final Color ink2;
+  final Color faint;
+  final Color disabled;
+  final Color accent;
+  final Color onAccent;
+  final Color accentSoft;
+  final Color income;
+  final Color incomeSoft;
+  final Color danger;
+  final Color dangerBar;
+  final Color dangerSoft;
+  final Color warn;
+  final Color warnSoft;
+  final Color hero;
+  final Color segmentThumb;
+
+  static const light = MelfiColors(
+    bg: Color(0xFFFCFCFD),
+    card: Color(0xFFFFFFFF),
+    surface: Color(0xFFF3F4F6),
+    line: Color(0xFFE4E5E9),
+    text: Color(0xFF16171B),
+    muted: Color(0xFF62656D),
+    ink2: Color(0xFF3E4048),
+    faint: Color(0xFFD3D6DE),
+    disabled: Color(0xFFB4B7BF),
+    accent: Color(0xFF2D5BE3),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFE9EEFC),
+    income: Color(0xFF0F7A47),
+    incomeSoft: Color(0xFFE8F6EE),
+    danger: Color(0xFFB4262C),
+    dangerBar: Color(0xFFE5484D),
+    dangerSoft: Color(0xFFFDECEC),
+    warn: Color(0xFF865600),
+    warnSoft: Color(0xFFFFF3D6),
+    hero: Color(0xFF16171B),
+    segmentThumb: Color(0xFFFFFFFF),
+  );
+
+  static const dark = MelfiColors(
+    bg: Color(0xFF0E0F12),
+    card: Color(0xFF17181C),
+    surface: Color(0xFF222429),
+    line: Color(0xFF2A2C33),
+    text: Color(0xFFEDEEF1),
+    muted: Color(0xFF9A9DA6),
+    ink2: Color(0xFFC9CBD2),
+    faint: Color(0xFF3C3F47),
+    disabled: Color(0xFF55585F),
+    accent: Color(0xFF7D9BFF),
+    onAccent: Color(0xFF0E0F12),
+    accentSoft: Color(0xFF1E2644),
+    income: Color(0xFF3DD68C),
+    incomeSoft: Color(0xFF12291E),
+    danger: Color(0xFFFF8A8D),
+    dangerBar: Color(0xFFFF6B6F),
+    dangerSoft: Color(0xFF34191C),
+    warn: Color(0xFFFFC95C),
+    warnSoft: Color(0xFF33260A),
+    hero: Color(0xFF22242B),
+    segmentThumb: Color(0xFF35373F),
+  );
+
+  @override
+  MelfiColors copyWith() => this;
+
+  @override
+  MelfiColors lerp(covariant MelfiColors? other, double t) {
+    if (other == null) return this;
+    if (t <= 0) return this;
+    if (t >= 1) return other;
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
+    return MelfiColors(
+      bg: mix(bg, other.bg),
+      card: mix(card, other.card),
+      surface: mix(surface, other.surface),
+      line: mix(line, other.line),
+      text: mix(text, other.text),
+      muted: mix(muted, other.muted),
+      ink2: mix(ink2, other.ink2),
+      faint: mix(faint, other.faint),
+      disabled: mix(disabled, other.disabled),
+      accent: mix(accent, other.accent),
+      onAccent: mix(onAccent, other.onAccent),
+      accentSoft: mix(accentSoft, other.accentSoft),
+      income: mix(income, other.income),
+      incomeSoft: mix(incomeSoft, other.incomeSoft),
+      danger: mix(danger, other.danger),
+      dangerBar: mix(dangerBar, other.dangerBar),
+      dangerSoft: mix(dangerSoft, other.dangerSoft),
+      warn: mix(warn, other.warn),
+      warnSoft: mix(warnSoft, other.warnSoft),
+      hero: mix(hero, other.hero),
+      segmentThumb: mix(segmentThumb, other.segmentThumb),
+    );
+  }
+}
+
+abstract final class Radii {
+  static const double card = 16;
+  static const double hero = 18;
+  static const double button = 14;
+  static const double field = 12;
+  static const double sheet = 26;
+  static const double segment = 12;
+  static const double segmentThumb = 9;
+}
+
+abstract final class Motion {
+  static const sheet = Duration(milliseconds: 380);
+  static const segment = Duration(milliseconds: 300);
+  static const toast = Duration(milliseconds: 320);
+  static const press = Duration(milliseconds: 120);
+
+  /// Sheets, segmented controls and cards.
+  static const Curve curve = Cubic(0.32, 0.72, 0, 1);
+  static const Curve toastCurve = Cubic(0.23, 1, 0.32, 1);
+}
+
+extension MelfiContext on BuildContext {
+  MelfiColors get colors => Theme.of(this).extension<MelfiColors>()!;
+
+  /// The system asks for less motion: do not translate or scale.
+  bool get reduceMotion => MediaQuery.disableAnimationsOf(this);
+}

@@ -1,0 +1,412 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-29T12:00:00Z"
+ },
+ "title": "Melfi — yeni tasarım",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Prototip · Özet",
+   "is_interactive": true
+  },
+  "Ekle.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Gider ekle",
+   "is_interactive": true
+  },
+  "Hareketler.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Hareketler",
+   "is_interactive": true
+  },
+  "Detay.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Hareket ayrıntısı",
+   "is_interactive": true
+  },
+  "Tekrarlar.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Tekrarlayanlar",
+   "is_interactive": true
+  },
+  "TekrarDuzenle.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Tekrarlayan düzenle",
+   "is_interactive": true
+  },
+  "Kartlar.dc.html": {
+   "x": 0,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Cüzdan",
+   "is_interactive": true
+  },
+  "KartSecili.dc.html": {
+   "x": 470,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Seçili kart",
+   "is_interactive": true
+  },
+  "Odeme.dc.html": {
+   "x": 940,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Kart ödemesi",
+   "is_interactive": true
+  },
+  "KartEkle.dc.html": {
+   "x": 1410,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Yeni kart",
+   "is_interactive": true
+  },
+  "Borclar.dc.html": {
+   "x": 1880,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Krediler ve borçlar",
+   "is_interactive": true
+  },
+  "Birikim.dc.html": {
+   "x": 0,
+   "y": 7400,
+   "w": 390,
+   "h": 844,
+   "title": "Birikim",
+   "is_interactive": true
+  },
+  "Varlik.dc.html": {
+   "x": 470,
+   "y": 7400,
+   "w": 390,
+   "h": 844,
+   "title": "Varlık ayrıntısı",
+   "is_interactive": true
+  },
+  "AlimEkle.dc.html": {
+   "x": 940,
+   "y": 7400,
+   "w": 390,
+   "h": 844,
+   "title": "Alım ekle",
+   "is_interactive": true
+  },
+  "Butceler.dc.html": {
+   "x": 1410,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Bütçeler",
+   "is_interactive": true
+  },
+  "Ayarlar.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Ayarlar",
+   "is_interactive": true
+  },
+  "Gorunum.dc.html": {
+   "x": 470,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Görünüm",
+   "is_interactive": true
+  },
+  "Kategoriler.dc.html": {
+   "x": 940,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Kategoriler",
+   "is_interactive": true
+  },
+  "Bildirimler.dc.html": {
+   "x": 1410,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Bildirimler",
+   "is_interactive": true
+  },
+  "KoyuOzet.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Koyu · Özet",
+   "is_interactive": true
+  },
+  "KoyuCuzdan.dc.html": {
+   "x": 470,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Koyu · Cüzdan",
+   "is_interactive": true
+  },
+  "KoyuEkle.dc.html": {
+   "x": 940,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Koyu · Gider ekle",
+   "is_interactive": true
+  },
+  "KoyuBirikim.dc.html": {
+   "x": 1410,
+   "y": 7400,
+   "w": 390,
+   "h": 844,
+   "title": "Koyu · Birikim",
+   "is_interactive": true
+  },
+  "KoyuAyarlar.dc.html": {
+   "x": 1880,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Koyu · Ayarlar",
+   "is_interactive": true
+  },
+  "AySecici.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Ay ve yıl seçici",
+   "is_interactive": true
+  },
+  "KartSirasi.dc.html": {
+   "x": 2350,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Kart sırası",
+   "is_interactive": true
+  },
+  "Ozetleme.dc.html": {
+   "x": 1880,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Ay sonu özeti",
+   "is_interactive": true
+  },
+  "KategoriDuzenle.dc.html": {
+   "x": 1880,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Kategori düzenle",
+   "is_interactive": true
+  },
+  "SonOdeme.dc.html": {
+   "x": 2820,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Son ödeme yaklaşıyor",
+   "is_interactive": true
+  },
+  "EkstreGir.dc.html": {
+   "x": 3290,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Ekstre tutarı",
+   "is_interactive": true
+  },
+  "Web.dc.html": {
+   "x": 0,
+   "y": 6000,
+   "w": 1440,
+   "h": 900,
+   "title": "Web — açık",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "WebKoyu.dc.html": {
+   "x": 1520,
+   "y": 6000,
+   "w": 1440,
+   "h": 900,
+   "title": "Web — koyu",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hesaplar.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Hesaplar",
+   "is_interactive": true
+  },
+  "HesapAyrinti.dc.html": {
+   "x": 470,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Hesap ayrıntısı",
+   "is_interactive": true
+  },
+  "HesapEkle.dc.html": {
+   "x": 940,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Yeni hesap",
+   "is_interactive": true
+  },
+  "Aktar.dc.html": {
+   "x": 2350,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Aktarım",
+   "is_interactive": true
+  },
+  "Takvim.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Tarih seçici",
+   "is_interactive": true
+  },
+  "KoyuHesaplar.dc.html": {
+   "x": 1410,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Koyu · Hesaplar",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Ekle.dc.html",
+  "Hareketler.dc.html",
+  "Detay.dc.html",
+  "Tekrarlar.dc.html",
+  "TekrarDuzenle.dc.html",
+  "Kartlar.dc.html",
+  "KartSecili.dc.html",
+  "Odeme.dc.html",
+  "KartEkle.dc.html",
+  "Borclar.dc.html",
+  "Birikim.dc.html",
+  "Varlik.dc.html",
+  "AlimEkle.dc.html",
+  "Butceler.dc.html",
+  "Ayarlar.dc.html",
+  "Gorunum.dc.html",
+  "Kategoriler.dc.html",
+  "Bildirimler.dc.html",
+  "KoyuOzet.dc.html",
+  "KoyuCuzdan.dc.html",
+  "KoyuEkle.dc.html",
+  "KoyuBirikim.dc.html",
+  "KoyuAyarlar.dc.html",
+  "AySecici.dc.html",
+  "KartSirasi.dc.html",
+  "Ozetleme.dc.html",
+  "KategoriDuzenle.dc.html",
+  "SonOdeme.dc.html",
+  "EkstreGir.dc.html",
+  "Hesaplar.dc.html",
+  "HesapAyrinti.dc.html",
+  "HesapEkle.dc.html",
+  "Aktar.dc.html",
+  "Takvim.dc.html",
+  "KoyuHesaplar.dc.html",
+  "Web.dc.html",
+  "WebKoyu.dc.html"
+ ],
+ "notes": {
+  "mobil": {
+   "x": 0,
+   "y": -300,
+   "text": "Gelir-gider",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "cuzdan": {
+   "x": 0,
+   "y": 920,
+   "text": "Cüzdan",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "birikim": {
+   "x": 0,
+   "y": 2120,
+   "text": "Hesaplar, bütçe, özet",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "ayarlar": {
+   "x": 0,
+   "y": 3320,
+   "text": "Ayarlar",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "koyu": {
+   "x": 0,
+   "y": 4520,
+   "text": "Koyu mod",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "web": {
+   "x": 0,
+   "y": 5720,
+   "text": "Web",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "ileride": {
+   "x": 0,
+   "y": 7120,
+   "text": "İleride: birikim",
+   "kind": "title1",
+   "maxW": 1800
+  }
+ },
+ "designSystems": []
+}

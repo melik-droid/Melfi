@@ -15,7 +15,7 @@
 - **Router:** go_router with a 5-branch `StatefulShellRoute`. Settings and statement import are pushed outside the shell.
 - **Web shortcuts:** handled in the shell with a `Focus` + `onKeyEvent` key-sequence handler.
 
-**Tech Stack:** Flutter 3.50.1, `material_ui`, flutter_riverpod 3, go_router 18, `phosphor_flutter` (new), Geist TTF (bundled asset), flutter_test.
+**Tech Stack:** Flutter 3.50.1, `material_ui`, flutter_riverpod 3, go_router 18, Phosphor icon fonts and Geist TTF (bundled assets), flutter_test.
 
 **Spec:** `docs/superpowers/specs/2026-11-26-melfi-urun-tasarimi-design.md` (sections 5, 6.1 and 6.11).
 
@@ -91,7 +91,7 @@ The spec covers more than one subsystem, so it is split into 8 plans. Each plan 
 - Amounts use tabular figures: `FontFeature.tabularFigures()`.
 
 **Icons:**
-- Use `phosphor_flutter` only. Regular weight by default; fill only for the active tab.
+- Use `Ph` / `PhFill` / `PhBold` from `lib/design/icons.dart` only (const `IconData` over the bundled Phosphor fonts). Regular weight by default; fill only for the active tab. Do not add `phosphor_flutter`: version 2.1.0 does not compile on Flutter 3.50.1 because `IconData` is a final class. To add an icon, copy its codepoint into `icons.dart` (instructions are in that file's header).
 - No Material `Icons.*` in new code.
 - No coloured icon badges on list rows.
 
@@ -141,6 +141,8 @@ The repository has no commits yet. Make one baseline commit of the existing proj
 - [ ] **Step 2:** `git add -A && git commit -m "chore: baseline before Berrak"`. Expected: one commit; `git log --oneline` shows 1 line.
 
 ### Task 1: Dependencies and Geist font
+
+> **Done.** Commits `d09de83`, `5a800a7` and `20f4d15`. While executing we found that `phosphor_flutter` does not compile on Flutter 3.50.1, so we bundled its fonts instead and generated `lib/design/icons.dart` (`Ph`, `PhFill`, `PhBold`).
 
 **Files:**
 - Modify: `pubspec.yaml` (dependencies, `flutter.fonts`)
@@ -300,7 +302,7 @@ test('default theme mode is light', () {
     - Title 15/w500. Subtitle 13 in `muted`.
   - `Monogram(String letter)`: a 36 px `raised` circle with the letter at 14/w600.
   - `DateCell(int day, String month)`: 36 px wide; day 17/w600 tabular, month 11 in `muted`.
-  - `PhIcon(IconData icon, {double size = 22, Color? color})`: a thin wrapper over `PhosphorIcon`.
+  - `PhIcon(IconData icon, {double size = 22, Color? color})`: a thin wrapper over `Icon`. It defaults the colour to `context.berrak.text`.
   - `BerrakBar(List<(double flex, Color color)> parts, {double height = 6})`: a rounded segmented bar with 3 px gaps.
 
 - [ ] **Step 1: Write the failing tests**

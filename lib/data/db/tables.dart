@@ -1,0 +1,262 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import 'converters.dart';
+
+const _uuid = Uuid();
+
+/// A new record id. Public because the generated code calls it.
+String newId() => _uuid.v4();
+
+/// Columns every synced record has. Rows are soft deleted.
+mixin SyncColumns on Table {
+  TextColumn get id => text().clientDefault(newId)();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('Account')
+class Accounts extends Table with SyncColumns {
+  TextColumn get name => text()();
+
+  /// bank | cash
+  TextColumn get kind => text()();
+  TextColumn get bankName => text().nullable()();
+
+  /// The balance at [openingAt]; older records do not change it.
+  IntColumn get openingBalanceKurus => integer()();
+  DateTimeColumn get openingAt => dateTime()();
+  IntColumn get overdraftLimitKurus => integer().nullable()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  List<String> get customConstraints => ["CHECK (kind IN ('bank', 'cash'))"];
+}
+
+@DataClassName('CardRow')
+class Cards extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get bankName => text()();
+  TextColumn get last4 => text().nullable()();
+
+  /// Card face colour, 0–5.
+  IntColumn get theme => integer()();
+  IntColumn get limitKurus => integer()();
+
+  /// The debt at [openingAt]; older records do not change it.
+  IntColumn get openingDebtKurus => integer()();
+  DateTimeColumn get openingAt => dateTime()();
+  IntColumn get statementDay => integer()();
+  IntColumn get dueDay => integer()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (theme BETWEEN 0 AND 5)',
+    'CHECK (statement_day BETWEEN 1 AND 31)',
+    'CHECK (due_day BETWEEN 1 AND 31)',
+  ];
+}
+
+@DataClassName('Category')
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX category_name ON categories (kind, name_key) '
+  'WHERE deleted_at IS NULL',
+)
+class Categories extends Table with SyncColumns {
+  TextColumn get name => text()();
+
+  /// [name] lowercased the Turkish way, for uniqueness.
+  TextColumn get nameKey => text()();
+
+  /// expense | income
+  TextColumn get kind => text()();
+
+  /// A Lucide icon name.
+  TextColumn get icon => text()();
+  IntColumn get color => integer().nullable()();
+  TextColumn get keywords => text()
+      .map(const StringListConverter())
+      .withDefault(const Constant('[]'))();
+  IntColumn get monthlyLimitKurus => integer().nullable()();
+
+  /// "Diğer": cannot be deleted or renamed.
+  BoolColumn get isFallback => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK (kind IN ('expense', 'income'))",
+  ];
+}
+
+@DataClassName('Movement')
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX movement_rule_date ON movements (rule_id, rule_date) '
+  'WHERE rule_id IS NOT NULL',
+)
+@TableIndex.sql('CREATE INDEX movement_date ON movements (date)')
+class Movements extends Table with SyncColumns {
+  /// income | expense | card_payment | debt_payment | transfer
+  TextColumn get kind => text()();
+
+  /// Always positive; [kind] gives the direction.
+  IntColumn get amountKurus => integer()();
+  TextColumn get date => text().map(const DateOnlyConverter())();
+  TextColumn get note => text().nullable()();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+
+  /// Where the money leaves from, or arrives for income.
+  @ReferenceName('movements')
+  TextColumn get accountId => text().nullable().references(Accounts, #id)();
+  TextColumn get cardId => text().nullable().references(Cards, #id)();
+  @ReferenceName('incomingTransfers')
+  TextColumn get toAccountId => text().nullable().references(Accounts, #id)();
+  TextColumn get personalDebtId =>
+      text().nullable().references(PersonalDebts, #id)();
+
+  /// Set on each installment of a purchase.
+  TextColumn get purchaseId =>
+      text().nullable().references(InstallmentPurchases, #id)();
+  IntColumn get installmentNo => integer().nullable()();
+
+  /// Set on movements written by a recurring rule.
+  TextColumn get ruleId => text().nullable().references(RecurringRules, #id)();
+  TextColumn get ruleDate => text().nullable().map(const DateOnlyConverter())();
+  TextColumn get loanId => text().nullable().references(Loans, #id)();
+
+  /// posted | pending | skipped
+  TextColumn get status => text().withDefault(const Constant('posted'))();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (amount_kurus > 0)',
+    "CHECK (status IN ('posted', 'pending', 'skipped'))",
+    'CHECK ((purchase_id IS NULL) = (installment_no IS NULL))',
+    'CHECK ((rule_id IS NULL) = (rule_date IS NULL))',
+    "CHECK ("
+        "(kind = 'expense' AND (account_id IS NULL) <> (card_id IS NULL) "
+        'AND to_account_id IS NULL AND personal_debt_id IS NULL) OR '
+        "(kind = 'income' AND account_id IS NOT NULL AND card_id IS NULL "
+        'AND to_account_id IS NULL AND personal_debt_id IS NULL) OR '
+        "(kind = 'transfer' AND account_id IS NOT NULL "
+        'AND to_account_id IS NOT NULL AND account_id <> to_account_id '
+        'AND card_id IS NULL AND personal_debt_id IS NULL) OR '
+        "(kind = 'card_payment' AND account_id IS NOT NULL "
+        'AND card_id IS NOT NULL AND to_account_id IS NULL '
+        'AND personal_debt_id IS NULL) OR '
+        "(kind = 'debt_payment' AND account_id IS NOT NULL "
+        'AND personal_debt_id IS NOT NULL AND card_id IS NULL '
+        'AND to_account_id IS NULL))',
+  ];
+}
+
+@DataClassName('InstallmentPurchase')
+class InstallmentPurchases extends Table with SyncColumns {
+  TextColumn get cardId => text().references(Cards, #id)();
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get note => text().nullable()();
+  IntColumn get totalKurus => integer()();
+  IntColumn get installmentCount => integer().named('count')();
+  TextColumn get purchaseDate => text().map(const DateOnlyConverter())();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (total_kurus > 0)',
+    'CHECK (count BETWEEN 2 AND 36)',
+  ];
+}
+
+@DataClassName('CardStatement')
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX statement_cycle ON card_statements (card_id, cut_date) '
+  'WHERE deleted_at IS NULL',
+)
+class CardStatements extends Table with SyncColumns {
+  TextColumn get cardId => text().references(Cards, #id)();
+  TextColumn get cutDate => text().map(const DateOnlyConverter())();
+  IntColumn get amountKurus => integer()();
+}
+
+@DataClassName('RecurringRule')
+class RecurringRules extends Table with SyncColumns {
+  /// income | expense
+  TextColumn get kind => text()();
+  TextColumn get name => text()();
+  IntColumn get amountKurus => integer()();
+  BoolColumn get isVariable => boolean()();
+
+  /// weekly | monthly | quarterly | yearly | custom
+  TextColumn get frequency => text()();
+
+  /// 1 = Monday.
+  IntColumn get weekday => integer().nullable()();
+
+  /// 1–31, or 0 for the last day of the month.
+  IntColumn get dayOfMonth => integer().nullable()();
+  IntColumn get anchorMonth => integer().nullable()();
+  IntColumn get intervalCount => integer().nullable()();
+
+  /// day | week | month
+  TextColumn get intervalUnit => text().nullable()();
+  TextColumn get startDate => text().map(const DateOnlyConverter())();
+
+  /// never | until | count
+  TextColumn get endKind => text()();
+  TextColumn get endDate => text().nullable().map(const DateOnlyConverter())();
+  IntColumn get endCount => integer().nullable()();
+  BoolColumn get autoPost => boolean()();
+  BoolColumn get remind => boolean()();
+  DateTimeColumn get pausedAt => dateTime().nullable()();
+  TextColumn get accountId => text().nullable().references(Accounts, #id)();
+  TextColumn get cardId => text().nullable().references(Cards, #id)();
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get loanId => text().nullable().references(Loans, #id)();
+  TextColumn get generatedThrough =>
+      text().nullable().map(const DateOnlyConverter())();
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK (kind IN ('income', 'expense'))",
+    "CHECK (frequency IN "
+        "('weekly', 'monthly', 'quarterly', 'yearly', 'custom'))",
+    "CHECK (end_kind IN ('never', 'until', 'count'))",
+  ];
+}
+
+@DataClassName('Loan')
+class Loans extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get bankName => text().nullable()();
+  IntColumn get installmentKurus => integer()();
+  IntColumn get totalCount => integer()();
+  IntColumn get paidAtStart => integer()();
+  IntColumn get paymentDay => integer()();
+  TextColumn get accountId => text().nullable().references(Accounts, #id)();
+  TextColumn get cardId => text().nullable().references(Cards, #id)();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+}
+
+@DataClassName('PersonalDebt')
+class PersonalDebts extends Table with SyncColumns {
+  TextColumn get personName => text()();
+  IntColumn get totalKurus => integer()();
+  IntColumn get paidAtStartKurus => integer().withDefault(const Constant(0))();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+}
+
+@DataClassName('Setting')
+class Settings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
