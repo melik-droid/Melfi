@@ -4,16 +4,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
+import '../../core/format/dates.dart';
 import '../../core/format/keypad.dart';
 import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
+import '../../domain/installments.dart';
 import '../../domain/ledger.dart';
+import '../../domain/year_month.dart';
 import '../categories/category_form.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
+import 'calendar.dart';
 import 'entry_parts.dart';
 import 'ledger_model.dart';
 
@@ -194,7 +198,11 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   late bool _hiddenAmount;
   late String? _manualCategoryId;
   late PaymentRef? _selectedPayment;
+  DateTime? _pickedDate;
+  bool _calendarOpen = false;
   late int _installments;
+  late bool _customInstallments;
+  late int _customCount;
   bool _saving = false;
 
   @override
@@ -208,7 +216,18 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     _typed = edit == null || _hiddenAmount ? '' : typedFrom(edit.amountKurus);
     _manualCategoryId = edit?.categoryId;
     _selectedPayment = edit?.payment ?? widget.initialPayment;
-    _installments = edit?.installments ?? 1;
+    _pickedDate = edit == null ? null : dateOnly(edit.date);
+    final initialInstallments = edit?.installments ?? 1;
+    _installments = initialInstallments;
+    _customInstallments = !InstallmentPicker.presets.contains(
+      initialInstallments,
+    );
+    _customCount = _customInstallments
+        ? initialInstallments.clamp(
+            InstallmentPicker.minCustom,
+            InstallmentPicker.maxCustom,
+          )
+        : 4;
     widget.kindBus.addListener(_onKindChanged);
   }
 
@@ -222,6 +241,12 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     super.dispose();
   }
 
+  void _resetInstallments() {
+    _installments = 1;
+    _customInstallments = false;
+    _customCount = 4;
+  }
+
   void _onKindChanged() {
     final next = widget.kindBus.value;
     if (next == _kind) return;
@@ -229,8 +254,65 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
       _kind = next;
       _manualCategoryId = null;
       _selectedPayment = null;
-      _installments = 1;
+      _resetInstallments();
     });
+  }
+
+  void _toggleCalendar() {
+    if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
+    setState(() => _calendarOpen = !_calendarOpen);
+  }
+
+  void _pickDate(DateTime day) {
+    setState(() {
+      _pickedDate = dateOnly(day);
+      _calendarOpen = false;
+    });
+    _sheetFocus.requestFocus();
+  }
+
+  void _onInstallmentSegment(int value) {
+    if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
+    setState(() {
+      if (value == 0) {
+        _customInstallments = true;
+        _installments = _customCount;
+      } else {
+        _customInstallments = false;
+        _installments = value;
+      }
+    });
+  }
+
+  void _onCustomInstallment(int value) {
+    if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
+    final clamped = value.clamp(
+      InstallmentPicker.minCustom,
+      InstallmentPicker.maxCustom,
+    );
+    setState(() {
+      _customInstallments = true;
+      _customCount = clamped;
+      _installments = clamped;
+    });
+  }
+
+  String _installmentNote({
+    required int count,
+    required int amount,
+    required int statementDay,
+    required DateTime date,
+    required DateTime today,
+    required AppPrefs prefs,
+  }) {
+    if (count <= 1) return 'Tek çekim';
+    final firstCut = installmentCuts(statementDay, date, count).first;
+    final cutText = shortDate(firstCut, today: today);
+    if (amount <= 0) {
+      return '$count taksit · ilk taksit $cutText ekstresinde';
+    }
+    return '$count × ${prefs.money(amount ~/ count)} · '
+        'ilk taksit $cutText ekstresinde';
   }
 
   int get _amountKurus =>
@@ -330,6 +412,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   Future<void> _save({
     required Category category,
     required PaymentRef payment,
+    int? statementDay,
   }) async {
     if (_saving) return;
     final amount = _amountKurus;
@@ -344,15 +427,23 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     final sheet = SheetController.of(context);
     final editing = widget.editing;
     final kind = _kind;
+    final date = _pickedDate ?? today;
     final trimmedNote = _note.text.trim();
     final installments =
         kind == EntryKind.expense && payment.kind == PaymentKind.card
         ? _installments
         : 1;
+    final firstCut = installments > 1 && statementDay != null
+        ? installmentCuts(statementDay, date, installments).first
+        : null;
+    final firstNextMonth =
+        firstCut != null &&
+        YearMonth.of(firstCut) > YearMonth.of(date) &&
+        !firstCut.isBefore(today);
     final draft = EntryDraft(
       kind: kind,
       amountKurus: amount,
-      date: editing?.date ?? today,
+      date: date,
       note: trimmedNote.isEmpty ? null : trimmedNote,
       categoryId: category.id,
       payment: payment,
@@ -363,18 +454,16 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
       if (editing == null) {
         final added = await repo.add(draft);
         final prefix = kind == EntryKind.expense ? 'Gider' : 'Gelir';
-        undoToast(
-          toast,
-          '$prefix kaydedildi · ${prefs.money(amount)}',
-          () => repo.remove(added),
-        );
+        final message = firstNextMonth
+            ? 'İlk taksit ${monthName(firstCut.month)} ekstresine yansıyacak'
+            : '$prefix kaydedildi · ${prefs.money(amount)}';
+        undoToast(toast, message, () => repo.remove(added));
       } else {
         final added = await repo.replace(editing.ref, draft);
-        undoToast(
-          toast,
-          'Değişiklik kaydedildi',
-          () => repo.undoReplace(added, editing.ref),
-        );
+        final message = firstNextMonth
+            ? 'İlk taksit ${monthName(firstCut.month)} ekstresine yansıyacak'
+            : 'Değişiklik kaydedildi';
+        undoToast(toast, message, () => repo.undoReplace(added, editing.ref));
       }
       if (mounted) sheet.close();
     } catch (_) {
@@ -387,6 +476,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final prefs = ref.watch(prefsProvider);
+    final today = ref.watch(todayProvider);
     final wallet = ref.watch(walletProvider).value;
     final allCategories = ref.watch(categoriesProvider).value ?? const [];
     final kindCategories = [
@@ -395,6 +485,15 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     ];
     final (:category, :fromGuess) = _resolveCategory(kindCategories);
     final payment = wallet == null ? null : _resolvePayment(wallet);
+    final selectedCard =
+        _kind == EntryKind.expense &&
+            payment != null &&
+            payment.kind == PaymentKind.card &&
+            wallet != null
+        ? wallet.cards.where((cv) => cv.card.id == payment.id).firstOrNull
+        : null;
+    final date = _pickedDate ?? today;
+    final dateLabel = relativeDay(date, today: today);
     final amount = _amountKurus;
     final canSave = amount > 0 && category != null && payment != null;
 
@@ -423,85 +522,126 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: MTextField(
-              label: 'Not',
-              hint: 'Not: migros, kahve…',
-              controller: _note,
-              focusNode: _noteFocus,
-              maxLength: 60,
-              showLabel: false,
-              compact: true,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _sheetFocus.requestFocus(),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: LayoutBuilder(
               builder: (context, box) => Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Kategori',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: sectionLabelStyle,
+                    child: MTextField(
+                      label: 'Not',
+                      hint: 'Not: migros, kahve…',
+                      controller: _note,
+                      focusNode: _noteFocus,
+                      maxLength: 60,
+                      showLabel: false,
+                      compact: true,
+                      textInputAction: TextInputAction.done,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _sheetFocus.requestFocus(),
                     ),
                   ),
-                  if (fromGuess) ...[
-                    const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text(
-                          'Nottan seçildi',
-                          maxLines: 1,
-                          style: sectionLabelStyle.copyWith(color: c.accent),
-                        ),
-                      ),
-                    ),
-                  ],
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
+                    child: DateButton(label: dateLabel, onTap: _toggleCalendar),
+                  ),
                 ],
               ),
             ),
           ),
-          CategoryStrip(
-            categories: kindCategories,
-            selectedId: category?.id,
-            onSelect: (id) {
-              if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
-              setState(() => _manualCategoryId = id);
-            },
-            onNew: _openNewCategory,
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              _kind == EntryKind.expense ? 'Neyle ödedin?' : 'Nereye geldi?',
-              style: sectionLabelStyle,
+          if (_calendarOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+              child: MonthCalendar(
+                selected: date,
+                today: today,
+                onPick: _pickDate,
+              ),
+            )
+          else ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Kategori',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: sectionLabelStyle,
+                      ),
+                    ),
+                    if (fromGuess) ...[
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * 0.6,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(
+                            'Nottan seçildi',
+                            maxLines: 1,
+                            style: sectionLabelStyle.copyWith(color: c.accent),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          if (wallet != null)
-            PaymentStrip(
-              cards: _kind == EntryKind.expense ? wallet.cards : const [],
-              accounts: wallet.accounts,
-              selected: payment,
-              prefs: prefs,
-              onSelect: (ref) {
+            CategoryStrip(
+              categories: kindCategories,
+              selectedId: category?.id,
+              onSelect: (id) {
                 if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
-                setState(() {
-                  _selectedPayment = ref;
-                  if (ref.kind != PaymentKind.card) _installments = 1;
-                });
+                setState(() => _manualCategoryId = id);
               },
+              onNew: _openNewCategory,
             ),
-          Keypad(onKey: _onKey),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                _kind == EntryKind.expense ? 'Neyle ödedin?' : 'Nereye geldi?',
+                style: sectionLabelStyle,
+              ),
+            ),
+            const SizedBox(height: 4),
+            if (wallet != null)
+              PaymentStrip(
+                cards: _kind == EntryKind.expense ? wallet.cards : const [],
+                accounts: wallet.accounts,
+                selected: payment,
+                prefs: prefs,
+                onSelect: (ref) {
+                  if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
+                  setState(() {
+                    _selectedPayment = ref;
+                    if (ref.kind != PaymentKind.card) _resetInstallments();
+                  });
+                },
+              ),
+            if (selectedCard != null)
+              InstallmentPicker(
+                count: _installments,
+                custom: _customInstallments,
+                note: _installmentNote(
+                  count: _installments,
+                  amount: amount,
+                  statementDay: selectedCard.card.statementDay,
+                  date: date,
+                  today: today,
+                  prefs: prefs,
+                ),
+                onSegmentChanged: _onInstallmentSegment,
+                onCustomChanged: _onCustomInstallment,
+              ),
+            Keypad(onKey: _onKey),
+          ],
           if (editing?.ref is PurchaseRef)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -516,7 +656,11 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
               label: saveLabel,
               onPressed: _saving || !canSave
                   ? null
-                  : () => _save(category: category, payment: payment),
+                  : () => _save(
+                      category: category,
+                      payment: payment,
+                      statementDay: selectedCard?.card.statementDay,
+                    ),
             ),
           ),
         ],

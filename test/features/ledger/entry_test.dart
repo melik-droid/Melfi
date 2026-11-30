@@ -9,6 +9,7 @@ import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/ledger/calendar.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/entry_sheet.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
@@ -72,6 +73,11 @@ void main() {
 
   Finder keypadKey(String key) =>
       find.descendant(of: find.byType(Keypad), matching: find.text(key));
+
+  Finder installmentOption(String label) => find.descendant(
+    of: find.bySemanticsLabel('Taksit sayısı'),
+    matching: find.text(label),
+  );
 
   Future<void> tapKeys(WidgetTester t, List<String> keys) async {
     for (final k in keys) {
@@ -698,4 +704,367 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('the date button opens the calendar and picking closes it', (
+    t,
+  ) async {
+    await openSheet(t);
+
+    final dateButton = find.bySemanticsLabel('Tarih seç');
+    expect(dateButton, findsOneWidget);
+    expect(find.text('Bugün'), findsOneWidget);
+    expect(find.byType(Keypad), findsOneWidget);
+    expect(find.byType(MonthCalendar), findsNothing);
+
+    await t.tap(dateButton);
+    await t.pumpAndSettle();
+
+    expect(find.byType(MonthCalendar), findsOneWidget);
+    expect(find.byType(CategoryStrip), findsNothing);
+    expect(find.byType(PaymentStrip), findsNothing);
+    expect(find.text('Taksit'), findsNothing);
+    expect(find.byType(Keypad), findsNothing);
+
+    // Tapping the date button again toggles the calendar closed.
+    await t.tap(dateButton);
+    await t.pumpAndSettle();
+    expect(find.byType(MonthCalendar), findsNothing);
+    expect(find.byType(Keypad), findsOneWidget);
+
+    await t.tap(dateButton);
+    await t.pumpAndSettle();
+    await t.tap(find.text('28'));
+    await t.pumpAndSettle();
+
+    expect(find.byType(MonthCalendar), findsNothing);
+    expect(find.text('28 Kas'), findsOneWidget);
+    expect(find.byType(Keypad), findsOneWidget);
+  });
+
+  testWidgets('Dün labels the date', (t) async {
+    await openSheet(t);
+
+    await t.tap(find.bySemanticsLabel('Tarih seç'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Dün'));
+    await t.pumpAndSettle();
+
+    expect(find.byType(MonthCalendar), findsNothing);
+    expect(find.text('Dün'), findsOneWidget);
+  });
+
+  testWidgets('a past-year date shows the year', (t) async {
+    await openSheet(t);
+
+    await t.tap(find.bySemanticsLabel('Tarih seç'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Önceki yıl'));
+    await t.pump();
+    await t.tap(find.bySemanticsLabel('Sonraki ay'));
+    await t.pump();
+    expect(find.text('Aralık 2025'), findsOneWidget);
+
+    await t.tap(find.text('5'));
+    await t.pumpAndSettle();
+
+    expect(find.text('5 Ara 2025'), findsOneWidget);
+  });
+
+  testWidgets('the picked date is saved', (t) async {
+    await openSheet(t);
+
+    await tapKeys(t, ['4', '5', '0']);
+    await t.tap(find.bySemanticsLabel('Tarih seç'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('28'));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.text('Kaydet · ₺450'));
+    await t.tap(find.text('Kaydet · ₺450'));
+    await t.pumpAndSettle();
+
+    expect(moves.calls, ['add expense 45000 2026-11-28 - market card:max 1']);
+  });
+
+  testWidgets('installments appear only for a card expense', (t) async {
+    await openSheet(t);
+
+    expect(find.text('Taksit'), findsOneWidget);
+    expect(find.bySemanticsLabel('Taksit sayısı'), findsOneWidget);
+    expect(find.text('Tek çekim'), findsOneWidget);
+
+    await t.tap(find.text('Maaş hesabı'));
+    await t.pumpAndSettle();
+    expect(find.text('Taksit'), findsNothing);
+    expect(find.bySemanticsLabel('Taksit sayısı'), findsNothing);
+
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(find.text('Taksit'), findsOneWidget);
+
+    await t.tap(find.text('Gelir'));
+    await t.pumpAndSettle();
+    expect(find.text('Taksit'), findsNothing);
+  });
+
+  testWidgets('six installments save with the count', (t) async {
+    await openSheet(t);
+
+    await tapKeys(t, ['6', '0', '0']);
+    await t.tap(installmentOption('6'));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.text('Kaydet · ₺600'));
+    await t.tap(find.text('Kaydet · ₺600'));
+    await t.pumpAndSettle();
+
+    expect(moves.calls, ['add expense 60000 2026-11-30 - market card:max 6']);
+    await t.tap(find.text('Geri al'));
+    await t.pumpAndSettle();
+    expect(moves.calls.last, 'remove purchase:new');
+  });
+
+  testWidgets('the note shows the split and the first statement', (t) async {
+    await openSheet(t, size: const Size(600, 844));
+
+    await t.tap(installmentOption('3'));
+    await t.pumpAndSettle();
+    expect(
+      find.text('3 taksit · ilk taksit 25 Ara ekstresinde'),
+      findsOneWidget,
+    );
+
+    await tapKeys(t, ['1', '0', '0', '0']);
+    const note = '3 × ₺333,33 · ilk taksit 25 Ara ekstresinde';
+    expect(find.text(note), findsOneWidget);
+
+    final sheetRight = t.getTopRight(find.byKey(const Key('sheet'))).dx;
+    final noteRight = t.getTopRight(find.text(note)).dx;
+    expect(noteRight, closeTo(sheetRight - 20, 1));
+  });
+
+  testWidgets('a first installment next month says so', (t) async {
+    await openSheet(t);
+
+    await tapKeys(t, ['1', '0', '0', '0']);
+    await t.tap(installmentOption('3'));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.text('Kaydet · ₺1.000'));
+    await t.tap(find.text('Kaydet · ₺1.000'));
+    await t.pumpAndSettle();
+
+    expect(
+      find.text('İlk taksit Aralık ekstresine yansıyacak'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a purchase before the cut keeps the usual toast', (t) async {
+    await openSheet(t);
+
+    await t.tap(find.bySemanticsLabel('Tarih seç'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('20'));
+    await t.pumpAndSettle();
+
+    await tapKeys(t, ['1', '0', '0', '0']);
+    await t.tap(installmentOption('3'));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.text('Kaydet · ₺1.000'));
+    await t.tap(find.text('Kaydet · ₺1.000'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Gider kaydedildi · ₺1.000'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a past-month purchase whose first cut already passed keeps usual toast',
+    (t) async {
+      await openSheet(t);
+
+      await t.tap(find.bySemanticsLabel('Tarih seç'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Önceki ay'));
+      await t.pump();
+      await t.tap(find.text('28'));
+      await t.pumpAndSettle();
+
+      await tapKeys(t, ['1', '0', '0', '0']);
+      await t.tap(installmentOption('3'));
+      await t.pumpAndSettle();
+
+      await t.ensureVisible(find.text('Kaydet · ₺1.000'));
+      await t.tap(find.text('Kaydet · ₺1.000'));
+      await t.pumpAndSettle();
+
+      expect(find.text('Gider kaydedildi · ₺1.000'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Diğer steps between 2 and 36', (t) async {
+    await withSemantics(t, () async {
+      await openSheet(t);
+
+      await t.tap(installmentOption('Diğer'));
+      await t.pumpAndSettle();
+
+      final minus = find.bySemanticsLabel('Bir taksit az');
+      final plus = find.bySemanticsLabel('Bir taksit fazla');
+      expect(find.text('4 taksit'), findsOneWidget);
+      expect(minus, findsOneWidget);
+      expect(plus, findsOneWidget);
+
+      await t.tap(minus);
+      await t.pump();
+      expect(find.text('3 taksit'), findsOneWidget);
+      await t.tap(minus);
+      await t.pump();
+      expect(find.text('2 taksit'), findsOneWidget);
+      expect(
+        t.getSemantics(minus).flagsCollection.isEnabled.toBoolOrNull(),
+        isFalse,
+      );
+      await t.tap(minus);
+      await t.pump();
+      expect(find.text('2 taksit'), findsOneWidget);
+
+      for (var i = 2; i < 36; i++) {
+        await t.tap(plus);
+        await t.pump();
+      }
+      expect(find.text('36 taksit'), findsOneWidget);
+      expect(
+        t.getSemantics(plus).flagsCollection.isEnabled.toBoolOrNull(),
+        isFalse,
+      );
+      await t.tap(plus);
+      await t.pump();
+      expect(find.text('36 taksit'), findsOneWidget);
+
+      await tapKeys(t, ['3', '6', '0']);
+      await t.ensureVisible(find.text('Kaydet · ₺360'));
+      await t.tap(find.text('Kaydet · ₺360'));
+      await t.pumpAndSettle();
+
+      expect(moves.calls, [
+        'add expense 36000 2026-11-30 - market card:max 36',
+      ]);
+    });
+  });
+
+  testWidgets(
+    'editing a non-preset installment count opens Diğer at that count',
+    (t) async {
+      final edit = EntryEdit(
+        ref: const PurchaseRef('p5'),
+        kind: EntryKind.expense,
+        amountKurus: 500000,
+        date: DateTime(2026, 11, 10),
+        note: 'Kurs',
+        categoryId: 'market',
+        payment: const PaymentRef(PaymentKind.card, 'max'),
+        installments: 5,
+      );
+      await openSheet(t, page: entryPage(editing: edit));
+
+      expect(find.text('5 taksit'), findsOneWidget);
+      expect(
+        find.text('5 × ₺1.000 · ilk taksit 25 Kas ekstresinde'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('an account or Gelir resets to Tek', (t) async {
+    await openSheet(t);
+
+    await t.tap(installmentOption('6'));
+    await t.pumpAndSettle();
+    expect(
+      find.text('6 taksit · ilk taksit 25 Ara ekstresinde'),
+      findsOneWidget,
+    );
+
+    await t.tap(find.text('Maaş hesabı'));
+    await t.pumpAndSettle();
+    expect(find.text('Taksit'), findsNothing);
+
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(find.text('Tek çekim'), findsOneWidget);
+
+    await t.tap(installmentOption('Diğer'));
+    await t.pumpAndSettle();
+    expect(find.text('4 taksit'), findsOneWidget);
+
+    await t.tap(find.text('Gelir'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Gider'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Tek çekim'), findsOneWidget);
+    expect(find.text('4 taksit'), findsNothing);
+  });
+
+  testWidgets(
+    'hidden amounts: editing an installment purchase hides digits in the note',
+    (t) async {
+      final edit = EntryEdit(
+        ref: const PurchaseRef('p3'),
+        kind: EntryKind.expense,
+        amountKurus: 300000,
+        date: DateTime(2026, 11, 10),
+        note: 'Kulaklık',
+        categoryId: 'market',
+        payment: const PaymentRef(PaymentKind.card, 'max'),
+        installments: 3,
+      );
+      await openSheet(
+        t,
+        page: entryPage(editing: edit),
+        prefs: const AppPrefs(hideAmounts: true),
+      );
+
+      expect(
+        find.text('3 × ₺••• · ilk taksit 25 Kas ekstresinde'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('1.000'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'no overflow at 320×640, text scale 1.6 with the calendar open and with Diğer',
+    (t) async {
+      await openSheet(t, size: const Size(320, 640), textScale: 1.6);
+      expect(t.takeException(), isNull);
+
+      await t.ensureVisible(installmentOption('Diğer'));
+      await t.tap(installmentOption('Diğer'));
+      await t.pumpAndSettle();
+      expect(find.text('4 taksit'), findsOneWidget);
+      expect(t.takeException(), isNull);
+
+      await tapKeys(t, ['9', '9', '9', '9', '9', '9', '9', ',', '9', '9']);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+
+      await t.ensureVisible(find.bySemanticsLabel('Tarih seç'));
+      await t.tap(find.bySemanticsLabel('Tarih seç'));
+      await t.pumpAndSettle();
+      expect(find.byType(MonthCalendar), findsOneWidget);
+      expect(t.takeException(), isNull);
+
+      await t.tap(find.bySemanticsLabel('Önceki yıl'));
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Sonraki ay'));
+      await t.pump();
+      await t.tap(find.text('28'));
+      await t.pumpAndSettle();
+      expect(find.text('28 Ara 2025'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
 }

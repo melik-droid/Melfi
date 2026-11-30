@@ -493,3 +493,173 @@ class _DashedBoxPainter extends CustomPainter {
   bool shouldRepaint(_DashedBoxPainter old) =>
       old.color != color || old.radius != radius;
 }
+
+/// Compact date trigger next to the note field; toggles the calendar.
+class DateButton extends StatelessWidget {
+  const DateButton({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const radius = BorderRadius.all(Radius.circular(Radii.field));
+    return MergeSemantics(
+      child: Semantics(
+        value: label,
+        child: Pressable(
+          semanticLabel: 'Tarih seç',
+          borderRadius: radius,
+          onTap: onTap,
+          child: Container(
+            height: 44,
+            constraints: const BoxConstraints(minWidth: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: c.card,
+              borderRadius: radius,
+              border: Border.all(color: c.line),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Lu.calendar, size: 16, color: c.muted),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: walletText(context, 14, color: c.text),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Installment count selector for card expenses
+/// (`Tek · 2 · 3 · 6 · 9 · 12 · Diğer`), with a 2–36 stepper under `Diğer`.
+class InstallmentPicker extends StatelessWidget {
+  const InstallmentPicker({
+    super.key,
+    required this.count,
+    required this.custom,
+    required this.note,
+    required this.onSegmentChanged,
+    required this.onCustomChanged,
+  });
+
+  static const presets = [1, 2, 3, 6, 9, 12];
+  static const minCustom = 2;
+  static const maxCustom = 36;
+
+  final int count;
+  final bool custom;
+  final String note;
+  final ValueChanged<int> onSegmentChanged;
+  final ValueChanged<int> onCustomChanged;
+
+  static const _segments = [
+    MSegment(1, 'Tek'),
+    MSegment(2, '2'),
+    MSegment(3, '3'),
+    MSegment(6, '6'),
+    MSegment(9, '9'),
+    MSegment(12, '12'),
+    MSegment(0, 'Diğer'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final labelStyle = walletText(context, 12, color: c.muted);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Taksit',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labelStyle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.78),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(note, maxLines: 1, style: labelStyle),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          MSegmented<int>(
+            semanticLabel: 'Taksit sayısı',
+            segments: _segments,
+            value: custom ? 0 : count,
+            onChanged: onSegmentChanged,
+          ),
+          if (custom) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                MIconButton(
+                  icon: Lu.minus,
+                  label: 'Bir taksit az',
+                  onPressed: count > minCustom
+                      ? () => onCustomChanged(count - 1)
+                      : null,
+                ),
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$count taksit',
+                          maxLines: 1,
+                          style: walletText(
+                            context,
+                            15,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                MIconButton(
+                  icon: Lu.plus,
+                  label: 'Bir taksit fazla',
+                  onPressed: count < maxCustom
+                      ? () => onCustomChanged(count + 1)
+                      : null,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
