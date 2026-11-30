@@ -67,12 +67,19 @@ class RecurringRepo {
             ]))
           .watch();
 
-  /// How many records carry each rule's id, deleted ones included.
+  /// How many records count against each rule's end: all that carry its id,
+  /// deleted ones included. A loan counts only installments still there, so a
+  /// removed one is owed again.
   Stream<Map<String, int>> watchWritten() {
     final count = db.movements.id.count();
     final query = db.selectOnly(db.movements)
       ..addColumns([db.movements.ruleId, count])
-      ..where(db.movements.ruleId.isNotNull())
+      ..where(
+        db.movements.ruleId.isNotNull() &
+            (db.movements.loanId.isNull() |
+                (db.movements.deletedAt.isNull() &
+                    db.movements.status.equals('skipped').not())),
+      )
       ..groupBy([db.movements.ruleId]);
     return query.watch().map(
       (rows) => {
@@ -233,6 +240,10 @@ class RecurringRepo {
     return written;
   });
 
+  /// Writes what one rule has due by [today]; returns the ids written.
+  Future<List<String>> generateRule(String ruleId, DateTime today) => db
+      .transaction(() async => _generate(await _rule(ruleId), dateOnly(today)));
+
   /// Confirms a waiting record with the real amount.
   Future<void> approve(String movementId, int amountKurus) =>
       _answer(movementId, 'pending', 'posted', amountKurus);
@@ -268,7 +279,12 @@ class RecurringRepo {
         db.movements,
       )..where((m) => m.ruleId.equals(r.id))).get();
       final taken = {for (final m in existing) m.ruleDate};
-      final due = dueDates(r, today: today, written: existing.length);
+      final written = r.loanId == null
+          ? existing.length
+          : existing
+                .where((m) => m.deletedAt == null && m.status != 'skipped')
+                .length;
+      final due = dueDates(r, today: today, written: written);
       for (final date in due) {
         if (taken.contains(date)) continue;
         final now = db.now();
@@ -287,6 +303,7 @@ class RecurringRepo {
                 cardId: Value(r.cardId),
                 ruleId: Value(r.id),
                 ruleDate: Value(date),
+                loanId: Value(r.loanId),
                 status: Value(
                   r.autoPost && !r.isVariable ? 'posted' : 'pending',
                 ),

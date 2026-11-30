@@ -534,6 +534,10 @@ class FakeRecurring implements RecurringRepo {
   Future<int> generate(DateTime today) async => 0;
 
   @override
+  Future<List<String>> generateRule(String ruleId, DateTime today) async =>
+      const [];
+
+  @override
   Future<void> approve(String movementId, int amountKurus) =>
       _log('approve $movementId $amountKurus');
 

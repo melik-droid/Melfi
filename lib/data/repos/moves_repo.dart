@@ -171,8 +171,9 @@ class MovesRepo {
         await _setDeleted(old, null);
       });
 
-  /// Hands a recurring record's rule link to the row that replaces it, so the
-  /// rule keeps one record per date (the unique index covers deleted rows).
+  /// Hands a recurring record's rule link (and loan) to the row that replaces
+  /// it, so the rule keeps one record per date (the unique index covers deleted
+  /// rows) and a loan keeps its installment.
   /// Purchases are never written by rules.
   Future<void> _moveRuleLink(EntryRef from, EntryRef to) async {
     if (from is! MoveRef || to is! MoveRef) return;
@@ -184,6 +185,7 @@ class MovesRepo {
       MovementsCompanion(
         ruleId: const Value(null),
         ruleDate: const Value(null),
+        loanId: const Value(null),
         updatedAt: Value(db.now()),
       ),
     );
@@ -191,6 +193,7 @@ class MovesRepo {
       MovementsCompanion(
         ruleId: Value(source.ruleId),
         ruleDate: Value(source.ruleDate),
+        loanId: Value(source.loanId),
         updatedAt: Value(db.now()),
       ),
     );
