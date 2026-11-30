@@ -98,6 +98,7 @@ class Keypad extends StatelessWidget {
                   Expanded(
                     child: Pressable(
                       onTap: () => onKey(k),
+                      haptic: Haptic.key,
                       semanticLabel: k == 'del' ? 'Sil' : null,
                       borderRadius: BorderRadius.circular(Radii.field),
                       child: SizedBox(
@@ -264,6 +265,7 @@ class _CategoryItem extends StatelessWidget {
           semanticLabel: category.name,
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
+          haptic: selected ? null : Haptic.select,
           child: SizedBox(
             width: 64,
             child: Column(
@@ -458,6 +460,7 @@ class _PaymentTileFrame extends StatelessWidget {
           semanticLabel: name,
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
+          haptic: selected ? null : Haptic.select,
           child: AnimatedContainer(
             duration: duration,
             padding: const EdgeInsets.all(2),
@@ -676,6 +679,7 @@ class InstallmentPicker extends StatelessWidget {
                 MIconButton(
                   icon: Lu.minus,
                   label: 'Bir taksit az',
+                  haptic: Haptic.select,
                   onPressed: count > minCustom
                       ? () => onCustomChanged(count - 1)
                       : null,
@@ -702,6 +706,7 @@ class InstallmentPicker extends StatelessWidget {
                 MIconButton(
                   icon: Lu.plus,
                   label: 'Bir taksit fazla',
+                  haptic: Haptic.select,
                   onPressed: count < maxCustom
                       ? () => onCustomChanged(count + 1)
                       : null,

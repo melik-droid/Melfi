@@ -170,11 +170,13 @@ class FormNote extends StatelessWidget {
 void undoToast(
   ToastNotifier toast,
   String message,
-  Future<void> Function() undo,
-) => toast.show(message, onUndo: () => unawaited(undo()));
+  Future<void> Function() undo, {
+  Haptic haptic = Haptic.success,
+}) => toast.show(message, haptic: haptic, onUndo: () => unawaited(undo()));
 
 /// Says a save failed.
-void failedToast(ToastNotifier toast) => toast.show('Kaydedilemedi.');
+void failedToast(ToastNotifier toast) =>
+    toast.show('Kaydedilemedi.', haptic: Haptic.error);
 
 /// Reads a typed amount; blank is [blank]. Returns `(value, ok)`.
 (int?, bool) readAmount(String text, {int? blank}) {

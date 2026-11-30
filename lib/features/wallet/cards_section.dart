@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -288,7 +287,7 @@ class _Swatches extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   if (v.card.id != selectedId) {
-                    HapticFeedback.selectionClick();
+                    Haptics.play(Haptic.select);
                     onSelect(v.card.id);
                   }
                 },
@@ -370,6 +369,7 @@ class _CardPanel extends ConsumerWidget {
         toast,
         '${v.card.name} arşivlendi',
         () => repo.restore(v.card, defaultPayment: previous),
+        haptic: Haptic.warning,
       );
     } catch (_) {
       failedToast(toast);

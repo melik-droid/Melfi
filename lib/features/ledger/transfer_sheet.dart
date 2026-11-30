@@ -336,6 +336,7 @@ class _AccountChip extends StatelessWidget {
           semanticLabel: label,
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
+          haptic: selected ? null : Haptic.select,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             child: Center(

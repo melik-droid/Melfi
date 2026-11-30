@@ -156,6 +156,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
               child: MButton(
                 label: 'Bugün',
                 kind: MButtonKind.outline,
+                haptic: Haptic.select,
                 onPressed: () => widget.onPick(todayDay),
               ),
             ),
@@ -164,6 +165,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
               child: MButton(
                 label: 'Dün',
                 kind: MButtonKind.outline,
+                haptic: Haptic.select,
                 onPressed: () => widget.onPick(
                   DateTime(todayDay.year, todayDay.month, todayDay.day - 1),
                 ),
@@ -285,6 +287,7 @@ class _DayCell extends StatelessWidget {
           semanticLabel: longDate(day),
           borderRadius: BorderRadius.circular(Radii.field),
           onTap: () => onPick(day),
+          haptic: Haptic.select,
           child: cell,
         ),
       ),

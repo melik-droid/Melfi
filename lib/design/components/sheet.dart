@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons.g.dart';
 import '../tokens.dart';
+import '../haptics.dart';
 import 'button.dart';
 
 /// One screen inside a bottom sheet.
@@ -172,10 +173,14 @@ class _SheetViewState extends State<_SheetView>
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
+    final before = _raw;
     setState(() {
       _raw += details.primaryDelta!;
       _offset = _resisted(_raw);
     });
+    // A bump where letting go starts to close the sheet.
+    final threshold = _sheetKey.currentContext!.size!.height * _dismissFraction;
+    if (before <= threshold && _raw > threshold) Haptics.play(Haptic.grab);
   }
 
   void _onDragEnd(DragEndDetails details) {

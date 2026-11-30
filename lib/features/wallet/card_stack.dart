@@ -182,7 +182,7 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
     final next = (i + by).clamp(0, widget.ids.length - 1);
     if (next != i) {
       _pendingVelocity = releaseVelocity;
-      HapticFeedback.selectionClick();
+      Haptics.play(Haptic.select);
       widget.onSelect(widget.ids[next]);
     } else if (releaseVelocity != null) {
       _snapBack(releaseVelocity);
@@ -376,7 +376,7 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
                             borderRadius: BorderRadius.circular(Radii.hero),
                             onTap: () {
                               _focus.requestFocus();
-                              HapticFeedback.selectionClick();
+                              Haptics.play(Haptic.select);
                               widget.onSelect(on ? null : id);
                             },
                             child: CardFace(

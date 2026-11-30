@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../tokens.dart';
 import 'pressable.dart';
 
@@ -28,7 +29,12 @@ class ToastNotifier extends Notifier<ToastData?> {
     return null;
   }
 
-  void show(String message, {VoidCallback? onUndo}) {
+  void show(
+    String message, {
+    VoidCallback? onUndo,
+    Haptic haptic = Haptic.success,
+  }) {
+    Haptics.play(haptic);
     _timer?.cancel();
     state = ToastData(id: _nextId++, message: message, onUndo: onUndo);
     _timer = Timer(_duration, dismiss);
@@ -36,6 +42,7 @@ class ToastNotifier extends Notifier<ToastData?> {
 
   void undo() {
     final callback = state?.onUndo;
+    if (callback != null) Haptics.play(Haptic.undo);
     dismiss();
     callback?.call();
   }

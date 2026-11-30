@@ -119,6 +119,16 @@ class _CardFormState extends ConsumerState<_CardForm> {
       _debtError,
       _daysError,
     ].any((e) => e != null)) {
+      Haptics.play(Haptic.error);
+    }
+    if ([
+      _bankError,
+      _nameError,
+      _last4Error,
+      _limitError,
+      _debtError,
+      _daysError,
+    ].any((e) => e != null)) {
       return;
     }
 
@@ -195,6 +205,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
             child: Pressable(
               borderRadius: BorderRadius.circular(Radii.field),
               onTap: () => setState(() => _active = f),
+              haptic: Haptic.select,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 56),
                 padding: const EdgeInsets.symmetric(
@@ -249,6 +260,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
                     semanticLabel: skin.label,
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => setState(() => _theme = i),
+                    haptic: Haptic.select,
                     child: SizedBox(
                       width: 44,
                       height: 44,
@@ -340,6 +352,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
                         child: Pressable(
                           borderRadius: BorderRadius.circular(10),
                           onTap: () => _pickDay(day),
+                          haptic: Haptic.select,
                           child: Container(
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
@@ -429,7 +442,10 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       blank: blankMeans(widget.v.debtKurus, _prefs, 0),
     );
     setState(() => _error = ok ? null : 'Tutarı 1.250,50 gibi yaz.');
-    if (!ok) return;
+    if (!ok) {
+      Haptics.play(Haptic.error);
+      return;
+    }
     setState(() => _saving = true);
     final repo = ref.read(cardsRepoProvider);
     final toast = ref.read(toastProvider.notifier);

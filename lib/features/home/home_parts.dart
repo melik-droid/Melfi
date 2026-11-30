@@ -226,6 +226,7 @@ class HeroCard extends StatelessWidget {
                               : 'Tutarları gizle',
                           borderRadius: BorderRadius.circular(10),
                           onTap: onToggleHide,
+                          haptic: Haptic.select,
                           child: SizedBox.square(
                             dimension: 44,
                             child: Center(
@@ -447,7 +448,10 @@ class _DailyBarsState extends State<DailyBars> {
 
   void _step(int by) {
     final next = (widget.selected + by).clamp(1, widget.daily.length);
-    if (next != widget.selected) widget.onPick(next);
+    if (next != widget.selected) {
+      Haptics.play(Haptic.select);
+      widget.onPick(next);
+    }
   }
 
   @override

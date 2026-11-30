@@ -40,6 +40,7 @@ class _AccountDetail extends ConsumerWidget {
         toast,
         '${v.account.name} arşivlendi',
         () => repo.restore(v.account, defaultPayment: previous),
+        haptic: Haptic.warning,
       );
     } catch (_) {
       failedToast(toast);
@@ -262,6 +263,9 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
           ? 'Limit eksi olamaz.'
           : null;
     });
+    if ([_nameError, _balanceError, _limitError].any((e) => e != null)) {
+      Haptics.play(Haptic.error);
+    }
     if (_nameError != null || _balanceError != null || _limitError != null) {
       return;
     }

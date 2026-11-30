@@ -8,6 +8,7 @@ export 'components/sheet.dart';
 export 'components/strip.dart';
 export 'components/switch_row.dart';
 export 'components/toast.dart';
+export 'haptics.dart';
 export 'icons.g.dart';
 export 'theme.dart';
 export 'tokens.dart';

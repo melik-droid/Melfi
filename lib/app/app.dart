@@ -27,6 +27,7 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
 
   @override
   Widget build(BuildContext context) {
+    Haptics.enabled = ref.watch(prefsProvider.select((p) => p.haptics));
     return MaterialApp.router(
       title: 'Melfi',
       debugShowCheckedModeBanner: false,

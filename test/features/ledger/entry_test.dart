@@ -16,6 +16,7 @@ import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/moves/moves_screen.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
+import '../../support/haptics.dart';
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
 
@@ -1071,4 +1072,24 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('keys, choices and saving are felt', (t) async {
+    final log = recordHaptics(t);
+    await openSheet(t);
+
+    await tapKeys(t, ['4', '5']);
+    expect(log, ['lightImpact', 'lightImpact']);
+    log.clear();
+
+    await t.tap(find.bySemanticsLabel('Yemek'));
+    await t.pumpAndSettle();
+    expect(log, ['selectionClick']);
+    log.clear();
+
+    final save = find.text('Kaydet · ₺45');
+    await t.ensureVisible(save);
+    await t.tap(save);
+    await t.pumpAndSettle();
+    expect(log, ['successNotification']);
+  });
 }

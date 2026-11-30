@@ -61,7 +61,12 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
     SheetController.of(context).close();
     try {
       await repo.remove(entryRef);
-      undoToast(toast, '$title silindi', () => repo.restore(entryRef));
+      undoToast(
+        toast,
+        '$title silindi',
+        () => repo.restore(entryRef),
+        haptic: Haptic.warning,
+      );
     } catch (_) {
       failedToast(toast);
     }

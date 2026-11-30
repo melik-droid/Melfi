@@ -79,6 +79,7 @@ class _Order extends ConsumerWidget {
             buildDefaultDragHandles: false,
             itemCount: wallet.cards.length,
             onReorderItem: move,
+            onReorderStart: (_) => Haptics.play(Haptic.grab),
             proxyDecorator: (child, index, animation) {
               final reduce = context.reduceMotion;
               return AnimatedBuilder(
@@ -273,7 +274,7 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
                 semanticLabel: '${card.name} kartını varsayılan yap',
                 borderRadius: BorderRadius.circular(Radii.field),
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  Haptics.play(Haptic.select);
                   unawaited(
                     ref
                         .read(walletSettingsProvider)
@@ -297,11 +298,8 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
                           ? Duration.zero
                           : const Duration(milliseconds: 200),
                       curve: Curves.easeOut,
-                      builder: (context, color, _) => Icon(
-                        Lu.star,
-                        size: 20,
-                        color: color,
-                      ),
+                      builder: (context, color, _) =>
+                          Icon(Lu.star, size: 20, color: color),
                     ),
                   ),
                 ),
@@ -376,6 +374,7 @@ class _DefaultPicker extends ConsumerWidget {
                     selected: ref_ == wallet.defaultPayment,
                     child: Pressable(
                       insetRing: true,
+                      haptic: Haptic.select,
                       onTap: () async {
                         final sheet = SheetController.of(context);
                         await ref

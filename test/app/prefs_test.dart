@@ -81,6 +81,8 @@ void main() {
   });
 
   test('a failed preference save reverts and says so', () async {
+    // The toast also vibrates, which needs the platform channel.
+    TestWidgetsFlutterBinding.ensureInitialized();
     final db = _BrokenSettings();
     addTearDown(db.close);
     final container = ProviderContainer(
@@ -90,6 +92,11 @@ void main() {
     await container.read(prefsProvider.notifier).setHideAmounts(true);
     expect(container.read(prefsProvider).hideAmounts, isFalse);
     expect(container.read(toastProvider)?.message, 'Ayar kaydedilemedi.');
+  });
+
+  test('haptics are on unless switched off', () {
+    expect(const AppPrefs().haptics, isTrue);
+    expect(AppPrefs.fromSettings({'haptics': '0'}).haptics, isFalse);
   });
 
   test('money follows preferences', () {

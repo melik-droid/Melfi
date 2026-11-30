@@ -347,6 +347,7 @@ class _MonthCell extends StatelessWidget {
           semanticLabel: label,
           borderRadius: BorderRadius.circular(14),
           onTap: () => onPick(month),
+          haptic: Haptic.select,
           child: cell,
         ),
       ),

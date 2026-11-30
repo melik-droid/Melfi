@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../tokens.dart';
 import 'pressable.dart';
 
@@ -13,6 +14,7 @@ class MButton extends StatelessWidget {
     this.kind = MButtonKind.primary,
     this.icon,
     this.expand = true,
+    this.haptic,
   });
 
   final String label;
@@ -22,6 +24,9 @@ class MButton extends StatelessWidget {
 
   /// Fill the available width.
   final bool expand;
+
+  /// See [Pressable.haptic].
+  final Haptic? haptic;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +45,7 @@ class MButton extends StatelessWidget {
       opacity: onPressed == null ? 0.45 : 1,
       child: Pressable(
         onTap: onPressed,
+        haptic: haptic,
         borderRadius: radius,
         child: Container(
           constraints: BoxConstraints(minHeight: primary ? 50 : 46),
@@ -88,12 +94,16 @@ class MIconButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.bordered = true,
+    this.haptic,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
   final bool bordered;
+
+  /// See [Pressable.haptic].
+  final Haptic? haptic;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +114,7 @@ class MIconButton extends StatelessWidget {
       opacity: onPressed == null ? 0.45 : 1,
       child: Pressable(
         onTap: onPressed,
+        haptic: haptic,
         semanticLabel: label,
         borderRadius: radius,
         child: Container(

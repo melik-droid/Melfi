@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../core/format/money.dart';
 import '../data/db/providers.dart';
 import '../design/components/toast.dart';
+import '../design/haptics.dart';
 
 const _themeKey = 'theme_mode';
 const _kurusKey = 'show_kurus';
 const _hideKey = 'hide_amounts';
+const _hapticsKey = 'haptics';
 
 /// What the user chose in settings.
 @immutable
@@ -16,6 +18,7 @@ class AppPrefs {
     this.themeMode = ThemeMode.system,
     this.showKurus = true,
     this.hideAmounts = false,
+    this.haptics = true,
   });
 
   /// Reads stored settings; anything unknown keeps its default.
@@ -31,21 +34,25 @@ class AppPrefs {
           ThemeMode.values.asNameMap()[s[_themeKey]] ?? defaults.themeMode,
       showKurus: flag(_kurusKey, defaults.showKurus),
       hideAmounts: flag(_hideKey, defaults.hideAmounts),
+      haptics: flag(_hapticsKey, defaults.haptics),
     );
   }
 
   final ThemeMode themeMode;
   final bool showKurus;
   final bool hideAmounts;
+  final bool haptics;
 
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? showKurus,
     bool? hideAmounts,
+    bool? haptics,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     showKurus: showKurus ?? this.showKurus,
     hideAmounts: hideAmounts ?? this.hideAmounts,
+    haptics: haptics ?? this.haptics,
   );
 }
 
@@ -91,6 +98,9 @@ class PrefsNotifier extends Notifier<AppPrefs> {
   Future<void> setHideAmounts(bool value) =>
       _change(state.copyWith(hideAmounts: value), _hideKey, value ? '1' : '0');
 
+  Future<void> setHaptics(bool value) =>
+      _change(state.copyWith(haptics: value), _hapticsKey, value ? '1' : '0');
+
   /// Shows [next] at once; if saving fails, goes back and says so.
   Future<void> _change(AppPrefs next, String key, String value) async {
     final previous = state;
@@ -100,7 +110,9 @@ class PrefsNotifier extends Notifier<AppPrefs> {
     } catch (_) {
       if (!ref.mounted) return;
       state = previous;
-      ref.read(toastProvider.notifier).show('Ayar kaydedilemedi.');
+      ref
+          .read(toastProvider.notifier)
+          .show('Ayar kaydedilemedi.', haptic: Haptic.error);
     }
   }
 }

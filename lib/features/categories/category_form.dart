@@ -85,6 +85,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     final existing = widget.category;
     final name = _isFallback ? existing!.name : _name.text.trim();
     if (!_isFallback && name.isEmpty) {
+      Haptics.play(Haptic.error);
       setState(() => _nameError = 'Kategoriye bir ad ver.');
       return;
     }
@@ -129,6 +130,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
         sheet.pop();
       }
     } on DuplicateCategoryName {
+      Haptics.play(Haptic.error);
       if (mounted) {
         setState(() {
           _saving = false;
@@ -137,7 +139,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
       }
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      toast.show('Kaydedilemedi.');
+      toast.show('Kaydedilemedi.', haptic: Haptic.error);
     }
   }
 
@@ -155,12 +157,13 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
       final removal = await repo.delete(existing.id);
       toast.show(
         '${existing.name} silindi',
+        haptic: Haptic.warning,
         onUndo: () => unawaited(repo.undoDelete(removal)),
       );
       if (mounted) sheet.pop();
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      toast.show('Kaydedilemedi.');
+      toast.show('Kaydedilemedi.', haptic: Haptic.error);
     }
   }
 
@@ -238,7 +241,10 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
                   color: color,
                   label: label,
                   selected: _color == color,
-                  onTap: () => setState(() => _color = color),
+                  onTap: () {
+                    if (color != _color) Haptics.play(Haptic.select);
+                    setState(() => _color = color);
+                  },
                 ),
             ],
           ),
@@ -257,7 +263,10 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
                   child: Pressable(
                     semanticLabel: label,
                     borderRadius: BorderRadius.circular(44 * 0.32),
-                    onTap: () => setState(() => _icon = name),
+                    onTap: () {
+                      if (name != _icon) Haptics.play(Haptic.select);
+                      setState(() => _icon = name);
+                    },
                     child: CategoryIcon(
                       icon: name,
                       color: _color,

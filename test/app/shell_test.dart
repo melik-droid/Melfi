@@ -11,6 +11,7 @@ import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../support/db.dart';
+import '../support/haptics.dart';
 import '../support/ledger.dart';
 import '../support/wallet.dart';
 
@@ -136,6 +137,23 @@ void main() {
     expect(find.text('Tutar gir'), findsNothing);
     expect(t.getSemantics(tab('Hareketler')), isSemantics(isSelected: true));
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('the haptics setting switches vibrations off', (t) async {
+    final log = recordHaptics(t);
+    await pumpApp(t, prefs: const AppPrefs(haptics: false));
+    await t.tap(tab('Hareketler'));
+    await t.pumpAndSettle();
+    expect(log, isEmpty);
+  });
+
+  testWidgets('changing tabs clicks once', (t) async {
+    final log = recordHaptics(t);
+    await pumpApp(t);
+    await t.tap(tab('Özet'));
+    await t.tap(tab('Hareketler'));
+    await t.pumpAndSettle();
+    expect(log, ['selectionClick']);
+  });
 
   testWidgets('first frame is dark for a dark user', (t) async {
     await pumpApp(

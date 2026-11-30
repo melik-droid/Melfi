@@ -126,6 +126,7 @@ class _Tab extends StatelessWidget {
         selected: selected,
         child: Pressable(
           onTap: onTap,
+          haptic: selected ? null : Haptic.select,
           borderRadius: BorderRadius.circular(Radii.field),
           insetRing: true,
           child: Padding(
