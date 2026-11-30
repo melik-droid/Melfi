@@ -250,4 +250,27 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(await container.read(generationProvider.future), 1);
   });
+
+  test('undoing a resume takes back what it wrote', () async {
+    final id = await repo.add(draft(day: 15));
+    await repo.pause(id);
+    final paused = await rule(id);
+    now = DateTime(2026, 12, 15, 9);
+    final added = await repo.resume(id);
+    expect(added, hasLength(1));
+    await repo.restore(paused, remove: added);
+    expect(await live(), isEmpty);
+    expect((await rule(id)).pausedAt, isNotNull);
+    // Resuming again writes it again.
+    expect(await repo.resume(id), hasLength(1));
+    expect(await live(), hasLength(1));
+  });
+
+  test('saving a finished counted rule writes nothing more', () async {
+    final id = await repo.add(draft(endKind: 'count', remaining: 1));
+    await repo.update(id, draft(endKind: 'count', remaining: 0));
+    now = DateTime(2027, 1, 30, 9);
+    await repo.generate(now);
+    expect(await rows(), hasLength(1));
+  });
 }

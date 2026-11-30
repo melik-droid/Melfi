@@ -413,7 +413,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   }
 
   /// Opens the recurring editor filled with what is typed here.
-  void _repeat(Category category, PaymentRef payment) {
+  void _repeat(Category category, PaymentRef payment, DateTime date) {
     final note = _note.text.trim();
     final today = ref.read(todayProvider);
     SheetController.of(context).push(
@@ -425,7 +425,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
           isVariable: false,
           schedule: Schedule(
             frequency: Frequency.monthly,
-            dayOfMonth: today.day,
+            dayOfMonth: date.day,
             startDate: today,
           ),
           autoPost: true,
@@ -571,14 +571,19 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                     constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
                     child: DateButton(label: dateLabel, onTap: _toggleCalendar),
                   ),
-                  if (editing == null) ...[
+                  // A rule writes single records, so an installment
+                  // purchase cannot repeat.
+                  if (editing == null &&
+                      !(_kind == EntryKind.expense &&
+                          payment?.kind == PaymentKind.card &&
+                          _installments > 1)) ...[
                     const SizedBox(width: 8),
                     MIconButton(
                       icon: Lu.repeat,
                       label: 'Tekrarlayan yap',
                       onPressed: category == null || payment == null
                           ? null
-                          : () => _repeat(category, payment),
+                          : () => _repeat(category, payment, date),
                     ),
                   ],
                 ],

@@ -6,6 +6,7 @@ import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_screen.dart';
+import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/entry_sheet.dart';
 import 'package:melfi/features/ledger/move_detail.dart';
 import 'package:melfi/features/moves/moves_screen.dart';
@@ -277,5 +278,46 @@ void main() {
     );
     await tap(t, find.text('Aç'));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('typing replaces the estimate, backspace edits it', (t) async {
+    await pump(t, opener((c) => openPending(c, 'p1')), pending: [waiting]);
+    await tap(t, find.text('Aç'));
+    for (final key in ['5', '1', '2']) {
+      await tap(
+        t,
+        find.descendant(of: find.byType(Keypad), matching: find.text(key)),
+      );
+    }
+    expect(find.text('Onayla · ₺512'), findsOneWidget);
+  });
+
+  Finder key(String label) =>
+      find.descendant(of: find.byType(Keypad), matching: find.text(label));
+
+  testWidgets('the repeat button keeps the picked day', (t) async {
+    await pump(t, opener(openEntry));
+    await tap(t, find.text('Aç'));
+    await tap(t, key('4'));
+    await tap(t, find.bySemanticsLabel('Tarih seç'));
+    await tap(t, find.text('Dün'));
+    await tap(t, find.bySemanticsLabel('Tekrarlayan yap'));
+    await tap(t, find.text('Kaydet'));
+    expect(repo.drafts.single.schedule.dayOfMonth, 29);
+  });
+
+  testWidgets('an installment purchase cannot repeat', (t) async {
+    await pump(t, opener(openEntry));
+    await tap(t, find.text('Aç'));
+    expect(find.bySemanticsLabel('Tekrarlayan yap'), findsOneWidget);
+    await tap(t, key('3'));
+    await tap(
+      t,
+      find.descendant(
+        of: find.bySemanticsLabel('Taksit sayısı'),
+        matching: find.text('6'),
+      ),
+    );
+    expect(find.bySemanticsLabel('Tekrarlayan yap'), findsNothing);
   });
 }

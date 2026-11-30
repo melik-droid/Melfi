@@ -52,12 +52,11 @@ class _RulesState extends ConsumerState<_Rules> {
         if (_kind == null || v.rule.kind == _kind) v,
     ];
 
-    int monthly(String kind) => views
+    int total(String kind, int Function(int, Schedule) per) => views
         .where((v) => v.running && v.rule.kind == kind)
         .fold(
           0,
-          (sum, v) =>
-              sum + monthlyKurus(v.rule.amountKurus, Schedule.of(v.rule)),
+          (sum, v) => sum + per(v.rule.amountKurus, Schedule.of(v.rule)),
         );
 
     return Column(
@@ -92,13 +91,13 @@ class _RulesState extends ConsumerState<_Rules> {
                         children: [
                           Figure(
                             label: label,
-                            value: prefs.money(monthly(kind)),
+                            value: prefs.money(total(kind, monthlyKurus)),
                             size: 20,
                             color: kind == 'income' ? c.income : null,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'yılda ${prefs.money(monthly(kind) * 12)}',
+                            'yılda ${prefs.money(total(kind, yearlyKurus))}',
                             style: walletText(context, 12, color: c.muted),
                           ),
                         ],

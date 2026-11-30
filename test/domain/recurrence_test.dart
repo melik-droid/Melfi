@@ -246,4 +246,20 @@ void main() {
     expect(avg(Frequency.custom, n: 2, unit: IntervalUnit.week), 260000);
     expect(avg(Frequency.custom, n: 3, unit: IntervalUnit.month), 40000);
   });
+
+  test('a yearly total is not a rounded month times twelve', () {
+    final yearly = Schedule(
+      frequency: Frequency.yearly,
+      startDate: d(2027, 1, 1),
+    );
+    expect(yearlyKurus(100000, yearly), 100000);
+    expect(yearlyKurus(100000, monthly(1)), 1200000);
+    expect(
+      yearlyKurus(
+        100,
+        Schedule(frequency: Frequency.weekly, startDate: d(2027, 1, 1)),
+      ),
+      5200,
+    );
+  });
 }

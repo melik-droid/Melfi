@@ -189,19 +189,26 @@ String describeSchedule(Schedule s) {
   };
 }
 
-/// What [amountKurus] on this schedule costs in an average month.
-int monthlyKurus(int amountKurus, Schedule s) {
+/// How often a record on this schedule falls in a year.
+double _perYear(Schedule s) {
   final n = s.intervalCount ?? 1;
-  final perMonth = switch (s.frequency) {
-    Frequency.weekly => 52 / 12,
-    Frequency.monthly => 1.0,
-    Frequency.quarterly => 1 / 3,
-    Frequency.yearly => 1 / 12,
+  return switch (s.frequency) {
+    Frequency.weekly => 52,
+    Frequency.monthly => 12,
+    Frequency.quarterly => 4,
+    Frequency.yearly => 1,
     Frequency.custom => switch (s.intervalUnit!) {
-      IntervalUnit.day => 30 / n,
-      IntervalUnit.week => 52 / 12 / n,
-      IntervalUnit.month => 1 / n,
+      IntervalUnit.day => 360 / n,
+      IntervalUnit.week => 52 / n,
+      IntervalUnit.month => 12 / n,
     },
   };
-  return (amountKurus * perMonth).round();
 }
+
+/// What [amountKurus] on this schedule costs in an average month.
+int monthlyKurus(int amountKurus, Schedule s) =>
+    (amountKurus * _perYear(s) / 12).round();
+
+/// What it costs in a year, rounded once.
+int yearlyKurus(int amountKurus, Schedule s) =>
+    (amountKurus * _perYear(s)).round();

@@ -112,52 +112,67 @@ class RecurringRepo {
   });
 
   /// Saves the editor's changes; only dates from today on are affected.
-  Future<void> update(String id, RuleDraft d) => db.transaction(() async {
-    final old = await _rule(id);
-    final today = dateOnly(db.now());
-    final written = await _written(id);
-    await _write(
-      id,
-      _companion(d).copyWith(
-        startDate: Value(
-          d.schedule.frequency == Frequency.custom
-              ? dateOnly(d.schedule.startDate)
-              : dateOnly(old.createdAt),
-        ),
-        endCount: Value(
-          d.endKind == 'count' ? written + (d.remaining ?? 0) : null,
-        ),
-        generatedThrough: Value(
-          _later(old.generatedThrough, _yesterday(today)),
-        ),
-      ),
-    );
-    await _generate(await _rule(id), today);
-  });
+  /// Returns the ids of records this wrote at once.
+  Future<List<String>> update(String id, RuleDraft d) =>
+      db.transaction(() async {
+        final old = await _rule(id);
+        final today = dateOnly(db.now());
+        final written = await _written(id);
+        await _write(
+          id,
+          _companion(d).copyWith(
+            startDate: Value(
+              d.schedule.frequency == Frequency.custom
+                  ? dateOnly(d.schedule.startDate)
+                  : dateOnly(old.createdAt),
+            ),
+            endCount: Value(
+              d.endKind == 'count' ? written + (d.remaining ?? 0) : null,
+            ),
+            generatedThrough: Value(
+              _later(old.generatedThrough, _yesterday(today)),
+            ),
+          ),
+        );
+        return _generate(await _rule(id), today);
+      });
 
-  /// Undo of an edit, a pause or a resume. Dates already generated stay so.
-  Future<void> restore(RecurringRule snapshot) => db.transaction(() async {
+  /// Undo of an edit, a pause or a resume. [remove] are the records that
+  /// change wrote: they go, and their dates can be written again. Otherwise
+  /// dates already generated stay so.
+  Future<void> restore(
+    RecurringRule snapshot, {
+    List<String> remove = const [],
+  }) => db.transaction(() async {
     final current = await _rule(snapshot.id);
-    final through = current.generatedThrough;
+    var through = snapshot.generatedThrough;
+    final now = db.now();
+    if (remove.isNotEmpty) {
+      // The rule link goes too, freeing the date and the count.
+      await (db.update(db.movements)..where((m) => m.id.isIn(remove))).write(
+        MovementsCompanion(
+          ruleId: const Value(null),
+          ruleDate: const Value(null),
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
+    } else if (current.generatedThrough case final latest?) {
+      through = _later(through, latest);
+    }
     await db
         .update(db.recurringRules)
         .replace(
-          snapshot.copyWith(
-            generatedThrough: Value(
-              through == null
-                  ? snapshot.generatedThrough
-                  : _later(snapshot.generatedThrough, through),
-            ),
-            updatedAt: db.now(),
-          ),
+          snapshot.copyWith(generatedThrough: Value(through), updatedAt: now),
         );
   });
 
   Future<void> pause(String id) =>
       _write(id, RecurringRulesCompanion(pausedAt: Value(db.now())));
 
-  /// Resumes without making up the paused dates.
-  Future<void> resume(String id) => db.transaction(() async {
+  /// Resumes without making up the paused dates. Returns the ids of records
+  /// this wrote at once.
+  Future<List<String>> resume(String id) => db.transaction(() async {
     final old = await _rule(id);
     final today = dateOnly(db.now());
     await _write(
@@ -169,7 +184,7 @@ class RecurringRepo {
         ),
       ),
     );
-    await _generate(await _rule(id), today);
+    return _generate(await _rule(id), today);
   });
 
   /// Removes the rule and its waiting records; written ones stay.
@@ -213,7 +228,7 @@ class RecurringRepo {
     )..where((r) => r.deletedAt.isNull())).get();
     var written = 0;
     for (final rule in rules) {
-      written += await _generate(rule, dateOnly(today));
+      written += (await _generate(rule, dateOnly(today))).length;
     }
     return written;
   });
@@ -244,10 +259,10 @@ class RecurringRepo {
         );
   }
 
-  /// Inside a transaction.
-  Future<int> _generate(RecurringRule r, DateTime today) async {
-    if (r.pausedAt != null) return 0;
-    var added = 0;
+  /// Inside a transaction; returns the ids written.
+  Future<List<String>> _generate(RecurringRule r, DateTime today) async {
+    if (r.pausedAt != null) return const [];
+    final added = <String>[];
     if (await _payable(r)) {
       final existing = await (db.select(
         db.movements,
@@ -257,10 +272,12 @@ class RecurringRepo {
       for (final date in due) {
         if (taken.contains(date)) continue;
         final now = db.now();
+        final id = newId();
         await db
             .into(db.movements)
             .insert(
               MovementsCompanion.insert(
+                id: Value(id),
                 kind: r.kind,
                 amountKurus: r.amountKurus,
                 date: date,
@@ -277,7 +294,7 @@ class RecurringRepo {
                 updatedAt: now,
               ),
             );
-        added++;
+        added.add(id);
       }
     }
     final through = r.generatedThrough;

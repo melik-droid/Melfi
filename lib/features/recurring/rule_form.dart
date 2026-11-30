@@ -111,7 +111,8 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
         : YearMonth.of(today) + 11;
     final written = ref.read(writtenProvider).value?[rule?.id] ?? 0;
     _remaining = rule?.endKind == 'count'
-        ? (rule!.endCount! - written).clamp(1, 999)
+        // A finished rule has none left, and saving it must not add one.
+        ? (rule!.endCount! - written).clamp(0, 999)
         : prefill?.remaining ?? 12;
     final id = rule?.cardId ?? rule?.accountId;
     _payment = rule != null
@@ -225,8 +226,8 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
         final id = await repo.add(draft);
         return () => repo.undoAdd(id);
       }
-      await repo.update(rule.id, draft);
-      return () => repo.restore(rule);
+      final added = await repo.update(rule.id, draft);
+      return () => repo.restore(rule, remove: added);
     });
   }
 
@@ -258,8 +259,13 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     return _run('${rule.name} ${paused ? 'devam ediyor' : 'duraklatıldı'}', (
       repo,
     ) async {
-      await (paused ? repo.resume(rule.id) : repo.pause(rule.id));
-      return () => repo.restore(rule);
+      var added = const <String>[];
+      if (paused) {
+        added = await repo.resume(rule.id);
+      } else {
+        await repo.pause(rule.id);
+      }
+      return () => repo.restore(rule, remove: added);
     });
   }
 
@@ -578,6 +584,13 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                       ),
                   ],
                 ),
+              if (rule != null && wallet != null && payment == null) ...[
+                const SizedBox(height: 14),
+                const FormNote(
+                  'Bu kaydın hesabı ya da kartı arşivde. Yeni bir ödeme yolu '
+                  'seç.',
+                ),
+              ],
               const SizedBox(height: 16),
               MButton(
                 label: 'Kaydet',

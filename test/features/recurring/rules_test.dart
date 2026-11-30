@@ -362,4 +362,26 @@ void main() {
       expect(t.takeException(), isNull, reason: f);
     }
   });
+
+  testWidgets('a finished counted rule stays finished', (t) async {
+    final done = rec(
+      'r1',
+      name: 'Kurs',
+      amount: 100,
+      day: 5,
+      endKind: 'count',
+      endCount: 2,
+    );
+    await pumpPage(t, rulesPage(), rules: [done], written: {'r1': 2});
+    await tap(t, find.text('Kurs'));
+    expect(find.text('0 kez daha'), findsOneWidget);
+    await tap(t, find.text('Kaydet'));
+    expect(repo.drafts.single.remaining, 0);
+  });
+
+  testWidgets('a rule on an archived card says why it cannot save', (t) async {
+    final gone = rec('r1', name: 'Kira', amount: 100, day: 1, card: 'gone');
+    await pumpPage(t, ruleFormPage(rule: gone));
+    expect(find.textContaining('arşivde. Yeni bir ödeme'), findsOneWidget);
+  });
 }

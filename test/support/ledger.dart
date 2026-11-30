@@ -491,20 +491,26 @@ class FakeRecurring implements RecurringRepo {
   }
 
   @override
-  Future<void> update(String id, RuleDraft d) async {
+  Future<List<String>> update(String id, RuleDraft d) async {
     drafts.add(d);
     await _log('update $id');
+    return const [];
   }
 
   @override
-  Future<void> restore(RecurringRule snapshot) =>
-      _log('restore ${snapshot.id}');
+  Future<void> restore(
+    RecurringRule snapshot, {
+    List<String> remove = const [],
+  }) => _log('restore ${snapshot.id}');
 
   @override
   Future<void> pause(String id) => _log('pause $id');
 
   @override
-  Future<void> resume(String id) => _log('resume $id');
+  Future<List<String>> resume(String id) async {
+    await _log('resume $id');
+    return const [];
+  }
 
   @override
   Future<RuleRemoval> delete(String id) async {

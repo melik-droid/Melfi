@@ -53,9 +53,10 @@ class _PendingState extends ConsumerState<_Pending> {
     super.dispose();
   }
 
+  /// The first digit starts a new amount; backspace edits the estimate.
   void _onKey(Movement m, String key) {
-    final hidden = ref.read(prefsProvider).hideAmounts;
-    final start = _typed ?? (hidden ? '' : typedFrom(m.amountKurus));
+    final editsEstimate = key == 'del' && !ref.read(prefsProvider).hideAmounts;
+    final start = _typed ?? (editsEstimate ? typedFrom(m.amountKurus) : '');
     setState(() => _typed = pressKey(start, key));
   }
 
