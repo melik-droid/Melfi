@@ -447,6 +447,8 @@ void main() {
   testWidgets('recent shows the first four; Tümü opens Hareketler', (t) async {
     await pumpHome(
       t,
+      // Tall enough for the list under the cards to be built.
+      size: const Size(390, 1400),
       moves: [
         ...novemberMoves(),
         mv(
@@ -560,7 +562,6 @@ void main() {
     ]) {
       expect(inHome(find.text(text)), findsNothing, reason: text);
     }
-    expect(inHome(find.textContaining('özeti')), findsNothing);
     expect(inHome(find.textContaining('Bütçe')), findsNothing);
   });
 
@@ -568,7 +569,7 @@ void main() {
       'with short text', (t) async {
     await pumpHome(
       t,
-      size: const Size(600, 844),
+      size: const Size(600, 1100),
       moves: [
         mv(
           'a',
@@ -598,7 +599,14 @@ void main() {
     final balanceRight = t.getTopRight(find.byType(BalanceRow)).dx;
     expect(balanceRight, closeTo(screenRight - 20, 1));
     expect(
-      t.getTopRight(find.byIcon(Lu.chevronRight)).dx,
+      t
+          .getTopRight(
+            find.descendant(
+              of: find.byType(BalanceRow),
+              matching: find.byIcon(Lu.chevronRight),
+            ),
+          )
+          .dx,
       closeTo(balanceRight - 15, 1),
     );
 
@@ -684,6 +692,55 @@ void main() {
     await t.drag(find.byType(ListView).first, const Offset(0, 2000));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull, reason: 'past month top');
+  });
+
+  group('summary card', () {
+    Future<void> reveal(WidgetTester t, String title) async {
+      await t.scrollUntilVisible(
+        find.text(title),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(find.text(title));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('names the month and opens its summary', (t) async {
+      await pumpHome(t, moves: novemberMoves());
+      await reveal(t, 'Kasım özeti');
+      expect(
+        find.text('Belge oluştur, bir yapay zekâ ile tartış'),
+        findsOneWidget,
+      );
+      expect(
+        t.getTopLeft(find.text('Kasım özeti')).dy,
+        lessThan(t.getTopLeft(find.text('Son hareketler')).dy),
+      );
+      await t.tap(find.text('Kasım özeti'));
+      await t.pumpAndSettle();
+      expect(find.text('Ay sonu özeti'), findsOneWidget);
+      expect(find.text('Önizleme · melfi-2026-11.md'), findsOneWidget);
+    });
+
+    testWidgets('follows the month looked at', (t) async {
+      final container = await pumpHome(
+        t,
+        moves: [...novemberMoves(), ...octoberMoves()],
+      );
+      container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+      await t.pumpAndSettle();
+      await reveal(t, 'Ekim özeti');
+      await t.tap(find.text('Ekim özeti'));
+      await t.pumpAndSettle();
+      expect(find.text('Önizleme · melfi-2026-10.md'), findsOneWidget);
+    });
+
+    testWidgets('a month without records has none', (t) async {
+      await pumpHome(t);
+      await t.drag(find.byType(ListView).first, const Offset(0, -2000));
+      await t.pumpAndSettle();
+      expect(find.textContaining('özeti'), findsNothing);
+    });
   });
 
   group('budget card', () {

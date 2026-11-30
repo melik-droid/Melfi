@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
+import '../../core/format/dates.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../recurring/upcoming.dart';
@@ -19,6 +20,7 @@ import '../ledger/move_row.dart';
 import '../payments/due_widgets.dart';
 import '../screen_frame.dart';
 import '../settings/settings_page.dart';
+import '../summary/summary_sheet.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import '../wallet/wallet_view.dart';
@@ -152,6 +154,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             rules: upcoming,
             prefs: prefs,
             onBudget: () => context.go('/butce'),
+          ),
+        ],
+        if (ledger != null && ledger.moves.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          RecapCard(
+            title: '${monthName(viewed.month)} özeti',
+            onTap: () => showMelfiSheet<void>(context, summaryPage(viewed)),
           ),
         ],
         if (ledger != null) ...[

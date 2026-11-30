@@ -1097,3 +1097,50 @@ class _BudgetRow extends StatelessWidget {
     );
   }
 }
+
+/// The way to the month's summary document.
+class RecapCard extends StatelessWidget {
+  const RecapCard({super.key, required this.title, required this.onTap});
+
+  /// `Kasım özeti`.
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return MergeSemantics(
+      child: Pressable(
+        borderRadius: BorderRadius.circular(Radii.card),
+        onTap: onTap,
+        child: MCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Icon(Lu.fileText, size: 22, color: c.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: walletText(context, 14, weight: FontWeight.w600),
+                    ),
+                    Text(
+                      'Belge oluştur, bir yapay zekâ ile tartış',
+                      style: walletText(context, 12, color: c.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Lu.chevronRight, size: 18, color: c.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -54,3 +54,4 @@ chevrons-left
 chevrons-right
 minus
 clock
+file-text
