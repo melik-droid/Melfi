@@ -6,6 +6,9 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
+import '../recurring/upcoming.dart';
+import '../recurring/recurring_model.dart';
+import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../ledger/entry_sheet.dart';
 import '../ledger/ledger_model.dart';
@@ -55,6 +58,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isCurrent = viewed == YearMonth.of(today);
     final day = (_picked ?? (isCurrent ? today.day : 1)).clamp(1, viewed.days);
 
+    final pending = [...?ref.watch(pendingProvider).value]..sort(compareMoves);
+    final lookup = ref.watch(lookupProvider).value;
+    final upcoming = upcomingRules(ref.watch(ruleViewsProvider), today);
+
     return ScreenFrame(
       children: [
         HomeHeader(
@@ -87,6 +94,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onExpense: () => openEntry(context),
           onIncome: () => openEntry(context, kind: EntryKind.income),
         ),
+        if (pending.isNotEmpty && lookup != null) ...[
+          const SizedBox(height: 16),
+          PendingList(views: [for (final m in pending) moveView(m, lookup)]),
+        ],
         if (wallet != null) ...[
           const SizedBox(height: 12),
           BalanceRow(
@@ -114,6 +125,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onOpen: (id) => _openWallet((view) => view.showCard(id)),
             ),
           ],
+        ],
+        if (isCurrent && upcoming.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          NextRuleCard(rules: upcoming),
         ],
         if (ledger != null) ...[
           const SizedBox(height: 16),

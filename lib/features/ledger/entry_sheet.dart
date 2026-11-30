@@ -11,6 +11,9 @@ import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
+import '../../data/repos/recurring_repo.dart';
+import '../../domain/recurrence.dart';
+import '../recurring/rule_form.dart';
 import '../../domain/installments.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
@@ -409,6 +412,30 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     );
   }
 
+  /// Opens the recurring editor filled with what is typed here.
+  void _repeat(Category category, PaymentRef payment) {
+    final note = _note.text.trim();
+    final today = ref.read(todayProvider);
+    SheetController.of(context).push(
+      ruleFormPage(
+        prefill: RuleDraft(
+          kind: _kind.name,
+          name: note.isEmpty ? category.name : note,
+          amountKurus: _amountKurus,
+          isVariable: false,
+          schedule: Schedule(
+            frequency: Frequency.monthly,
+            dayOfMonth: today.day,
+            startDate: today,
+          ),
+          autoPost: true,
+          payment: payment,
+          categoryId: category.id,
+        ),
+      ),
+    );
+  }
+
   Future<void> _save({
     required Category category,
     required PaymentRef payment,
@@ -544,6 +571,16 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                     constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
                     child: DateButton(label: dateLabel, onTap: _toggleCalendar),
                   ),
+                  if (editing == null) ...[
+                    const SizedBox(width: 8),
+                    MIconButton(
+                      icon: Lu.repeat,
+                      label: 'Tekrarlayan yap',
+                      onPressed: category == null || payment == null
+                          ? null
+                          : () => _repeat(category, payment),
+                    ),
+                  ],
                 ],
               ),
             ),

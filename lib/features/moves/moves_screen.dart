@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../design/design.dart';
+import '../../data/db/database.dart';
+import '../recurring/pending_page.dart';
+import '../recurring/recurring_model.dart';
+import '../recurring/upcoming.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../ledger/entry_sheet.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/month_picker.dart';
-import '../ledger/move_detail.dart';
 import '../ledger/move_row.dart';
 import '../screen_frame.dart';
 import '../wallet/wallet_ui.dart';
@@ -69,6 +72,9 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
     final ledger = ref.watch(monthLedgerProvider(viewed)).value;
     final lookup = ref.watch(lookupProvider).value;
 
+    final pending = ref.watch(pendingProvider).value ?? const <Movement>[];
+    final ruleViews = ref.watch(ruleViewsProvider);
+
     final hasQuery = _query.trim().isNotEmpty;
     final scopeAll = hasQuery && _scope == _SearchScope.all;
     final allMoves = scopeAll ? ref.watch(allMovesProvider).value : null;
@@ -80,6 +86,7 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
             <MoveView>[
                   for (final m in allMoves)
                     if (isShown(m, today)) moveView(m, lookup),
+                  for (final m in pending) moveView(m, lookup),
                 ]
                 .where(
                   (v) =>
@@ -91,7 +98,11 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
       }
     } else if (ledger != null && lookup != null) {
       final filtered = [
-        for (final v in ledger.moves)
+        for (final v in [
+          ...ledger.moves,
+          for (final m in pending)
+            if (viewed.contains(m.date)) moveView(m, lookup),
+        ])
           if (matchesFilter(v, _filter) &&
               (!hasQuery || matchesQuery(v, _query, lookup)))
             v,
@@ -101,6 +112,12 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
 
     final totals = ledger?.totals ?? const MonthTotals();
     final isCurrentMonth = viewed == YearMonth.of(today);
+    final upcoming =
+        isCurrentMonth &&
+            !hasQuery &&
+            (_filter == MoveFilter.all || _filter == MoveFilter.recurring)
+        ? upcomingRules(ruleViews, today)
+        : const <RuleView>[];
 
     return ScreenFrame(
       children: [
@@ -154,12 +171,14 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
             MSegment(MoveFilter.all, 'Tümü'),
             MSegment(MoveFilter.expense, 'Gider'),
             MSegment(MoveFilter.income, 'Gelir'),
+            MSegment(MoveFilter.recurring, 'Tekrarlayan'),
           ],
           value: _filter,
           onChanged: (v) => setState(() => _filter = v),
         ),
         const SizedBox(height: 4),
-        if (groups != null && groups.isEmpty)
+        if (upcoming.isNotEmpty) UpcomingGroup(rules: upcoming),
+        if (groups != null && groups.isEmpty && upcoming.isEmpty)
           _buildEmpty(
             context,
             hasQuery: hasQuery,
@@ -174,7 +193,7 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
             ),
             MoveList([
               for (final v in g.items)
-                MoveRow(view: v, onTap: () => openMove(context, v.move.id)),
+                MoveRow(view: v, onTap: () => openRecord(context, v.move)),
             ]),
           ],
       ],
@@ -196,6 +215,13 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
     if (_filter == MoveFilter.expense) {
       return EmptyState(
         message: 'Bu ayda gider yok.',
+        actionLabel: 'Tümünü göster',
+        onAction: () => setState(() => _filter = MoveFilter.all),
+      );
+    }
+    if (_filter == MoveFilter.recurring) {
+      return EmptyState(
+        message: 'Bu ayda tekrarlayan kayıt yok.',
         actionLabel: 'Tümünü göster',
         onAction: () => setState(() => _filter = MoveFilter.all),
       );

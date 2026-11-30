@@ -103,12 +103,12 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
         ('Kategori', view.category?.name ?? '—'),
         ('Tarih', longDate(move.date)),
         ('Ödeme', name(move.cardId ?? move.accountId)),
-        ('Tür', 'Tek seferlik'),
+        ('Tür', move.ruleId != null ? 'Tekrarlayan' : 'Tek seferlik'),
       ] else if (move.kind == 'income') ...[
         ('Kategori', view.category?.name ?? '—'),
         ('Tarih', longDate(move.date)),
         ('Hesap', name(move.accountId)),
-        ('Tür', 'Tek seferlik'),
+        ('Tür', move.ruleId != null ? 'Tekrarlayan' : 'Tek seferlik'),
       ] else if (move.kind == 'transfer') ...[
         (
           'Nereden → nereye',

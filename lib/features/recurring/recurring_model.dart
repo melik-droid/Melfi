@@ -4,6 +4,7 @@ import '../../app/today.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/recurring_repo.dart';
 import '../../domain/recurrence.dart';
+import '../ledger/ledger_model.dart';
 import '../wallet/wallet_model.dart';
 
 final rulesProvider = StreamProvider<List<RecurringRule>>(
@@ -91,4 +92,35 @@ List<RuleView> ruleViews(
     if (x == null || y == null) return x == y ? 0 : (x == null ? 1 : -1);
     return x.compareTo(y);
   });
+}
+
+/// [ruleViews] of everything saved; empty while it loads.
+final ruleViewsProvider = Provider<List<RuleView>>((ref) {
+  final rules = ref.watch(rulesProvider).value;
+  final written = ref.watch(writtenProvider).value;
+  final wallet = ref.watch(walletProvider).value;
+  final names = ref.watch(namesProvider).value;
+  if (rules == null || written == null || wallet == null || names == null) {
+    return const [];
+  }
+  return ruleViews(
+    rules,
+    written: written,
+    wallet: wallet,
+    names: names,
+    today: ref.watch(todayProvider),
+  );
+});
+
+/// The running rules that share the soonest date after [today].
+List<RuleView> upcomingRules(List<RuleView> views, DateTime today) {
+  final ahead = [
+    for (final v in views)
+      if (v.running && v.next!.isAfter(today)) v,
+  ];
+  if (ahead.isEmpty) return const [];
+  return [
+    for (final v in ahead)
+      if (v.next == ahead.first.next) v,
+  ];
 }

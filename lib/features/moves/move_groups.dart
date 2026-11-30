@@ -4,7 +4,7 @@ import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../ledger/ledger_model.dart';
 
-enum MoveFilter { all, expense, income }
+enum MoveFilter { all, expense, income, recurring }
 
 /// A labelled section of movements with its total shown expense.
 class MoveGroup {
@@ -24,6 +24,7 @@ bool matchesFilter(MoveView v, MoveFilter filter) => switch (filter) {
   MoveFilter.all => true,
   MoveFilter.expense => v.move.kind == 'expense',
   MoveFilter.income => v.move.kind == 'income',
+  MoveFilter.recurring => v.move.ruleId != null,
 };
 
 /// Whether [v]'s title, category, or payment names contain [query]
@@ -85,7 +86,9 @@ List<MoveGroup> groupByMonth(List<MoveView> views) {
 int _sumExpenses(List<MoveView> items) {
   var total = 0;
   for (final v in items) {
-    if (v.move.kind == 'expense') total += v.move.amountKurus;
+    if (v.move.kind == 'expense' && v.move.status == 'posted') {
+      total += v.move.amountKurus;
+    }
   }
   return total;
 }

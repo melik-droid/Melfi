@@ -624,9 +624,9 @@ void main() {
     });
   });
 
-  testWidgets('no recurring button', (t) async {
+  testWidgets('adding offers the repeat button', (t) async {
     await openSheet(t);
-    expect(find.bySemanticsLabel('Tekrarlayan yap'), findsNothing);
+    expect(find.bySemanticsLabel('Tekrarlayan yap'), findsOneWidget);
   });
 
   testWidgets('Nottan seçildi sits at the right edge', (t) async {

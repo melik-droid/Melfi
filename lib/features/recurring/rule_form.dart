@@ -76,6 +76,12 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
 
   RecurringRule? get _rule => widget.rule;
 
+  /// The amount handed in with a prefill, if one was typed.
+  int? get _prefilled {
+    final amount = widget.prefill?.amountKurus ?? 0;
+    return amount > 0 ? amount : null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +95,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     _name.text = rule?.name ?? prefill?.name ?? '';
     _amount.text = rule != null
         ? amountPrefill(rule.amountKurus, prefs)
-        : amountPrefill(prefill?.amountKurus, prefs);
+        : amountPrefill(_prefilled, prefs);
     _variable = rule?.isVariable ?? prefill?.isVariable ?? false;
     _auto = _variable || (rule?.autoPost ?? prefill?.autoPost ?? true);
     _frequency = schedule?.frequency ?? Frequency.monthly;
@@ -185,7 +191,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     final (amount, ok) = readAmount(
       _amount.text,
       blank: blankMeans(
-        _rule?.amountKurus ?? widget.prefill?.amountKurus,
+        _rule?.amountKurus ?? _prefilled,
         ref.read(prefsProvider),
         null,
       ),
@@ -237,7 +243,10 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     try {
       final undo = await change(repo);
       undoToast(toast, message, undo, haptic: haptic);
-      if (mounted) sheet.pop();
+      if (!mounted) return;
+      // Reached from the add sheet, the rule replaces what was being added,
+      // so nothing is left to save there.
+      widget.prefill != null ? sheet.close() : sheet.pop();
     } catch (_) {
       if (mounted) setState(() => _saving = false);
       failedToast(toast);
@@ -280,7 +289,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     final (typed, typedOk) = readAmount(_amount.text);
     final amount = typedOk && typed != null
         ? typed
-        : rule?.amountKurus ?? widget.prefill?.amountKurus;
+        : rule?.amountKurus ?? _prefilled;
     final preview = _preview(today);
     final monthly = amount == null || amount <= 0
         ? ''
@@ -323,11 +332,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
               const SizedBox(height: 12),
               MTextField(
                 label: _variable ? 'Tahmini tutar (₺)' : 'Tutar (₺)',
-                hint: amountHint(
-                  rule?.amountKurus ?? widget.prefill?.amountKurus,
-                  prefs,
-                  '0',
-                ),
+                hint: amountHint(rule?.amountKurus ?? _prefilled, prefs, '0'),
                 controller: _amount,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,

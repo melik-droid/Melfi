@@ -90,12 +90,17 @@ class MoveRow extends ConsumerWidget {
       ),
     );
 
+    // A record still waiting for its confirmation reads as not quite there.
+    final shown = view.move.status == 'pending'
+        ? Opacity(opacity: 0.55, child: content)
+        : content;
+
     if (onTap != null) {
       return Pressable(
         insetRing: true,
         onTap: onTap,
         semanticLabel: label,
-        child: content,
+        child: shown,
       );
     }
 
@@ -103,7 +108,7 @@ class MoveRow extends ConsumerWidget {
       container: true,
       label: label,
       excludeSemantics: true,
-      child: content,
+      child: shown,
     );
   }
 }

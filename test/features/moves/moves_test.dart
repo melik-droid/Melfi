@@ -545,9 +545,9 @@ void main() {
     expect(find.text('Sil'), findsOneWidget);
   });
 
-  testWidgets('no Tekrarlayan filter', (t) async {
+  testWidgets('the filter offers Tekrarlayan', (t) async {
     await pumpMoves(t);
-    expect(find.text('Tekrarlayan'), findsNothing);
+    expect(find.text('Tekrarlayan'), findsOneWidget);
   });
 
   testWidgets('totals and group totals sit at the right edge with short text', (

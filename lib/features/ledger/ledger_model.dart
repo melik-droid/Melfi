@@ -86,7 +86,9 @@ MoveView moveView(Movement m, LedgerLookup l) {
   };
 
   final String meta;
-  if (m.purchaseId != null) {
+  if (m.status == 'pending') {
+    meta = 'Onay bekliyor · ${name(m.cardId ?? m.accountId)}';
+  } else if (m.purchaseId != null) {
     final count = purchase?.installmentCount;
     final part = count != null
         ? '${m.installmentNo}/$count'
