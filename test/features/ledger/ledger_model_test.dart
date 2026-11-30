@@ -584,6 +584,7 @@ void main() {
         icon: 'utensils',
         color: null,
         keywords: ['lokanta'],
+        monthlyLimitKurus: null,
       );
       await cats.restore(sampleCategories.first);
       final removed = await cats.delete('yemek');
