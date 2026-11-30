@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
-import '../../core/format/money.dart';
 import '../../data/repos/accounts_repo.dart';
 import '../../design/design.dart';
 import 'wallet_model.dart';
@@ -26,16 +25,17 @@ class _AccountDetail extends ConsumerWidget {
     AccountView v,
   ) async {
     final repo = ref.read(accountsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
     SheetController.of(context).close();
     try {
       final previous = await repo.archive(id);
       undoToast(
-        ref,
+        toast,
         '${v.account.name} arşivlendi',
         () => repo.restore(v.account, defaultPayment: previous),
       );
     } catch (_) {
-      failedToast(ref);
+      failedToast(toast);
     }
   }
 
@@ -147,20 +147,27 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
   late final _bank = TextEditingController(
     text: widget.account?.account.bankName,
   );
+  // Read in initState: controllers may first be touched in dispose.
+  late final AppPrefs _prefs;
+  late final int? _currentBalance = widget.mode == AccountFormMode.balance
+      ? widget.account!.balanceKurus
+      : null;
+  late final int? _currentLimit = widget.account?.account.overdraftLimitKurus;
   late final _balance = TextEditingController(
-    text: widget.mode == AccountFormMode.balance
-        ? moneyInput(widget.account!.balanceKurus)
-        : null,
+    text: amountPrefill(_currentBalance, _prefs),
   );
   late final _limit = TextEditingController(
-    text: switch (widget.account?.account.overdraftLimitKurus) {
-      final l? => moneyInput(l),
-      null => null,
-    },
+    text: amountPrefill(_currentLimit, _prefs),
   );
 
   String? _nameError, _balanceError, _limitError;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = ref.read(prefsProvider);
+  }
 
   AccountFormMode get mode => widget.mode;
   bool get _isCash => widget.account?.isCash ?? false;
@@ -176,8 +183,14 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
   Future<void> _save() async {
     final name = _name.text.trim();
     final bank = _bank.text.trim();
-    final (balance, balanceOk) = readAmount(_balance.text, blank: 0);
-    final (limit, limitOk) = readAmount(_limit.text);
+    final (balance, balanceOk) = readAmount(
+      _balance.text,
+      blank: blankMeans(_currentBalance, _prefs, 0),
+    );
+    final (limit, limitOk) = readAmount(
+      _limit.text,
+      blank: blankMeans(_currentLimit, _prefs, null),
+    );
     setState(() {
       _nameError = mode != AccountFormMode.balance && name.isEmpty
           ? 'Hesap adını yaz.'
@@ -197,6 +210,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
 
     setState(() => _saving = true);
     final repo = ref.read(accountsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
     final sheet = SheetController.of(context);
     final before = widget.account?.account;
     final cleanLimit = limit == 0 ? null : limit;
@@ -209,7 +223,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
             balanceKurus: balance!,
             overdraftLimitKurus: cleanLimit,
           );
-          undoToast(ref, 'Hesap eklendi', () => repo.remove(id));
+          undoToast(toast, 'Hesap eklendi', () => repo.remove(id));
         case AccountFormMode.edit:
           await repo.update(
             before!.id,
@@ -217,19 +231,20 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
             bankName: _isCash ? null : (bank.isEmpty ? null : bank),
             overdraftLimitKurus: _isCash ? null : cleanLimit,
           );
-          undoToast(ref, 'Hesap güncellendi', () => repo.restore(before));
+          undoToast(toast, 'Hesap güncellendi', () => repo.restore(before));
         case AccountFormMode.balance:
           await repo.correctBalance(before!.id, balance!);
           undoToast(
-            ref,
+            toast,
             '${before.name} bakiyesi düzeltildi',
             () => repo.restore(before),
           );
       }
-      sheet.close();
+      // The user may have closed the sheet while it saved.
+      if (mounted) sheet.close();
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      failedToast(ref);
+      failedToast(toast);
     }
   }
 
@@ -259,7 +274,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
               ? '${widget.account!.account.name} hesabında şu an ne var? (₺)'
               : 'Güncel bakiye (₺)',
           controller: _balance,
-          hint: '0',
+          hint: amountHint(_currentBalance, _prefs, '0'),
           keyboardType: amount,
           errorText: _balanceError,
           autofocus: mode == AccountFormMode.balance,
@@ -268,7 +283,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
         MTextField(
           label: 'Ek hesap limiti, isteğe bağlı (₺)',
           controller: _limit,
-          hint: 'Ek hesap yok',
+          hint: amountHint(_currentLimit, _prefs, 'Ek hesap yok'),
           keyboardType: amount,
           errorText: _limitError,
         ),

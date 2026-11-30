@@ -195,16 +195,17 @@ class _CardPanel extends ConsumerWidget {
 
   Future<void> _archive(WidgetRef ref) async {
     final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
     onSelect(null);
     try {
       final previous = await repo.archive(v.card.id);
       undoToast(
-        ref,
+        toast,
         '${v.card.name} arşivlendi',
         () => repo.restore(v.card, defaultPayment: previous),
       );
     } catch (_) {
-      failedToast(ref);
+      failedToast(toast);
     }
   }
 

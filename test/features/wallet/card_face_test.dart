@@ -146,8 +146,11 @@ void main() {
     );
     final face = t.getTopRight(find.byType(CardFace)).dx;
     for (final text in ['₺0', 'borç', '₺1']) {
-      expect(t.getTopRight(find.text(text)).dx, closeTo(face - 20, 1),
-          reason: text);
+      expect(
+        t.getTopRight(find.text(text)).dx,
+        closeTo(face - 20, 1),
+        reason: text,
+      );
     }
   });
 }

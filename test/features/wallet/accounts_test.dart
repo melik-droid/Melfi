@@ -261,4 +261,62 @@ void main() {
     final card = t.getTopRight(find.byType(MCard)).dx;
     expect(t.getTopRight(find.text('₺0').last).dx, closeTo(card - 15, 1));
   });
+
+  testWidgets('a slow archive still offers undo', (t) async {
+    await pump(t, wallet: sample);
+    repo.delay = () => Future<void>.delayed(const Duration(milliseconds: 200));
+    await t.tap(find.text('Maaş hesabı'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hesabı arşivle'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(container(t).read(toastProvider)?.message, 'Maaş hesabı arşivlendi');
+  });
+
+  testWidgets('closing the form while it saves still shows the toast', (
+    t,
+  ) async {
+    await pump(t);
+    final gate = Completer<void>();
+    repo.delay = () => gate.future;
+    openNewAccount(t.element(find.byType(AccountsSection)));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), 'A');
+    await t.tap(find.text('Hesabı ekle'));
+    await t.pump();
+    await t.tapAt(const Offset(195, 20));
+    await t.pumpAndSettle();
+    gate.complete();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.byType(AccountsSection), findsOneWidget);
+    expect(container(t).read(toastProvider)?.message, 'Hesap eklendi');
+  });
+
+  testWidgets('hidden amounts do not leak into the balance fix', (t) async {
+    await pump(t, wallet: sample, prefs: const AppPrefs(hideAmounts: true));
+    await t.tap(find.text('Maaş hesabı'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Bakiyeyi düzelt'));
+    await t.pumpAndSettle();
+    expect(find.text('12.500'), findsNothing);
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.calls, ['correctBalance a 1250000'], reason: 'blank keeps it');
+  });
+
+  testWidgets('hidden amounts do not leak into the account edit form', (
+    t,
+  ) async {
+    await pump(t, wallet: sample, prefs: const AppPrefs(hideAmounts: true));
+    await t.tap(find.text('Ek hesap'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hesabı düzenle'));
+    await t.pumpAndSettle();
+    expect(find.text('10.000'), findsNothing);
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.calls, ['update b Ek hesap|Garanti|1000000']);
+  });
 }

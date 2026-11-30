@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -326,5 +327,56 @@ void main() {
     );
     final panel = t.getTopRight(find.byType(MCard).first).dx;
     expect(t.getTopRight(find.text('₺0 dolu')).dx, closeTo(panel - 15, 1));
+  });
+
+  testWidgets('a slow archive still offers undo', (t) async {
+    await pump(t, initial: 'max');
+    repo.delay = () => Future<void>.delayed(const Duration(milliseconds: 200));
+    await t.ensureVisible(find.text('Kartı arşivle'));
+    await t.tap(find.text('Kartı arşivle'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(container(t).read(toastProvider)?.message, 'Maximum arşivlendi');
+  });
+
+  testWidgets('a large amount is never cut on the face', (t) async {
+    await pump(
+      t,
+      textScale: 1.3,
+      wallet: testWallet(
+        cards: [cardRow('big', name: 'Big', debt: 123456789, limit: 999999999)],
+      ),
+    );
+    for (final text in ['₺1.234.567,89', 'Kalan ₺8.765.432,10']) {
+      final paragraph = t.renderObject<RenderParagraph>(
+        find
+            .descendant(of: find.byType(CardFace), matching: find.text(text))
+            .first,
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+    }
+  });
+
+  testWidgets('hidden amounts do not leak into the debt fix', (t) async {
+    await pump(t, initial: 'max', prefs: const AppPrefs(hideAmounts: true));
+    await t.ensureVisible(find.text('Borcu düzelt'));
+    await t.tap(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    expect(find.text('12.300'), findsNothing);
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.calls, ['correctDebt max 1230000'], reason: 'blank keeps it');
+  });
+
+  testWidgets('hidden amounts do not leak into the card edit form', (t) async {
+    await pump(t, initial: 'max', prefs: const AppPrefs(hideAmounts: true));
+    await t.tap(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    expect(find.text('60.000'), findsNothing);
+    await t.ensureVisible(find.text('Kaydet'));
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.calls.single, contains('|6000000|'));
   });
 }

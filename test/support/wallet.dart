@@ -116,6 +116,7 @@ class FakeAccounts implements AccountsRepo {
   @override
   Future<String?> archive(String id) async {
     calls.add('archive $id');
+    await _wait();
     return 'account:$id';
   }
 
@@ -179,6 +180,7 @@ class FakeCards implements CardsRepo {
   @override
   Future<String?> archive(String id) async {
     calls.add('archive $id');
+    await delay?.call();
     return null;
   }
 

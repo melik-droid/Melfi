@@ -39,8 +39,10 @@ class _CardFormState extends ConsumerState<_CardForm> {
   late final _bank = TextEditingController(text: _editing?.card.bankName);
   late final _name = TextEditingController(text: _editing?.card.name);
   late final _last4 = TextEditingController(text: _editing?.card.last4);
+  // Read in initState: controllers may first be touched in dispose.
+  late final AppPrefs _prefs;
   late final _limit = TextEditingController(
-    text: _editing == null ? null : moneyInput(_editing!.card.limitKurus),
+    text: amountPrefill(_editing?.card.limitKurus, _prefs),
   );
   final _debt = TextEditingController();
 
@@ -56,6 +58,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
   @override
   void initState() {
     super.initState();
+    _prefs = ref.read(prefsProvider);
     for (final c in [_bank, _name, _limit, _debt, _last4]) {
       c.addListener(_redraw);
     }
@@ -85,7 +88,10 @@ class _CardFormState extends ConsumerState<_CardForm> {
     final bank = _bank.text.trim();
     final name = _name.text.trim();
     final last4 = _last4.text.trim();
-    final (limit, limitOk) = readAmount(_limit.text);
+    final (limit, limitOk) = readAmount(
+      _limit.text,
+      blank: blankMeans(_editing?.card.limitKurus, _prefs, null),
+    );
     final (debt, debtOk) = readAmount(_debt.text, blank: 0);
     setState(() {
       _bankError = bank.isEmpty ? 'Banka adını yaz.' : null;
@@ -118,6 +124,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
 
     setState(() => _saving = true);
     final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
     final sheet = SheetController.of(context);
     try {
       final editing = _editing;
@@ -132,7 +139,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
           statementDay: _cut!,
           dueDay: _due!,
         );
-        undoToast(ref, 'Kart cüzdana eklendi', () => repo.remove(id));
+        undoToast(toast, 'Kart cüzdana eklendi', () => repo.remove(id));
       } else {
         await repo.update(
           editing.card.id,
@@ -144,12 +151,13 @@ class _CardFormState extends ConsumerState<_CardForm> {
           statementDay: _cut!,
           dueDay: _due!,
         );
-        undoToast(ref, '$name güncellendi', () => repo.restore(editing.card));
+        undoToast(toast, '$name güncellendi', () => repo.restore(editing.card));
       }
-      sheet.close();
+      // The user may have closed the sheet while it saved.
+      if (mounted) sheet.close();
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      failedToast(ref);
+      failedToast(toast);
     }
   }
 
@@ -293,6 +301,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
       MTextField(
         label: 'Limit (₺)',
         controller: _limit,
+        hint: amountHint(_editing?.card.limitKurus, _prefs, null),
         keyboardType: _amountKeys,
         errorText: _limitError,
       ),
@@ -394,11 +403,19 @@ class _DebtForm extends ConsumerStatefulWidget {
 }
 
 class _DebtFormState extends ConsumerState<_DebtForm> {
+  // Read in initState: controllers may first be touched in dispose.
+  late final AppPrefs _prefs;
   late final _debt = TextEditingController(
-    text: moneyInput(widget.v.debtKurus),
+    text: amountPrefill(widget.v.debtKurus, _prefs),
   );
   String? _error;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = ref.read(prefsProvider);
+  }
 
   @override
   void dispose() {
@@ -407,20 +424,29 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
   }
 
   Future<void> _save() async {
-    final (debt, ok) = readAmount(_debt.text, blank: 0);
+    final (debt, ok) = readAmount(
+      _debt.text,
+      blank: blankMeans(widget.v.debtKurus, _prefs, 0),
+    );
     setState(() => _error = ok ? null : 'Tutarı 1.250,50 gibi yaz.');
     if (!ok) return;
     setState(() => _saving = true);
     final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
     final sheet = SheetController.of(context);
     final card = widget.v.card;
     try {
       await repo.correctDebt(card.id, debt!);
-      undoToast(ref, '${card.name} borcu düzeltildi', () => repo.restore(card));
-      sheet.close();
+      undoToast(
+        toast,
+        '${card.name} borcu düzeltildi',
+        () => repo.restore(card),
+      );
+      // The user may have closed the sheet while it saved.
+      if (mounted) sheet.close();
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      failedToast(ref);
+      failedToast(toast);
     }
   }
 
@@ -432,6 +458,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       MTextField(
         label: '${widget.v.card.name} kartında şu an ne kadar borç var? (₺)',
         controller: _debt,
+        hint: amountHint(widget.v.debtKurus, _prefs, null),
         keyboardType: _amountKeys,
         errorText: _error,
         autofocus: true,

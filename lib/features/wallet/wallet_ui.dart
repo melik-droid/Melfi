@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/prefs.dart';
 import '../../core/format/money.dart';
 import '../../design/design.dart';
 
@@ -142,14 +142,16 @@ class FormNote extends StatelessWidget {
 }
 
 /// Shows [message] with a "Geri al" that runs [undo].
-void undoToast(WidgetRef ref, String message, Future<void> Function() undo) =>
-    ref
-        .read(toastProvider.notifier)
-        .show(message, onUndo: () => unawaited(undo()));
+/// Takes the notifier, not a ref: callers read it before awaiting, since
+/// their widget may be gone by the time the save finishes.
+void undoToast(
+  ToastNotifier toast,
+  String message,
+  Future<void> Function() undo,
+) => toast.show(message, onUndo: () => unawaited(undo()));
 
 /// Says a save failed.
-void failedToast(WidgetRef ref) =>
-    ref.read(toastProvider.notifier).show('Kaydedilemedi.');
+void failedToast(ToastNotifier toast) => toast.show('Kaydedilemedi.');
 
 /// Reads a typed amount; blank is [blank]. Returns `(value, ok)`.
 (int?, bool) readAmount(String text, {int? blank}) {
@@ -158,3 +160,16 @@ void failedToast(WidgetRef ref) =>
   final value = parseMoney(trimmed);
   return (value, value != null);
 }
+
+/// What an amount field starts with: the value as typed, or nothing while
+/// amounts are hidden, so no digit shows.
+String amountPrefill(int? kurus, AppPrefs prefs) =>
+    kurus == null || prefs.hideAmounts ? '' : moneyInput(kurus);
+
+/// The hint for an amount field holding [kurus]: `₺•••` while it is hidden.
+String? amountHint(int? kurus, AppPrefs prefs, String? otherwise) =>
+    kurus != null && prefs.hideAmounts ? '₺•••' : otherwise;
+
+/// What a blank amount field means: the hidden current value, else [blank].
+int? blankMeans(int? current, AppPrefs prefs, int? blank) =>
+    prefs.hideAmounts && current != null ? current : blank;

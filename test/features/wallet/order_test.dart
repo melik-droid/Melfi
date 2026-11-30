@@ -156,10 +156,12 @@ void main() {
       value: testWallet(cards: [cardRow('a', name: 'A')]),
       size: const Size(900, 844),
     );
-    final row = find.ancestor(
-      of: find.text('Varsayılan ödeme'),
-      matching: find.byType(Container),
-    ).first;
+    final row = find
+        .ancestor(
+          of: find.text('Varsayılan ödeme'),
+          matching: find.byType(Container),
+        )
+        .first;
     expect(
       t.getTopRight(find.text('Nakit ›')).dx,
       closeTo(t.getTopRight(row).dx - 15, 1),

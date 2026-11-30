@@ -123,6 +123,11 @@ class CardFace extends StatelessWidget {
           letterSpacing: size >= 18 ? -0.36 : null,
           color: skin.fg.withValues(alpha: opacity),
         );
+    Widget amount(String text, TextStyle s, {TextAlign? align}) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(text, style: s, maxLines: 1),
+    );
     Widget line(String text, TextStyle s, {TextAlign? align}) => Text(
       text,
       style: s,
@@ -190,7 +195,8 @@ class CardFace extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          line(
+                          // Amounts shrink rather than lose digits.
+                          amount(
                             data.debtText,
                             style(18, weight: FontWeight.w600),
                             align: TextAlign.end,
@@ -243,7 +249,7 @@ class CardFace extends StatelessWidget {
                     const SizedBox(width: 12),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 170),
-                      child: line(
+                      child: amount(
                         data.leftText,
                         style(12, weight: FontWeight.w600),
                         align: TextAlign.end,
