@@ -9,6 +9,7 @@ import '../design/design.dart';
 import '../features/ledger/entry_sheet.dart';
 import '../features/ledger/ledger_model.dart';
 import '../features/notices/notice_sync.dart';
+import '../features/palette/command_palette.dart';
 import '../features/recurring/recurring_model.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_view.dart';
@@ -140,6 +141,7 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
       routerConfig: _router,
       builder: (context, child) => AppShortcuts(
         router: _router,
+        onPalette: openPalette,
         child: WideLayout(
           allowed: web,
           child: Builder(

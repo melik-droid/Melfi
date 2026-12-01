@@ -7,6 +7,7 @@ import '../features/ledger/entry_sheet.dart';
 import '../features/ledger/ledger_model.dart';
 import '../features/ledger/month_picker.dart';
 import '../features/ledger/month_switcher.dart';
+import '../features/palette/command_palette.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_ui.dart';
 import 'prefs.dart';
@@ -278,6 +279,7 @@ class WebTopBar extends ConsumerWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
+              _PaletteField(onTap: () => openPalette(context)),
               MIconButton(
                 icon: hidden ? Lu.eyeOff : Lu.eye,
                 label: hidden ? 'Tutarları göster' : 'Tutarları gizle',
@@ -288,6 +290,58 @@ class WebTopBar extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Looks like a search field and opens the command palette; only its icon on
+/// a narrower window.
+class _PaletteField extends StatelessWidget {
+  const _PaletteField({required this.onTap});
+
+  final VoidCallback onTap;
+
+  /// The narrowest window that shows the whole field.
+  static const _full = 960.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < _full) {
+      return MIconButton(
+        icon: Lu.search,
+        label: 'Ara veya yaz',
+        onPressed: onTap,
+      );
+    }
+    final c = context.colors;
+    const radius = BorderRadius.all(Radius.circular(Radii.field));
+    return Pressable(
+      semanticLabel: 'Ara veya yaz',
+      borderRadius: radius,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 280),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: radius,
+          border: Border.all(color: c.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Lu.search, size: 16, color: c.muted),
+            const SizedBox(width: 8),
+            Text(
+              'Ara veya yaz: 450 migros',
+              maxLines: 1,
+              style: walletText(context, 13, color: c.muted),
+            ),
+            const SizedBox(width: 24),
+            Text('⌘K', style: walletText(context, 11, color: c.muted)),
+          ],
+        ),
       ),
     );
   }
