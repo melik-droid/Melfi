@@ -1,0 +1,157 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:melfi/design/design.dart';
+
+import '../support/host.dart';
+
+const style = TextStyle(fontSize: 20);
+
+void main() {
+  late StateSetter set;
+  late String text;
+
+  Future<void> pump(
+    WidgetTester t,
+    String first, {
+    bool reduceMotion = false,
+    double textScale = 1,
+  }) async {
+    text = first;
+    await t.pumpWidget(
+      host(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return RollingFigure(text, style: style);
+          },
+        ),
+        reduceMotion: reduceMotion,
+        textScale: textScale,
+      ),
+    );
+  }
+
+  Future<void> change(WidgetTester t, String next, [int ms = 0]) async {
+    set(() => text = next);
+    await t.pump();
+    if (ms > 0) await t.pump(Duration(milliseconds: ms));
+  }
+
+  final figure = find.byType(RollingFigure);
+  Finder inFigure(String s) =>
+      find.descendant(of: figure, matching: find.text(s));
+  int texts(WidgetTester t) => t
+      .widgetList(find.descendant(of: figure, matching: find.byType(Text)))
+      .length;
+
+  testWidgets('first build is one text', (t) async {
+    await pump(t, '₺32.460');
+    expect(texts(t), 1);
+    expect(inFigure('₺32.460'), findsOneWidget);
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('settled after a change is one text with the new value', (
+    t,
+  ) async {
+    await pump(t, '₺32.460');
+    await change(t, '₺32.370', 100);
+    expect(texts(t), greaterThan(1));
+    await t.pumpAndSettle();
+    expect(texts(t), 1);
+    expect(inFigure('₺32.370'), findsOneWidget);
+  });
+
+  testWidgets('an unchanged digit does not move', (t) async {
+    await pump(t, '₺32.460');
+    await change(t, '₺32.370', 50);
+    final early = t.getRect(inFigure('3').first);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.getRect(inFigure('3').first), early);
+    // The changing one is on its way.
+    final moving = t.getTopLeft(inFigure('6').first).dy;
+    await t.pump(const Duration(milliseconds: 100));
+    expect(
+      inFigure('6').evaluate().isEmpty ||
+          t.getTopLeft(inFigure('6').first).dy != moving,
+      isTrue,
+    );
+  });
+
+  testWidgets('length and sign change settle', (t) async {
+    await pump(t, '₺90');
+    await change(t, '−₺1.250', 200);
+    expect(t.takeException(), isNull);
+    await t.pumpAndSettle();
+    expect(inFigure('−₺1.250'), findsOneWidget);
+    await change(t, '₺5', 200);
+    await t.pumpAndSettle();
+    expect(inFigure('₺5'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('hidden changes at once', (t) async {
+    await pump(t, '₺32.460');
+    await change(t, '₺•••');
+    expect(inFigure('₺•••'), findsOneWidget);
+    await change(t, '₺32.460');
+    expect(inFigure('₺32.460'), findsOneWidget);
+    expect(texts(t), 1);
+  });
+
+  testWidgets('reduced motion changes at once', (t) async {
+    await pump(t, '₺32.460', reduceMotion: true);
+    await change(t, '₺32.370');
+    expect(texts(t), 1);
+    expect(inFigure('₺32.370'), findsOneWidget);
+  });
+
+  testWidgets('a second change mid-roll ends on the last value', (t) async {
+    await pump(t, '₺100');
+    await change(t, '₺900', 200);
+    final mid = [
+      for (final e
+          in find
+              .descendant(of: figure, matching: find.byType(Text))
+              .evaluate())
+        (e.widget as Text).data,
+    ];
+    await change(t, '₺500');
+    // It goes on from the digits on screen, not from the old target.
+    final after = [
+      for (final e
+          in find
+              .descendant(of: figure, matching: find.byType(Text))
+              .evaluate())
+        (e.widget as Text).data,
+    ];
+    expect(after, mid);
+    await t.pumpAndSettle();
+    expect(inFigure('₺500'), findsOneWidget);
+  });
+
+  testWidgets('semantics read the new value mid-roll', (t) async {
+    final handle = t.ensureSemantics();
+    await pump(t, '₺100');
+    await change(t, '₺900', 200);
+    expect(find.bySemanticsLabel('₺900'), findsOneWidget);
+    expect(find.bySemanticsLabel('9'), findsNothing);
+    handle.dispose();
+  });
+
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('keeps the size of the plain text at scale $scale', (t) async {
+      await pump(t, '₺11.111', textScale: scale);
+      final plain = t.getSize(figure);
+      await change(t, '₺88.888', 100);
+      final rolling = t.getSize(figure);
+      expect(rolling.width, moreOrLessEquals(plain.width, epsilon: 0.5));
+      expect(rolling.height, moreOrLessEquals(plain.height, epsilon: 0.5));
+      await t.pumpAndSettle();
+      expect(
+        t.getSize(figure).width,
+        moreOrLessEquals(plain.width, epsilon: 0.5),
+      );
+    });
+  }
+}

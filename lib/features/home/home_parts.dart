@@ -286,9 +286,8 @@ class HeroCard extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
+              child: RollingFigure(
                 prefs.money(left),
-                maxLines: 1,
                 style: walletText(
                   context,
                   44,
@@ -329,9 +328,8 @@ class HeroCard extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
+                    child: RollingFigure(
                       _dayText(selectedDay),
-                      maxLines: 1,
                       style: walletText(context, 12, weight: FontWeight.w500),
                     ),
                   ),
@@ -382,9 +380,8 @@ class _Legend extends StatelessWidget {
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: RollingFigure(
               value,
-              maxLines: 1,
               style: walletText(context, 13, weight: FontWeight.w600),
             ),
           ),
@@ -703,9 +700,8 @@ class BalanceRow extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text(
+                    child: RollingFigure(
                       totalText,
-                      maxLines: 1,
                       style: walletText(
                         context,
                         22,

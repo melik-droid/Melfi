@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/ledger/move_row.dart';
 import 'package:melfi/features/payments/due_widgets.dart';
@@ -100,4 +101,20 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  testWidgets('the month figure rolls when a record is added', (t) async {
+    final moves = tenMoves();
+    await pumpWebApp(t, moves: moves);
+    final hero = find.byType(RollingFigure).first;
+    final before = t.widget<RollingFigure>(hero).text;
+    moves.setMoves([
+      mv('n', amount: 7700, date: DateTime(2026, 11, 25), category: 'market'),
+    ]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.widget<RollingFigure>(hero).text, isNot(before));
+    expect(t.hasRunningAnimations, isTrue);
+    await t.pumpAndSettle();
+    expect(find.text(t.widget<RollingFigure>(hero).text), findsWidgets);
+  });
 }

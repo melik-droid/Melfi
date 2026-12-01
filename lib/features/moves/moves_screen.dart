@@ -332,9 +332,8 @@ class _MonthBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  RollingFigure(
                     prefs.money(-totals.expense),
-                    maxLines: 1,
                     style: walletText(
                       context,
                       12,
@@ -342,9 +341,8 @@ class _MonthBar extends StatelessWidget {
                       color: c.muted,
                     ),
                   ),
-                  Text(
+                  RollingFigure(
                     prefs.money(totals.income, plusSign: true),
-                    maxLines: 1,
                     style: walletText(context, 12, color: c.income),
                   ),
                 ],
@@ -472,9 +470,8 @@ class _GroupHeader extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerEnd,
-                  child: Text(
+                  child: RollingFigure(
                     prefs.money(-expenseKurus),
-                    maxLines: 1,
                     style: walletText(context, 12, color: c.muted),
                   ),
                 ),

@@ -49,9 +49,8 @@ class Figure extends StatelessWidget {
         alignment: end
             ? AlignmentDirectional.centerEnd
             : AlignmentDirectional.centerStart,
-        child: Text(
+        child: RollingFigure(
           value,
-          maxLines: 1,
           style: walletText(
             context,
             size,

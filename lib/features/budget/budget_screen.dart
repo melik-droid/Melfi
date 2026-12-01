@@ -145,9 +145,8 @@ class _TotalPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(
+                RollingFigure(
                   prefs.money(budget.spentKurus),
-                  maxLines: 1,
                   style: walletText(
                     context,
                     36,
