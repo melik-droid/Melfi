@@ -52,6 +52,14 @@ void main() {
     expect(read('migros 3taksit 600'), (60000, 'Migros', null, 3));
   });
 
+  test('taksit takes a suffix or a full stop', () {
+    for (final word in ['taksitli', 'taksitle', 'taksit.', 'TAKSİT,']) {
+      expect(read('600 tv 3 $word'), (60000, 'Tv', null, 3), reason: word);
+    }
+    // Another word that only starts the same way stays in the note.
+    expect(read('600 3 taksitler')!.$4, 1);
+  });
+
   test('nothing to save without an amount above zero', () {
     expect(read(''), isNull);
     expect(read('   '), isNull);

@@ -243,4 +243,25 @@ void main() {
     );
     expect(t.takeException(), isNull);
   });
+
+  Future<void> focusRow(WidgetTester t, String label) async {
+    Focus.of(t.element(find.text(label))).requestFocus();
+    await t.pump();
+  }
+
+  testWidgets('enter on a focused command runs that command', (t) async {
+    await open(t);
+    await focusRow(t, 'Cüzdan sayfasına git');
+    await enter(t);
+    expect(title(t), 'Cüzdan');
+  });
+
+  testWidgets('enter on a focused command saves nothing typed', (t) async {
+    await open(t);
+    await type(t, '450 migros');
+    await focusRow(t, 'Cüzdan sayfasına git');
+    await enter(t);
+    expect(moves.calls, isEmpty);
+    expect(title(t), 'Cüzdan');
+  });
 }

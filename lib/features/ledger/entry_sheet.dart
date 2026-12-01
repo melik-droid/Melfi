@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -198,6 +200,11 @@ class _EntrySheet extends ConsumerStatefulWidget {
 
 class _EntrySheetState extends ConsumerState<_EntrySheet> {
   final _sheetFocus = FocusNode(debugLabel: 'entrySheet');
+
+  /// A phone or tablet, also when a browser on one reports it.
+  static bool get _touch =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
   final _noteFocus = FocusNode(debugLabel: 'entryNote');
   late final TextEditingController _note = TextEditingController(
     text: widget.editing?.note ?? '',
@@ -341,7 +348,12 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   }
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
-    if (!_sheetFocus.hasPrimaryFocus) return KeyEventResult.ignored;
+    // Digits count wherever the focus is in the sheet, except in a field.
+    final typing =
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorStateOfType<EditableTextState>() !=
+        null;
+    if (typing) return KeyEventResult.ignored;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -698,8 +710,9 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                   onSegmentChanged: _onInstallmentSegment,
                   onCustomChanged: _onCustomInstallment,
                 ),
-              // The web dialog takes its digits from the keyboard.
-              if (!context.isWide) Keypad(onKey: _onKey),
+              // The web dialog takes its digits from the keyboard, unless the
+              // browser is a touch one, which would have none to offer.
+              if (!context.isWide || _touch) Keypad(onKey: _onKey),
             ],
             if (editing?.ref is PurchaseRef)
               Padding(

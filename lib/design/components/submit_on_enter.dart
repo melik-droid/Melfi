@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'pressable.dart';
+
 /// Makes Enter press a form's primary button.
 ///
 /// Enter is left alone on a focused button, which it presses itself, and in a
@@ -47,10 +49,9 @@ class _SubmitOnEnterState extends State<SubmitOnEnter> {
   /// A click beside a field drops the focus to the sheet itself, where
   /// neither Enter nor digits would reach the form: take it back.
   void _onFocusChange() {
-    final focused = FocusManager.instance.primaryFocus;
-    if (_shown &&
-        focused is FocusScopeNode &&
-        _node.ancestors.contains(focused)) {
+    // Only the form's own scope: while the window is away the web parks the
+    // focus on the root and restores it, which a claim would undo.
+    if (_shown && FocusManager.instance.primaryFocus == _node.enclosingScope) {
       _claimWhenSettled();
     }
   }
@@ -103,15 +104,10 @@ class _SubmitOnEnterState extends State<SubmitOnEnter> {
         hardware.isShiftPressed) {
       return KeyEventResult.ignored;
     }
-    final focused = FocusManager.instance.primaryFocus?.context;
-    if (focused != null) {
-      if (focused.findAncestorWidgetOfExactType<FocusableActionDetector>() !=
-          null) {
-        return KeyEventResult.ignored;
-      }
-      final field = focused.findAncestorWidgetOfExactType<EditableText>();
-      if (field != null && field.maxLines != 1) return KeyEventResult.ignored;
-    }
+    if (buttonHasFocus) return KeyEventResult.ignored;
+    final field = FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<EditableText>();
+    if (field != null && field.maxLines != 1) return KeyEventResult.ignored;
     submit();
     return KeyEventResult.handled;
   }

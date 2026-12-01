@@ -13,6 +13,7 @@ import 'package:melfi/features/payments/payment_sheet.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../../support/debts.dart';
+import '../../support/focus.dart';
 import '../../support/ledger.dart';
 import '../../support/payments.dart';
 import '../../support/sheet.dart';
@@ -292,4 +293,24 @@ void main() {
     await t.pumpAndSettle();
     expect(moves.calls, ['add cardPayment is→max 50000 2026-11-30']);
   });
+  testWidgets('leaving the window keeps the digits going to the amount', (
+    t,
+  ) async {
+    await open(t, cardPaymentPage('max'));
+    await switchAway(t);
+    // The ₺500 filled in is rubbed out digit by digit.
+    for (var i = 0; i < 3; i++) {
+      await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    }
+    for (final d in ['1', '2', '5']) {
+      await t.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(d)),
+        character: d,
+      );
+    }
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(moves.calls, ['add cardPayment is→max 12500 2026-11-30']);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

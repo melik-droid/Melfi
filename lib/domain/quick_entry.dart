@@ -34,7 +34,8 @@ class QuickEntry {
   final int installments;
 }
 
-final _installments = RegExp(r'(?<!\S)(\d+)\s*taksit(?!\S)');
+// "3 taksit", also with a common suffix or a mark after it.
+final _installments = RegExp(r'(?<!\S)(\d+)\s*taksit(?:li|le)?[.,;:!]?(?!\S)');
 final _spaces = RegExp(r'\s+');
 
 /// The movement in [text], or null when it has no amount above zero.

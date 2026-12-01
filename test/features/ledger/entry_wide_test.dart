@@ -7,6 +7,7 @@ import 'package:melfi/design/design.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/entry_sheet.dart';
 
+import '../../support/focus.dart';
 import '../../support/ledger.dart';
 
 void main() {
@@ -54,11 +55,19 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('wide add dialog has no Keypad', (t) async {
-    await open(t);
-    expect(find.byType(Keypad), findsNothing);
-    expect(t.takeException(), isNull);
-  });
+  testWidgets(
+    'wide add dialog has no Keypad',
+    (t) async {
+      await open(t);
+      expect(find.byType(Keypad), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    }),
+  );
 
   testWidgets('phone width keeps the keypad', (t) async {
     await open(t, size: const Size(390, 844));
@@ -117,4 +126,49 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
+
+  testWidgets(
+    'a wide touch browser keeps the keypad',
+    (t) async {
+      await open(t);
+      expect(find.byType(Keypad), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets('leaving the window and coming back keeps the note focused', (
+    t,
+  ) async {
+    await open(t);
+    await type(t, '45');
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    await switchAway(t);
+    expect(
+      t
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasPrimaryFocus,
+      isTrue,
+    );
+    await type(t, '101');
+    expect(find.text('Kaydet · ₺45'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('digits count after the keyboard moved to a category', (t) async {
+    await open(t);
+    Focus.of(t.element(find.text('Yemek'))).requestFocus();
+    await t.pump();
+    await enter(t);
+    expect(moves.calls, isEmpty);
+    await type(t, '75');
+    expect(find.text('Kaydet · ₺75'), findsOneWidget);
+    await enter(t);
+    expect(moves.calls.single, contains(' yemek '));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

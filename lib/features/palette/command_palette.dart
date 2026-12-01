@@ -270,6 +270,8 @@ class _PaletteState extends ConsumerState<_Palette> {
       }
       if (key == LogicalKeyboardKey.enter ||
           key == LogicalKeyboardKey.numpadEnter) {
+        // A row reached with Tab runs itself, and only itself.
+        if (buttonHasFocus) return KeyEventResult.ignored;
         if (event is KeyDownEvent) submit();
         return KeyEventResult.handled;
       }
