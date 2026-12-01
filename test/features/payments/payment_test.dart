@@ -286,4 +286,10 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+  testWidgets('enter saves the card payment', (t) async {
+    await open(t, cardPaymentPage('max'));
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(moves.calls, ['add cardPayment is→max 50000 2026-11-30']);
+  });
 }

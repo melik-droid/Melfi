@@ -132,94 +132,97 @@ class _LimitState extends ConsumerState<_Limit> {
       typed.set(limit + by);
     });
 
-    return KeypadFocus(
-      onKey: press,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: side,
-            child: Text(
-              '${widget.month.title}: ${prefs.money(taken)} harcandı',
-              textAlign: TextAlign.center,
-              style: walletText(context, 13, color: c.muted),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: side,
-            child: Row(
-              children: [
-                _Step(
-                  icon: Lu.minus,
-                  label: '500 azalt',
-                  onTap: limit > _stepKurus ? () => step(-_stepKurus) : null,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AmountDisplay(
-                        text: typed.display(hidden: prefs.hideAmounts),
-                        empty: typed.isEmpty,
-                        size: 44,
-                        height: 58,
-                      ),
-                      Text(
-                        'aylık sınır',
-                        style: walletText(context, 12, color: c.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _Step(
-                  icon: Lu.plus,
-                  label: '500 artır',
-                  onTap: () => step(_stepKurus),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Padding(
-            padding: side,
-            child: ShareBar(
-              key: const Key('limitBar'),
-              share: limit > 0 ? taken / limit : 0,
-              color: budgetBar(state, c),
-            ),
-          ),
-          Padding(
-            padding: side.copyWith(top: 8),
-            // Nothing is left or over while there is no limit to compare with.
-            child: Text(
-              limit > 0 ? budgetLeftText(prefs, limit - taken) : '',
-              style: walletText(context, 13, color: budgetInk(state, c)),
-            ),
-          ),
-          Keypad(onKey: press, keyHeight: 46),
-          Padding(
-            padding: side,
-            child: MButton(
-              label: 'Kaydet',
-              onPressed: !_saving && limit > 0
-                  ? () => _change(category, limit)
-                  : null,
-            ),
-          ),
-          if (saved != null)
+    return SubmitOnEnter(
+      onSubmit: !_saving && limit > 0 ? () => _change(category, limit) : null,
+      child: KeypadFocus(
+        onKey: press,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Padding(
-              padding: side.copyWith(top: 8),
-              child: MButton(
-                label: 'Sınırı kaldır',
-                kind: MButtonKind.danger,
-                onPressed: _saving ? null : () => _change(category, null),
+              padding: side,
+              child: Text(
+                '${widget.month.title}: ${prefs.money(taken)} harcandı',
+                textAlign: TextAlign.center,
+                style: walletText(context, 13, color: c.muted),
               ),
             ),
-        ],
+            const SizedBox(height: 10),
+            Padding(
+              padding: side,
+              child: Row(
+                children: [
+                  _Step(
+                    icon: Lu.minus,
+                    label: '500 azalt',
+                    onTap: limit > _stepKurus ? () => step(-_stepKurus) : null,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AmountDisplay(
+                          text: typed.display(hidden: prefs.hideAmounts),
+                          empty: typed.isEmpty,
+                          size: 44,
+                          height: 58,
+                        ),
+                        Text(
+                          'aylık sınır',
+                          style: walletText(context, 12, color: c.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _Step(
+                    icon: Lu.plus,
+                    label: '500 artır',
+                    onTap: () => step(_stepKurus),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Padding(
+              padding: side,
+              child: ShareBar(
+                key: const Key('limitBar'),
+                share: limit > 0 ? taken / limit : 0,
+                color: budgetBar(state, c),
+              ),
+            ),
+            Padding(
+              padding: side.copyWith(top: 8),
+              // Nothing is left or over while there is no limit to compare with.
+              child: Text(
+                limit > 0 ? budgetLeftText(prefs, limit - taken) : '',
+                style: walletText(context, 13, color: budgetInk(state, c)),
+              ),
+            ),
+            Keypad(onKey: press, keyHeight: 46),
+            Padding(
+              padding: side,
+              child: MButton(
+                label: 'Kaydet',
+                onPressed: !_saving && limit > 0
+                    ? () => _change(category, limit)
+                    : null,
+              ),
+            ),
+            if (saved != null)
+              Padding(
+                padding: side.copyWith(top: 8),
+                child: MButton(
+                  label: 'Sınırı kaldır',
+                  kind: MButtonKind.danger,
+                  onPressed: _saving ? null : () => _change(category, null),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

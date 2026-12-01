@@ -306,339 +306,347 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
         : ' · aylık ortalama '
               '${prefs.money(monthlyKurus(amount, _schedule))}';
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: _side,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              MSegmented<String>(
-                semanticLabel: 'Tür',
-                segments: const [
-                  MSegment('expense', 'Gider'),
-                  MSegment('income', 'Gelir'),
-                ],
-                value: _kind,
-                onChanged: (value) => setState(() {
-                  _kind = value;
-                  _categoryId = null;
-                  _payment = null;
-                }),
-              ),
-              const SizedBox(height: 14),
-              MTextField(
-                label: 'Ad',
-                hint: 'Kira, Netflix…',
-                controller: _name,
-                maxLength: 40,
-                errorText: _nameError,
-                onChanged: (_) {
-                  if (_nameError != null) setState(() => _nameError = null);
-                },
-              ),
-              const SizedBox(height: 12),
-              MTextField(
-                label: _variable ? 'Tahmini tutar (₺)' : 'Tutar (₺)',
-                hint: amountHint(rule?.amountKurus ?? _prefilled, prefs, '0'),
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                errorText: _amountError,
-                onChanged: (_) => setState(() => _amountError = null),
-              ),
-              const SizedBox(height: 12),
-              MCard(
-                padding: EdgeInsets.zero,
-                child: MSwitchRow(
-                  label: 'Tutar her seferinde değişiyor',
-                  sub: 'Fatura gibi. Gününde tutarı sorar.',
-                  value: _variable,
+    return SubmitOnEnter(
+      onSubmit: _saving ? null : () => _save(category, payment),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: _side,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MSegmented<String>(
+                  semanticLabel: 'Tür',
+                  segments: const [
+                    MSegment('expense', 'Gider'),
+                    MSegment('income', 'Gelir'),
+                  ],
+                  value: _kind,
                   onChanged: (value) => setState(() {
-                    _variable = value;
-                    _auto = true;
+                    _kind = value;
+                    _categoryId = null;
+                    _payment = null;
                   }),
                 ),
-              ),
-              const _Heading('Sıklık'),
-              _Chips<Frequency>(
-                options: const [
-                  (Frequency.weekly, 'Haftalık', null),
-                  (Frequency.monthly, 'Aylık', null),
-                  (Frequency.quarterly, '3 ayda bir', null),
-                  (Frequency.yearly, 'Yıllık', null),
-                  (Frequency.custom, 'Özel', null),
-                ],
-                selected: _frequency,
-                onSelect: (value) => setState(() => _frequency = value),
-              ),
-              if (_frequency == Frequency.weekly) ...[
-                const _Heading('Hangi gün'),
-                _Chips<int>(
-                  options: [
-                    for (var i = 0; i < 7; i++)
-                      (i + 1, _weekdayShort[i], _weekdayLong[i]),
-                  ],
-                  selected: _weekday,
-                  onSelect: (value) => setState(() => _weekday = value),
+                const SizedBox(height: 14),
+                MTextField(
+                  label: 'Ad',
+                  hint: 'Kira, Netflix…',
+                  controller: _name,
+                  maxLength: 40,
+                  errorText: _nameError,
+                  onChanged: (_) {
+                    if (_nameError != null) setState(() => _nameError = null);
+                  },
                 ),
-              ],
-              if (_frequency == Frequency.custom) ...[
-                const _Heading('Her'),
-                _Stepper(
-                  text: '$_every',
-                  lessLabel: 'Aralığı azalt',
-                  moreLabel: 'Aralığı artır',
-                  onLess: _every > 1 ? () => setState(() => _every--) : null,
-                  onMore: _every < 60 ? () => setState(() => _every++) : null,
-                ),
-                const SizedBox(height: 8),
-                MSegmented<IntervalUnit>(
-                  semanticLabel: 'Aralık birimi',
-                  segments: const [
-                    MSegment(IntervalUnit.day, 'gün'),
-                    MSegment(IntervalUnit.week, 'hafta'),
-                    MSegment(IntervalUnit.month, 'ay'),
-                  ],
-                  value: _unit,
-                  onChanged: (value) => setState(() => _unit = value),
-                ),
-                const _Heading('Başlangıç'),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: DateButton(
-                    label: relativeDay(_start, today: today),
-                    onTap: () => setState(() => _calendarOpen = !_calendarOpen),
+                const SizedBox(height: 12),
+                MTextField(
+                  label: _variable ? 'Tahmini tutar (₺)' : 'Tutar (₺)',
+                  hint: amountHint(rule?.amountKurus ?? _prefilled, prefs, '0'),
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
+                  errorText: _amountError,
+                  onChanged: (_) => setState(() => _amountError = null),
                 ),
-                if (_calendarOpen) ...[
-                  const SizedBox(height: 10),
-                  MonthCalendar(
-                    forward: true,
-                    selected: _start,
-                    today: today,
-                    onPick: (d) => setState(() {
-                      _start = d;
-                      _calendarOpen = false;
+                const SizedBox(height: 12),
+                MCard(
+                  padding: EdgeInsets.zero,
+                  child: MSwitchRow(
+                    label: 'Tutar her seferinde değişiyor',
+                    sub: 'Fatura gibi. Gününde tutarı sorar.',
+                    value: _variable,
+                    onChanged: (value) => setState(() {
+                      _variable = value;
+                      _auto = true;
                     }),
                   ),
-                ],
-              ],
-              if (_frequency == Frequency.quarterly ||
-                  _frequency == Frequency.yearly) ...[
-                _Heading(
-                  _frequency == Frequency.yearly ? 'Hangi ay' : 'Başlangıç ayı',
                 ),
-                _Chips<int>(
-                  options: [
-                    for (var m = 1; m <= 12; m++)
-                      (m, monthShort(m), monthName(m)),
+                const _Heading('Sıklık'),
+                _Chips<Frequency>(
+                  options: const [
+                    (Frequency.weekly, 'Haftalık', null),
+                    (Frequency.monthly, 'Aylık', null),
+                    (Frequency.quarterly, '3 ayda bir', null),
+                    (Frequency.yearly, 'Yıllık', null),
+                    (Frequency.custom, 'Özel', null),
                   ],
-                  selected: _month,
-                  onSelect: (value) => setState(() => _month = value),
+                  selected: _frequency,
+                  onSelect: (value) => setState(() => _frequency = value),
                 ),
-              ],
-              if (_frequency != Frequency.weekly &&
-                  _frequency != Frequency.custom) ...[
-                const _Heading('Ayın günü'),
-                _DayGrid(
-                  selected: _day,
-                  onSelect: (value) => setState(() => _day = value),
-                ),
-                const SizedBox(height: 8),
-                _Chips<int>(
-                  options: const [(0, 'Ayın son günü', null)],
-                  selected: _day,
-                  onSelect: (value) => setState(() => _day = value),
-                ),
-              ],
-              _Heading(expense ? 'Neyle ödenir' : 'Nereye gelir'),
-            ],
-          ),
-        ),
-        if (wallet != null)
-          PaymentStrip(
-            cards: expense ? wallet.cards : const [],
-            accounts: wallet.accounts,
-            selected: payment,
-            prefs: prefs,
-            onSelect: (value) => setState(() => _payment = value),
-          ),
-        const Padding(padding: _side, child: _Heading('Kategori')),
-        CategoryStrip(
-          categories: categories,
-          selectedId: category?.id,
-          onSelect: (id) => setState(() => _categoryId = id),
-          onNew: () => SheetController.of(context).push(
-            categoryFormPage(
-              kind: _kind,
-              kindFixed: true,
-              onSaved: (id) {
-                if (mounted) setState(() => _categoryId = id);
-              },
-            ),
-          ),
-        ),
-        Padding(
-          padding: _side,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _Heading('Bitiş'),
-              MSegmented<String>(
-                semanticLabel: 'Bitiş',
-                segments: const [
-                  MSegment('never', 'Süresiz'),
-                  MSegment('until', 'Tarihe kadar'),
-                  MSegment('count', 'Sayıyla'),
+                if (_frequency == Frequency.weekly) ...[
+                  const _Heading('Hangi gün'),
+                  _Chips<int>(
+                    options: [
+                      for (var i = 0; i < 7; i++)
+                        (i + 1, _weekdayShort[i], _weekdayLong[i]),
+                    ],
+                    selected: _weekday,
+                    onSelect: (value) => setState(() => _weekday = value),
+                  ),
                 ],
-                value: _endKind,
-                onChanged: (value) => setState(() => _endKind = value),
-              ),
-              if (_endKind == 'count') ...[
-                const SizedBox(height: 8),
-                _Stepper(
-                  text: '$_remaining kez daha',
-                  lessLabel: 'Bir kez az',
-                  moreLabel: 'Bir kez fazla',
-                  onLess: _remaining > 1
-                      ? () => setState(() => _remaining--)
-                      : null,
-                  onMore: _remaining < 999
-                      ? () => setState(() => _remaining++)
-                      : null,
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (_endKind == 'until')
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: HStrip(
-              gap: 6,
-              padding: _side,
-              children: [
-                for (var i = 0; i < 24; i++)
-                  _Chip(
-                    label:
-                        '${monthShort((YearMonth.of(today) + i).month)} '
-                        '${(YearMonth.of(today) + i).year}',
-                    selected: YearMonth.of(today) + i == _endMonth,
-                    onTap: () =>
-                        setState(() => _endMonth = YearMonth.of(today) + i),
+                if (_frequency == Frequency.custom) ...[
+                  const _Heading('Her'),
+                  _Stepper(
+                    text: '$_every',
+                    lessLabel: 'Aralığı azalt',
+                    moreLabel: 'Aralığı artır',
+                    onLess: _every > 1 ? () => setState(() => _every--) : null,
+                    onMore: _every < 60 ? () => setState(() => _every++) : null,
                   ),
+                  const SizedBox(height: 8),
+                  MSegmented<IntervalUnit>(
+                    semanticLabel: 'Aralık birimi',
+                    segments: const [
+                      MSegment(IntervalUnit.day, 'gün'),
+                      MSegment(IntervalUnit.week, 'hafta'),
+                      MSegment(IntervalUnit.month, 'ay'),
+                    ],
+                    value: _unit,
+                    onChanged: (value) => setState(() => _unit = value),
+                  ),
+                  const _Heading('Başlangıç'),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DateButton(
+                      label: relativeDay(_start, today: today),
+                      onTap: () =>
+                          setState(() => _calendarOpen = !_calendarOpen),
+                    ),
+                  ),
+                  if (_calendarOpen) ...[
+                    const SizedBox(height: 10),
+                    MonthCalendar(
+                      forward: true,
+                      selected: _start,
+                      today: today,
+                      onPick: (d) => setState(() {
+                        _start = d;
+                        _calendarOpen = false;
+                      }),
+                    ),
+                  ],
+                ],
+                if (_frequency == Frequency.quarterly ||
+                    _frequency == Frequency.yearly) ...[
+                  _Heading(
+                    _frequency == Frequency.yearly
+                        ? 'Hangi ay'
+                        : 'Başlangıç ayı',
+                  ),
+                  _Chips<int>(
+                    options: [
+                      for (var m = 1; m <= 12; m++)
+                        (m, monthShort(m), monthName(m)),
+                    ],
+                    selected: _month,
+                    onSelect: (value) => setState(() => _month = value),
+                  ),
+                ],
+                if (_frequency != Frequency.weekly &&
+                    _frequency != Frequency.custom) ...[
+                  const _Heading('Ayın günü'),
+                  _DayGrid(
+                    selected: _day,
+                    onSelect: (value) => setState(() => _day = value),
+                  ),
+                  const SizedBox(height: 8),
+                  _Chips<int>(
+                    options: const [(0, 'Ayın son günü', null)],
+                    selected: _day,
+                    onSelect: (value) => setState(() => _day = value),
+                  ),
+                ],
+                _Heading(expense ? 'Neyle ödenir' : 'Nereye gelir'),
               ],
             ),
           ),
-        Padding(
-          padding: _side,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!_variable) ...[
-                const SizedBox(height: 14),
-                MCard(
-                  padding: EdgeInsets.zero,
-                  child: MSwitchRow(
-                    label: 'Gününde kendiliğinden yaz',
-                    sub: _auto
-                        ? 'Listeye o gün eklenir.'
-                        : 'Sen onaylayana kadar bekler.',
-                    value: _auto,
-                    onChanged: (value) => setState(() => _auto = value),
-                  ),
-                ),
-              ],
-              if (ref.watch(phoneProvider)) ...[
-                const SizedBox(height: 14),
-                MCard(
-                  padding: EdgeInsets.zero,
-                  child: MSwitchRow(
-                    label: '1 gün önce haber ver',
-                    value: _remind,
-                    onChanged: (value) => setState(() => _remind = value),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 14),
-              Text(
-                '${describeSchedule(_schedule)}$monthly',
-                style: walletText(context, 13, color: c.muted),
+          if (wallet != null)
+            PaymentStrip(
+              cards: expense ? wallet.cards : const [],
+              accounts: wallet.accounts,
+              selected: payment,
+              prefs: prefs,
+              onSelect: (value) => setState(() => _payment = value),
+            ),
+          const Padding(padding: _side, child: _Heading('Kategori')),
+          CategoryStrip(
+            categories: categories,
+            selectedId: category?.id,
+            onSelect: (id) => setState(() => _categoryId = id),
+            onNew: () => SheetController.of(context).push(
+              categoryFormPage(
+                kind: _kind,
+                kindFixed: true,
+                onSaved: (id) {
+                  if (mounted) setState(() => _categoryId = id);
+                },
               ),
-              const SizedBox(height: 8),
-              if (preview.isEmpty)
-                const FormNote('Bu ayarlarla sıradaki tarih yok.')
-              else
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final (i, date) in preview.indexed)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: i == 0 ? c.accent : c.card,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: i == 0 ? c.accent : c.line),
-                        ),
-                        child: Text(
-                          shortDate(date, today: today),
-                          style: walletText(
-                            context,
-                            12,
-                            color: i == 0 ? c.onAccent : c.text,
+            ),
+          ),
+          Padding(
+            padding: _side,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Heading('Bitiş'),
+                MSegmented<String>(
+                  semanticLabel: 'Bitiş',
+                  segments: const [
+                    MSegment('never', 'Süresiz'),
+                    MSegment('until', 'Tarihe kadar'),
+                    MSegment('count', 'Sayıyla'),
+                  ],
+                  value: _endKind,
+                  onChanged: (value) => setState(() => _endKind = value),
+                ),
+                if (_endKind == 'count') ...[
+                  const SizedBox(height: 8),
+                  _Stepper(
+                    text: '$_remaining kez daha',
+                    lessLabel: 'Bir kez az',
+                    moreLabel: 'Bir kez fazla',
+                    onLess: _remaining > 1
+                        ? () => setState(() => _remaining--)
+                        : null,
+                    onMore: _remaining < 999
+                        ? () => setState(() => _remaining++)
+                        : null,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (_endKind == 'until')
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: HStrip(
+                gap: 6,
+                padding: _side,
+                children: [
+                  for (var i = 0; i < 24; i++)
+                    _Chip(
+                      label:
+                          '${monthShort((YearMonth.of(today) + i).month)} '
+                          '${(YearMonth.of(today) + i).year}',
+                      selected: YearMonth.of(today) + i == _endMonth,
+                      onTap: () =>
+                          setState(() => _endMonth = YearMonth.of(today) + i),
+                    ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: _side,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!_variable) ...[
+                  const SizedBox(height: 14),
+                  MCard(
+                    padding: EdgeInsets.zero,
+                    child: MSwitchRow(
+                      label: 'Gününde kendiliğinden yaz',
+                      sub: _auto
+                          ? 'Listeye o gün eklenir.'
+                          : 'Sen onaylayana kadar bekler.',
+                      value: _auto,
+                      onChanged: (value) => setState(() => _auto = value),
+                    ),
+                  ),
+                ],
+                if (ref.watch(phoneProvider)) ...[
+                  const SizedBox(height: 14),
+                  MCard(
+                    padding: EdgeInsets.zero,
+                    child: MSwitchRow(
+                      label: '1 gün önce haber ver',
+                      value: _remind,
+                      onChanged: (value) => setState(() => _remind = value),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Text(
+                  '${describeSchedule(_schedule)}$monthly',
+                  style: walletText(context, 13, color: c.muted),
+                ),
+                const SizedBox(height: 8),
+                if (preview.isEmpty)
+                  const FormNote('Bu ayarlarla sıradaki tarih yok.')
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final (i, date) in preview.indexed)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: i == 0 ? c.accent : c.card,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: i == 0 ? c.accent : c.line,
+                            ),
+                          ),
+                          child: Text(
+                            shortDate(date, today: today),
+                            style: walletText(
+                              context,
+                              12,
+                              color: i == 0 ? c.onAccent : c.text,
+                            ),
                           ),
                         ),
+                    ],
+                  ),
+                if (rule != null && wallet != null && payment == null) ...[
+                  const SizedBox(height: 14),
+                  const FormNote(
+                    'Bu kaydın hesabı ya da kartı arşivde. Yeni bir ödeme yolu '
+                    'seç.',
+                  ),
+                ],
+                const SizedBox(height: 16),
+                MButton(
+                  label: 'Kaydet',
+                  onPressed: _saving ? null : () => _save(category, payment),
+                ),
+                if (rule != null) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MButton(
+                          label: rule.pausedAt != null
+                              ? 'Devam ettir'
+                              : 'Duraklat',
+                          kind: MButtonKind.outline,
+                          onPressed: _saving ? null : () => _togglePause(rule),
+                        ),
                       ),
-                  ],
-                ),
-              if (rule != null && wallet != null && payment == null) ...[
-                const SizedBox(height: 14),
-                const FormNote(
-                  'Bu kaydın hesabı ya da kartı arşivde. Yeni bir ödeme yolu '
-                  'seç.',
-                ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: MButton(
+                          label: 'Sil',
+                          kind: MButtonKind.danger,
+                          onPressed: _saving ? null : () => _delete(rule),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-              const SizedBox(height: 16),
-              MButton(
-                label: 'Kaydet',
-                onPressed: _saving ? null : () => _save(category, payment),
-              ),
-              if (rule != null) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: MButton(
-                        label: rule.pausedAt != null
-                            ? 'Devam ettir'
-                            : 'Duraklat',
-                        kind: MButtonKind.outline,
-                        onPressed: _saving ? null : () => _togglePause(rule),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: MButton(
-                        label: 'Sil',
-                        kind: MButtonKind.danger,
-                        onPressed: _saving ? null : () => _delete(rule),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -131,5 +133,12 @@ void main() {
   testWidgets('no overflow on a small screen with large text', (t) async {
     await open(t, size: const Size(320, 640), textScale: 1.6);
     expect(t.takeException(), isNull);
+  });
+  testWidgets('enter saves the statement', (t) async {
+    await open(t);
+    await keys(t, '800');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(statements.calls, ['save max 2026-11-25 80000']);
   });
 }

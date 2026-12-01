@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -562,5 +564,28 @@ void main() {
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
     });
+  });
+  testWidgets('enter saves the category form', (t) async {
+    await openSheet(t, page: categoriesPage());
+    await t.tap(find.text('Yeni kategori'));
+    await t.pumpAndSettle();
+    await t.enterText(nameField(), 'Kahveci');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, hasLength(1));
+    expect(repo.calls.single, startsWith('add expense|Kahveci|'));
+  });
+
+  testWidgets('enter in the keyword field adds the word only', (t) async {
+    await openSheet(t, page: categoriesPage());
+    await t.tap(find.text('Yeni kategori'));
+    await t.pumpAndSettle();
+    await t.enterText(nameField(), 'Kahveci');
+    await t.ensureVisible(kwField());
+    await t.enterText(kwField(), 'kahve');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, isEmpty);
+    expect(find.text('kahve'), findsOneWidget);
   });
 }

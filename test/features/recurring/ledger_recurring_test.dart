@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -319,5 +320,12 @@ void main() {
       ),
     );
     expect(find.bySemanticsLabel('Tekrarlayan yap'), findsNothing);
+  });
+  testWidgets('enter saves the pending record', (t) async {
+    await pump(t, const MovesScreen(), items: [plain], pending: [waiting]);
+    await tap(t, find.text('Elektrik'));
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, ['approve ${waiting.id} ${waiting.amountKurus}']);
   });
 }

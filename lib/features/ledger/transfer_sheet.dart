@@ -209,108 +209,120 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
     final canSave = amount > 0 && from != null && to != null;
     final labelStyle = walletText(context, 12, color: c.muted);
 
-    return Focus(
+    return SubmitOnEnter(
+      onSubmit: _saving || !canSave ? null : () => _save(from: from, to: to),
       focusNode: _sheetFocus,
-      autofocus: true,
-      onKeyEvent: _onKeyEvent,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: AmountDisplay(
-              text: _hiddenAmount ? '₺•••' : typedText(_typed),
-              empty: !_hiddenAmount && _typed.isEmpty,
-              size: 52,
-              height: 80,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Nereden', textAlign: TextAlign.center, style: labelStyle),
-                const SizedBox(height: 4),
-                Wrap(
-                  key: const Key('transferFrom'),
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 0,
-                  children: [
-                    for (final a in accounts)
-                      PickChip(
-                        label: a.account.name,
-                        selected:
-                            from != null && a.account.id == from.account.id,
-                        onTap: from == null
-                            ? null
-                            : () => _pickFrom(a.account.id, from, to),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text('Nereye', textAlign: TextAlign.center, style: labelStyle),
-                const SizedBox(height: 4),
-                Wrap(
-                  key: const Key('transferTo'),
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 0,
-                  children: [
-                    for (final a in toAccounts)
-                      PickChip(
-                        label: a.account.name,
-                        selected: to != null && a.account.id == to.account.id,
-                        onTap: from == null
-                            ? null
-                            : () => _pickTo(a.account.id, from),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (from != null && to != null) ...[
-            const SizedBox(height: 10),
+      child: Focus(
+        focusNode: _sheetFocus,
+        autofocus: true,
+        onKeyEvent: _onKeyEvent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                key: const Key('transferPreview'),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(14),
+              child: AmountDisplay(
+                text: _hiddenAmount ? '₺•••' : typedText(_typed),
+                empty: !_hiddenAmount && _typed.isEmpty,
+                size: 52,
+                height: 80,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Nereden',
+                    textAlign: TextAlign.center,
+                    style: labelStyle,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    key: const Key('transferFrom'),
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 0,
+                    children: [
+                      for (final a in accounts)
+                        PickChip(
+                          label: a.account.name,
+                          selected:
+                              from != null && a.account.id == from.account.id,
+                          onTap: from == null
+                              ? null
+                              : () => _pickFrom(a.account.id, from, to),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Nereye',
+                    textAlign: TextAlign.center,
+                    style: labelStyle,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    key: const Key('transferTo'),
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 0,
+                    children: [
+                      for (final a in toAccounts)
+                        PickChip(
+                          label: a.account.name,
+                          selected: to != null && a.account.id == to.account.id,
+                          onTap: from == null
+                              ? null
+                              : () => _pickTo(a.account.id, from),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (from != null && to != null) ...[
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  key: const Key('transferPreview'),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    children: [
+                      PreviewRow(
+                        label: '${from.account.name} şu olacak',
+                        value: prefs.money(_previewBalance(from, -amount)),
+                      ),
+                      Divider(height: 1, thickness: 1, color: c.line),
+                      PreviewRow(
+                        label: '${to.account.name} şu olacak',
+                        value: prefs.money(_previewBalance(to, amount)),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    PreviewRow(
-                      label: '${from.account.name} şu olacak',
-                      value: prefs.money(_previewBalance(from, -amount)),
-                    ),
-                    Divider(height: 1, thickness: 1, color: c.line),
-                    PreviewRow(
-                      label: '${to.account.name} şu olacak',
-                      value: prefs.money(_previewBalance(to, amount)),
-                    ),
-                  ],
-                ),
+              ),
+            ],
+            const SizedBox(height: 2),
+            Keypad(onKey: _onKey, keyHeight: 46),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: MButton(
+                label: 'Aktar',
+                onPressed: _saving || !canSave
+                    ? null
+                    : () => _save(from: from, to: to),
               ),
             ),
           ],
-          const SizedBox(height: 2),
-          Keypad(onKey: _onKey, keyHeight: 46),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: MButton(
-              label: 'Aktar',
-              onPressed: _saving || !canSave
-                  ? null
-                  : () => _save(from: from, to: to),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -86,6 +86,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
   });
 
   Future<void> _save() async {
+    if (_saving) return;
     final bank = _bank.text.trim();
     final name = _name.text.trim();
     final last4 = _last4.text.trim();
@@ -344,15 +345,18 @@ class _CardFormState extends ConsumerState<_CardForm> {
       ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (i, f) in fields.indexed) ...[
-          if (i > 0) const SizedBox(height: 12),
-          f,
+    return SubmitOnEnter(
+      onSubmit: _saving ? null : _save,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, f) in fields.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            f,
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -392,6 +396,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final (debt, ok) = readAmount(
       _debt.text,
       blank: blankMeans(widget.v.debtKurus, _prefs, 0),
@@ -422,24 +427,27 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      MTextField(
-        label: '${widget.v.card.name} kartında şu an ne kadar borç var? (₺)',
-        controller: _debt,
-        hint: amountHint(widget.v.debtKurus, _prefs, null),
-        keyboardType: _amountKeys,
-        errorText: _error,
-        autofocus: true,
-      ),
-      const SizedBox(height: 12),
-      const FormNote(
-        'Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.',
-      ),
-      const SizedBox(height: 12),
-      MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
-    ],
+  Widget build(BuildContext context) => SubmitOnEnter(
+    onSubmit: _saving ? null : _save,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MTextField(
+          label: '${widget.v.card.name} kartında şu an ne kadar borç var? (₺)',
+          controller: _debt,
+          hint: amountHint(widget.v.debtKurus, _prefs, null),
+          keyboardType: _amountKeys,
+          errorText: _error,
+          autofocus: true,
+        ),
+        const SizedBox(height: 12),
+        const FormNote(
+          'Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.',
+        ),
+        const SizedBox(height: 12),
+        MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
+      ],
+    ),
   );
 }

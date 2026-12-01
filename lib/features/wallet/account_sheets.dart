@@ -244,6 +244,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final name = _name.text.trim();
     final bank = _bank.text.trim();
     final (balance, balanceOk) = readAmount(
@@ -366,15 +367,18 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
         onPressed: _saving ? null : _save,
       ),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (i, f) in fields.indexed) ...[
-          if (i > 0) const SizedBox(height: 12),
-          f,
+    return SubmitOnEnter(
+      onSubmit: _saving ? null : _save,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, f) in fields.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            f,
+          ],
         ],
-      ],
+      ),
     );
   }
 }

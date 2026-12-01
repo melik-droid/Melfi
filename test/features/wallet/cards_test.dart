@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
@@ -732,4 +734,24 @@ void main() {
       expect(find.text('Bu karttan'), findsNothing);
     },
   );
+  testWidgets('enter saves the card form', (t) async {
+    await pump(t);
+    await openForm(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.text('Kart adını yaz.'), findsOneWidget);
+  });
+
+  testWidgets('enter saves the card debt form', (t) async {
+    await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '10.000');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, ['correctDebt max 1000000']);
+  });
 }

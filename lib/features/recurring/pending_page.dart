@@ -105,89 +105,99 @@ class _PendingState extends ConsumerState<_Pending> {
     final display = hidden ? '₺•••' : typedText(typed ?? typedFrom(amount));
     final name = m.note ?? '—';
 
-    return Focus(
+    return SubmitOnEnter(
+      onSubmit: _answered || amount <= 0
+          ? null
+          : () => _answer(
+              m,
+              '$name yazıldı',
+              (repo) => repo.approve(m.id, amount),
+            ),
       focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: (_, event) {
-        if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-          return KeyEventResult.ignored;
-        }
-        final hardware = HardwareKeyboard.instance;
-        if (hardware.isControlPressed ||
-            hardware.isMetaPressed ||
-            hardware.isAltPressed) {
-          return KeyEventResult.ignored;
-        }
-        final key = mapHardwareKeypadKey(event);
-        if (key == null) return KeyEventResult.ignored;
-        _onKey(m, key);
-        return KeyEventResult.handled;
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              children: [
-                Text(
-                  name,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: walletText(context, 16, weight: FontWeight.w600),
-                ),
-                Text(
-                  longDate(m.date),
-                  style: walletText(context, 13, color: c.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          AmountDisplay(text: display, empty: !hidden && amount <= 0),
-          const SizedBox(height: 2),
-          Keypad(onKey: (key) => _onKey(m, key), keyHeight: 46),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: MButton(
-                    label: 'Atla',
-                    kind: MButtonKind.outline,
-                    onPressed: _answered
-                        ? null
-                        : () => _answer(
-                            m,
-                            '$name atlandı',
-                            (repo) => repo.skip(m.id),
-                            haptic: Haptic.warning,
-                          ),
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+            return KeyEventResult.ignored;
+          }
+          final hardware = HardwareKeyboard.instance;
+          if (hardware.isControlPressed ||
+              hardware.isMetaPressed ||
+              hardware.isAltPressed) {
+            return KeyEventResult.ignored;
+          }
+          final key = mapHardwareKeypadKey(event);
+          if (key == null) return KeyEventResult.ignored;
+          _onKey(m, key);
+          return KeyEventResult.handled;
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                children: [
+                  Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: walletText(context, 16, weight: FontWeight.w600),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: MButton(
-                    label: amount <= 0
-                        ? 'Tutar gir'
-                        : 'Onayla · '
-                              '${hidden ? '₺•••' : prefs.money(amount)}',
-                    onPressed: _answered || amount <= 0
-                        ? null
-                        : () => _answer(
-                            m,
-                            '$name yazıldı',
-                            (repo) => repo.approve(m.id, amount),
-                          ),
+                  Text(
+                    longDate(m.date),
+                    style: walletText(context, 13, color: c.muted),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            AmountDisplay(text: display, empty: !hidden && amount <= 0),
+            const SizedBox(height: 2),
+            Keypad(onKey: (key) => _onKey(m, key), keyHeight: 46),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: MButton(
+                      label: 'Atla',
+                      kind: MButtonKind.outline,
+                      onPressed: _answered
+                          ? null
+                          : () => _answer(
+                              m,
+                              '$name atlandı',
+                              (repo) => repo.skip(m.id),
+                              haptic: Haptic.warning,
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: MButton(
+                      label: amount <= 0
+                          ? 'Tutar gir'
+                          : 'Onayla · '
+                                '${hidden ? '₺•••' : prefs.money(amount)}',
+                      onPressed: _answered || amount <= 0
+                          ? null
+                          : () => _answer(
+                              m,
+                              '$name yazıldı',
+                              (repo) => repo.approve(m.id, amount),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

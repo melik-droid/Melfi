@@ -717,4 +717,10 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+  testWidgets('enter saves the limit sheet', (t) async {
+    await openLimit(t, limitPage('market', november));
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.text('Sınırı kaldır'), findsNothing);
+  });
 }

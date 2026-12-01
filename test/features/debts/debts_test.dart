@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
@@ -578,5 +580,24 @@ void main() {
     ]);
     expect(view.payments, hasLength(1));
     expect(view.payments.single, isA<Movement>());
+  });
+  testWidgets('enter saves the loan form', (t) async {
+    await open(t, newDebtPage());
+    await fillLoan(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, hasLength(1));
+    expect(repo.calls.single, startsWith('addLoan Araba|'));
+  });
+
+  testWidgets('enter saves the debt form', (t) async {
+    await open(t, newDebtPage());
+    await tapOn(t, find.text('Şahsi borç'));
+    await typeInto(t, 'Kime borçlusun?', 'Ali');
+    await typeInto(t, 'Toplam borç', '3.000');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, hasLength(1));
+    expect(repo.calls.single, contains('Ali'));
   });
 }

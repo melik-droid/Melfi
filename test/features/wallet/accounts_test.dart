@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -518,5 +520,17 @@ void main() {
 
     expect(find.text('Ayrıntı'), findsOneWidget);
     expect(find.bySemanticsLabel('Geri'), findsOneWidget);
+  });
+  testWidgets('enter saves the account form', (t) async {
+    await pump(t);
+    openNewAccount(t.element(find.byType(AccountsSection)));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), 'Maaş hesabı');
+    await t.enterText(find.byType(TextField).at(1), 'İş Bankası');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, hasLength(1));
+    expect(repo.calls.single, startsWith('add Maaş hesabı|İş Bankası|'));
   });
 }

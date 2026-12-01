@@ -662,4 +662,11 @@ void main() {
       findsOneWidget,
     );
   });
+  testWidgets('enter saves the transfer', (t) async {
+    await openSheet(t, wallet: richWallet());
+    await tapKeys(t, ['5', '0', '0']);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(moves.calls, ['add transfer is→$cashAccountId 50000 2026-11-30']);
+  });
 }
