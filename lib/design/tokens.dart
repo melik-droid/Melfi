@@ -151,6 +151,32 @@ abstract final class Motion {
   /// Sheets, segmented controls and cards.
   static const Curve curve = Cubic(0.32, 0.72, 0, 1);
   static const Curve toastCurve = Cubic(0.23, 1, 0.32, 1);
+
+  // New motion takes its values from docs/design/hareket.md.
+
+  /// A touch's answer: opening, closing, making room, changing pages.
+  static const Curve ui = Cubic(0.3, 0.75, 0.1, 1);
+
+  /// What leaves the finger: a flung row, or one going back.
+  static const Curve fling = Cubic(0.25, 1, 0.5, 1);
+
+  /// What goes from one place to another: a rolling digit.
+  static const Curve travel = Cubic(0.45, 0, 0.1, 1);
+
+  /// Something large arriving from nowhere.
+  static const Curve arrive = Cubic(0.25, 0.8, 0.25, 1);
+
+  static const fold = Duration(milliseconds: 450);
+  static const fadeIn = Duration(milliseconds: 350);
+  static const fadeOut = Duration(milliseconds: 250);
+  static const fadeDelay = Duration(milliseconds: 80);
+  static const fly = Duration(milliseconds: 500);
+  static const roll = Duration(milliseconds: 700);
+  static const rollStagger = Duration(milliseconds: 35);
+  static const scrub = Duration(milliseconds: 180);
+
+  /// How far an arriving sheet page slides.
+  static const double pageShift = 28;
 }
 
 extension MelfiContext on BuildContext {

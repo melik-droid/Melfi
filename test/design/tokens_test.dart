@@ -77,4 +77,20 @@ void main() {
       expect(style.color, MelfiColors.light.text);
     }
   });
+
+  test('motion values match the motion document', () {
+    expect(Motion.ui, const Cubic(0.3, 0.75, 0.1, 1));
+    expect(Motion.fling, const Cubic(0.25, 1, 0.5, 1));
+    expect(Motion.travel, const Cubic(0.45, 0, 0.1, 1));
+    expect(Motion.arrive, const Cubic(0.25, 0.8, 0.25, 1));
+    expect(Motion.fold, const Duration(milliseconds: 450));
+    expect(Motion.fadeIn, const Duration(milliseconds: 350));
+    expect(Motion.fadeOut, const Duration(milliseconds: 250));
+    expect(Motion.fadeDelay, const Duration(milliseconds: 80));
+    expect(Motion.fly, const Duration(milliseconds: 500));
+    expect(Motion.roll, const Duration(milliseconds: 700));
+    expect(Motion.rollStagger, const Duration(milliseconds: 35));
+    expect(Motion.scrub, const Duration(milliseconds: 180));
+    expect(Motion.pageShift, 28);
+  });
 }
