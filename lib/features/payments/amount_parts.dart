@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format/keypad.dart';
 import '../../design/design.dart';
 import '../ledger/entry_parts.dart';
+import '../wallet/wallet_motion.dart';
 import '../wallet/wallet_ui.dart';
 
 /// An amount typed on the keypad that may start from a given figure. The first
@@ -113,40 +114,49 @@ class AmountSheet extends StatelessWidget {
             ),
           for (final choice in choices) Padding(padding: side, child: choice),
           const SizedBox(height: 10),
-          if (days != null)
-            Padding(padding: side, child: days)
-          else ...[
-            if (note != null)
-              Padding(
-                padding: side.copyWith(bottom: 8),
-                child: Text(
-                  note,
-                  textAlign: TextAlign.center,
-                  style: walletText(context, 13, color: c.danger),
+          Unfold(
+            open: days != null,
+            child: days == null ? null : Padding(padding: side, child: days),
+          ),
+          Unfold(
+            open: days == null,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (note != null)
+                  Padding(
+                    padding: side.copyWith(bottom: 8),
+                    child: Text(
+                      note,
+                      textAlign: TextAlign.center,
+                      style: walletText(context, 13, color: c.danger),
+                    ),
+                  ),
+                Padding(
+                  padding: side,
+                  child: Container(
+                    key: const Key('previewBox'),
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      children: [
+                        for (final (i, (label, value)) in rows.indexed) ...[
+                          if (i > 0)
+                            Divider(height: 1, thickness: 1, color: c.line),
+                          PreviewRow(label: label, value: value),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            Padding(
-              padding: side,
-              child: Container(
-                key: const Key('previewBox'),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    for (final (i, (label, value)) in rows.indexed) ...[
-                      if (i > 0)
-                        Divider(height: 1, thickness: 1, color: c.line),
-                      PreviewRow(label: label, value: value),
-                    ],
-                  ],
-                ),
-              ),
+                const SizedBox(height: 2),
+                Keypad(onKey: onKey, keyHeight: 46),
+              ],
             ),
-            const SizedBox(height: 2),
-            Keypad(onKey: onKey, keyHeight: 46),
-          ],
+          ),
           const SizedBox(height: 2),
           Padding(padding: side, child: button),
         ],

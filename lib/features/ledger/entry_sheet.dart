@@ -20,6 +20,7 @@ import '../../domain/installments.dart';
 import '../../domain/ledger.dart';
 import '../categories/category_form.dart';
 import '../wallet/wallet_model.dart';
+import '../wallet/wallet_motion.dart';
 import '../wallet/wallet_ui.dart';
 import 'calendar.dart';
 import 'entry_parts.dart';
@@ -614,106 +615,126 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                 ),
               ),
             ),
-            if (_calendarOpen)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-                child: MonthCalendar(
-                  selected: date,
-                  today: today,
-                  onPick: _pickDate,
-                ),
-              )
-            else ...[
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: LayoutBuilder(
-                  builder: (context, box) => Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Kategori',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: sectionLabelStyle,
-                        ),
+            Unfold(
+              open: _calendarOpen,
+              child: _calendarOpen
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                      child: MonthCalendar(
+                        selected: date,
+                        today: today,
+                        onPick: _pickDate,
                       ),
-                      if (fromGuess) ...[
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: box.maxWidth * 0.6,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerEnd,
+                    )
+                  : null,
+            ),
+            // The calendar takes the place of everything down to the keypad.
+            Unfold(
+              open: !_calendarOpen,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: LayoutBuilder(
+                      builder: (context, box) => Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              'Nottan seçildi',
+                              'Kategori',
                               maxLines: 1,
-                              style: sectionLabelStyle.copyWith(
-                                color: c.accent,
-                              ),
+                              overflow: TextOverflow.ellipsis,
+                              style: sectionLabelStyle,
                             ),
                           ),
-                        ),
-                      ],
-                    ],
+                          if (fromGuess) ...[
+                            const SizedBox(width: 8),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: box.maxWidth * 0.6,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Text(
+                                  'Nottan seçildi',
+                                  maxLines: 1,
+                                  style: sectionLabelStyle.copyWith(
+                                    color: c.accent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              CategoryStrip(
-                categories: kindCategories,
-                selectedId: category?.id,
-                onSelect: (id) {
-                  if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
-                  setState(() => _manualCategoryId = id);
-                },
-                onNew: _openNewCategory,
-              ),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  _kind == EntryKind.expense
-                      ? 'Neyle ödedin?'
-                      : 'Nereye geldi?',
-                  style: sectionLabelStyle,
-                ),
-              ),
-              const SizedBox(height: 4),
-              if (wallet != null)
-                PaymentStrip(
-                  cards: _kind == EntryKind.expense ? wallet.cards : const [],
-                  accounts: wallet.accounts,
-                  selected: payment,
-                  prefs: prefs,
-                  onSelect: (ref) {
-                    if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
-                    setState(() {
-                      _selectedPayment = ref;
-                      if (ref.kind != PaymentKind.card) _resetInstallments();
-                    });
-                  },
-                ),
-              if (selectedCard != null && !(editing?.isLoan ?? false))
-                InstallmentPicker(
-                  count: _installments,
-                  custom: _customInstallments,
-                  note: _installmentNote(
-                    count: _installments,
-                    amount: amount,
-                    statementDay: selectedCard.card.statementDay,
-                    date: date,
-                    today: today,
-                    prefs: prefs,
+                  CategoryStrip(
+                    categories: kindCategories,
+                    selectedId: category?.id,
+                    onSelect: (id) {
+                      if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
+                      setState(() => _manualCategoryId = id);
+                    },
+                    onNew: _openNewCategory,
                   ),
-                  onSegmentChanged: _onInstallmentSegment,
-                  onCustomChanged: _onCustomInstallment,
-                ),
-              // The web dialog takes its digits from the keyboard, unless the
-              // browser is a touch one, which would have none to offer.
-              if (!context.isWide || _touch) Keypad(onKey: _onKey),
-            ],
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      _kind == EntryKind.expense
+                          ? 'Neyle ödedin?'
+                          : 'Nereye geldi?',
+                      style: sectionLabelStyle,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (wallet != null)
+                    PaymentStrip(
+                      cards: _kind == EntryKind.expense
+                          ? wallet.cards
+                          : const [],
+                      accounts: wallet.accounts,
+                      selected: payment,
+                      prefs: prefs,
+                      onSelect: (ref) {
+                        if (_noteFocus.hasFocus) _sheetFocus.requestFocus();
+                        setState(() {
+                          _selectedPayment = ref;
+                          if (ref.kind != PaymentKind.card) {
+                            _resetInstallments();
+                          }
+                        });
+                      },
+                    ),
+                  Unfold(
+                    open: selectedCard != null && !(editing?.isLoan ?? false),
+                    child: selectedCard != null && !(editing?.isLoan ?? false)
+                        ? InstallmentPicker(
+                            count: _installments,
+                            custom: _customInstallments,
+                            note: _installmentNote(
+                              count: _installments,
+                              amount: amount,
+                              statementDay: selectedCard.card.statementDay,
+                              date: date,
+                              today: today,
+                              prefs: prefs,
+                            ),
+                            onSegmentChanged: _onInstallmentSegment,
+                            onCustomChanged: _onCustomInstallment,
+                          )
+                        : null,
+                  ),
+                  // The web dialog takes its digits from the keyboard, unless the
+                  // browser is a touch one, which would have none to offer.
+                  if (!context.isWide || _touch) Keypad(onKey: _onKey),
+                ],
+              ),
+            ),
             if (editing?.ref is PurchaseRef)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
