@@ -10,8 +10,15 @@ class ScreenFrame extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// The widest a web page's content gets.
+  /// The widest a web page's content gets, and the space beside it at least.
   static const _wideContent = 1200.0;
+  static const _wideInset = 24.0;
+
+  /// How wide the content is in a page given [box].
+  static double contentWidth(BuildContext context, BoxConstraints box) =>
+      context.isWide
+      ? math.min(box.maxWidth - 2 * _wideInset, _wideContent)
+      : box.maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +28,10 @@ class ScreenFrame extends StatelessWidget {
       builder: (context, box) => ListView(
         padding: wide
             ? EdgeInsets.fromLTRB(
-                math.max(24, (box.maxWidth - _wideContent) / 2),
+                (box.maxWidth - contentWidth(context, box)) / 2,
                 16,
-                math.max(24, (box.maxWidth - _wideContent) / 2),
-                24,
+                (box.maxWidth - contentWidth(context, box)) / 2,
+                _wideInset,
               )
             : const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: children,

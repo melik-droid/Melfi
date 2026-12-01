@@ -20,6 +20,7 @@ import '../ledger/ledger_model.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
+import 'toggle_rule.dart';
 
 /// Adds a rule, or edits [rule]. [prefill] fills a new one.
 SheetPage ruleFormPage({RecurringRule? rule, RuleDraft? prefill}) => SheetPage(
@@ -258,20 +259,8 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     }
   }
 
-  Future<void> _togglePause(RecurringRule rule) {
-    final paused = rule.pausedAt != null;
-    return _run('${rule.name} ${paused ? 'devam ediyor' : 'duraklatıldı'}', (
-      repo,
-    ) async {
-      var added = const <String>[];
-      if (paused) {
-        added = await repo.resume(rule.id);
-      } else {
-        await repo.pause(rule.id);
-      }
-      return () => repo.restore(rule, remove: added);
-    });
-  }
+  Future<void> _togglePause(RecurringRule rule) =>
+      _run(pauseMessage(rule), (repo) => flipPause(repo, rule));
 
   Future<void> _delete(RecurringRule rule) =>
       _run('${rule.name} silindi', (repo) async {

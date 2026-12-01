@@ -33,11 +33,15 @@ class MoveView {
     required this.tone,
     this.category,
     this.purchase,
+    this.payName = '',
   });
 
   final Movement move;
   final String title;
   final String meta;
+
+  /// The account or card, or `A → B` for money moving between two.
+  final String payName;
   final MoveTone tone;
   final Category? category;
   final InstallmentPurchase? purchase;
@@ -85,6 +89,13 @@ MoveView moveView(Movement m, LedgerLookup l) {
     _ => MoveTone.neutral,
   };
 
+  final payName = switch (m.kind) {
+    'transfer' => '${name(m.accountId)} → ${name(m.toAccountId)}',
+    'card_payment' => '${name(m.accountId)} → ${name(m.cardId)}',
+    'debt_payment' => '${name(m.accountId)} → ${name(m.personalDebtId)}',
+    _ => name(m.cardId ?? m.accountId),
+  };
+
   final String meta;
   if (m.status == 'pending') {
     meta = 'Onay bekliyor · ${name(m.cardId ?? m.accountId)}';
@@ -99,9 +110,7 @@ MoveView moveView(Movement m, LedgerLookup l) {
     meta = switch (m.kind) {
       'expense' => '$catName · ${name(m.cardId ?? m.accountId)}',
       'income' => '$catName · ${name(m.accountId)}',
-      'transfer' => '${name(m.accountId)} → ${name(m.toAccountId)}',
-      'card_payment' => '${name(m.accountId)} → ${name(m.cardId)}',
-      'debt_payment' => '${name(m.accountId)} → ${name(m.personalDebtId)}',
+      'transfer' || 'card_payment' || 'debt_payment' => payName,
       _ => catName,
     };
   }
@@ -110,6 +119,7 @@ MoveView moveView(Movement m, LedgerLookup l) {
     move: m,
     title: title,
     meta: meta,
+    payName: payName,
     tone: tone,
     category: category,
     purchase: purchase,
