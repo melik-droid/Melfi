@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,4 +97,32 @@ void main() {
     expect(submits, 0);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('enter still submits after a click outside the field', (t) async {
+    await pump(
+      t,
+      const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [TextField(), SizedBox(width: 100, height: 100)],
+      ),
+    );
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    // On the desktop a click elsewhere takes the focus out of the field.
+    await t.tapAt(
+      t.getBottomLeft(find.byType(TextField)) + const Offset(10, 50),
+      kind: PointerDeviceKind.mouse,
+    );
+    await t.pumpAndSettle();
+    expect(
+      t
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasFocus,
+      isFalse,
+    );
+    await enter(t);
+    expect(submits, 1);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

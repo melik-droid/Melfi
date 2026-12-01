@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,4 +99,22 @@ void main() {
     expect(moves.calls, isEmpty);
     expect(find.byKey(const Key('sheet')), findsOneWidget);
   });
+
+  testWidgets(
+    'digits and enter work after typing a note and clicking a category',
+    (t) async {
+      await open(t);
+      await t.tap(find.byType(TextField));
+      await t.pump();
+      await t.enterText(find.byType(TextField), 'ekmek');
+      await t.tap(find.text('Yemek'), kind: PointerDeviceKind.mouse);
+      await t.pumpAndSettle();
+      await type(t, '75');
+      await enter(t);
+      expect(moves.calls, hasLength(1));
+      expect(moves.calls.single, contains('7500'));
+      expect(moves.calls.single, contains('ekmek yemek'));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 }

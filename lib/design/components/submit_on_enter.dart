@@ -37,6 +37,25 @@ class _SubmitOnEnterState extends State<SubmitOnEnter> {
   bool _shown = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.claimsFocus) {
+      FocusManager.instance.addListener(_onFocusChange);
+    }
+  }
+
+  /// A click beside a field drops the focus to the sheet itself, where
+  /// neither Enter nor digits would reach the form: take it back.
+  void _onFocusChange() {
+    final focused = FocusManager.instance.primaryFocus;
+    if (_shown &&
+        focused is FocusScopeNode &&
+        _node.ancestors.contains(focused)) {
+      _claimWhenSettled();
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // A covered sheet page has its tickers off; coming back claims again.
@@ -48,16 +67,22 @@ class _SubmitOnEnterState extends State<SubmitOnEnter> {
   /// After this frame and after the autofocus requests made during it, so a
   /// field that asked for the focus keeps it.
   void _claimWhenSettled() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      scheduleMicrotask(() {
-        if (!mounted || _node.hasFocus) return;
-        (widget.focusNode ?? _node).requestFocus();
-      });
-    });
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        scheduleMicrotask(() {
+          if (!mounted || !_shown || _node.hasFocus) return;
+          // Only from nowhere: a control that took the focus keeps it.
+          final focused = FocusManager.instance.primaryFocus;
+          if (focused != null && focused is! FocusScopeNode) return;
+          (widget.focusNode ?? _node).requestFocus();
+        });
+      })
+      ..ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onFocusChange);
     _node.dispose();
     super.dispose();
   }
