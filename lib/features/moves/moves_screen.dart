@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +12,10 @@ import '../recurring/recurring_model.dart';
 import '../recurring/upcoming.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
+import '../ledger/delete_move.dart';
 import '../ledger/entry_sheet.dart';
+import '../ledger/move_detail.dart';
+import '../ledger/swipe_to_delete.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/month_picker.dart';
 import '../ledger/month_switcher.dart';
@@ -178,14 +183,7 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
             if (table)
               MoveTable(g.items, onOpen: (v) => openRecord(context, v.move))
             else
-              MoveList(identity: identity, [
-                for (final v in g.items)
-                  MoveRow(
-                    key: ValueKey(v.move.id),
-                    view: v,
-                    onTap: () => openRecord(context, v.move),
-                  ),
-              ]),
+              MoveList(identity: identity, [for (final v in g.items) _row(v)]),
           ],
         );
 
@@ -274,6 +272,35 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
     return LayoutBuilder(
       builder: (context, box) => page(ScreenFrame.contentWidth(context, box)),
     );
+  }
+
+  /// A phone row; all but a waiting one can be swiped away.
+  Widget _row(MoveView v) {
+    final row = MoveRow(
+      key: ValueKey(v.move.id),
+      view: v,
+      onTap: () => openRecord(context, v.move),
+    );
+    if (v.move.status == 'pending') return row;
+    return SwipeToDelete(
+      key: ValueKey(v.move.id),
+      onDelete: () => _swiped(v),
+      child: row,
+    );
+  }
+
+  /// An installment takes its whole purchase with it, so it asks first.
+  Future<bool> _swiped(MoveView v) async {
+    if (v.move.purchaseId != null) {
+      unawaited(
+        showMelfiSheet<void>(
+          context,
+          moveDetailPage(v.move.id, confirmDelete: true),
+        ),
+      );
+      return false;
+    }
+    return deleteMovement(ref, v);
   }
 
   Widget _buildEmpty(
