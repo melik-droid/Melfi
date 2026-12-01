@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.g.dart';
@@ -158,7 +159,7 @@ class _SheetView extends StatefulWidget {
 }
 
 class _SheetViewState extends State<_SheetView>
-    with SingleTickerProviderStateMixin
+    with TickerProviderStateMixin
     implements SheetController {
   static const _dismissFraction = 0.28;
   static const _flingVelocity = 400.0;
@@ -180,6 +181,41 @@ class _SheetViewState extends State<_SheetView>
   )..addListener(_onSnap);
   final _sheetKey = GlobalKey();
 
+  /// Runs while one page takes another's place.
+  late final AnimationController _turn = AnimationController(
+    vsync: this,
+    duration: Motion.fold,
+  )..addStatusListener(_onTurn);
+
+  /// The page that is fading out; a popped one is only held here.
+  SheetPage? _leaving;
+
+  /// Whether the last change went deeper, which brings the page from the right.
+  bool _deeper = true;
+
+  /// The pages' area, and the height it had when this turn began.
+  final _areaKey = GlobalKey();
+  double _fromHeight = 0;
+
+  void _onTurn(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      setState(() => _leaving = null);
+    }
+  }
+
+  void _turnFrom(SheetPage old, {required bool deeper}) {
+    _deeper = deeper;
+    if (context.reduceMotion) {
+      _leaving = null;
+      _turn.value = 1;
+    } else {
+      // A turn cut short goes on from the height on screen.
+      _fromHeight = _areaKey.currentContext!.size!.height;
+      _leaving = old;
+      _turn.forward(from: 0);
+    }
+  }
+
   double _raw = 0; // finger travel; negative is upwards
   double _offset = 0; // what is drawn
   double _snapFrom = 0;
@@ -187,6 +223,7 @@ class _SheetViewState extends State<_SheetView>
   @override
   void dispose() {
     _snap.dispose();
+    _turn.dispose();
     super.dispose();
   }
 
@@ -201,7 +238,11 @@ class _SheetViewState extends State<_SheetView>
   @override
   void push(SheetPage page) {
     _dropFocus();
-    setState(() => _pages.add(page));
+    setState(() {
+      final old = _pages.last;
+      _pages.add(page);
+      _turnFrom(old, deeper: true);
+    });
   }
 
   @override
@@ -211,7 +252,7 @@ class _SheetViewState extends State<_SheetView>
       return;
     }
     _dropFocus();
-    setState(() => _pages.removeLast());
+    setState(() => _turnFrom(_pages.removeLast(), deeper: false));
   }
 
   @override
@@ -317,37 +358,35 @@ class _SheetViewState extends State<_SheetView>
             children: [
               _header(context, top, wide),
               Flexible(
-                // Covered pages stay alive, with the same space as the
-                // top one, so their text and scroll position survive.
-                child: Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    for (var i = 0; i <= top; i++)
-                      ExcludeFocus(
-                        key: ObjectKey(_pages[i]),
-                        excluding: i != top,
-                        child: Offstage(
-                          offstage: i != top,
-                          child: TickerMode(
-                            enabled: i == top,
-                            child: _SheetBody(
-                              page: _pages[i],
-                              bottomPadding: wide
-                                  ? 20
-                                  : 16 +
-                                        (keyboard > 0
-                                            ? 0
-                                            : media.padding.bottom),
-                              draggable: !wide,
-                              onDragStart: _onDragStart,
-                              onDragUpdate: _onDragUpdate,
-                              onDragEnd: _onDragEnd,
-                              onDragCancel: _settle,
-                            ),
+                // The height moves only while pages change; a page that grows
+                // by itself is followed at once.
+                child: ClipRect(
+                  child: _TurningHeight(
+                    key: _areaKey,
+                    turn: _turn,
+                    from: _leaving == null ? null : _fromHeight,
+                    // Covered pages stay alive, with the same space as the
+                    // top one, so their text and scroll position survive.
+                    child: Stack(
+                      alignment: Alignment.topCenter,
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (final page in [
+                          ..._pages,
+                          if (_leaving case final gone?)
+                            if (!_pages.contains(gone)) gone,
+                        ])
+                          _slot(
+                            page,
+                            wide: wide,
+                            bottomPadding: wide
+                                ? 20
+                                : 16 +
+                                      (keyboard > 0 ? 0 : media.padding.bottom),
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -394,6 +433,76 @@ class _SheetViewState extends State<_SheetView>
       ),
     );
   }
+
+  /// A page in the stack. The same widgets wrap it whatever its turn, so it
+  /// keeps its state.
+  Widget _slot(
+    SheetPage page, {
+    required bool wide,
+    required double bottomPadding,
+  }) {
+    final top = page == _pages.last;
+    final leaving = page == _leaving;
+    return _Weightless(
+      key: ObjectKey(page),
+      // Only the page on top gives the sheet its height.
+      on: leaving,
+      child: ExcludeFocus(
+        excluding: !top,
+        child: Offstage(
+          offstage: !top && !leaving,
+          child: TickerMode(
+            enabled: top,
+            child: IgnorePointer(
+              ignoring: !top,
+              child: AnimatedBuilder(
+                animation: _turn,
+                child: _SheetBody(
+                  page: page,
+                  bottomPadding: bottomPadding,
+                  draggable: !wide,
+                  onDragStart: _onDragStart,
+                  onDragUpdate: _onDragUpdate,
+                  onDragEnd: _onDragEnd,
+                  onDragCancel: _settle,
+                ),
+                builder: (context, body) {
+                  var opacity = 1.0;
+                  var shift = 0.0;
+                  if (_leaving != null && leaving) {
+                    opacity = 1 - _goes.transform(_turn.value);
+                  } else if (_leaving != null && top) {
+                    opacity = _comes.transform(_turn.value);
+                    shift =
+                        (_deeper ? 1 : -1) *
+                        Motion.pageShift *
+                        (1 - Motion.ui.transform(_turn.value));
+                  }
+                  return Transform.translate(
+                    offset: Offset(shift, 0),
+                    child: Opacity(opacity: opacity, child: body),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The stretches of the turn in which a page fades out and one fades in.
+  static final Curve _goes = Interval(
+    0,
+    Motion.fadeOut.inMilliseconds / Motion.fold.inMilliseconds,
+    curve: Motion.ui,
+  );
+  static final Curve _comes = Interval(
+    Motion.fadeDelay.inMilliseconds / Motion.fold.inMilliseconds,
+    (Motion.fadeDelay + Motion.fadeIn).inMilliseconds /
+        Motion.fold.inMilliseconds,
+    curve: Motion.ui,
+  );
 
   Widget _bottom(Widget sheet, double keyboard) => Align(
     alignment: Alignment.bottomCenter,
@@ -600,5 +709,95 @@ class _SheetBodyState extends State<_SheetBody> {
         ),
       ),
     );
+  }
+}
+
+/// Lays its child out as usual but, while [on], takes no height itself.
+class _Weightless extends SingleChildRenderObjectWidget {
+  const _Weightless({super.key, required this.on, required super.child});
+
+  final bool on;
+
+  @override
+  _RenderWeightless createRenderObject(BuildContext context) =>
+      _RenderWeightless(on);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderWeightless render) =>
+      render.on = on;
+}
+
+class _RenderWeightless extends RenderProxyBox {
+  _RenderWeightless(this._on);
+
+  bool _on;
+
+  set on(bool value) {
+    if (value == _on) return;
+    _on = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    child!.layout(constraints, parentUsesSize: true);
+    size = _on ? Size(child!.size.width, constraints.minHeight) : child!.size;
+  }
+}
+
+/// As tall as its child, except during a turn, when it moves there from [from].
+class _TurningHeight extends SingleChildRenderObjectWidget {
+  const _TurningHeight({
+    super.key,
+    required this.turn,
+    required this.from,
+    required super.child,
+  });
+
+  final Animation<double> turn;
+  final double? from;
+
+  @override
+  _RenderTurningHeight createRenderObject(BuildContext context) =>
+      _RenderTurningHeight(turn, from);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTurningHeight render) =>
+      render.from = from;
+}
+
+class _RenderTurningHeight extends RenderProxyBox {
+  _RenderTurningHeight(this._turn, this._from);
+
+  final Animation<double> _turn;
+  double? _from;
+
+  set from(double? value) {
+    if (value == _from) return;
+    _from = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _turn.addListener(markNeedsLayout);
+  }
+
+  @override
+  void detach() {
+    _turn.removeListener(markNeedsLayout);
+    super.detach();
+  }
+
+  @override
+  void performLayout() {
+    child!.layout(constraints, parentUsesSize: true);
+    final to = child!.size.height;
+    final from = _from;
+    final height = from == null
+        ? to
+        : from + (to - from) * Motion.ui.transform(_turn.value);
+    size = constraints.constrain(Size(child!.size.width, height));
   }
 }
