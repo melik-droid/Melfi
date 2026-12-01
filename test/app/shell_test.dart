@@ -8,8 +8,13 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/wallet/wallet_model.dart';
 
 import '../support/db.dart';
+import '../support/haptics.dart';
+import '../support/ledger.dart';
+import '../support/payments.dart';
+import '../support/wallet.dart';
 
 void main() {
   late AppDatabase db;
@@ -22,6 +27,7 @@ void main() {
     double textScale = 1,
     String location = '/',
     bool settle = true,
+    Wallet? wallet,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -36,7 +42,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          initialPrefsProvider.overrideWithValue(prefs),
+          ...ledgerOverrides(prefs: prefs, wallet: wallet ?? testWallet()),
         ],
         child: MelfiApp(router: router),
       ),
@@ -50,6 +56,106 @@ void main() {
   Brightness brightness(WidgetTester t) =>
       Theme.of(t.element(find.byType(ToastHost))).brightness;
 
+  /// Records whether Android is told that Flutter handles the back button;
+  /// when it is not, the system closes the app without asking.
+  bool Function() trackBackFlag(WidgetTester t) {
+    var handles = false;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          handles = call.arguments as bool;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    return () => handles;
+  }
+
+  Future<bool> back(WidgetTester t) async {
+    final handled = await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    return handled;
+  }
+
+  testWidgets('back returns to Özet from another tab, then leaves the app', (
+    t,
+  ) async {
+    final flag = trackBackFlag(t);
+    await pumpApp(t);
+    for (final label in ['Hareketler', 'Cüzdan', 'Bütçe']) {
+      await t.tap(tab(label));
+      await t.pumpAndSettle();
+      expect(flag(), isTrue, reason: label);
+
+      expect(await back(t), isTrue, reason: label);
+
+      expect(
+        t.getSemantics(tab('Özet')),
+        isSemantics(isSelected: true),
+        reason: label,
+      );
+      expect(flag(), isFalse, reason: label);
+    }
+    expect(await back(t), isFalse);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('back closes an open card before leaving Cüzdan', (t) async {
+    await pumpApp(
+      t,
+      location: '/cuzdan',
+      wallet: testWallet(cards: [cardRow('max', name: 'Maximum')]),
+    );
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(find.text('Tüm kartlar'), findsOneWidget);
+
+    expect(await back(t), isTrue);
+
+    expect(find.text('Tüm kartlar'), findsNothing);
+    expect(t.getSemantics(tab('Cüzdan')), isSemantics(isSelected: true));
+
+    expect(await back(t), isTrue);
+    expect(t.getSemantics(tab('Özet')), isSemantics(isSelected: true));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('back closes a sheet and stays on its tab', (t) async {
+    final flag = trackBackFlag(t);
+    await pumpApp(t, location: '/hareketler');
+    await t.tap(find.bySemanticsLabel('Hareket ekle'));
+    await t.pumpAndSettle();
+    expect(flag(), isTrue);
+
+    expect(await back(t), isTrue);
+
+    expect(find.text('Tutar gir'), findsNothing);
+    expect(t.getSemantics(tab('Hareketler')), isSemantics(isSelected: true));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('the haptics setting switches vibrations off', (t) async {
+    final log = recordHaptics(t);
+    await pumpApp(t, prefs: const AppPrefs(haptics: false));
+    await t.tap(tab('Hareketler'));
+    await t.pumpAndSettle();
+    expect(log, isEmpty);
+  });
+
+  testWidgets('changing tabs clicks once', (t) async {
+    final log = recordHaptics(t);
+    await pumpApp(t);
+    await t.tap(tab('Özet'));
+    await t.tap(tab('Hareketler'));
+    await t.pumpAndSettle();
+    expect(log, ['selectionClick']);
+  });
+
   testWidgets('first frame is dark for a dark user', (t) async {
     await pumpApp(
       t,
@@ -59,14 +165,21 @@ void main() {
     expect(brightness(t), Brightness.dark);
   });
 
+  testWidgets('Material texts are Turkish', (t) async {
+    await pumpApp(t);
+    final context = t.element(find.byKey(bar));
+    expect(MaterialLocalizations.of(context).okButtonLabel, 'Tamam');
+    expect(Localizations.localeOf(context), const Locale('tr', 'TR'));
+  });
+
   testWidgets('four tabs switch screens', (t) async {
     await pumpApp(t);
-    expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
     for (final (label, sentence) in [
-      ('Hareketler', 'Henüz hareket yok.'),
-      ('Cüzdan', 'Henüz kart ya da hesap eklemedin.'),
+      ('Hareketler', 'Bu ayda kayıt yok.'),
+      ('Cüzdan', 'Henüz kart eklemedin.'),
       ('Bütçe', 'Henüz bütçe sınırı yok.'),
-      ('Özet', 'Henüz kayıt yok.'),
+      ('Özet', 'Bu ayda kayıt yok.'),
     ]) {
       await t.tap(tab(label));
       await t.pumpAndSettle();
@@ -78,12 +191,15 @@ void main() {
       );
     }
     expect(t.getSemantics(tab('Bütçe')), isSemantics(isSelected: false));
-    expect(find.byType(MButton), findsNothing);
+    // Özet's only button is `Gider ekle`.
+    expect(find.byType(MButton), findsOneWidget);
+    expect(find.text('Gider ekle'), findsOneWidget);
   });
 
   testWidgets('an unknown address opens Özet', (t) async {
     await pumpApp(t, location: '/yok');
-    expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ay kalan'), findsOneWidget);
   });
 
   testWidgets('the logo follows the theme', (t) async {
@@ -95,11 +211,23 @@ void main() {
     expect(logo(), 'assets/brand/mark-dark.png');
   });
 
+  testWidgets('Ayarlar lists Görünüm and Kategoriler', (t) async {
+    await pumpApp(t);
+    await t.tap(find.bySemanticsLabel('Ayarlar'));
+    await t.pumpAndSettle();
+    expect(find.text('Ayarlar'), findsOneWidget);
+    expect(find.text('Görünüm'), findsOneWidget);
+    expect(find.text('Kategoriler'), findsOneWidget);
+  });
+
   testWidgets('settings changes the theme and stores it', (t) async {
     await pumpApp(t, prefs: const AppPrefs(themeMode: ThemeMode.light));
     await t.tap(find.bySemanticsLabel('Ayarlar'));
     await t.pumpAndSettle();
     expect(find.text('Görünüm'), findsOneWidget);
+
+    await t.tap(find.text('Görünüm'));
+    await t.pumpAndSettle();
 
     await t.tap(find.text('Koyu'));
     await t.pumpAndSettle();
@@ -113,6 +241,8 @@ void main() {
       'theme_mode': 'dark',
       'show_kurus': '0',
       'hide_amounts': '1',
+      // Written at the first start.
+      'notifications_asked': '1',
     });
   });
 
@@ -128,16 +258,19 @@ void main() {
     await pumpApp(t);
     await t.tap(find.bySemanticsLabel('Ayarlar'));
     await t.pumpAndSettle();
-    final card = find.byType(MCard);
+    final cards = find.byType(MCard);
     final ring = find.byKey(const Key('focusRing'));
     for (var i = 0; i < 12; i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.tab);
       await t.pumpAndSettle();
       if (ring.evaluate().isEmpty) continue;
       final rect = t.getRect(ring);
-      if (t.getRect(card).contains(rect.center)) {
-        expect(t.getRect(card).intersect(rect), rect);
-        return;
+      for (var n = 0; n < cards.evaluate().length; n++) {
+        final card = t.getRect(cards.at(n));
+        if (card.contains(rect.center)) {
+          expect(card.intersect(rect), rect);
+          return;
+        }
       }
     }
     fail('no setting row took focus');
@@ -157,9 +290,22 @@ void main() {
 
   testWidgets('content is at most 560 wide on a wide screen', (t) async {
     await pumpApp(t, size: const Size(1200, 900));
-    final text = find.text('Henüz kayıt yok.');
+    final text = find.text('Bu ayda kayıt yok.');
     final screen = find.ancestor(of: text, matching: find.byType(ListView));
     expect(t.getSize(screen).width, 560);
     expect(t.getCenter(screen).dx, 600);
+  });
+
+  testWidgets('a near or late card payment dots the Cüzdan tab', (t) async {
+    final handle = t.ensureSemantics();
+    await pumpApp(t, wallet: paymentWallet());
+    expect(find.byKey(const Key('walletDot')), findsOneWidget);
+    expect(find.bySemanticsLabel('Cüzdan, ödeme uyarısı'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('no warning, no dot', (t) async {
+    await pumpApp(t);
+    expect(find.byKey(const Key('walletDot')), findsNothing);
   });
 }

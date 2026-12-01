@@ -60,4 +60,24 @@ void main() {
       expect(parseMoney(bad), isNull, reason: '"$bad"');
     }
   });
+
+  test('moneyInput writes a value the way it is typed', () {
+    expect(moneyInput(-125050), '-1.250,50');
+    expect(moneyInput(500000), '5.000');
+    expect(moneyInput(0), '0');
+    expect(moneyInput(5), '0,05');
+    for (final x in [-125050, 0, 500000, 5, 123456789]) {
+      expect(parseMoney(moneyInput(x)), x, reason: '$x');
+    }
+  });
+
+  test('short amounts for the month grid', () {
+    expect(shortAmount(0), '0');
+    expect(shortAmount(85000), '850');
+    expect(shortAmount(99950), '1 B');
+    expect(shortAmount(100000), '1 B');
+    expect(shortAmount(1240000), '12,4 B');
+    expect(shortAmount(12500000), '125 B');
+    expect(shortAmount(85000, hidden: true), '•••');
+  });
 }

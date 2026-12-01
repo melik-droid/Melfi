@@ -1,0 +1,242 @@
+import 'package:flutter/foundation.dart';
+
+import '../../app/prefs.dart';
+import '../../core/format/dates.dart';
+import '../../data/db/database.dart';
+import '../../domain/budget.dart';
+import '../../domain/card_cycle.dart';
+import '../../domain/recurrence.dart';
+import '../../domain/year_month.dart';
+import '../recurring/recurring_model.dart';
+import '../wallet/wallet_model.dart';
+
+/// One notification to be.
+@immutable
+class Notice {
+  const Notice({
+    required this.key,
+    this.at,
+    required this.title,
+    required this.body,
+    required this.route,
+  });
+
+  /// Names what it is about and when, such as `due:<card>:<date>:0`.
+  final String key;
+
+  /// When it fires; null means at once.
+  final DateTime? at;
+  final String title;
+  final String body;
+
+  /// Where a tap leads: `add`, `card:<id>`, `budget` or `home`.
+  final String route;
+
+  /// A 31-bit number that is the same for [key] on every run (FNV-1a), so a
+  /// scheduled notice can be replaced.
+  int get id {
+    var hash = 0x811c9dc5;
+    for (final unit in key.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash & 0x7fffffff;
+  }
+
+  @override
+  String toString() => 'Notice($key at $at: $title / $body)';
+}
+
+/// How far ahead notices are scheduled, in days.
+const _horizonDays = 35;
+const _eveningDays = 14;
+
+/// The hour of card and recurring notices.
+const _morning = 10;
+
+String _day(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
+
+/// Everything to schedule from [now] on, soonest first and at most [limit].
+/// [written] counts the records each rule has written.
+List<Notice> planNotices({
+  required DateTime now,
+  required AppPrefs prefs,
+  required Wallet wallet,
+  required List<RuleView> rules,
+  Map<String, int> written = const {},
+  required List<Movement> moves,
+  int limit = 60,
+}) {
+  final today = dateOnly(now);
+  DateTime later(int days, [DateTime? from]) {
+    final d = from ?? today;
+    return DateTime(d.year, d.month, d.day + days);
+  }
+
+  final until = later(_horizonDays);
+  final out = <Notice>[];
+  void add(
+    String key,
+    DateTime day,
+    String title,
+    String body,
+    String route, {
+    int hour = _morning,
+  }) {
+    final at = DateTime(day.year, day.month, day.day, hour);
+    if (!at.isAfter(now) || day.isAfter(until)) return;
+    out.add(Notice(key: key, at: at, title: title, body: body, route: route));
+  }
+
+  final choice = prefs.notices;
+  if (choice.evening) {
+    // Rules write on their own; only what the user entered counts.
+    final enteredToday = moves.any(
+      (m) =>
+          m.deletedAt == null &&
+          m.ruleId == null &&
+          dateOnly(m.createdAt) == today,
+    );
+    for (var i = enteredToday ? 1 : 0; i < _eveningDays; i++) {
+      final day = later(i);
+      add(
+        'evening:${_day(day)}',
+        day,
+        'Bugün kayıt yok',
+        'Harcamanı eklemek birkaç saniye sürer.',
+        'add',
+        hour: choice.eveningHour,
+      );
+    }
+  }
+
+  for (final v in wallet.cards) {
+    final card = v.card;
+    final route = 'card:${card.id}';
+    final owes = v.debtKurus > 0;
+    // The first cut after today, and the one after it.
+    final upcoming = nextCutOnOrAfter(card.statementDay, later(1));
+    final following = nextCutOnOrAfter(card.statementDay, later(1, upcoming));
+    final entered = v.due.statementKurus != null;
+
+    if (choice.statement && owes) {
+      for (final cut in [
+        if (v.due.cut == today && !entered) today,
+        upcoming,
+        following,
+      ]) {
+        add(
+          'statement:${card.id}:${_day(cut)}',
+          cut,
+          '${card.name} ekstresi kesildi',
+          'Tutarı gir, kalanı izle.',
+          route,
+        );
+      }
+    }
+
+    if (!choice.due) continue;
+    void payment(DateTime cut, DateTime due, String body) {
+      for (final before in {wallet.warnDays, 0}) {
+        final day = later(-before, due);
+        // The statement it speaks of must be there already.
+        if (day.isBefore(cut)) continue;
+        add(
+          'due:${card.id}:${_day(due)}:$before',
+          day,
+          before == 0
+              ? '${card.name} son ödeme bugün'
+              : '${card.name} son ödeme $before gün sonra',
+          body,
+          route,
+        );
+      }
+    }
+
+    const unknown = 'Ekstre tutarı girilmedi.';
+    final left = v.due.remainingKurus;
+    if (left == null ? owes : left > 0) {
+      payment(
+        v.due.cut,
+        v.due.due,
+        left == null ? unknown : 'Ekstreden ${prefs.money(left)} kaldı.',
+      );
+    }
+    if (owes) {
+      payment(upcoming, dueAfter(upcoming, card.dueDay), unknown);
+    }
+  }
+
+  for (final v in rules) {
+    if (!v.running) continue;
+    final rule = v.rule;
+    if (!choice.written && !rule.remind) continue;
+    final amount = prefs.money(rule.amountKurus);
+    final dates = nextDates(
+      rule,
+      today: today,
+      written: written[rule.id] ?? 0,
+      count: _horizonDays + 2,
+    );
+    for (final date in dates) {
+      if (choice.written) {
+        add(
+          'written:${rule.id}:${_day(date)}',
+          date,
+          '${rule.name} bugün',
+          rule.autoPost && !rule.isVariable
+              ? '$amount · Açınca yazılır.'
+              : 'Onayını bekliyor.',
+          'home',
+        );
+      }
+      if (rule.remind) {
+        add(
+          'remind:${rule.id}:${_day(date)}',
+          later(-1, date),
+          'Yarın: ${rule.name}',
+          amount,
+          'home',
+        );
+      }
+    }
+  }
+
+  out.sort((a, b) {
+    final byTime = a.at!.compareTo(b.at!);
+    return byTime != 0 ? byTime : a.key.compareTo(b.key);
+  });
+  return out.length > limit ? out.sublist(0, limit) : out;
+}
+
+/// How every budget notice key of [month] starts.
+String budgetKeyPrefix(YearMonth month) =>
+    'budget:${month.year}-${month.month.toString().padLeft(2, '0')}:';
+
+/// Budget notices not in [sent] yet, one per category, month and level.
+List<Notice> budgetNotices(
+  Budget budget,
+  YearMonth month,
+  Set<String> sent,
+  AppPrefs prefs,
+) {
+  if (!prefs.notices.budget) return const [];
+  final prefix = budgetKeyPrefix(month);
+  return [
+    for (final line in budget.lines)
+      if (line.state != BudgetState.within)
+        if ('$prefix${line.category.id}:${line.state.name}' case final key
+            when !sent.contains(key))
+          Notice(
+            key: key,
+            title: line.state == BudgetState.over
+                ? '${line.category.name} sınırı aşıldı'
+                : '${line.category.name} sınıra yaklaşıyor',
+            body:
+                '${prefs.money(line.spentKurus)} / '
+                '${prefs.money(line.limitKurus)}',
+            route: 'budget',
+          ),
+  ];
+}

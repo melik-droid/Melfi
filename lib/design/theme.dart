@@ -29,6 +29,9 @@ ThemeData buildTheme(Brightness brightness) {
     scaffoldBackgroundColor: c.bg,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
+    // Desktop browsers default to a compact density, which shrinks fields and
+    // buttons below the design's sizes.
+    visualDensity: VisualDensity.standard,
     extensions: [c],
   );
 

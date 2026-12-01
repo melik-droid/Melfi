@@ -8,10 +8,7 @@ abstract final class Lu {
   static const IconData arrowLeftRight = IconData(0xe24a, fontFamily: 'Lucide');
   static const IconData wallet = IconData(0xe204, fontFamily: 'Lucide');
   static const IconData chartPie = IconData(0xe06b, fontFamily: 'Lucide');
-  static const IconData slidersHorizontal = IconData(
-    0xe29a,
-    fontFamily: 'Lucide',
-  );
+  static const IconData slidersHorizontal = IconData(0xe29a, fontFamily: 'Lucide');
   static const IconData search = IconData(0xe151, fontFamily: 'Lucide');
   static const IconData plus = IconData(0xe13d, fontFamily: 'Lucide');
   static const IconData x = IconData(0xe1b2, fontFamily: 'Lucide');
@@ -37,4 +34,31 @@ abstract final class Lu {
   static const IconData briefcase = IconData(0xe062, fontFamily: 'Lucide');
   static const IconData laptop = IconData(0xe1cd, fontFamily: 'Lucide');
   static const IconData gift = IconData(0xe0e1, fontFamily: 'Lucide');
+  static const IconData creditCard = IconData(0xe0aa, fontFamily: 'Lucide');
+  static const IconData landmark = IconData(0xe23a, fontFamily: 'Lucide');
+  static const IconData banknote = IconData(0xe052, fontFamily: 'Lucide');
+  static const IconData star = IconData(0xe176, fontFamily: 'Lucide');
+  static const IconData gripVertical = IconData(0xe0eb, fontFamily: 'Lucide');
+  static const IconData arrowUpDown = IconData(0xe37d, fontFamily: 'Lucide');
+  static const IconData pencil = IconData(0xe1f9, fontFamily: 'Lucide');
+  static const IconData archive = IconData(0xe041, fontFamily: 'Lucide');
+  static const IconData nfc = IconData(0xe3c3, fontFamily: 'Lucide');
+  static const IconData coffee = IconData(0xe096, fontFamily: 'Lucide');
+  static const IconData pawPrint = IconData(0xe4f5, fontFamily: 'Lucide');
+  static const IconData dumbbell = IconData(0xe3a1, fontFamily: 'Lucide');
+  static const IconData bookOpen = IconData(0xe05f, fontFamily: 'Lucide');
+  static const IconData gamepad2 = IconData(0xe0df, fontFamily: 'Lucide');
+  static const IconData trendingUp = IconData(0xe191, fontFamily: 'Lucide');
+  static const IconData percent = IconData(0xe132, fontFamily: 'Lucide');
+  static const IconData smartphone = IconData(0xe163, fontFamily: 'Lucide');
+  static const IconData graduationCap = IconData(0xe234, fontFamily: 'Lucide');
+  static const IconData plane = IconData(0xe1de, fontFamily: 'Lucide');
+  static const IconData calendar = IconData(0xe063, fontFamily: 'Lucide');
+  static const IconData delete = IconData(0xe0ae, fontFamily: 'Lucide');
+  static const IconData arrowDownLeft = IconData(0xe043, fontFamily: 'Lucide');
+  static const IconData chevronsLeft = IconData(0xe072, fontFamily: 'Lucide');
+  static const IconData chevronsRight = IconData(0xe073, fontFamily: 'Lucide');
+  static const IconData minus = IconData(0xe11c, fontFamily: 'Lucide');
+  static const IconData clock = IconData(0xe087, fontFamily: 'Lucide');
+  static const IconData fileText = IconData(0xe0cc, fontFamily: 'Lucide');
 }

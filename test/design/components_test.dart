@@ -133,6 +133,13 @@ void main() {
     );
   });
 
+  testWidgets('text field label is announced once', (t) async {
+    final semantics = t.ensureSemantics();
+    await t.pumpWidget(host(const MTextField(label: 'Hesap adı')));
+    expect(find.bySemanticsLabel('Hesap adı'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('text field shows label and error text', (t) async {
     String? typed;
     await t.pumpWidget(
@@ -149,6 +156,53 @@ void main() {
     await t.enterText(find.byType(TextField), '450');
     expect(typed, '450');
   });
+
+  testWidgets('compact unlabelled text field supports submit', (t) async {
+    final semantics = t.ensureSemantics();
+    try {
+      String? submitted;
+      await t.pumpWidget(
+        host(
+          MTextField(
+            label: 'Not',
+            hint: 'Not: migros',
+            showLabel: false,
+            compact: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (v) => submitted = v,
+          ),
+        ),
+      );
+      expect(find.text('Not'), findsNothing);
+      expect(t.getSemantics(find.byType(TextField)).label, 'Not\nNot: migros');
+      expect(t.getSize(find.byType(TextField)).height, 42);
+      await t.enterText(find.byType(TextField), 'kahve');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      expect(submitted, 'kahve');
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets(
+    'compact text field draws a 42 high box on desktop and phone',
+    (t) async {
+      await t.pumpWidget(
+        host(const MTextField(label: 'Not', showLabel: false, compact: true)),
+      );
+      final box = find
+          .descendant(
+            of: find.byType(InputDecorator),
+            matching: find.byType(CustomPaint),
+          )
+          .first;
+      expect(t.getSize(box).height, 42);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   testWidgets('empty state hides the button without an action', (t) async {
     await t.pumpWidget(

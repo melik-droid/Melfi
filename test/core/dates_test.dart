@@ -35,4 +35,56 @@ void main() {
       'Dün',
     );
   });
+
+  test('day distance', () {
+    expect(dayDistance(DateTime(2026, 12, 5), today), '5 gün sonra');
+    expect(
+      dayDistance(DateTime(2026, 11, 30), DateTime(2026, 11, 30, 23, 59)),
+      'bugün',
+    );
+    expect(dayDistance(DateTime(2026, 12, 1), today), 'yarın');
+    expect(dayDistance(DateTime(2026, 11, 28), today), '2 gün önce');
+  });
+
+  test('day distance counts calendar days across a DST change', () {
+    expect(dayDistance(DateTime(2026, 3, 9), DateTime(2026, 3, 8)), 'yarın');
+    expect(
+      dayDistance(DateTime(2026, 11, 2), DateTime(2026, 10, 31)),
+      '2 gün sonra',
+    );
+  });
+
+  test('long dates', () {
+    expect(longDate(DateTime(2026, 11, 30)), '30 Kasım 2026');
+    expect(longDate(DateTime(2026, 8, 1, 22)), '1 Ağustos 2026');
+  });
+
+  test('day group labels', () {
+    expect(
+      dayGroupLabel(DateTime(2026, 11, 30), today: today),
+      'Bugün · 30 Kasım',
+    );
+    expect(
+      dayGroupLabel(DateTime(2026, 11, 29), today: today),
+      'Dün · 29 Kasım',
+    );
+    expect(dayGroupLabel(DateTime(2026, 11, 25), today: today), '25 Kasım');
+    expect(
+      dayGroupLabel(DateTime(2025, 11, 25), today: today),
+      '25 Kasım 2025',
+    );
+    expect(
+      dayGroupLabel(DateTime(2026, 12, 1), today: DateTime(2026, 12, 1)),
+      'Bugün · 1 Aralık',
+    );
+    expect(
+      dayGroupLabel(DateTime(2026, 2, 28), today: DateTime(2026, 3, 1)),
+      'Dün · 28 Şubat',
+    );
+  });
+
+  test('short month names', () {
+    expect(monthShort(8), 'Ağu');
+    expect(monthShort(1), 'Oca');
+  });
 }

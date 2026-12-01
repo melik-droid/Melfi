@@ -28,10 +28,11 @@ String formatMoney(
   final decimals = withKurus
       ? ',${(abs % 100).toString().padLeft(2, '0')}'
       : '';
-  return '$sign₺${_grouped(lira)}$decimals';
+  return '$sign₺${groupThousands(lira)}$decimals';
 }
 
-String _grouped(int value) {
+/// [value] with a dot between thousands: `1.234.567`.
+String groupThousands(int value) {
   final digits = value.toString();
   final out = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
@@ -39,6 +40,15 @@ String _grouped(int value) {
     out.write(digits[i]);
   }
   return out.toString();
+}
+
+/// [kurus] the way it is typed into a field: `-1.250,50`, `5.000`.
+String moneyInput(int kurus) {
+  final abs = kurus.abs();
+  final decimals = abs % 100 == 0
+      ? ''
+      : ',${(abs % 100).toString().padLeft(2, '0')}';
+  return '${kurus < 0 ? '-' : ''}${groupThousands(abs ~/ 100)}$decimals';
 }
 
 // sign, optional ₺, plain or dot-grouped lira, optional 1–2 decimals
@@ -53,4 +63,19 @@ int? parseMoney(String input) {
   final kurus =
       int.parse(lira) * 100 + int.parse((match[3] ?? '').padRight(2, '0'));
   return match[1] == null ? kurus : -kurus;
+}
+
+/// A short amount for a small cell: `850`, `12,4 B`, `125 B`. Whole lira,
+/// rounded half up; thousands are written `B`.
+String shortAmount(int kurus, {bool hidden = false}) {
+  if (hidden) return '•••';
+  final lira = (kurus.abs() + 50) ~/ 100;
+  final sign = kurus < 0 && lira != 0 ? _minus : '';
+  if (lira < 1000) return '$sign$lira';
+  final tenths = (lira + 50) ~/ 100; // tenths of a thousand
+  if (tenths >= 1000) {
+    return '$sign${groupThousands((lira + 500) ~/ 1000)} B';
+  }
+  final decimal = tenths % 10 == 0 ? '' : ',${tenths % 10}';
+  return '$sign${tenths ~/ 10}$decimal B';
 }

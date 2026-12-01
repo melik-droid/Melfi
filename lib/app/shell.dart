@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/wallet/wallet_model.dart';
+import '../features/wallet/wallet_view.dart';
 
 /// The widest the phone layout gets; the web layout comes later.
 const double _maxWidth = 560;
@@ -13,32 +16,58 @@ const List<(String, IconData)> _tabs = [
   ('Bütçe', Lu.chartPie),
 ];
 
-class MelfiShell extends StatelessWidget {
+const int _home = 0;
+const int _walletTab = 2;
+
+class MelfiShell extends ConsumerWidget {
   const MelfiShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxWidth),
-            child: shell,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final urgent = ref.watch(
+      walletProvider.select((w) => w.value?.hasUrgent ?? false),
+    );
+    // Tabs are not entries in the navigation history, so without this the
+    // system back button would close the app from any of them. Back goes to
+    // Özet first (closing an open card on the way) and leaves only from there.
+    return PopScope(
+      canPop: shell.currentIndex == _home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final selected = ref.read(walletViewProvider).selectedCardId;
+        final cards = ref.read(walletProvider).value?.cards ?? const [];
+        if (shell.currentIndex == _walletTab &&
+            cards.any((c) => c.card.id == selected)) {
+          ref.read(walletViewProvider.notifier).select(null);
+        } else {
+          shell.goBranch(_home);
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              child: shell,
+            ),
           ),
         ),
+        bottomNavigationBar: _BottomBar(shell: shell, urgent: urgent),
       ),
-      bottomNavigationBar: _BottomBar(shell: shell),
     );
   }
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.shell});
+  const _BottomBar({required this.shell, required this.urgent});
 
   final StatefulNavigationShell shell;
+
+  /// A card payment is near or late.
+  final bool urgent;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +94,7 @@ class _BottomBar extends StatelessWidget {
                         label: label,
                         icon: icon,
                         selected: index == shell.currentIndex,
+                        dot: index == _walletTab && urgent,
                         onTap: () => shell.goBranch(
                           index,
                           initialLocation: index == shell.currentIndex,
@@ -87,12 +117,16 @@ class _Tab extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.onTap,
+    this.dot = false,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Marks a payment warning behind this tab.
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +137,7 @@ class _Tab extends StatelessWidget {
         selected: selected,
         child: Pressable(
           onTap: onTap,
+          haptic: selected ? null : Haptic.select,
           borderRadius: BorderRadius.circular(Radii.field),
           insetRing: true,
           child: Padding(
@@ -123,13 +158,34 @@ class _Tab extends StatelessWidget {
                         : c.accentSoft.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, size: 21, color: color),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(icon, size: 21, color: color),
+                      if (dot)
+                        Positioned(
+                          top: 3,
+                          right: 11,
+                          child: Container(
+                            key: const Key('walletDot'),
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: c.dangerBar,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: c.card, width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 3),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     label,
+                    semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
                     maxLines: 1,
                     style: Theme.of(context).textTheme.labelSmall!.copyWith(
                       fontSize: 11,

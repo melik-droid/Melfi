@@ -1,0 +1,445 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/prefs.dart';
+import '../../core/format/money.dart';
+import '../../data/repos/cards_repo.dart';
+import '../../design/design.dart';
+import 'card_face.dart';
+import 'day_grid.dart';
+import 'wallet_model.dart';
+import 'wallet_ui.dart';
+
+const _amountKeys = TextInputType.numberWithOptions(
+  signed: true,
+  decimal: true,
+);
+
+/// Adding a card, or editing [card].
+SheetPage cardFormPage({CardView? card}) => SheetPage(
+  title: card == null ? 'Yeni kart' : 'Kartı düzenle',
+  builder: (_) => _CardForm(card),
+);
+
+enum _DayField { cut, due }
+
+class _CardForm extends ConsumerStatefulWidget {
+  const _CardForm(this.card);
+
+  final CardView? card;
+
+  @override
+  ConsumerState<_CardForm> createState() => _CardFormState();
+}
+
+class _CardFormState extends ConsumerState<_CardForm> {
+  CardView? get _editing => widget.card;
+
+  late final _bank = TextEditingController(text: _editing?.card.bankName);
+  late final _name = TextEditingController(text: _editing?.card.name);
+  late final _last4 = TextEditingController(text: _editing?.card.last4);
+  // Read in initState: controllers may first be touched in dispose.
+  late final AppPrefs _prefs;
+  late final _limit = TextEditingController(
+    text: amountPrefill(_editing?.card.limitKurus, _prefs),
+  );
+  final _debt = TextEditingController();
+
+  late int _theme = _editing?.card.theme ?? 0;
+  late int? _cut = _editing?.card.statementDay;
+  late int? _due = _editing?.card.dueDay;
+  _DayField _active = _DayField.cut;
+
+  String? _bankError, _nameError, _last4Error, _limitError, _debtError;
+  String? _daysError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = ref.read(prefsProvider);
+    for (final c in [_bank, _name, _limit, _debt, _last4]) {
+      c.addListener(_redraw);
+    }
+  }
+
+  void _redraw() => setState(() {});
+
+  @override
+  void dispose() {
+    for (final c in [_bank, _name, _last4, _limit, _debt]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _pickDay(int day) => setState(() {
+    if (_active == _DayField.cut) {
+      _cut = day;
+      _active = _DayField.due;
+    } else {
+      _due = day;
+    }
+    _daysError = null;
+  });
+
+  Future<void> _save() async {
+    final bank = _bank.text.trim();
+    final name = _name.text.trim();
+    final last4 = _last4.text.trim();
+    final (limit, limitOk) = readAmount(
+      _limit.text,
+      blank: blankMeans(_editing?.card.limitKurus, _prefs, null),
+    );
+    final (debt, debtOk) = readAmount(_debt.text, blank: 0);
+    setState(() {
+      _bankError = bank.isEmpty ? 'Banka adını yaz.' : null;
+      _nameError = name.isEmpty ? 'Kart adını yaz.' : null;
+      _last4Error = last4.isEmpty || RegExp(r'^\d{4}$').hasMatch(last4)
+          ? null
+          : 'Son 4 haneyi rakamla yaz ya da boş bırak.';
+      _limitError = !limitOk
+          ? 'Tutarı 1.250,50 gibi yaz.'
+          : (limit == null || limit <= 0)
+          ? 'Limiti yaz.'
+          : null;
+      _debtError = _editing == null && !debtOk
+          ? 'Tutarı 1.250,50 gibi yaz.'
+          : null;
+      _daysError = _cut == null || _due == null
+          ? 'Kesim ve son ödeme gününü seç.'
+          : null;
+    });
+    if ([
+      _bankError,
+      _nameError,
+      _last4Error,
+      _limitError,
+      _debtError,
+      _daysError,
+    ].any((e) => e != null)) {
+      Haptics.play(Haptic.error);
+    }
+    if ([
+      _bankError,
+      _nameError,
+      _last4Error,
+      _limitError,
+      _debtError,
+      _daysError,
+    ].any((e) => e != null)) {
+      return;
+    }
+
+    setState(() => _saving = true);
+    final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
+    final sheet = SheetController.of(context);
+    try {
+      final editing = _editing;
+      if (editing == null) {
+        final id = await repo.add(
+          name: name,
+          bankName: bank,
+          last4: last4.isEmpty ? null : last4,
+          theme: _theme,
+          limitKurus: limit!,
+          debtKurus: debt!,
+          statementDay: _cut!,
+          dueDay: _due!,
+        );
+        undoToast(toast, 'Kart cüzdana eklendi', () => repo.remove(id));
+      } else {
+        await repo.update(
+          editing.card.id,
+          name: name,
+          bankName: bank,
+          last4: last4.isEmpty ? null : last4,
+          theme: _theme,
+          limitKurus: limit!,
+          statementDay: _cut!,
+          dueDay: _due!,
+        );
+        undoToast(toast, '$name güncellendi', () => repo.restore(editing.card));
+      }
+      // The user may have closed the sheet while it saved.
+      if (mounted) sheet.close();
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      failedToast(toast);
+    }
+  }
+
+  CardFaceData _preview(AppPrefs prefs) {
+    final limit = parseMoney(_limit.text.trim()) ?? 0;
+    final debt = _editing?.debtKurus ?? parseMoney(_debt.text.trim()) ?? 0;
+    final name = _name.text.trim();
+    final bank = _bank.text.trim();
+    return CardFaceData(
+      name: name.isEmpty ? 'Kart adı' : name,
+      bank: bank.isEmpty ? 'Banka' : bank,
+      last4: RegExp(r'^\d{4}$').hasMatch(_last4.text) ? _last4.text : null,
+      theme: _theme,
+      art: _editing?.art ?? 0,
+      debtText: prefs.money(debt.abs()),
+      debtLabel: debt < 0 ? 'fazla ödeme' : 'borç',
+      leftText: 'Limit ${prefs.money(limit)}',
+      dueText: _cut == null || _due == null
+          ? null
+          : 'Kesim $_cut · Son ödeme $_due',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = ref.watch(prefsProvider);
+    final c = context.colors;
+
+    Widget dayTile(_DayField f, String label, int? day) {
+      final on = _active == f;
+      return Expanded(
+        child: MergeSemantics(
+          child: Semantics(
+            selected: on,
+            child: Pressable(
+              borderRadius: BorderRadius.circular(Radii.field),
+              onTap: () => setState(() => _active = f),
+              haptic: Haptic.select,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 56),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: on ? c.accentSoft : c.card,
+                  borderRadius: BorderRadius.circular(Radii.field),
+                  border: Border.all(color: on ? c.accent : c.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(label, style: walletText(context, 12, color: c.muted)),
+                    Text(
+                      day == null ? 'Seç' : 'Ayın $day. günü',
+                      style: walletText(context, 15, weight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final chosen = _active == _DayField.cut ? _cut : _due;
+    final fields = <Widget>[
+      LayoutBuilder(
+        builder: (context, box) => Center(
+          child: CardFace(
+            data: _preview(prefs),
+            width: math.min(box.maxWidth, CardFace.designSize.width),
+          ),
+        ),
+      ),
+      Semantics(
+        container: true,
+        label: 'Kart rengi',
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4,
+          children: [
+            for (final (i, skin) in cardSkins.indexed)
+              MergeSemantics(
+                child: Semantics(
+                  selected: i == _theme,
+                  child: Pressable(
+                    semanticLabel: skin.label,
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => setState(() => _theme = i),
+                    haptic: Haptic.select,
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: skin.stops,
+                              stops: skin.positions,
+                            ),
+                            border: Border.all(
+                              color: i == _theme ? c.accent : skin.edge,
+                              width: i == _theme ? 2 : 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      MTextField(
+        label: 'Banka',
+        controller: _bank,
+        maxLength: 40,
+        errorText: _bankError,
+      ),
+      MTextField(
+        label: 'Kart adı',
+        controller: _name,
+        maxLength: 40,
+        errorText: _nameError,
+      ),
+      MTextField(
+        label: 'Son 4 hane',
+        controller: _last4,
+        maxLength: 4,
+        keyboardType: TextInputType.number,
+        hint: 'İsteğe bağlı',
+        errorText: _last4Error,
+      ),
+      MTextField(
+        label: 'Limit (₺)',
+        controller: _limit,
+        hint: amountHint(_editing?.card.limitKurus, _prefs, null),
+        keyboardType: _amountKeys,
+        errorText: _limitError,
+      ),
+      if (_editing == null) ...[
+        MTextField(
+          label: 'Güncel borç (₺)',
+          controller: _debt,
+          hint: '0',
+          keyboardType: _amountKeys,
+          errorText: _debtError,
+        ),
+        const FormNote('Kalan taksitler dahil toplam borç.'),
+      ],
+      Row(
+        children: [
+          dayTile(_DayField.cut, 'Hesap kesim günü', _cut),
+          const SizedBox(width: 10),
+          dayTile(_DayField.due, 'Son ödeme günü', _due),
+        ],
+      ),
+      DayGrid(selected: chosen, onPick: _pickDay),
+      if (_daysError != null)
+        Text(_daysError!, style: walletText(context, 12, color: c.danger)),
+      MButton(
+        label: _editing == null ? 'Kartı ekle' : 'Kaydet',
+        onPressed: _saving ? null : _save,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, f) in fields.indexed) ...[
+          if (i > 0) const SizedBox(height: 12),
+          f,
+        ],
+      ],
+    );
+  }
+}
+
+/// "Borcu düzelt": the card's debt as of now.
+SheetPage cardDebtPage(CardView card) =>
+    SheetPage(title: 'Borcu düzelt', builder: (_) => _DebtForm(card));
+
+class _DebtForm extends ConsumerStatefulWidget {
+  const _DebtForm(this.v);
+
+  final CardView v;
+
+  @override
+  ConsumerState<_DebtForm> createState() => _DebtFormState();
+}
+
+class _DebtFormState extends ConsumerState<_DebtForm> {
+  // Read in initState: controllers may first be touched in dispose.
+  late final AppPrefs _prefs;
+  late final _debt = TextEditingController(
+    text: amountPrefill(widget.v.debtKurus, _prefs),
+  );
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = ref.read(prefsProvider);
+  }
+
+  @override
+  void dispose() {
+    _debt.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final (debt, ok) = readAmount(
+      _debt.text,
+      blank: blankMeans(widget.v.debtKurus, _prefs, 0),
+    );
+    setState(() => _error = ok ? null : 'Tutarı 1.250,50 gibi yaz.');
+    if (!ok) {
+      Haptics.play(Haptic.error);
+      return;
+    }
+    setState(() => _saving = true);
+    final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
+    final sheet = SheetController.of(context);
+    final card = widget.v.card;
+    try {
+      await repo.correctDebt(card.id, debt!);
+      undoToast(
+        toast,
+        '${card.name} borcu düzeltildi',
+        () => repo.restore(card),
+      );
+      // The user may have closed the sheet while it saved.
+      if (mounted) sheet.close();
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      failedToast(toast);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      MTextField(
+        label: '${widget.v.card.name} kartında şu an ne kadar borç var? (₺)',
+        controller: _debt,
+        hint: amountHint(widget.v.debtKurus, _prefs, null),
+        keyboardType: _amountKeys,
+        errorText: _error,
+        autofocus: true,
+      ),
+      const SizedBox(height: 12),
+      const FormNote(
+        'Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.',
+      ),
+      const SizedBox(height: 12),
+      MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
+    ],
+  );
+}

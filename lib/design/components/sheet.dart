@@ -5,14 +5,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons.g.dart';
 import '../tokens.dart';
+import '../haptics.dart';
 import 'button.dart';
 
 /// One screen inside a bottom sheet.
 class SheetPage {
-  const SheetPage({required this.title, required this.builder});
+  const SheetPage({
+    required this.title,
+    required this.builder,
+    this.header,
+    this.padded = true,
+  });
 
   final String title;
   final WidgetBuilder builder;
+
+  /// Replaces the visible title in the sheet header; [title] stays the route's
+  /// semantic label.
+  final WidgetBuilder? header;
+
+  /// Whether the sheet body gets the default 20 px horizontal padding.
+  final bool padded;
 }
 
 /// Lets a sheet's content move between pages or close the sheet.
@@ -144,7 +157,13 @@ class _SheetViewState extends State<_SheetView>
   }
 
   @override
-  void close<R>([R? result]) => Navigator.of(context).pop(result);
+  void close<R>([R? result]) {
+    // A save can finish while the sheet is already on its way out; popping
+    // then would remove the page underneath.
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      Navigator.of(context).pop(result);
+    }
+  }
 
   static double _resisted(double raw) => raw >= 0 ? raw : -math.sqrt(-raw) * 2;
 
@@ -154,10 +173,14 @@ class _SheetViewState extends State<_SheetView>
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
+    final before = _raw;
     setState(() {
       _raw += details.primaryDelta!;
       _offset = _resisted(_raw);
     });
+    // A bump where letting go starts to close the sheet.
+    final threshold = _sheetKey.currentContext!.size!.height * _dismissFraction;
+    if (before <= threshold && _raw > threshold) Haptics.play(Haptic.grab);
   }
 
   void _onDragEnd(DragEndDetails details) {
@@ -355,13 +378,18 @@ class _SheetViewState extends State<_SheetView>
                 else
                   const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    _pages[top].title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge!
-                        .copyWith(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                  child: _pages[top].header != null
+                      ? Builder(builder: _pages[top].header!)
+                      : Text(
+                          _pages[top].title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge!
+                              .copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
                 ),
                 MIconButton(
                   icon: Lu.x,
@@ -423,7 +451,12 @@ class _SheetBodyState extends State<_SheetBody> {
         onNotification: _onMetrics,
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(20, 8, 20, widget.bottomPadding),
+          padding: EdgeInsets.fromLTRB(
+            widget.page.padded ? 20 : 0,
+            8,
+            widget.page.padded ? 20 : 0,
+            widget.bottomPadding,
+          ),
           child: Builder(builder: widget.page.builder),
         ),
       ),

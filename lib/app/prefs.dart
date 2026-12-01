@@ -1,11 +1,107 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format/money.dart';
 import '../data/db/providers.dart';
+import '../design/components/toast.dart';
+import '../design/haptics.dart';
 
 const _themeKey = 'theme_mode';
 const _kurusKey = 'show_kurus';
 const _hideKey = 'hide_amounts';
+const _hapticsKey = 'haptics';
+const _budgetWarnKey = 'budget_warn_percent';
+const _openAddKey = 'open_add_on_launch';
+const _eveningKey = 'notify_evening';
+const _eveningHourKey = 'notify_evening_hour';
+const _statementKey = 'notify_statement';
+const _dueKey = 'notify_due';
+const _writtenKey = 'notify_written';
+const _budgetKey = 'notify_budget';
+
+/// The hours the evening reminder can be set to.
+const eveningHours = [20, 21, 22];
+
+/// Which phone notifications the user wants.
+@immutable
+class NoticePrefs {
+  const NoticePrefs({
+    this.evening = true,
+    this.eveningHour = 21,
+    this.statement = true,
+    this.due = true,
+    this.written = false,
+    this.budget = false,
+  });
+
+  factory NoticePrefs.fromSettings(Map<String, String> s) {
+    const defaults = NoticePrefs();
+    bool flag(String key, bool fallback) => switch (s[key]) {
+      '1' => true,
+      '0' => false,
+      _ => fallback,
+    };
+    final hour = int.tryParse(s[_eveningHourKey] ?? '');
+    return NoticePrefs(
+      evening: flag(_eveningKey, defaults.evening),
+      eveningHour: eveningHours.contains(hour) ? hour! : defaults.eveningHour,
+      statement: flag(_statementKey, defaults.statement),
+      due: flag(_dueKey, defaults.due),
+      written: flag(_writtenKey, defaults.written),
+      budget: flag(_budgetKey, defaults.budget),
+    );
+  }
+
+  /// An evening reminder on a day without a record, at [eveningHour].
+  final bool evening;
+  final int eveningHour;
+
+  /// Asking for the statement amount on a cut day, and the payment due.
+  final bool statement, due;
+
+  /// A recurring record falling due, and a budget limit reached.
+  final bool written, budget;
+
+  /// Anything switched on at all.
+  bool get any => evening || statement || due || written || budget;
+
+  Map<String, String> get settings {
+    String flag(bool value) => value ? '1' : '0';
+    return {
+      _eveningKey: flag(evening),
+      _eveningHourKey: '$eveningHour',
+      _statementKey: flag(statement),
+      _dueKey: flag(due),
+      _writtenKey: flag(written),
+      _budgetKey: flag(budget),
+    };
+  }
+
+  NoticePrefs copyWith({
+    bool? evening,
+    int? eveningHour,
+    bool? statement,
+    bool? due,
+    bool? written,
+    bool? budget,
+  }) => NoticePrefs(
+    evening: evening ?? this.evening,
+    eveningHour: eveningHour ?? this.eveningHour,
+    statement: statement ?? this.statement,
+    due: due ?? this.due,
+    written: written ?? this.written,
+    budget: budget ?? this.budget,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is NoticePrefs && mapEquals(other.settings, settings);
+
+  @override
+  int get hashCode =>
+      Object.hash(evening, eveningHour, statement, due, written, budget);
+}
 
 /// What the user chose in settings.
 @immutable
@@ -14,6 +110,10 @@ class AppPrefs {
     this.themeMode = ThemeMode.system,
     this.showKurus = true,
     this.hideAmounts = false,
+    this.haptics = true,
+    this.budgetWarn = 90,
+    this.openAddOnLaunch = false,
+    this.notices = const NoticePrefs(),
   });
 
   /// Reads stored settings; anything unknown keeps its default.
@@ -29,21 +129,58 @@ class AppPrefs {
           ThemeMode.values.asNameMap()[s[_themeKey]] ?? defaults.themeMode,
       showKurus: flag(_kurusKey, defaults.showKurus),
       hideAmounts: flag(_hideKey, defaults.hideAmounts),
+      haptics: flag(_hapticsKey, defaults.haptics),
+      budgetWarn: switch (s[_budgetWarnKey]) {
+        '80' => 80,
+        '100' => 100,
+        _ => defaults.budgetWarn,
+      },
+      openAddOnLaunch: flag(_openAddKey, defaults.openAddOnLaunch),
+      notices: NoticePrefs.fromSettings(s),
     );
   }
 
   final ThemeMode themeMode;
   final bool showKurus;
   final bool hideAmounts;
+  final bool haptics;
+
+  /// The share of a budget limit, in percent, where the warning starts: 80, 90
+  /// or 100.
+  final int budgetWarn;
+
+  /// Whether the app starts on the add expense sheet.
+  final bool openAddOnLaunch;
+
+  final NoticePrefs notices;
 
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? showKurus,
     bool? hideAmounts,
+    bool? haptics,
+    int? budgetWarn,
+    bool? openAddOnLaunch,
+    NoticePrefs? notices,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     showKurus: showKurus ?? this.showKurus,
     hideAmounts: hideAmounts ?? this.hideAmounts,
+    haptics: haptics ?? this.haptics,
+    budgetWarn: budgetWarn ?? this.budgetWarn,
+    openAddOnLaunch: openAddOnLaunch ?? this.openAddOnLaunch,
+    notices: notices ?? this.notices,
+  );
+}
+
+extension MoneyPrefs on AppPrefs {
+  /// [kurus] formatted the way the user asked: kuruş shown or not, digits
+  /// hidden or not.
+  String money(int kurus, {bool plusSign = false}) => formatMoney(
+    kurus,
+    showKurus: showKurus,
+    hidden: hideAmounts,
+    plusSign: plusSign,
   );
 }
 
@@ -69,23 +206,58 @@ class PrefsNotifier extends Notifier<AppPrefs> {
   @override
   AppPrefs build() => ref.watch(initialPrefsProvider);
 
-  Future<void> setThemeMode(ThemeMode mode) {
-    state = state.copyWith(themeMode: mode);
-    return _store(_themeKey, mode.name);
+  Future<void> setThemeMode(ThemeMode mode) =>
+      _change(state.copyWith(themeMode: mode), _themeKey, mode.name);
+
+  Future<void> setShowKurus(bool value) =>
+      _change(state.copyWith(showKurus: value), _kurusKey, value ? '1' : '0');
+
+  Future<void> setHideAmounts(bool value) =>
+      _change(state.copyWith(hideAmounts: value), _hideKey, value ? '1' : '0');
+
+  Future<void> setHaptics(bool value) =>
+      _change(state.copyWith(haptics: value), _hapticsKey, value ? '1' : '0');
+
+  Future<void> setBudgetWarn(int percent) =>
+      _change(state.copyWith(budgetWarn: percent), _budgetWarnKey, '$percent');
+
+  Future<void> setOpenAddOnLaunch(bool value) => _change(
+    state.copyWith(openAddOnLaunch: value),
+    _openAddKey,
+    value ? '1' : '0',
+  );
+
+  Future<void> setNotices(NoticePrefs notices) =>
+      _changeAll(state.copyWith(notices: notices), notices.settings);
+
+  /// Reads the stored settings again, after the data was replaced.
+  Future<void> reload() async {
+    final stored = await ref.read(databaseProvider).readSettings();
+    if (ref.mounted) state = AppPrefs.fromSettings(stored);
   }
 
-  Future<void> setShowKurus(bool value) {
-    state = state.copyWith(showKurus: value);
-    return _store(_kurusKey, value ? '1' : '0');
-  }
+  Future<void> _change(AppPrefs next, String key, String value) =>
+      _changeAll(next, {key: value});
 
-  Future<void> setHideAmounts(bool value) {
-    state = state.copyWith(hideAmounts: value);
-    return _store(_hideKey, value ? '1' : '0');
+  /// Shows [next] at once; if saving fails, goes back and says so.
+  Future<void> _changeAll(AppPrefs next, Map<String, String> values) async {
+    final previous = state;
+    state = next;
+    try {
+      final db = ref.read(databaseProvider);
+      await db.transaction(() async {
+        for (final MapEntry(:key, :value) in values.entries) {
+          await db.setSetting(key, value);
+        }
+      });
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      ref
+          .read(toastProvider.notifier)
+          .show('Ayar kaydedilemedi.', haptic: Haptic.error);
+    }
   }
-
-  Future<void> _store(String key, String value) =>
-      ref.read(databaseProvider).setSetting(key, value);
 }
 
 final prefsProvider = NotifierProvider<PrefsNotifier, AppPrefs>(

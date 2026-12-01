@@ -47,13 +47,30 @@ void main() {
   testWidgets('shows the message and disappears after 4500 ms', (t) async {
     await pump(t);
     toast().show('Kaydedildi');
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 4499));
+    expect(container.read(toastProvider), isNotNull);
+    expect(find.text('Geri al'), findsNothing);
     expect(find.text('Kaydedildi'), findsOneWidget);
-    await t.pump(const Duration(milliseconds: 4000));
-    expect(find.text('Kaydedildi'), findsOneWidget);
-    await t.pump(const Duration(milliseconds: 500));
-    await t.pumpAndSettle();
+    await t.pump(const Duration(milliseconds: 2));
+    expect(container.read(toastProvider), isNull);
+    await t.pump(Motion.toast);
+    await t.pump(const Duration(milliseconds: 1));
     expect(find.text('Kaydedildi'), findsNothing);
+  });
+
+  testWidgets('fading toast cannot be undone', (t) async {
+    await pump(t);
+    var undone = 0;
+    toast().show('Silindi', onUndo: () => undone++);
+    await t.pumpAndSettle();
+    toast().dismiss();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Geri al'), findsOneWidget);
+    expect(find.text('Geri al').hitTestable(), findsNothing);
+    await t.tap(find.text('Geri al'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(undone, 0);
   });
 
   testWidgets('Geri al runs the callback once and hides the toast', (t) async {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../tokens.dart';
 import 'pressable.dart';
 
@@ -29,6 +30,7 @@ class MSwitchRow extends StatelessWidget {
         toggled: value,
         child: Pressable(
           onTap: () => onChanged(!value),
+          haptic: Haptic.select,
           insetRing: true,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 52),

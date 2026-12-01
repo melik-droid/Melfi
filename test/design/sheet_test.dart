@@ -334,4 +334,71 @@ void main() {
     await t.pumpAndSettle();
     expect(results, ['tamam']);
   });
+
+  testWidgets('a page header replaces the title', (t) async {
+    await open(
+      t,
+      page: SheetPage(
+        title: 'T',
+        header: (_) => const Text('H'),
+        builder: (_) => const Text('gövde'),
+      ),
+    );
+    expect(find.text('H'), findsOneWidget);
+    expect(find.text('T'), findsNothing);
+    expect(find.bySemanticsLabel('T'), findsOneWidget);
+  });
+
+  testWidgets('padded: false spans the full sheet width', (t) async {
+    await open(
+      t,
+      page: SheetPage(
+        title: 'T',
+        padded: false,
+        builder: (_) => const SizedBox(
+          key: Key('fullBleed'),
+          width: double.infinity,
+          height: 40,
+        ),
+      ),
+    );
+    expect(
+      t.getSize(find.byKey(const Key('fullBleed'))).width,
+      t.getSize(find.byKey(sheet)).width,
+    );
+  });
+
+  testWidgets('close during the exit leaves the page underneath', (t) async {
+    late SheetController controller;
+    await t.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => MButton(
+            label: 'Aç',
+            onPressed: () => showMelfiSheet<void>(
+              context,
+              SheetPage(
+                title: 'T',
+                builder: (context) {
+                  controller = SheetController.of(context);
+                  return const Text('İçerik');
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Aç'));
+    await t.pumpAndSettle();
+
+    controller.close<void>();
+    await t.pump(const Duration(milliseconds: 100));
+    controller.close<void>();
+    await t.pumpAndSettle();
+
+    expect(t.takeException(), isNull);
+    expect(find.text('Aç'), findsOneWidget);
+    expect(find.text('İçerik'), findsNothing);
+  });
 }

@@ -51,3 +51,7 @@ app.*.map.json
 # Secrets
 .env
 .env.*
+
+# Downloaded by tool/setup_web.sh
+/web/sqlite3.wasm
+/web/drift_worker.js

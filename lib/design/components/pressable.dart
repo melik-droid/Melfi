@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../tokens.dart';
 
 /// The base of everything tappable: press feedback, keyboard activation and a
@@ -12,6 +13,7 @@ class Pressable extends StatefulWidget {
     this.semanticLabel,
     this.borderRadius = BorderRadius.zero,
     this.insetRing = false,
+    this.haptic,
   });
 
   final Widget child;
@@ -25,6 +27,9 @@ class Pressable extends StatefulWidget {
 
   /// Draws the focus ring inside the child, for rows inside a clipped card.
   final bool insetRing;
+
+  /// What a tap feels like; ordinary buttons stay silent.
+  final Haptic? haptic;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -41,7 +46,13 @@ class _PressableState extends State<Pressable> {
     if (_pressed != value) setState(() => _pressed = value);
   }
 
-  void _activate() => widget.onTap?.call();
+  void _activate() {
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    final haptic = widget.haptic;
+    if (haptic != null) Haptics.play(haptic);
+    onTap();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +65,7 @@ class _PressableState extends State<Pressable> {
       enabled: enabled,
       label: widget.semanticLabel,
       excludeSemantics: widget.semanticLabel != null,
-      onTap: widget.onTap,
+      onTap: enabled ? _activate : null,
       child: FocusableActionDetector(
         enabled: enabled,
         mouseCursor: enabled
@@ -71,7 +82,7 @@ class _PressableState extends State<Pressable> {
         onShowFocusHighlight: (value) => setState(() => _focused = value),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
+          onTap: enabled ? _activate : null,
           onTapDown: enabled ? (_) => _setPressed(true) : null,
           onTapUp: enabled ? (_) => _setPressed(false) : null,
           onTapCancel: enabled ? () => _setPressed(false) : null,

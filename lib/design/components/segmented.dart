@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../tokens.dart';
 import 'pressable.dart';
 
@@ -88,7 +89,9 @@ class MSegmented<T> extends StatelessWidget {
                                   Radii.segmentThumb,
                                 ),
                                 onTap: () {
-                                  if (i != selected) onChanged(segment.value);
+                                  if (i == selected) return;
+                                  Haptics.play(Haptic.select);
+                                  onChanged(segment.value);
                                 },
                                 child: Center(
                                   child: Padding(

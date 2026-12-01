@@ -1,24 +1,36 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/format/text.dart';
 import 'database.dart';
 
+/// A fixed id for a seeded row: the same on every device, and a real UUID so
+/// it fits a `uuid` column when sync arrives.
+String seedId(String name) =>
+    const Uuid().v5(Namespace.url.value, 'melfi/seed/$name');
+
+/// The one cash account.
+final cashAccountId = seedId('cash');
+
 /// First-launch rows. Their ids are fixed so two devices that sync later do not
 /// end up with duplicates.
 Future<void> seedDatabase(AppDatabase db) async {
+  final now = db.now();
   await db
       .into(db.accounts)
       .insert(
         AccountsCompanion.insert(
-          id: const Value('seed-cash'),
+          id: Value(cashAccountId),
           name: 'Nakit',
           kind: 'cash',
           openingBalanceKurus: 0,
-          openingAt: DateTime.now(),
+          openingAt: now,
+          createdAt: now,
+          updatedAt: now,
         ),
       );
-  await _categories(db, 'expense', 'exp', _expense);
-  await _categories(db, 'income', 'inc', _income);
+  await _categories(db, now, 'expense', 'exp', _expense);
+  await _categories(db, now, 'income', 'inc', _income);
 }
 
 typedef _Seed = (String name, String icon, List<String> keywords);
@@ -46,6 +58,7 @@ const List<_Seed> _income = [
 
 Future<void> _categories(
   AppDatabase db,
+  DateTime now,
   String kind,
   String prefix,
   List<_Seed> seeds,
@@ -55,7 +68,7 @@ Future<void> _categories(
         .into(db.categories)
         .insert(
           CategoriesCompanion.insert(
-            id: Value('seed-cat-$prefix-$index'),
+            id: Value(seedId('cat-$prefix-$index')),
             name: name,
             nameKey: trLower(name),
             kind: kind,
@@ -63,6 +76,8 @@ Future<void> _categories(
             keywords: Value(keywords),
             isFallback: Value(name == 'Diğer'),
             sortOrder: Value(index),
+            createdAt: now,
+            updatedAt: now,
           ),
         );
   }

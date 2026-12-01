@@ -1,0 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/ledger/ledger_model.dart';
+import '../features/recurring/recurring_model.dart';
+import '../features/wallet/wallet_view.dart';
+import 'prefs.dart';
+
+/// To run after the data was replaced as a whole: forgets what pointed at
+/// records that may be gone, rereads the preferences and writes the recurring
+/// records the new data is due. Safe to keep past the widget that read it.
+final dataResetProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    ref.read(walletViewProvider.notifier).select(null);
+    ref.read(selectedMonthProvider.notifier).thisMonth();
+    await ref.read(prefsProvider.notifier).reload();
+    ref.invalidate(generationProvider);
+  },
+);
