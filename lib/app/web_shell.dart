@@ -266,11 +266,14 @@ class WebTopBar extends ConsumerWidget {
                 ),
               ),
               if (_monthPages.contains(path))
-                MonthSwitcher(
-                  title: viewed.title,
-                  onPrev: viewed > first ? () => month.step(-1) : null,
-                  onNext: viewed < last ? () => month.step(1) : null,
-                  onPick: () => openMonthPicker(context),
+                // The switcher fills what it is given; here it shares a row.
+                IntrinsicWidth(
+                  child: MonthSwitcher(
+                    title: viewed.title,
+                    onPrev: viewed > first ? () => month.step(-1) : null,
+                    onNext: viewed < last ? () => month.step(1) : null,
+                    onPick: () => openMonthPicker(context),
+                  ),
                 ),
             ],
           ),

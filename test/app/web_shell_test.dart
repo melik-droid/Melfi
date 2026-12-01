@@ -72,6 +72,20 @@ void main() {
     expect(find.bySemanticsLabel('Önceki ay'), findsOneWidget);
   });
 
+  testWidgets('the top bar is one row at 1440', (t) async {
+    // The test font is wider than Geist, hence the roomy window.
+    await pumpWebApp(t, size: const Size(1440, 800));
+    final y = t.getCenter(title()).dy;
+    for (final label in ['Sonraki ay', 'Ara veya yaz', 'Gider ekle']) {
+      expect(
+        t.getCenter(find.bySemanticsLabel(label)).dy,
+        moreOrLessEquals(y, epsilon: 1),
+        reason: label,
+      );
+    }
+    expect(t.getTopRight(find.bySemanticsLabel('Gider ekle')).dx, 1416);
+  });
+
   testWidgets('no month switcher on Cüzdan', (t) async {
     await pumpWebApp(t, location: '/cuzdan');
     expect(find.bySemanticsLabel('Önceki ay'), findsNothing);
