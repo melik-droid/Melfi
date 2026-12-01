@@ -451,6 +451,13 @@ class DailyBars extends StatefulWidget {
 class _DailyBarsState extends State<DailyBars> {
   bool _focused = false;
 
+  /// A finger is moving along the bars: a line marks the picked day.
+  bool _scrubbing = false;
+
+  void _scrub(bool on) {
+    if (mounted && on != _scrubbing) setState(() => _scrubbing = on);
+  }
+
   void _step(int by) {
     final next = (widget.selected + by).clamp(1, widget.daily.length);
     if (next != widget.selected) {
@@ -498,8 +505,13 @@ class _DailyBarsState extends State<DailyBars> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) => pickAt(d.localPosition.dx),
-              onHorizontalDragStart: (d) => pickAt(d.localPosition.dx),
+              onHorizontalDragStart: (d) {
+                _scrub(true);
+                pickAt(d.localPosition.dx);
+              },
               onHorizontalDragUpdate: (d) => pickAt(d.localPosition.dx),
+              onHorizontalDragEnd: (_) => _scrub(false),
+              onHorizontalDragCancel: () => _scrub(false),
               child: SizedBox(
                 key: const Key('dailyBars'),
                 height: DailyBars.height,
@@ -539,6 +551,25 @@ class _DailyBarsState extends State<DailyBars> {
                         ],
                       ],
                     ),
+                    if (_scrubbing)
+                      AnimatedPositioned(
+                        duration: reduce ? Duration.zero : Motion.scrub,
+                        curve: Motion.ui,
+                        // Over the middle of the picked bar.
+                        left:
+                            (selected - 1) * step +
+                            (step - DailyBars.gap) / 2 -
+                            0.5,
+                        width: 1,
+                        top: -4,
+                        bottom: -2,
+                        child: IgnorePointer(
+                          child: ColoredBox(
+                            key: const Key('barsHairline'),
+                            color: c.accent.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ),
                     if (_focused)
                       Positioned(
                         left: -4,
