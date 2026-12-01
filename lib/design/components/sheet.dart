@@ -13,6 +13,33 @@ import 'button.dart';
 /// things, a panel on the right for looking at one.
 enum SheetPlacement { dialog, panel }
 
+/// Lets a sheet's page body sit on a route: pushing opens it as a sheet, and
+/// there is nothing to pop or close.
+class InlineSheetHost extends StatefulWidget {
+  const InlineSheetHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<InlineSheetHost> createState() => _InlineSheetHostState();
+}
+
+class _InlineSheetHostState extends State<InlineSheetHost>
+    implements SheetController {
+  @override
+  void push(SheetPage page) => showMelfiSheet<void>(context, page);
+
+  @override
+  void pop() {}
+
+  @override
+  void close<T>([T? result]) {}
+
+  @override
+  Widget build(BuildContext context) =>
+      _SheetScope(controller: this, child: widget.child);
+}
+
 /// One screen inside a sheet.
 class SheetPage {
   const SheetPage({

@@ -73,15 +73,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : null;
     final budget = budgetNow == null || budgetNow.isEmpty ? null : budgetNow;
 
+    // The web layout's top bar has the month and the add button.
+    final wide = context.isWide;
+
     return ScreenFrame(
       children: [
-        HomeHeader(
-          title: viewed.title,
-          onPick: () => openMonthPicker(context),
-          onSettings: () => showMelfiSheet<void>(context, settingsPage()),
-        ),
+        if (!wide)
+          HomeHeader(
+            title: viewed.title,
+            onPick: () => openMonthPicker(context),
+            onSettings: () => showMelfiSheet<void>(context, settingsPage()),
+          ),
         if (!isCurrent) ...[
-          const SizedBox(height: 8),
+          if (!wide) const SizedBox(height: 8),
           PastMonthBanner(
             onBack: () => ref.read(selectedMonthProvider.notifier).thisMonth(),
           ),
@@ -94,17 +98,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             prefs: prefs,
             selectedDay: day,
             onPickDay: (d) => setState(() => _picked = d),
-            onToggleHide: () => ref
-                .read(prefsProvider.notifier)
-                .setHideAmounts(!prefs.hideAmounts),
+            onToggleHide: wide
+                ? null
+                : () => ref
+                      .read(prefsProvider.notifier)
+                      .setHideAmounts(!prefs.hideAmounts),
           ),
           const SizedBox(height: 12),
         ] else if (ledgerValue.hasError)
           const EmptyState(message: 'Özet açılamadı.'),
-        AddButtons(
-          onExpense: () => openEntry(context),
-          onIncome: () => openEntry(context, kind: EntryKind.income),
-        ),
+        if (!wide)
+          AddButtons(
+            onExpense: () => openEntry(context),
+            onIncome: () => openEntry(context, kind: EntryKind.income),
+          ),
         // Warnings speak about now, so a past month leaves them out.
         if (isCurrent && wallet != null)
           for (final v in wallet.warnings) ...[

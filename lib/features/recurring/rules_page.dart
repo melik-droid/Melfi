@@ -15,16 +15,16 @@ import 'rule_form.dart';
 
 /// Every recurring rule, with what they add up to.
 SheetPage rulesPage() =>
-    SheetPage(title: 'Tekrarlayanlar', builder: (_) => const _Rules());
+    SheetPage(title: 'Tekrarlayanlar', builder: (_) => const RulesBody());
 
-class _Rules extends ConsumerStatefulWidget {
-  const _Rules();
+class RulesBody extends ConsumerStatefulWidget {
+  const RulesBody({super.key});
 
   @override
-  ConsumerState<_Rules> createState() => _RulesState();
+  ConsumerState<RulesBody> createState() => _RulesBodyState();
 }
 
-class _RulesState extends ConsumerState<_Rules> {
+class _RulesBodyState extends ConsumerState<RulesBody> {
   /// null | expense | income
   String? _kind;
 

@@ -19,10 +19,11 @@ import 'setting_row.dart';
 
 /// The root Ayarlar sheet page.
 SheetPage settingsPage() =>
-    SheetPage(title: 'Ayarlar', builder: (_) => const _Settings());
+    SheetPage(title: 'Ayarlar', builder: (_) => const SettingsBody());
 
-class _Settings extends ConsumerWidget {
-  const _Settings();
+/// The grouped settings rows, in the sheet and on the web page.
+class SettingsBody extends ConsumerWidget {
+  const SettingsBody({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

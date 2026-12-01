@@ -164,7 +164,7 @@ class HeroCard extends StatelessWidget {
     required this.prefs,
     required this.selectedDay,
     required this.onPickDay,
-    required this.onToggleHide,
+    this.onToggleHide,
   });
 
   final MonthLedger ledger;
@@ -176,7 +176,9 @@ class HeroCard extends StatelessWidget {
   /// The picked day, 1-based.
   final int selectedDay;
   final ValueChanged<int> onPickDay;
-  final VoidCallback onToggleHide;
+
+  /// Null leaves the eye out: the web layout's top bar has it.
+  final VoidCallback? onToggleHide;
 
   String _dayText(int day) =>
       '$day ${monthName(ledger.month.month)} · '
@@ -225,24 +227,25 @@ class HeroCard extends StatelessWidget {
                             style: walletText(context, 13, color: c.muted),
                           ),
                         ),
-                        Pressable(
-                          semanticLabel: prefs.hideAmounts
-                              ? 'Tutarları göster'
-                              : 'Tutarları gizle',
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: onToggleHide,
-                          haptic: Haptic.select,
-                          child: SizedBox.square(
-                            dimension: 44,
-                            child: Center(
-                              child: Icon(
-                                prefs.hideAmounts ? Lu.eyeOff : Lu.eye,
-                                size: 16,
-                                color: c.muted,
+                        if (onToggleHide != null)
+                          Pressable(
+                            semanticLabel: prefs.hideAmounts
+                                ? 'Tutarları göster'
+                                : 'Tutarları gizle',
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: onToggleHide,
+                            haptic: Haptic.select,
+                            child: SizedBox.square(
+                              dimension: 44,
+                              child: Center(
+                                child: Icon(
+                                  prefs.hideAmounts ? Lu.eyeOff : Lu.eye,
+                                  size: 16,
+                                  color: c.muted,
+                                ),
                               ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),

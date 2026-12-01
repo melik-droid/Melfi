@@ -30,18 +30,21 @@ class BudgetScreen extends ConsumerWidget {
 
     return ScreenFrame(
       children: [
-        const ScreenTitle('Bütçe'),
-        const SizedBox(height: 8),
-        MonthSwitcher(
-          title: viewed.title,
-          onPrev: viewed > first
-              ? () => ref.read(selectedMonthProvider.notifier).step(-1)
-              : null,
-          onNext: viewed < last
-              ? () => ref.read(selectedMonthProvider.notifier).step(1)
-              : null,
-          onPick: () => openMonthPicker(context),
-        ),
+        // The web layout's top bar has the title and the month.
+        if (!context.isWide) ...[
+          const ScreenTitle('Bütçe'),
+          const SizedBox(height: 8),
+          MonthSwitcher(
+            title: viewed.title,
+            onPrev: viewed > first
+                ? () => ref.read(selectedMonthProvider.notifier).step(-1)
+                : null,
+            onNext: viewed < last
+                ? () => ref.read(selectedMonthProvider.notifier).step(1)
+                : null,
+            onPick: () => openMonthPicker(context),
+          ),
+        ],
         if (budget == null) ...[
           if (value.hasError) const EmptyState(message: 'Bütçe açılamadı.'),
         ] else if (budget.isEmpty)

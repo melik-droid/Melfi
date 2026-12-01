@@ -77,11 +77,14 @@ class WalletScreen extends ConsumerWidget {
       children: [
         // Actions drop under the title when the screen is too narrow.
         Wrap(
-          alignment: WrapAlignment.spaceBetween,
+          // The web layout's top bar has the title.
+          alignment: context.isWide
+              ? WrapAlignment.end
+              : WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           runSpacing: 8,
           children: [
-            const ScreenTitle('Cüzdan'),
+            if (!context.isWide) const ScreenTitle('Cüzdan'),
             AnimatedSwitcher(
               duration: reduce
                   ? Duration.zero

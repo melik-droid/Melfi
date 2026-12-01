@@ -120,21 +120,27 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
         ? upcomingRules(ruleViews, today)
         : const <RuleView>[];
 
+    // The web layout's top bar has the title, month and add button.
+    final wide = context.isWide;
+
     return ScreenFrame(
       children: [
-        Row(
-          children: [
-            const Expanded(child: ScreenTitle('Hareketler')),
-            const SizedBox(width: 8),
-            MIconButton(
-              icon: Lu.plus,
-              label: 'Hareket ekle',
-              onPressed: () => openEntry(context),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
+        if (!wide) ...[
+          Row(
+            children: [
+              const Expanded(child: ScreenTitle('Hareketler')),
+              const SizedBox(width: 8),
+              MIconButton(
+                icon: Lu.plus,
+                label: 'Hareket ekle',
+                onPressed: () => openEntry(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         _MonthBar(
+          switcher: !wide,
           title: viewed.title,
           totals: totals,
           prefs: prefs,
@@ -250,8 +256,11 @@ class _MonthBar extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
     required this.onPick,
+    required this.switcher,
   });
 
+  /// Whether the month is picked here; else only the totals show.
+  final bool switcher;
   final String title;
   final MonthTotals totals;
   final AppPrefs prefs;
@@ -266,12 +275,14 @@ class _MonthBar extends StatelessWidget {
       builder: (context, box) => Row(
         children: [
           Expanded(
-            child: MonthSwitcher(
-              title: title,
-              onPrev: onPrev,
-              onNext: onNext,
-              onPick: onPick,
-            ),
+            child: switcher
+                ? MonthSwitcher(
+                    title: title,
+                    onPrev: onPrev,
+                    onNext: onNext,
+                    onPick: onPick,
+                  )
+                : const SizedBox.shrink(),
           ),
           const SizedBox(width: 8),
           ConstrainedBox(

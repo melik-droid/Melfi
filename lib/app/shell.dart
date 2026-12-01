@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../design/design.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_view.dart';
+import 'web_shell.dart';
 
-/// The widest the phone layout gets; the web layout comes later.
+/// The widest the phone layout gets.
 const double _maxWidth = 560;
 
 const List<(String, IconData)> _tabs = [
@@ -45,18 +46,20 @@ class MelfiShell extends ConsumerWidget {
           shell.goBranch(_home);
         }
       },
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maxWidth),
-              child: shell,
+      child: context.isWide
+          ? MelfiWebShell(shell: shell)
+          : Scaffold(
+              body: SafeArea(
+                bottom: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _maxWidth),
+                    child: shell,
+                  ),
+                ),
+              ),
+              bottomNavigationBar: _BottomBar(shell: shell, urgent: urgent),
             ),
-          ),
-        ),
-        bottomNavigationBar: _BottomBar(shell: shell, urgent: urgent),
-      ),
     );
   }
 }
