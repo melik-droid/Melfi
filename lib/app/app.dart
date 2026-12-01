@@ -15,6 +15,7 @@ import '../features/wallet/wallet_view.dart';
 import 'platform.dart';
 import 'prefs.dart';
 import 'router.dart';
+import 'shortcuts.dart';
 
 class MelfiApp extends ConsumerStatefulWidget {
   const MelfiApp({super.key, this.router});
@@ -137,11 +138,16 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ref.watch(prefsProvider.select((p) => p.themeMode)),
       routerConfig: _router,
-      builder: (context, child) => WideLayout(
-        allowed: web,
-        child: Builder(
-          builder: (context) =>
-              ToastHost(bottomOffset: context.isWide ? 24 : 90, child: child!),
+      builder: (context, child) => AppShortcuts(
+        router: _router,
+        child: WideLayout(
+          allowed: web,
+          child: Builder(
+            builder: (context) => ToastHost(
+              bottomOffset: context.isWide ? 24 : 90,
+              child: child!,
+            ),
+          ),
         ),
       ),
     );
