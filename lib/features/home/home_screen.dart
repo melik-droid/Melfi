@@ -35,6 +35,9 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// The narrowest content that gets two columns.
+  static const _twoColumns = 760.0;
+
   /// The day the user picked in the bars, and the month it was picked in.
   int? _picked;
   YearMonth? _pickedIn;
@@ -76,123 +79,177 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The web layout's top bar has the month and the add button.
     final wide = context.isWide;
 
-    return ScreenFrame(
-      children: [
-        if (!wide)
-          HomeHeader(
-            title: viewed.title,
-            onPick: () => openMonthPicker(context),
-            onSettings: () => showMelfiSheet<void>(context, settingsPage()),
-          ),
-        if (!isCurrent) ...[
-          if (!wide) const SizedBox(height: 8),
-          PastMonthBanner(
-            onBack: () => ref.read(selectedMonthProvider.notifier).thisMonth(),
-          ),
-        ],
-        const SizedBox(height: 14),
-        if (ledger != null) ...[
-          HeroCard(
-            ledger: ledger,
-            label: isCurrent ? 'Bu ay kalan' : '${viewed.title} kalanı',
-            prefs: prefs,
-            selectedDay: day,
-            onPickDay: (d) => setState(() => _picked = d),
-            onToggleHide: wide
-                ? null
-                : () => ref
-                      .read(prefsProvider.notifier)
-                      .setHideAmounts(!prefs.hideAmounts),
-          ),
-          const SizedBox(height: 12),
-        ] else if (ledgerValue.hasError)
-          const EmptyState(message: 'Özet açılamadı.'),
-        if (!wide)
-          AddButtons(
-            onExpense: () => openEntry(context),
-            onIncome: () => openEntry(context, kind: EntryKind.income),
-          ),
-        // Warnings speak about now, so a past month leaves them out.
-        if (isCurrent && wallet != null)
-          for (final v in wallet.warnings) ...[
-            const SizedBox(height: 10),
-            DueStrip(
-              view: v,
-              onOpen: () => _openWallet((view) => view.showCard(v.card.id)),
-            ),
-          ],
-        if (pending.isNotEmpty && lookup != null) ...[
-          const SizedBox(height: 16),
-          PendingList(views: [for (final m in pending) moveView(m, lookup)]),
-        ],
-        if (wallet != null) ...[
-          const SizedBox(height: 12),
-          BalanceRow(
-            total: wallet.totalBalance,
-            totalText: prefs.money(wallet.totalBalance),
-            summary: [
-              for (final a in wallet.accounts)
-                '${a.account.name} ${prefs.money(a.balanceKurus)}',
-            ].join(' · '),
-            onTap: () => _openWallet((view) => view.showAccounts()),
-          ),
-          if (wallet.cards.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionHeader(
-              title: 'Kartlar',
-              action: 'Cüzdan · borç ${prefs.money(wallet.totalDebt)}',
-              onAction: () => _openWallet((view) {
-                view.showPart(WalletPart.cards);
-                view.select(null);
-              }),
-            ),
-            CardsStrip(
-              cards: wallet.cards,
-              prefs: prefs,
-              onOpen: (id) => _openWallet((view) => view.showCard(id)),
-            ),
-          ],
-        ],
-        if (budget != null || upcoming.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          PlanCard(
-            key: const Key('planCard'),
-            budget: budget,
-            rules: upcoming,
-            prefs: prefs,
-            onBudget: () => context.go('/butce'),
-          ),
-        ],
-        if (ledger != null && ledger.moves.isNotEmpty) ...[
+    // Each block is built once; the phone stacks them in this order, and a
+    // wide enough page splits them into two columns.
+    final header = <Widget>[
+      if (!wide)
+        HomeHeader(
+          title: viewed.title,
+          onPick: () => openMonthPicker(context),
+          onSettings: () => showMelfiSheet<void>(context, settingsPage()),
+        ),
+    ];
+    final banner = <Widget>[
+      if (!isCurrent) ...[
+        if (!wide) const SizedBox(height: 8),
+        PastMonthBanner(
+          onBack: () => ref.read(selectedMonthProvider.notifier).thisMonth(),
+        ),
+      ],
+    ];
+    final hero = <Widget>[
+      const SizedBox(height: 14),
+      if (ledger != null) ...[
+        HeroCard(
+          ledger: ledger,
+          label: isCurrent ? 'Bu ay kalan' : '${viewed.title} kalanı',
+          prefs: prefs,
+          selectedDay: day,
+          onPickDay: (d) => setState(() => _picked = d),
+          onToggleHide: wide
+              ? null
+              : () => ref
+                    .read(prefsProvider.notifier)
+                    .setHideAmounts(!prefs.hideAmounts),
+        ),
+        const SizedBox(height: 12),
+      ] else if (ledgerValue.hasError)
+        const EmptyState(message: 'Özet açılamadı.'),
+      if (!wide)
+        AddButtons(
+          onExpense: () => openEntry(context),
+          onIncome: () => openEntry(context, kind: EntryKind.income),
+        ),
+    ];
+    final alerts = <Widget>[
+      // Warnings speak about now, so a past month leaves them out.
+      if (isCurrent && wallet != null)
+        for (final v in wallet.warnings) ...[
           const SizedBox(height: 10),
-          RecapCard(
-            title: '${monthName(viewed.month)} özeti',
-            onTap: () => showMelfiSheet<void>(context, summaryPage(viewed)),
+          DueStrip(
+            view: v,
+            onOpen: () => _openWallet((view) => view.showCard(v.card.id)),
           ),
         ],
-        if (ledger != null) ...[
+      if (pending.isNotEmpty && lookup != null) ...[
+        const SizedBox(height: 16),
+        PendingList(views: [for (final m in pending) moveView(m, lookup)]),
+      ],
+    ];
+    final money = <Widget>[
+      if (wallet != null) ...[
+        const SizedBox(height: 12),
+        BalanceRow(
+          total: wallet.totalBalance,
+          totalText: prefs.money(wallet.totalBalance),
+          summary: [
+            for (final a in wallet.accounts)
+              '${a.account.name} ${prefs.money(a.balanceKurus)}',
+          ].join(' · '),
+          onTap: () => _openWallet((view) => view.showAccounts()),
+        ),
+        if (wallet.cards.isNotEmpty) ...[
           const SizedBox(height: 16),
           SectionHeader(
-            title: 'Son hareketler',
-            action: 'Tümü',
-            onAction: () => context.go('/hareketler'),
+            title: 'Kartlar',
+            action: 'Cüzdan · borç ${prefs.money(wallet.totalDebt)}',
+            onAction: () => _openWallet((view) {
+              view.showPart(WalletPart.cards);
+              view.select(null);
+            }),
           ),
-          const SizedBox(height: 4),
-          if (ledger.moves.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Bu ayda kayıt yok.',
-                style: walletText(context, 13, color: c.muted),
-              ),
-            )
-          else
-            MoveList([
-              for (final v in ledger.moves.take(4))
-                MoveRow(view: v, onTap: () => openMove(context, v.move.id)),
-            ]),
+          CardsStrip(
+            cards: wallet.cards,
+            prefs: prefs,
+            onOpen: (id) => _openWallet((view) => view.showCard(id)),
+          ),
         ],
+      ],
+      if (budget != null || upcoming.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        PlanCard(
+          key: const Key('planCard'),
+          budget: budget,
+          rules: upcoming,
+          prefs: prefs,
+          onBudget: () => context.go('/butce'),
+        ),
+      ],
+      if (ledger != null && ledger.moves.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        RecapCard(
+          title: '${monthName(viewed.month)} özeti',
+          onTap: () => showMelfiSheet<void>(context, summaryPage(viewed)),
+        ),
+      ],
+    ];
+    final recent = <Widget>[
+      if (ledger != null) ...[
+        const SizedBox(height: 16),
+        SectionHeader(
+          title: 'Son hareketler',
+          action: 'Tümü',
+          onAction: () => context.go('/hareketler'),
+        ),
+        const SizedBox(height: 4),
+        if (ledger.moves.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'Bu ayda kayıt yok.',
+              style: walletText(context, 13, color: c.muted),
+            ),
+          )
+        else
+          MoveList([
+            for (final v in ledger.moves.take(wide ? 7 : 4))
+              MoveRow(view: v, onTap: () => openMove(context, v.move.id)),
+          ]),
+      ],
+    ];
+    final stacked = [
+      ...header,
+      ...banner,
+      ...hero,
+      ...alerts,
+      ...money,
+      ...recent,
+    ];
+
+    if (!wide) return ScreenFrame(children: stacked);
+    return ScreenFrame(
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth < _twoColumns) return _Blocks(stacked);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: _Blocks([...banner, ...hero, ...alerts, ...recent]),
+                ),
+                const SizedBox(width: 16),
+                Expanded(flex: 2, child: _Blocks(money)),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
+}
+
+/// Blocks under each other, without the gap the first one would put above.
+class _Blocks extends StatelessWidget {
+  const _Blocks(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: children.firstOrNull is SizedBox ? children.sublist(1) : children,
+  );
 }

@@ -23,6 +23,7 @@ Future<AppDatabase> pumpWebApp(
   Wallet? wallet,
   FakeMoves? moves,
   FakeRecurring? recurring,
+  FakeCategories? categories,
   bool phone = false,
 }) async {
   t.view.physicalSize = size;
@@ -44,6 +45,7 @@ Future<AppDatabase> pumpWebApp(
           wallet: wallet ?? testWallet(),
           moves: moves,
           recurring: recurring,
+          categories: categories,
         ),
       ],
       child: MelfiApp(router: router),
