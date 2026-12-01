@@ -1,3 +1,4 @@
+export 'components/animated_rows.dart';
 export 'components/button.dart';
 export 'components/card.dart';
 export 'components/empty_state.dart';

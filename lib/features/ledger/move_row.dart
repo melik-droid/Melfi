@@ -114,25 +114,41 @@ class MoveRow extends ConsumerWidget {
 }
 
 /// Movement rows stacked inside a bordered card with 1 px dividers.
+///
+/// With an [identity], rows carrying a key open and close as they arrive and
+/// leave; a changed identity swaps the list at once.
 class MoveList extends StatelessWidget {
-  const MoveList(this.rows, {super.key});
+  const MoveList(this.rows, {super.key, this.identity});
 
   final List<Widget> rows;
+  final Object? identity;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    Widget line(Widget row, bool first) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!first) Divider(height: 1, thickness: 1, color: c.line),
+        row,
+      ],
+    );
     return MCard(
       padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-            row,
-          ],
-        ],
-      ),
+      child: identity == null
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, row) in rows.indexed) line(row, i == 0),
+              ],
+            )
+          : AnimatedRows<Widget>(
+              items: rows,
+              keyOf: (row) => row.key!,
+              identity: identity,
+              builder: (context, row, first) => line(row, first),
+            ),
     );
   }
 }

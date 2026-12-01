@@ -156,6 +156,39 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
       onChanged: (v) => setState(() => _filter = v),
     );
 
+    // What the list is of: when this changes, the rows do not move one by one.
+    final identity = (
+      viewed,
+      _filter,
+      _query,
+      _scope,
+      ref.watch(pendingProvider).hasValue,
+    );
+
+    Widget day(MoveGroup g, {required bool table, required Object? identity}) =>
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _GroupHeader(
+              label: g.label,
+              expenseKurus: g.expenseKurus,
+              prefs: prefs,
+            ),
+            if (table)
+              MoveTable(g.items, onOpen: (v) => openRecord(context, v.move))
+            else
+              MoveList(identity: identity, [
+                for (final v in g.items)
+                  MoveRow(
+                    key: ValueKey(v.move.id),
+                    view: v,
+                    onTap: () => openRecord(context, v.move),
+                  ),
+              ]),
+          ],
+        );
+
     Widget page(double width) {
       // A wide page shows a table and puts the controls side by side.
       final table = wide && width >= _tableWidth;
@@ -210,31 +243,29 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
           ],
           const SizedBox(height: 4),
           if (upcoming.isNotEmpty) UpcomingGroup(rules: upcoming),
-          if (groups != null && groups.isEmpty && upcoming.isEmpty)
-            _buildEmpty(
-              context,
-              hasQuery: hasQuery,
-              isCurrentMonth: isCurrentMonth,
-            )
-          else if (groups != null) ...[
+          if (groups != null) ...[
             if (table && groups.isNotEmpty) ...[
               const SizedBox(height: 12),
               const MoveTableHeader(),
             ],
-            for (final g in groups) ...[
-              _GroupHeader(
-                label: g.label,
-                expenseKurus: g.expenseKurus,
-                prefs: prefs,
+            // Searching all time can list thousands: those stay lazy and
+            // still.
+            if (scopeAll)
+              for (final g in groups) day(g, table: table, identity: null)
+            else
+              AnimatedRows<MoveGroup>(
+                items: groups,
+                keyOf: (g) => g.label,
+                identity: identity,
+                builder: (context, g, first) =>
+                    day(g, table: table, identity: identity),
               ),
-              if (table)
-                MoveTable(g.items, onOpen: (v) => openRecord(context, v.move))
-              else
-                MoveList([
-                  for (final v in g.items)
-                    MoveRow(view: v, onTap: () => openRecord(context, v.move)),
-                ]),
-            ],
+            if (groups.isEmpty && upcoming.isEmpty)
+              _buildEmpty(
+                context,
+                hasQuery: hasQuery,
+                isCurrentMonth: isCurrentMonth,
+              ),
           ],
         ],
       );

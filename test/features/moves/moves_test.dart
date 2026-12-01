@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
@@ -670,5 +671,47 @@ void main() {
     await t.enterText(searchField(), 'uzun');
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('deleting the only row of a day closes the day', (t) async {
+    final a = mv('a', note: 'Kira', date: DateTime(2026, 11, 20));
+    final b = mv('b', note: 'Kahve', date: DateTime(2026, 11, 18));
+    final container = await pumpMoves(t, moves: [a, b]);
+    final fake = container.read(movesRepoProvider) as FakeMoves;
+    fake.setMoves([b]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Kira'), findsOneWidget);
+    expect(find.textContaining('20 Kasım'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Kira'), findsNothing);
+    expect(find.textContaining('20 Kasım'), findsNothing);
+    expect(find.text('Kahve'), findsOneWidget);
+  });
+
+  testWidgets('deleting the last row of the month closes it too', (t) async {
+    final a = mv('a', note: 'Kira', date: DateTime(2026, 11, 20));
+    final container = await pumpMoves(t, moves: [a]);
+    (container.read(movesRepoProvider) as FakeMoves).setMoves([]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Kira'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Kira'), findsNothing);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+  });
+
+  testWidgets('changing the filter animates nothing', (t) async {
+    await pumpMoves(
+      t,
+      moves: [
+        mv('a', note: 'Kira', date: DateTime(2026, 11, 20)),
+        mv('i', kind: 'income', note: 'Maaş', date: DateTime(2026, 11, 18)),
+      ],
+    );
+    await t.tap(find.text('Gelir'));
+    await t.pump();
+    expect(find.text('Kira'), findsNothing);
+    expect(find.text('Maaş'), findsOneWidget);
   });
 }

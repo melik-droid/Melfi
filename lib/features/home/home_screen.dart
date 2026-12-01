@@ -201,9 +201,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           )
         else
-          MoveList([
+          MoveList(identity: viewed, [
             for (final v in ledger.moves.take(wide ? 7 : 4))
-              MoveRow(view: v, onTap: () => openMove(context, v.move.id)),
+              MoveRow(
+                key: ValueKey(v.move.id),
+                view: v,
+                onTap: () => openMove(context, v.move.id),
+              ),
           ]),
       ],
     ];
