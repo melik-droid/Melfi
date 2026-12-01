@@ -166,4 +166,16 @@ void main() {
     expect(height(t), 0);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('reduced motion keeps the rows that stay', (t) async {
+    await pump(t, ['a', 'b'], reduceMotion: true);
+    Element row(String item) => t.element(find.byKey(Key('row-$item')));
+    final a = row('a'), b = row('b');
+    await change(t, ['a', 'b']);
+    expect(row('a'), same(a));
+    await change(t, ['n', 'b']);
+    expect(row('b'), same(b));
+    expect(find.byKey(const Key('row-a')), findsNothing);
+    expect(height(t), 80);
+  });
 }

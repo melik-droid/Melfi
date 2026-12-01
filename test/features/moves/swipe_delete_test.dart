@@ -360,4 +360,28 @@ void main() {
     expect(find.byType(MoveTable), findsOneWidget);
     expect(find.byType(SwipeToDelete), findsNothing);
   });
+
+  testWidgets('a screen reader scroll deletes nothing, Sil is on the row', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    await pump(t);
+    for (final action in [
+      SemanticsAction.scrollLeft,
+      SemanticsAction.scrollRight,
+    ]) {
+      expect(find.semantics.byAction(action), findsNothing);
+    }
+
+    final row = t.getSemantics(find.bySemanticsLabel(RegExp('^Kira, ')));
+    final data = row.getSemanticsData();
+    const action = CustomSemanticsAction(label: 'Sil');
+    final id = CustomSemanticsAction.getIdentifier(action);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.customSemanticsActionIds, contains(id));
+    row.owner!.performAction(row.id, SemanticsAction.customAction, id);
+    await t.pumpAndSettle();
+    expect(moves.calls, ['remove move:a']);
+    handle.dispose();
+  });
 }

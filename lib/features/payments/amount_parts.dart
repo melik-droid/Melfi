@@ -44,7 +44,7 @@ class TypedAmount {
 
 /// A bottom-sheet body that takes one amount: a line saying what it is for,
 /// the amount, presets, extra choices, a preview, the keypad and the button.
-/// [calendar] takes the place of the preview and keypad while it is open.
+/// While [calendarOpen], [calendar] takes the place of the preview and keypad.
 class AmountSheet extends StatelessWidget {
   const AmountSheet({
     super.key,
@@ -57,6 +57,7 @@ class AmountSheet extends StatelessWidget {
     required this.rows,
     this.warning,
     this.calendar,
+    this.calendarOpen = false,
     required this.button,
   });
 
@@ -71,6 +72,7 @@ class AmountSheet extends StatelessWidget {
   final List<(String, String)> rows;
   final String? warning;
   final Widget? calendar;
+  final bool calendarOpen;
   final Widget button;
 
   @override
@@ -115,11 +117,11 @@ class AmountSheet extends StatelessWidget {
           for (final choice in choices) Padding(padding: side, child: choice),
           const SizedBox(height: 10),
           Unfold(
-            open: days != null,
+            open: calendarOpen,
             child: days == null ? null : Padding(padding: side, child: days),
           ),
           Unfold(
-            open: days == null,
+            open: !calendarOpen,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -617,16 +617,14 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
             ),
             Unfold(
               open: _calendarOpen,
-              child: _calendarOpen
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-                      child: MonthCalendar(
-                        selected: date,
-                        today: today,
-                        onPick: _pickDate,
-                      ),
-                    )
-                  : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                child: MonthCalendar(
+                  selected: date,
+                  today: today,
+                  onPick: _pickDate,
+                ),
+              ),
             ),
             // The calendar takes the place of everything down to the keypad.
             Unfold(

@@ -154,4 +154,42 @@ void main() {
       );
     });
   }
+
+  testWidgets('a baseline row stays put while the figure rolls', (t) async {
+    late StateSetter update;
+    var value = '₺1.000';
+    await t.pumpWidget(
+      host(
+        StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    RollingFigure(value, style: const TextStyle(fontSize: 36)),
+                    const Text('/ limit', style: TextStyle(fontSize: 14)),
+                  ],
+                ),
+                const Text('altta'),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    final limit = t.getTopLeft(find.text('/ limit')).dy;
+    final below = t.getTopLeft(find.text('altta')).dy;
+    update(() => value = '₺9.999');
+    await t.pump();
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 70));
+      expect(t.getTopLeft(find.text('/ limit')).dy, limit, reason: 'frame $i');
+      expect(t.getTopLeft(find.text('altta')).dy, below, reason: 'frame $i');
+    }
+  });
 }

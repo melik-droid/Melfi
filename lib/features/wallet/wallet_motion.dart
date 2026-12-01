@@ -17,9 +17,14 @@ class WalletCollapse extends StatefulWidget {
     this.closeDuration = const Duration(milliseconds: 280),
     this.rise = 6,
     this.curve = Motion.curve,
+    this.mirrorClose = false,
   });
 
   final Curve curve;
+
+  /// Closes at the pace the same part opens, so that one part closing and
+  /// another opening add up to a height that only goes one way.
+  final bool mirrorClose;
   final bool open;
   final Widget? child;
   final Duration openDuration;
@@ -100,7 +105,9 @@ class _WalletCollapseState extends State<WalletCollapse>
 
         final closing = _controller.status == AnimationStatus.reverse;
         final heightT = closing
-            ? Interval(0.0, 0.88, curve: widget.curve).transform(v)
+            ? widget.mirrorClose
+                  ? widget.curve.flipped.transform(v)
+                  : Interval(0.0, 0.88, curve: widget.curve).transform(v)
             : widget.curve.transform(v);
         final fadeT = closing
             ? const Interval(0.55, 1.0, curve: Curves.easeOut).transform(v)
@@ -126,7 +133,8 @@ class _WalletCollapseState extends State<WalletCollapse>
 }
 
 /// A part of a form that opens and closes in place: its height and opacity,
-/// over the shared values. [child] may be null while closed.
+/// over the shared values. [child] may be null while closed; one that is
+/// still given while closing shows what it says now.
 class Unfold extends StatelessWidget {
   const Unfold({super.key, required this.open, required this.child});
 
@@ -139,6 +147,7 @@ class Unfold extends StatelessWidget {
     openDuration: Motion.fold,
     closeDuration: Motion.fold,
     curve: Motion.ui,
+    mirrorClose: true,
     rise: 0,
     // The collapse loosens the width; the part keeps the form's.
     child: child == null

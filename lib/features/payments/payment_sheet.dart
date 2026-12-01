@@ -337,16 +337,15 @@ class _PaymentState extends ConsumerState<_Payment> {
           ),
         ],
         warning: warning,
-        calendar: _calendarOpen
-            ? MonthCalendar(
-                selected: date,
-                today: today,
-                onPick: (day) => setState(() {
-                  _date = day;
-                  _calendarOpen = false;
-                }),
-              )
-            : null,
+        calendarOpen: _calendarOpen,
+        calendar: MonthCalendar(
+          selected: date,
+          today: today,
+          onPick: (day) => setState(() {
+            _date = day;
+            _calendarOpen = false;
+          }),
+        ),
         button: MButton(
           label: 'Ödedim',
           onPressed: canSave

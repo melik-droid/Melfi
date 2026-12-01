@@ -59,11 +59,15 @@ class _AnimatedRowsState<T> extends State<AnimatedRows<T>>
   @override
   void didUpdateWidget(AnimatedRows<T> old) {
     super.didUpdateWidget(old);
-    if (widget.identity != old.identity || context.reduceMotion) {
+    if (widget.identity != old.identity) {
       for (final row in _rows) {
         row.controller?.dispose();
       }
       _rows = _resting();
+      return;
+    }
+    if (context.reduceMotion) {
+      _settle();
       return;
     }
 
@@ -100,6 +104,26 @@ class _AnimatedRowsState<T> extends State<AnimatedRows<T>>
         _run(row, forward: false);
       }
       next.insert(after++, row);
+    }
+    _rows = next;
+  }
+
+  /// Shows [AnimatedRows.items] with nothing moving. Rows that stay are the
+  /// same rows, so they keep their state and the focus.
+  void _settle() {
+    final staying = {
+      for (final row in _rows)
+        if (!row.leaving) row.key: row,
+    };
+    final next = <_Row<T>>[];
+    for (final item in widget.items) {
+      final key = widget.keyOf(item);
+      final row = staying[key];
+      next.add(row == null ? _Row(key, item, _epochs++) : (row..item = item));
+    }
+    for (final row in _rows) {
+      row.controller?.dispose();
+      row.controller = null;
     }
     _rows = next;
   }

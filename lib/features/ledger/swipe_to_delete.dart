@@ -107,54 +107,59 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      customSemanticsActions: {
-        const CustomSemanticsAction(label: 'Sil'): () => unawaited(_delete()),
-      },
-      child: Listener(
-        // Reaches here before the drag hears of it.
-        onPointerCancel: (_) => _taken = true,
-        child: GestureDetector(
-          onHorizontalDragStart: _start,
-          onHorizontalDragUpdate: _update,
-          onHorizontalDragEnd: _end,
-          onHorizontalDragCancel: _cancel,
-          child: ClipRect(
-            child: AnimatedBuilder(
-              animation: _slide,
-              child: ColoredBox(color: c.card, child: widget.child),
-              builder: (context, row) => Stack(
-                children: [
-                  Positioned.fill(
-                    // The strip shows only under a moved row.
-                    child: _slide.value < 0
-                        ? ExcludeSemantics(
-                            child: ColoredBox(
-                              color: c.dangerBar,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 22),
-                                  child: Text(
-                                    'Sil',
-                                    style: walletText(
-                                      context,
-                                      15,
-                                      weight: FontWeight.w600,
-                                      color: Colors.white,
+    // Screen readers get a named action on the row. The drag itself stays
+    // out of the semantics: its "scroll" would swipe the record away.
+    return MergeSemantics(
+      child: Semantics(
+        customSemanticsActions: {
+          const CustomSemanticsAction(label: 'Sil'): () => unawaited(_delete()),
+        },
+        child: Listener(
+          // Reaches here before the drag hears of it.
+          onPointerCancel: (_) => _taken = true,
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onHorizontalDragStart: _start,
+            onHorizontalDragUpdate: _update,
+            onHorizontalDragEnd: _end,
+            onHorizontalDragCancel: _cancel,
+            child: ClipRect(
+              child: AnimatedBuilder(
+                animation: _slide,
+                child: ColoredBox(color: c.card, child: widget.child),
+                builder: (context, row) => Stack(
+                  children: [
+                    Positioned.fill(
+                      // The strip shows only under a moved row.
+                      child: _slide.value < 0
+                          ? ExcludeSemantics(
+                              child: ColoredBox(
+                                color: c.dangerBar,
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(right: 22),
+                                    child: Text(
+                                      'Sil',
+                                      style: walletText(
+                                        context,
+                                        15,
+                                        weight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  Transform.translate(
-                    offset: Offset(_slide.value, 0),
-                    child: row,
-                  ),
-                ],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    Transform.translate(
+                      offset: Offset(_slide.value, 0),
+                      child: row,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

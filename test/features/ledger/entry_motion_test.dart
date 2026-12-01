@@ -161,4 +161,87 @@ void main() {
     expect(calendar, findsOneWidget);
     expect(keypad, findsNothing);
   });
+
+  /// The sheet's height frame by frame until it rests.
+  Future<List<double>> heights(WidgetTester t) async {
+    final seen = [height(t)];
+    for (var i = 0; i < 16; i++) {
+      await t.pump(const Duration(milliseconds: 30));
+      seen.add(height(t));
+    }
+    await t.pumpAndSettle();
+    return seen..add(height(t));
+  }
+
+  void between(List<double> seen) {
+    final low = seen.first < seen.last ? seen.first : seen.last;
+    final high = seen.first < seen.last ? seen.last : seen.first;
+    for (final h in seen) {
+      expect(h, greaterThanOrEqualTo(low - 1), reason: '$seen');
+      expect(h, lessThanOrEqualTo(high + 1), reason: '$seen');
+    }
+  }
+
+  for (final (name, make) in <(String, SheetPage Function())>[
+    ('the entry sheet', entryPage),
+    ('the payment sheet', () => cardPaymentPage('max')),
+  ]) {
+    testWidgets('$name never overshoots while the calendar moves', (t) async {
+      await open(t, page: make());
+      await toggle(t);
+      between(await heights(t));
+      await toggle(t);
+      between(await heights(t));
+    });
+  }
+
+  for (final (name, make) in <(String, SheetPage Function())>[
+    ('entry', entryPage),
+    ('payment', () => cardPaymentPage('max')),
+  ]) {
+    testWidgets('the closing $name calendar shows the picked day', (t) async {
+      await open(t, page: make());
+      await toggle(t);
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: calendar, matching: find.text('12')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.widget<MonthCalendar>(calendar).selected.day, 12);
+      await t.pumpAndSettle();
+    });
+  }
+
+  testWidgets('the closing rule calendar shows the picked day', (t) async {
+    await open(t, page: ruleFormPage());
+    await t.ensureVisible(find.text('Özel'));
+    await t.tap(find.text('Özel'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byType(DateButton).first);
+    await t.pumpAndSettle();
+    await toggle(t);
+    await t.pumpAndSettle();
+    // The next month's days can all be picked.
+    await t.ensureVisible(
+      find.descendant(
+        of: calendar,
+        matching: find.bySemanticsLabel('Sonraki ay'),
+      ),
+    );
+    await t.tap(
+      find.descendant(
+        of: calendar,
+        matching: find.bySemanticsLabel('Sonraki ay'),
+      ),
+    );
+    await t.pumpAndSettle();
+    final pick = find.descendant(of: calendar, matching: find.text('15'));
+    await t.ensureVisible(pick);
+    await t.pumpAndSettle();
+    final before = t.widget<MonthCalendar>(calendar).selected;
+    await t.tap(pick);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.widget<MonthCalendar>(calendar).selected, isNot(before));
+    await t.pumpAndSettle();
+  });
 }

@@ -119,18 +119,24 @@ class _RollingFigureState extends State<RollingFigure>
     Widget wheel(double position) {
       final low = position.floor();
       final part = position - low;
-      return ClipRect(
-        child: SizedBox.fromSize(
-          size: size,
-          child: Stack(
-            children: [
-              Positioned(top: -part * size.height, child: char('${low % 10}')),
-              if (part > 0)
+      // A moving digit has no say in where a baseline row puts the figure.
+      return IgnoreBaseline(
+        child: ClipRect(
+          child: SizedBox.fromSize(
+            size: size,
+            child: Stack(
+              children: [
                 Positioned(
-                  top: (1 - part) * size.height,
-                  child: char('${(low + 1) % 10}'),
+                  top: -part * size.height,
+                  child: char('${low % 10}'),
                 ),
-            ],
+                if (part > 0)
+                  Positioned(
+                    top: (1 - part) * size.height,
+                    child: char('${(low + 1) % 10}'),
+                  ),
+              ],
+            ),
           ),
         ),
       );

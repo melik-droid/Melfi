@@ -409,24 +409,22 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                   ),
                   Unfold(
                     open: _calendarOpen,
-                    child: _calendarOpen
-                        ? Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const SizedBox(height: 10),
-                              MonthCalendar(
-                                forward: true,
-                                selected: _start,
-                                today: today,
-                                onPick: (d) => setState(() {
-                                  _start = d;
-                                  _calendarOpen = false;
-                                }),
-                              ),
-                            ],
-                          )
-                        : null,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 10),
+                        MonthCalendar(
+                          forward: true,
+                          selected: _start,
+                          today: today,
+                          onPick: (d) => setState(() {
+                            _start = d;
+                            _calendarOpen = false;
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
                 if (_frequency == Frequency.quarterly ||
