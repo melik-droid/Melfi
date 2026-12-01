@@ -87,10 +87,10 @@ void main() {
       t,
       moves: FakeMoves(moves: [mv('a', amount: 45000, note: 'Migros')]),
     );
-    expect(find.textContaining('450'), findsWidgets);
+    expect(find.textContaining('₺450'), findsWidgets);
     await t.tap(find.bySemanticsLabel('Tutarları gizle'));
     await t.pumpAndSettle();
-    expect(find.textContaining('450'), findsNothing);
+    expect(find.textContaining('₺450'), findsNothing);
     expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
   });
 
