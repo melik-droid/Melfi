@@ -17,6 +17,7 @@ import 'amount_parts.dart';
 SheetPage statementPage(String cardId) => SheetPage(
   title: 'Ekstre tutarı',
   padded: false,
+  placement: SheetPlacement.panel,
   builder: (_) => _Statement(cardId),
 );
 

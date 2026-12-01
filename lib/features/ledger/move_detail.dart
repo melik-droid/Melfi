@@ -23,8 +23,11 @@ String _repeatKind(Movement m) => m.loanId != null
 
 /// A movement's details: amount, metadata, installment progress, edit and
 /// delete.
-SheetPage moveDetailPage(String movementId) =>
-    SheetPage(title: 'Ayrıntı', builder: (_) => _MoveDetail(movementId));
+SheetPage moveDetailPage(String movementId) => SheetPage(
+  title: 'Ayrıntı',
+  placement: SheetPlacement.panel,
+  builder: (_) => _MoveDetail(movementId),
+);
 
 /// Opens [moveDetailPage] inside a bottom sheet.
 void openMove(BuildContext context, String movementId) =>

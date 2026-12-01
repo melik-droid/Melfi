@@ -12,6 +12,7 @@ import '../features/notices/notice_sync.dart';
 import '../features/recurring/recurring_model.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_view.dart';
+import 'platform.dart';
 import 'prefs.dart';
 import 'router.dart';
 
@@ -125,6 +126,7 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
     ref.listen(generationProvider, (_, _) {});
     // Keeps the phone's notifications in step with the data.
     ref.listen(noticeSyncProvider, (_, _) {});
+    final web = !ref.watch(phoneProvider);
     return MaterialApp.router(
       title: 'Melfi',
       debugShowCheckedModeBanner: false,
@@ -135,7 +137,13 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ref.watch(prefsProvider.select((p) => p.themeMode)),
       routerConfig: _router,
-      builder: (context, child) => ToastHost(child: child!),
+      builder: (context, child) => WideLayout(
+        allowed: web,
+        child: Builder(
+          builder: (context) =>
+              ToastHost(bottomOffset: context.isWide ? 24 : 90, child: child!),
+        ),
+      ),
     );
   }
 }

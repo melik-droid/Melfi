@@ -18,7 +18,11 @@ enum AccountFormMode { create, edit, balance }
 
 /// An account's details: balance, overdraft and what can be done with it.
 SheetPage accountDetailPage(String accountId) {
-  return SheetPage(title: 'Hesap', builder: (_) => _AccountDetail(accountId));
+  return SheetPage(
+    title: 'Hesap',
+    placement: SheetPlacement.panel,
+    builder: (_) => _AccountDetail(accountId),
+  );
 }
 
 class _AccountDetail extends ConsumerWidget {

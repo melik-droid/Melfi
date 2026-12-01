@@ -17,6 +17,7 @@ import 'recurring_model.dart';
 SheetPage pendingPage(String movementId) => SheetPage(
   title: 'Onay bekliyor',
   padded: false,
+  placement: SheetPlacement.panel,
   builder: (_) => _Pending(movementId),
 );
 

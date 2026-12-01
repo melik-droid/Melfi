@@ -6,15 +6,21 @@ import 'package:material_ui/material_ui.dart';
 import '../icons.g.dart';
 import '../tokens.dart';
 import '../haptics.dart';
+import '../layout.dart';
 import 'button.dart';
 
-/// One screen inside a bottom sheet.
+/// How a sheet is drawn in the web layout: a dialog in the middle for entering
+/// things, a panel on the right for looking at one.
+enum SheetPlacement { dialog, panel }
+
+/// One screen inside a sheet.
 class SheetPage {
   const SheetPage({
     required this.title,
     required this.builder,
     this.header,
     this.padded = true,
+    this.placement = SheetPlacement.dialog,
   });
 
   final String title;
@@ -26,6 +32,9 @@ class SheetPage {
 
   /// Whether the sheet body gets the default 20 px horizontal padding.
   final bool padded;
+
+  /// Read from the root page; pushed pages stay where the sheet already is.
+  final SheetPlacement placement;
 }
 
 /// Lets a sheet's content move between pages or close the sheet.
@@ -40,12 +49,16 @@ abstract class SheetController {
 
 final _openSheets = Expando<bool>();
 
-/// Opens a draggable bottom sheet showing [root].
+/// Whether [navigator] shows a sheet.
+bool isSheetOpen(NavigatorState navigator) => _openSheets[navigator] ?? false;
+
+/// Opens a sheet showing [root]: a draggable bottom sheet, or in the web
+/// layout a dialog or a side panel.
 ///
 /// Returns null at once if this navigator already shows one.
 Future<T?> showMelfiSheet<T>(BuildContext context, SheetPage root) {
   final navigator = Navigator.of(context, rootNavigator: true);
-  if (_openSheets[navigator] ?? false) return Future<T?>.value();
+  if (isSheetOpen(navigator)) return Future<T?>.value();
   _openSheets[navigator] = true;
   return navigator
       .push<T>(_SheetRoute<T>(root))
@@ -58,6 +71,7 @@ class _SheetRoute<T> extends PopupRoute<T> {
   final SheetPage root;
 
   static const _barrier = Color(0x70000000); // black at 44 %
+  static const _wideBarrier = Color(0x73000000); // black at 45 %
 
   @override
   Color get barrierColor => _barrier;
@@ -72,15 +86,20 @@ class _SheetRoute<T> extends PopupRoute<T> {
   Duration get transitionDuration => Motion.sheet;
 
   @override
-  Widget buildModalBarrier() => AnimatedModalBarrier(
-    key: const Key('sheetBarrier'),
-    color: animation!.drive(
-      ColorTween(begin: _barrier.withValues(alpha: 0), end: _barrier),
-    ),
-    semanticsLabel: barrierLabel,
-    // Closes the whole sheet, even when a pushed page is showing.
-    onDismiss: () {
-      if (isCurrent) navigator?.pop();
+  Widget buildModalBarrier() => Builder(
+    builder: (context) {
+      final color = context.isWide ? _wideBarrier : _barrier;
+      return AnimatedModalBarrier(
+        key: const Key('sheetBarrier'),
+        color: animation!.drive(
+          ColorTween(begin: color.withValues(alpha: 0), end: color),
+        ),
+        semanticsLabel: barrierLabel,
+        // Closes the whole sheet, even when a pushed page is showing.
+        onDismiss: () {
+          if (isCurrent) navigator?.pop();
+        },
+      );
     },
   );
 
@@ -117,6 +136,10 @@ class _SheetViewState extends State<_SheetView>
   static const _dismissFraction = 0.28;
   static const _flingVelocity = 400.0;
   static const _flingDistance = 24.0;
+  static const _dialogWidth = 460.0;
+  static const _panelWidth = 360.0;
+  static const _panelGap = 12.0;
+  static const _dialogGap = 16.0;
 
   late final List<SheetPage> _pages = [widget.root];
   late final Animation<double> _entrance = CurvedAnimation(
@@ -140,9 +163,17 @@ class _SheetViewState extends State<_SheetView>
     super.dispose();
   }
 
+  /// Takes focus off whatever holds it but leaves it inside the sheet, so
+  /// Escape still reaches the route. Unfocusing the route's own scope would
+  /// send focus above it.
+  static void _dropFocus() {
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused is! FocusScopeNode) focused?.unfocus();
+  }
+
   @override
   void push(SheetPage page) {
-    FocusManager.instance.primaryFocus?.unfocus();
+    _dropFocus();
     setState(() => _pages.add(page));
   }
 
@@ -152,7 +183,7 @@ class _SheetViewState extends State<_SheetView>
       close<Object?>();
       return;
     }
-    FocusManager.instance.primaryFocus?.unfocus();
+    _dropFocus();
     setState(() => _pages.removeLast());
   }
 
@@ -218,83 +249,107 @@ class _SheetViewState extends State<_SheetView>
     final c = context.colors;
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
+    final wide = context.isWide;
+    final panel = wide && widget.root.placement == SheetPlacement.panel;
     final maxHeight = math.max(
       0.0,
-      media.size.height - media.padding.top - 24 - keyboard,
+      wide
+          ? media.size.height - 2 * (panel ? _panelGap : _dialogGap) - keyboard
+          : media.size.height - media.padding.top - 24 - keyboard,
     );
     final top = _pages.length - 1;
+
+    final surface = Material(
+      key: const Key('sheet'),
+      color: c.bg,
+      clipBehavior: Clip.antiAlias,
+      shape: wide
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(
+                panel ? Radii.card : Radii.sheet,
+              ),
+              side: BorderSide(color: c.line),
+            )
+          : const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(Radii.sheet),
+              ),
+            ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: panel ? maxHeight : 0,
+          maxHeight: maxHeight,
+        ),
+        // The key keeps what the pages hold while the window crosses the
+        // breakpoint and the wrappers around them change.
+        child: SizedBox(
+          key: _sheetKey,
+          width: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _header(context, top, wide),
+              Flexible(
+                // Covered pages stay alive, with the same space as the
+                // top one, so their text and scroll position survive.
+                child: Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    for (var i = 0; i <= top; i++)
+                      ExcludeFocus(
+                        key: ObjectKey(_pages[i]),
+                        excluding: i != top,
+                        child: Offstage(
+                          offstage: i != top,
+                          child: TickerMode(
+                            enabled: i == top,
+                            child: _SheetBody(
+                              page: _pages[i],
+                              bottomPadding: wide
+                                  ? 20
+                                  : 16 +
+                                        (keyboard > 0
+                                            ? 0
+                                            : media.padding.bottom),
+                              draggable: !wide,
+                              onDragStart: _onDragStart,
+                              onDragUpdate: _onDragUpdate,
+                              onDragEnd: _onDragEnd,
+                              onDragCancel: _settle,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     final sheet = Semantics(
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
       label: _pages[top].title,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Fills the gap that opens below while the sheet is pulled up.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: -80,
-            height: 80,
-            child: ColoredBox(color: c.bg),
-          ),
-          Material(
-            key: const Key('sheet'),
-            color: c.bg,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(Radii.sheet),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: SizedBox(
-                key: _sheetKey,
-                width: double.infinity,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _header(context, top),
-                    Flexible(
-                      // Covered pages stay alive, with the same space as the
-                      // top one, so their text and scroll position survive.
-                      child: Stack(
-                        alignment: Alignment.topCenter,
-                        children: [
-                          for (var i = 0; i <= top; i++)
-                            ExcludeFocus(
-                              key: ObjectKey(_pages[i]),
-                              excluding: i != top,
-                              child: Offstage(
-                                offstage: i != top,
-                                child: TickerMode(
-                                  enabled: i == top,
-                                  child: _SheetBody(
-                                    page: _pages[i],
-                                    bottomPadding:
-                                        16 +
-                                        (keyboard > 0
-                                            ? 0
-                                            : media.padding.bottom),
-                                    onDragStart: _onDragStart,
-                                    onDragUpdate: _onDragUpdate,
-                                    onDragEnd: _onDragEnd,
-                                    onDragCancel: _settle,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+      child: wide
+          ? surface
+          : Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Fills the gap that opens below while the sheet is pulled up.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: -80,
+                  height: 80,
+                  child: ColoredBox(color: c.bg),
                 ),
-              ),
+                surface,
+              ],
             ),
-          ),
-        ],
-      ),
     );
 
     return PopScope(
@@ -304,65 +359,117 @@ class _SheetViewState extends State<_SheetView>
       },
       child: _SheetScope(
         controller: this,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: keyboard),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: AnimatedBuilder(
-                animation: _entrance,
-                child: sheet,
-                builder: (context, child) {
-                  final reduce = context.reduceMotion;
-                  return Opacity(
-                    opacity: reduce ? widget.animation.value : 1,
-                    child: Transform.translate(
-                      offset: Offset(0, _offset),
-                      child: FractionalTranslation(
-                        translation: Offset(
-                          0,
-                          reduce ? 0 : 1 - _entrance.value,
-                        ),
-                        child: child,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+        child: !wide
+            ? _bottom(sheet, keyboard)
+            : panel
+            ? _side(sheet, keyboard)
+            : _middle(sheet, keyboard),
       ),
     );
   }
 
-  Widget _header(BuildContext context, int top) {
+  Widget _bottom(Widget sheet, double keyboard) => Align(
+    alignment: Alignment.bottomCenter,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: AnimatedBuilder(
+          animation: _entrance,
+          child: sheet,
+          builder: (context, child) {
+            final reduce = context.reduceMotion;
+            return Opacity(
+              opacity: reduce ? widget.animation.value : 1,
+              child: Transform.translate(
+                offset: Offset(0, _offset),
+                child: FractionalTranslation(
+                  translation: Offset(0, reduce ? 0 : 1 - _entrance.value),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  Widget _middle(Widget sheet, double keyboard) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      _dialogGap,
+      _dialogGap,
+      _dialogGap,
+      _dialogGap + keyboard,
+    ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _dialogWidth),
+        child: context.reduceMotion
+            ? FadeTransition(opacity: widget.animation, child: sheet)
+            : FadeTransition(
+                opacity: _entrance,
+                child: ScaleTransition(
+                  scale: _entrance.drive(Tween(begin: 0.97, end: 1)),
+                  child: sheet,
+                ),
+              ),
+      ),
+    ),
+  );
+
+  Widget _side(Widget sheet, double keyboard) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      _panelGap,
+      _panelGap,
+      _panelGap,
+      _panelGap + keyboard,
+    ),
+    child: Align(
+      alignment: Alignment.topRight,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _panelWidth),
+        child: context.reduceMotion
+            ? FadeTransition(opacity: widget.animation, child: sheet)
+            : SlideTransition(
+                position: _entrance.drive(
+                  Tween(begin: const Offset(1.1, 0), end: Offset.zero),
+                ),
+                child: sheet,
+              ),
+      ),
+    ),
+  );
+
+  Widget _header(BuildContext context, int top, bool wide) {
     final c = context.colors;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       dragStartBehavior: DragStartBehavior.down,
-      onVerticalDragStart: _onDragStart,
-      onVerticalDragUpdate: _onDragUpdate,
-      onVerticalDragEnd: _onDragEnd,
-      onVerticalDragCancel: _settle,
+      onVerticalDragStart: wide ? null : _onDragStart,
+      onVerticalDragUpdate: wide ? null : _onDragUpdate,
+      onVerticalDragEnd: wide ? null : _onDragEnd,
+      onVerticalDragCancel: wide ? null : _settle,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            key: const Key('sheetHandle'),
-            width: double.infinity,
-            height: 20,
-            alignment: Alignment.center,
-            child: Container(
-              width: 38,
-              height: 5,
-              decoration: BoxDecoration(
-                color: c.faint,
-                borderRadius: BorderRadius.circular(3),
+          if (wide)
+            const SizedBox(height: 12)
+          else
+            Container(
+              key: const Key('sheetHandle'),
+              width: double.infinity,
+              height: 20,
+              alignment: Alignment.center,
+              child: Container(
+                width: 38,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: c.faint,
+                  borderRadius: BorderRadius.circular(3),
+                ),
               ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -411,6 +518,7 @@ class _SheetBody extends StatefulWidget {
   const _SheetBody({
     required this.page,
     required this.bottomPadding,
+    required this.draggable,
     required this.onDragStart,
     required this.onDragUpdate,
     required this.onDragEnd,
@@ -419,6 +527,9 @@ class _SheetBody extends StatefulWidget {
 
   final SheetPage page;
   final double bottomPadding;
+
+  /// Whether pulling the body moves the sheet.
+  final bool draggable;
   final GestureDragStartCallback onDragStart;
   final GestureDragUpdateCallback onDragUpdate;
   final GestureDragEndCallback onDragEnd;
@@ -440,13 +551,14 @@ class _SheetBodyState extends State<_SheetBody> {
 
   @override
   Widget build(BuildContext context) {
+    final drags = widget.draggable && !_scrollable;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       dragStartBehavior: DragStartBehavior.down,
-      onVerticalDragStart: _scrollable ? null : widget.onDragStart,
-      onVerticalDragUpdate: _scrollable ? null : widget.onDragUpdate,
-      onVerticalDragEnd: _scrollable ? null : widget.onDragEnd,
-      onVerticalDragCancel: _scrollable ? null : widget.onDragCancel,
+      onVerticalDragStart: drags ? widget.onDragStart : null,
+      onVerticalDragUpdate: drags ? widget.onDragUpdate : null,
+      onVerticalDragEnd: drags ? widget.onDragEnd : null,
+      onVerticalDragCancel: drags ? widget.onDragCancel : null,
       child: NotificationListener<ScrollMetricsNotification>(
         onNotification: _onMetrics,
         child: SingleChildScrollView(

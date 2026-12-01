@@ -10,5 +10,6 @@ export 'components/switch_row.dart';
 export 'components/toast.dart';
 export 'haptics.dart';
 export 'icons.g.dart';
+export 'layout.dart';
 export 'theme.dart';
 export 'tokens.dart';
