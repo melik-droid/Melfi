@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +26,10 @@ SheetPage settingsPage() =>
 /// The grouped settings rows, in the sheet and on the web page.
 class SettingsBody extends ConsumerWidget {
   const SettingsBody({super.key});
+
+  /// The narrowest column of the web page, and the space between columns.
+  static const _narrowest = 340.0;
+  static const _gap = 12.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,16 +86,30 @@ class SettingsBody extends ConsumerWidget {
       ),
     ];
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, (title, rows)) in groups.indexed) ...[
-          if (i > 0) const SizedBox(height: 18),
-          SettingTitle(title),
-          SettingCard(rows),
-        ],
-      ],
+    final blocks = [
+      for (final (title, rows) in groups)
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [SettingTitle(title), SettingCard(rows)],
+        ),
+    ];
+
+    // The web page has room for columns; a sheet never does.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = context.isWide
+            ? math.max(1, (box.maxWidth + _gap) ~/ (_narrowest + _gap))
+            : 1;
+        final width = (box.maxWidth - (columns - 1) * _gap) / columns;
+        return Wrap(
+          spacing: _gap,
+          runSpacing: 18,
+          children: [
+            for (final block in blocks) SizedBox(width: width, child: block),
+          ],
+        );
+      },
     );
   }
 }

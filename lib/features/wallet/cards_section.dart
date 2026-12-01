@@ -53,10 +53,17 @@ class CardsSection extends ConsumerStatefulWidget {
     super.key,
     required this.selectedId,
     required this.onSelect,
+    this.sideBySide = false,
   });
 
   final String? selectedId;
   final ValueChanged<String?> onSelect;
+
+  /// The web layout: the deck on the left, one card's details beside it. A
+  /// card is always shown there, the first one when none is selected.
+  final bool sideBySide;
+
+  static const _deckWidth = 340.0;
 
   @override
   ConsumerState<CardsSection> createState() => _CardsSectionState();
@@ -159,43 +166,80 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     }
 
     final displayCard = selected ?? _lastSelected;
+    final figures = Padding(
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 16),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Figure(
+                label: 'Toplam borç',
+                value: prefs.money(wallet.totalDebt),
+              ),
+            ),
+            VerticalDivider(width: 33, thickness: 1, color: c.line),
+            Expanded(
+              child: Figure(
+                label: 'Kalan limit',
+                value: prefs.money(wallet.totalLeft),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final ids = [for (final v in wallet.cards) v.card.id];
+    final faces = [
+      for (final v in wallet.cards)
+        faceData(v, prefs, today, wallet.defaultPayment),
+    ];
+
+    if (widget.sideBySide) {
+      // The fallback is only drawn: the selection stays as it was.
+      final shown = selected ?? wallet.cards.first;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: CardsSection._deckWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                figures,
+                CardStack(
+                  ids: ids,
+                  cards: faces,
+                  selectedId: null,
+                  markedId: shown.card.id,
+                  // A second click on the shown card keeps it.
+                  onSelect: (id) => widget.onSelect(id ?? shown.card.id),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 24),
+          Expanded(
+            child: _CardPanel(
+              shown,
+              key: Key('cardPanel-${shown.card.id}'),
+              today: today,
+              onSelect: widget.onSelect,
+              entrance: kAlwaysCompleteAnimation,
+              direction: 0,
+            ),
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WalletCollapse(
-          open: selected == null,
-          rise: -6,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(2, 0, 2, 16),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Figure(
-                      label: 'Toplam borç',
-                      value: prefs.money(wallet.totalDebt),
-                    ),
-                  ),
-                  VerticalDivider(width: 33, thickness: 1, color: c.line),
-                  Expanded(
-                    child: Figure(
-                      label: 'Kalan limit',
-                      value: prefs.money(wallet.totalLeft),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        WalletCollapse(open: selected == null, rise: -6, child: figures),
         CardStack(
-          ids: [for (final v in wallet.cards) v.card.id],
-          cards: [
-            for (final v in wallet.cards)
-              faceData(v, prefs, today, wallet.defaultPayment),
-          ],
+          ids: ids,
+          cards: faces,
           selectedId: selected?.card.id,
           onSelect: widget.onSelect,
         ),
@@ -251,6 +295,7 @@ class _CardsSectionState extends ConsumerState<CardsSection>
                 const SizedBox(height: 8),
                 _CardPanel(
                   displayCard,
+                  key: Key('cardPanel-${displayCard.card.id}'),
                   today: today,
                   onSelect: widget.onSelect,
                   entrance: _panelController,
@@ -350,6 +395,7 @@ class _Swatches extends StatelessWidget {
 class _CardPanel extends ConsumerWidget {
   const _CardPanel(
     this.v, {
+    super.key,
     required this.today,
     required this.onSelect,
     required this.entrance,
