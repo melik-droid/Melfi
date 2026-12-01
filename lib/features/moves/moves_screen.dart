@@ -15,6 +15,7 @@ import '../ledger/ledger_model.dart';
 import '../ledger/month_picker.dart';
 import '../ledger/month_switcher.dart';
 import '../ledger/move_row.dart';
+import '../ledger/move_table.dart';
 import '../screen_frame.dart';
 import '../wallet/wallet_ui.dart';
 import 'move_groups.dart';
@@ -29,6 +30,11 @@ class MovesScreen extends ConsumerStatefulWidget {
 }
 
 class _MovesScreenState extends ConsumerState<MovesScreen> {
+  /// The narrowest content that gets the table, and that gets the search and
+  /// both controls on one row.
+  static const _tableWidth = 620.0;
+  static const _oneRowWidth = 900.0;
+
   final _queryController = TextEditingController();
   String _query = '';
   _SearchScope _scope = _SearchScope.month;
@@ -120,84 +126,122 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
         ? upcomingRules(ruleViews, today)
         : const <RuleView>[];
 
-    return ScreenFrame(
-      children: [
-        Row(
-          children: [
-            const Expanded(child: ScreenTitle('Hareketler')),
-            const SizedBox(width: 8),
-            MIconButton(
-              icon: Lu.plus,
-              label: 'Hareket ekle',
-              onPressed: () => openEntry(context),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _MonthBar(
-          title: viewed.title,
-          totals: totals,
-          prefs: prefs,
-          onPrev: viewed > first
-              ? () => ref.read(selectedMonthProvider.notifier).step(-1)
-              : null,
-          onNext: viewed < last
-              ? () => ref.read(selectedMonthProvider.notifier).step(1)
-              : null,
-          onPick: () => openMonthPicker(context),
-        ),
-        const SizedBox(height: 8),
-        _SearchField(
-          controller: _queryController,
-          hasText: _query.isNotEmpty,
-          onChanged: _onQueryChanged,
-          onClear: _clearQueryOnly,
-        ),
-        if (hasQuery) ...[
-          const SizedBox(height: 10),
-          MSegmented<_SearchScope>(
-            semanticLabel: 'Arama kapsamı',
-            segments: const [
-              MSegment(_SearchScope.month, 'Bu ay'),
-              MSegment(_SearchScope.all, 'Tüm zamanlar'),
-            ],
-            value: _scope,
-            onChanged: (v) => setState(() => _scope = v),
-          ),
-        ],
-        const SizedBox(height: 10),
-        MSegmented<MoveFilter>(
-          semanticLabel: 'Filtre',
-          segments: const [
-            MSegment(MoveFilter.all, 'Tümü'),
-            MSegment(MoveFilter.expense, 'Gider'),
-            MSegment(MoveFilter.income, 'Gelir'),
-            MSegment(MoveFilter.recurring, 'Tekrarlayan'),
-          ],
-          value: _filter,
-          onChanged: (v) => setState(() => _filter = v),
-        ),
-        const SizedBox(height: 4),
-        if (upcoming.isNotEmpty) UpcomingGroup(rules: upcoming),
-        if (groups != null && groups.isEmpty && upcoming.isEmpty)
-          _buildEmpty(
-            context,
-            hasQuery: hasQuery,
-            isCurrentMonth: isCurrentMonth,
-          )
-        else if (groups != null)
-          for (final g in groups) ...[
-            _GroupHeader(
-              label: g.label,
-              expenseKurus: g.expenseKurus,
-              prefs: prefs,
-            ),
-            MoveList([
-              for (final v in g.items)
-                MoveRow(view: v, onTap: () => openRecord(context, v.move)),
-            ]),
-          ],
+    // The web layout's top bar has the title, month and add button.
+    final wide = context.isWide;
+
+    final search = _SearchField(
+      controller: _queryController,
+      hasText: _query.isNotEmpty,
+      onChanged: _onQueryChanged,
+      onClear: _clearQueryOnly,
+    );
+    final scope = MSegmented<_SearchScope>(
+      semanticLabel: 'Arama kapsamı',
+      segments: const [
+        MSegment(_SearchScope.month, 'Bu ay'),
+        MSegment(_SearchScope.all, 'Tüm zamanlar'),
       ],
+      value: _scope,
+      onChanged: (v) => setState(() => _scope = v),
+    );
+    final filter = MSegmented<MoveFilter>(
+      semanticLabel: 'Filtre',
+      segments: const [
+        MSegment(MoveFilter.all, 'Tümü'),
+        MSegment(MoveFilter.expense, 'Gider'),
+        MSegment(MoveFilter.income, 'Gelir'),
+        MSegment(MoveFilter.recurring, 'Tekrarlayan'),
+      ],
+      value: _filter,
+      onChanged: (v) => setState(() => _filter = v),
+    );
+
+    Widget page(double width) {
+      // A wide page shows a table and puts the controls side by side.
+      final table = wide && width >= _tableWidth;
+      final oneRow = wide && width >= _oneRowWidth;
+      return ScreenFrame(
+        children: [
+          if (!wide) ...[
+            Row(
+              children: [
+                const Expanded(child: ScreenTitle('Hareketler')),
+                const SizedBox(width: 8),
+                MIconButton(
+                  icon: Lu.plus,
+                  label: 'Hareket ekle',
+                  onPressed: () => openEntry(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          _MonthBar(
+            switcher: !wide,
+            title: viewed.title,
+            totals: totals,
+            prefs: prefs,
+            onPrev: viewed > first
+                ? () => ref.read(selectedMonthProvider.notifier).step(-1)
+                : null,
+            onNext: viewed < last
+                ? () => ref.read(selectedMonthProvider.notifier).step(1)
+                : null,
+            onPick: () => openMonthPicker(context),
+          ),
+          const SizedBox(height: 8),
+          if (oneRow)
+            Row(
+              children: [
+                Expanded(flex: 4, child: search),
+                if (hasQuery) ...[
+                  const SizedBox(width: 10),
+                  Expanded(flex: 3, child: scope),
+                ],
+                const SizedBox(width: 10),
+                Expanded(flex: 5, child: filter),
+              ],
+            )
+          else ...[
+            search,
+            if (hasQuery) ...[const SizedBox(height: 10), scope],
+            const SizedBox(height: 10),
+            filter,
+          ],
+          const SizedBox(height: 4),
+          if (upcoming.isNotEmpty) UpcomingGroup(rules: upcoming),
+          if (groups != null && groups.isEmpty && upcoming.isEmpty)
+            _buildEmpty(
+              context,
+              hasQuery: hasQuery,
+              isCurrentMonth: isCurrentMonth,
+            )
+          else if (groups != null) ...[
+            if (table && groups.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const MoveTableHeader(),
+            ],
+            for (final g in groups) ...[
+              _GroupHeader(
+                label: g.label,
+                expenseKurus: g.expenseKurus,
+                prefs: prefs,
+              ),
+              if (table)
+                MoveTable(g.items, onOpen: (v) => openRecord(context, v.move))
+              else
+                MoveList([
+                  for (final v in g.items)
+                    MoveRow(view: v, onTap: () => openRecord(context, v.move)),
+                ]),
+            ],
+          ],
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) => page(ScreenFrame.contentWidth(context, box)),
     );
   }
 
@@ -250,8 +294,11 @@ class _MonthBar extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
     required this.onPick,
+    required this.switcher,
   });
 
+  /// Whether the month is picked here; else only the totals show.
+  final bool switcher;
   final String title;
   final MonthTotals totals;
   final AppPrefs prefs;
@@ -266,12 +313,14 @@ class _MonthBar extends StatelessWidget {
       builder: (context, box) => Row(
         children: [
           Expanded(
-            child: MonthSwitcher(
-              title: title,
-              onPrev: onPrev,
-              onNext: onNext,
-              onPick: onPick,
-            ),
+            child: switcher
+                ? MonthSwitcher(
+                    title: title,
+                    onPrev: onPrev,
+                    onNext: onNext,
+                    onPick: onPick,
+                  )
+                : const SizedBox.shrink(),
           ),
           const SizedBox(width: 8),
           ConstrainedBox(

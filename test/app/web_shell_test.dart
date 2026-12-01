@@ -1,0 +1,215 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:melfi/features/home/home_parts.dart';
+
+import '../support/ledger.dart';
+import '../support/payments.dart';
+import '../support/recurring.dart';
+import '../support/web.dart';
+
+void main() {
+  const sidebar = Key('sidebar');
+  const bar = Key('bottomBar');
+  const sheet = Key('sheet');
+
+  Finder side(String label) =>
+      find.descendant(of: find.byKey(sidebar), matching: find.text(label));
+
+  Finder title() => find.byKey(const Key('pageTitle'));
+
+  String titleText(WidgetTester t) => t.widget<Text>(title()).data!;
+
+  Future<void> go(WidgetTester t, String label) async {
+    await t.tap(side(label));
+    await t.pumpAndSettle();
+  }
+
+  const pages = [
+    ('/', 'Özet'),
+    ('/hareketler', 'Hareketler'),
+    ('/cuzdan', 'Cüzdan'),
+    ('/butce', 'Bütçe'),
+    ('/tekrarlayanlar', 'Tekrarlayanlar'),
+    ('/ayarlar', 'Ayarlar'),
+  ];
+
+  testWidgets('sidebar lists the six pages and navigates', (t) async {
+    await pumpWebApp(t);
+    for (final (_, label) in pages) {
+      expect(side(label), findsOneWidget, reason: label);
+    }
+    for (final (_, label) in pages.reversed) {
+      await go(t, label);
+      expect(titleText(t), label);
+    }
+  });
+
+  testWidgets('no bottom bar when wide', (t) async {
+    await pumpWebApp(t);
+    expect(find.byKey(bar), findsNothing);
+    expect(t.getSize(find.byKey(sidebar)).width, 220);
+  });
+
+  testWidgets('top bar Gider ekle opens the dialog', (t) async {
+    await pumpWebApp(t);
+    await t.tap(find.bySemanticsLabel('Gider ekle'));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byKey(sheet)).width, 460);
+  });
+
+  testWidgets('month arrows change Özet and Hareketler', (t) async {
+    await pumpWebApp(
+      t,
+      moves: FakeMoves(moves: [mv('o', date: DateTime(2026, 10, 5))]),
+    );
+    expect(find.text('Kasım 2026'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Önceki ay'));
+    await t.pumpAndSettle();
+    expect(find.text('Ekim 2026'), findsOneWidget);
+    expect(find.textContaining('Geçmiş bir aya'), findsOneWidget);
+    await go(t, 'Hareketler');
+    expect(find.text('Ekim 2026'), findsOneWidget);
+    expect(find.bySemanticsLabel('Önceki ay'), findsOneWidget);
+  });
+
+  testWidgets('the top bar is one row at 1440', (t) async {
+    // The test font is wider than Geist, hence the roomy window.
+    await pumpWebApp(t, size: const Size(1440, 800));
+    final y = t.getCenter(title()).dy;
+    for (final label in ['Sonraki ay', 'Ara veya yaz', 'Gider ekle']) {
+      expect(
+        t.getCenter(find.bySemanticsLabel(label)).dy,
+        moreOrLessEquals(y, epsilon: 1),
+        reason: label,
+      );
+    }
+    expect(t.getTopRight(find.bySemanticsLabel('Gider ekle')).dx, 1416);
+  });
+
+  testWidgets('no month switcher on Cüzdan', (t) async {
+    await pumpWebApp(t, location: '/cuzdan');
+    expect(find.bySemanticsLabel('Önceki ay'), findsNothing);
+  });
+
+  testWidgets('Bütçe shows one month switcher', (t) async {
+    await pumpWebApp(t, location: '/butce');
+    expect(find.bySemanticsLabel('Sonraki ay'), findsOneWidget);
+  });
+
+  testWidgets('eye button hides every amount', (t) async {
+    await pumpWebApp(
+      t,
+      moves: FakeMoves(moves: [mv('a', amount: 45000, note: 'Migros')]),
+    );
+    expect(find.textContaining('₺450'), findsWidgets);
+    await t.tap(find.bySemanticsLabel('Tutarları gizle'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('₺450'), findsNothing);
+    expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
+  });
+
+  testWidgets('theme segment switches to dark', (t) async {
+    await pumpWebApp(t);
+    await go(t, 'Koyu');
+    expect(
+      Theme.of(t.element(find.byKey(sidebar))).brightness,
+      Brightness.dark,
+    );
+  });
+
+  testWidgets('urgent dot on Cüzdan', (t) async {
+    final handle = t.ensureSemantics();
+    await pumpWebApp(t, wallet: paymentWallet());
+    expect(find.byKey(const Key('walletDot')), findsOneWidget);
+    expect(find.bySemanticsLabel('Cüzdan, ödeme uyarısı'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('Tekrarlayanlar page opens a rule in a dialog', (t) async {
+    await pumpWebApp(
+      t,
+      location: '/tekrarlayanlar',
+      recurring: FakeRecurring(rules: [rec('kira', name: 'Kira')]),
+    );
+    await t.tap(find.text('Kira'));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byKey(sheet)).width, 460);
+  });
+
+  testWidgets('Ayarlar page opens Görünüm in a dialog and has no '
+      'Bildirimler row', (t) async {
+    await pumpWebApp(t, location: '/ayarlar');
+    expect(find.text('Bildirimler'), findsNothing);
+    await t.tap(find.text('Görünüm'));
+    await t.pumpAndSettle();
+    expect(find.byKey(sheet), findsOneWidget);
+    expect(find.text('Sistem'), findsWidgets);
+  });
+
+  testWidgets('wide Özet and Hareketler drop their own headers', (t) async {
+    await pumpWebApp(t);
+    expect(find.byType(HomeHeader), findsNothing);
+    expect(find.text('Gelir'), findsNothing);
+    await go(t, 'Hareketler');
+    expect(find.bySemanticsLabel('Hareket ekle'), findsNothing);
+  });
+
+  testWidgets('phone at 1280 keeps the bottom bar', (t) async {
+    await pumpWebApp(t, phone: true);
+    expect(find.byKey(bar), findsOneWidget);
+    expect(find.byKey(sidebar), findsNothing);
+  });
+
+  testWidgets('resize keeps the search text on Hareketler', (t) async {
+    await pumpWebApp(t, location: '/hareketler');
+    await t.enterText(find.byType(TextField), 'migros');
+    await t.pumpAndSettle();
+
+    t.view.physicalSize = const Size(500, 800);
+    await t.pumpAndSettle();
+    expect(find.byKey(bar), findsOneWidget);
+    expect(find.text('migros'), findsOneWidget);
+
+    t.view.physicalSize = const Size(1280, 800);
+    await t.pumpAndSettle();
+    expect(find.text('migros'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('resize while on Ayarlar shows it with no tab selected', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    await pumpWebApp(t, location: '/ayarlar');
+    t.view.physicalSize = const Size(500, 800);
+    await t.pumpAndSettle();
+
+    expect(find.text('Ayarlar'), findsOneWidget);
+    for (final (_, label) in pages.take(4)) {
+      final tab = find.descendant(
+        of: find.byKey(bar),
+        matching: find.text(label),
+      );
+      expect(
+        t.getSemantics(tab),
+        isNot(isSemantics(isSelected: true)),
+        reason: label,
+      );
+    }
+    expect(t.takeException(), isNull);
+    handle.dispose();
+  });
+
+  testWidgets('no overflow at 720 with text scale 1.6', (t) async {
+    await pumpWebApp(
+      t,
+      size: const Size(720, 700),
+      textScale: 1.6,
+      wallet: paymentWallet(),
+    );
+    for (final (_, label) in pages) {
+      await go(t, label);
+      expect(t.takeException(), isNull, reason: label);
+    }
+  });
+}

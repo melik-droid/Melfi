@@ -19,12 +19,17 @@ class CardStack extends StatefulWidget {
     required this.cards,
     required this.selectedId,
     required this.onSelect,
+    this.markedId,
   });
 
   final List<String> ids;
   final List<CardFaceData> cards;
   final String? selectedId;
   final ValueChanged<String?> onSelect;
+
+  /// A card to outline while the deck stays a deck: the web layout shows its
+  /// details beside the stack.
+  final String? markedId;
 
   static const step = 68.0;
   static const rowStep = 322.0;
@@ -379,10 +384,13 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
                               Haptics.play(Haptic.select);
                               widget.onSelect(on ? null : id);
                             },
-                            child: CardFace(
-                              data: widget.cards[i],
-                              width: w,
-                              elevation: elevation,
+                            child: _Marked(
+                              marked: id == widget.markedId,
+                              child: CardFace(
+                                data: widget.cards[i],
+                                width: w,
+                                elevation: elevation,
+                              ),
                             ),
                           ),
                         ),
@@ -403,6 +411,30 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
           ),
         );
       },
+    );
+  }
+}
+
+/// Draws the accent outline of the marked card over its face.
+class _Marked extends StatelessWidget {
+  const _Marked({required this.marked, required this.child});
+
+  final bool marked;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!marked) return child;
+    return Semantics(
+      selected: true,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Radii.hero),
+          border: Border.all(color: context.colors.accent, width: 3),
+        ),
+        child: child,
+      ),
     );
   }
 }

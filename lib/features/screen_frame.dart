@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
+import '../design/design.dart';
 
 /// A tab's scrolling page.
 class ScreenFrame extends StatelessWidget {
@@ -6,11 +10,34 @@ class ScreenFrame extends StatelessWidget {
 
   final List<Widget> children;
 
+  /// The widest a web page's content gets, and the space beside it at least.
+  static const _wideContent = 1200.0;
+  static const _wideInset = 24.0;
+
+  /// How wide the content is in a page given [box].
+  static double contentWidth(BuildContext context, BoxConstraints box) =>
+      context.isWide
+      ? math.min(box.maxWidth - 2 * _wideInset, _wideContent)
+      : box.maxWidth;
+
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-    children: children,
-  );
+  Widget build(BuildContext context) {
+    final wide = context.isWide;
+    // The whole width scrolls; the padding centres the content.
+    return LayoutBuilder(
+      builder: (context, box) => ListView(
+        padding: wide
+            ? EdgeInsets.fromLTRB(
+                (box.maxWidth - contentWidth(context, box)) / 2,
+                16,
+                (box.maxWidth - contentWidth(context, box)) / 2,
+                _wideInset,
+              )
+            : const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        children: children,
+      ),
+    );
+  }
 }
 
 class ScreenTitle extends StatelessWidget {

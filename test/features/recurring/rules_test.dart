@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -424,5 +425,13 @@ void main() {
       await tap(t, find.text('Kaydet'));
       expect(repo.drafts.single.remind, isTrue);
     });
+  });
+  testWidgets('enter saves the rule form', (t) async {
+    await pumpPage(t, ruleFormPage());
+    await type(t, 'Ad', 'Kira');
+    await type(t, 'Tutar', '9000');
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(repo.calls, ['add Kira']);
   });
 }

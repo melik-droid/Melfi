@@ -17,6 +17,7 @@ import 'amount_parts.dart';
 SheetPage statementPage(String cardId) => SheetPage(
   title: 'Ekstre tutarı',
   padded: false,
+  placement: SheetPlacement.panel,
   builder: (_) => _Statement(cardId),
 );
 
@@ -79,36 +80,41 @@ class _StatementState extends ConsumerState<_Statement> {
         ? card.name
         : '${card.name} ••${card.last4}';
 
-    return AmountSheet(
-      line:
-          '$name · ${shortDate(due.cut, today: today)} '
-          'kesimli ekstrede yazan tutar',
-      display: typed.display(hidden: prefs.hideAmounts),
-      empty: typed.isEmpty,
-      onKey: (key) =>
-          setState(() => typed.press(key, hidden: prefs.hideAmounts)),
-      chips: [
-        if (v.debtKurus > 0)
-          PickChip(
-            label: 'Borcun tamamı',
-            selected: !typed.isEmpty && amount == v.debtKurus,
-            onTap: () => setState(() => typed.set(v.debtKurus)),
+    return SubmitOnEnter(
+      onSubmit: _saving || typed.isEmpty
+          ? null
+          : () => _save(card.name, due.cut, amount),
+      child: AmountSheet(
+        line:
+            '$name · ${shortDate(due.cut, today: today)} '
+            'kesimli ekstrede yazan tutar',
+        display: typed.display(hidden: prefs.hideAmounts),
+        empty: typed.isEmpty,
+        onKey: (key) =>
+            setState(() => typed.press(key, hidden: prefs.hideAmounts)),
+        chips: [
+          if (v.debtKurus > 0)
+            PickChip(
+              label: 'Borcun tamamı',
+              selected: !typed.isEmpty && amount == v.debtKurus,
+              onTap: () => setState(() => typed.set(v.debtKurus)),
+            ),
+        ],
+        rows: [
+          (
+            'Son ödeme',
+            '${shortDate(due.due, today: today)} · '
+                '${dayDistance(due.due, today)}',
           ),
-      ],
-      rows: [
-        (
-          'Son ödeme',
-          '${shortDate(due.due, today: today)} · '
-              '${dayDistance(due.due, today)}',
+          ('Bu kesimden sonra ödenen', prefs.money(due.paidKurus)),
+          ('Ödenecek kalan', prefs.money(math.max(0, amount - due.paidKurus))),
+        ],
+        button: MButton(
+          label: 'Ekstreyi kaydet',
+          onPressed: _saving || typed.isEmpty
+              ? null
+              : () => _save(card.name, due.cut, amount),
         ),
-        ('Bu kesimden sonra ödenen', prefs.money(due.paidKurus)),
-        ('Ödenecek kalan', prefs.money(math.max(0, amount - due.paidKurus))),
-      ],
-      button: MButton(
-        label: 'Ekstreyi kaydet',
-        onPressed: _saving || typed.isEmpty
-            ? null
-            : () => _save(card.name, due.cut, amount),
       ),
     );
   }

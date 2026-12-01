@@ -220,194 +220,202 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           borderSide: BorderSide(color: color, width: width),
         );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: CategoryIcon(icon: _icon, color: _color, size: 64),
-        ),
-        if (!_isEdit && !widget.kindFixed) ...[
-          const SizedBox(height: 16),
-          MSegmented<String>(
-            semanticLabel: 'Kategori türü',
-            segments: const [
-              MSegment('expense', 'Gider'),
-              MSegment('income', 'Gelir'),
-            ],
-            value: _kind,
-            onChanged: (value) => setState(() {
-              _kind = value;
-              _nameError = null;
-              _limitError = null;
-            }),
+    return SubmitOnEnter(
+      onSubmit: _saving ? null : _save,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: CategoryIcon(icon: _icon, color: _color, size: 64),
           ),
-        ],
-        const SizedBox(height: 16),
-        if (_isFallback) ...[
-          Text(
-            widget.category!.name,
-            style: text.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '“Diğer” yeniden adlandırılamaz ve silinemez.',
-            style: text.bodySmall!.copyWith(color: c.muted),
-          ),
-        ] else
-          MTextField(
-            label: 'Ad',
-            hint: 'Kategori adı',
-            controller: _name,
-            maxLength: 40,
-            errorText: _nameError,
-            onChanged: (_) {
-              if (_nameError != null) setState(() => _nameError = null);
-            },
-          ),
-        if (_kind == 'expense') ...[
-          const SizedBox(height: 16),
-          MTextField(
-            label: 'Aylık sınır, isteğe bağlı (₺)',
-            hint: amountHint(
-              widget.category?.monthlyLimitKurus,
-              _prefs,
-              'Sınır yok',
+          if (!_isEdit && !widget.kindFixed) ...[
+            const SizedBox(height: 16),
+            MSegmented<String>(
+              semanticLabel: 'Kategori türü',
+              segments: const [
+                MSegment('expense', 'Gider'),
+                MSegment('income', 'Gelir'),
+              ],
+              value: _kind,
+              onChanged: (value) => setState(() {
+                _kind = value;
+                _nameError = null;
+                _limitError = null;
+              }),
             ),
-            controller: _limit,
-            keyboardType: const TextInputType.numberWithOptions(
-              signed: true,
-              decimal: true,
-            ),
-            errorText: _limitError,
-            onChanged: (_) {
-              if (_limitError != null) setState(() => _limitError = null);
-            },
-          ),
-        ],
-        const SizedBox(height: 16),
-        Text('Renk', style: sectionStyle),
-        const SizedBox(height: 8),
-        Semantics(
-          container: true,
-          explicitChildNodes: true,
-          label: 'Renk',
-          child: Wrap(
-            runSpacing: 4,
-            children: [
-              for (final (color, label) in categoryColors)
-                _ColorDot(
-                  color: color,
-                  label: label,
-                  selected: _color == color,
-                  onTap: () {
-                    if (color != _color) Haptics.play(Haptic.select);
-                    setState(() => _color = color);
-                  },
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text('Simge', style: sectionStyle),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final (name, label) in categoryIcons)
-              MergeSemantics(
-                child: Semantics(
-                  selected: _icon == name,
-                  child: Pressable(
-                    semanticLabel: label,
-                    borderRadius: BorderRadius.circular(44 * 0.32),
-                    onTap: () {
-                      if (name != _icon) Haptics.play(Haptic.select);
-                      setState(() => _icon = name);
-                    },
-                    child: CategoryIcon(
-                      icon: name,
-                      color: _color,
-                      selected: _icon == name,
-                      size: 44,
-                    ),
-                  ),
-                ),
-              ),
           ],
-        ),
-        const SizedBox(height: 16),
-        Text('Tanıma kelimeleri', style: sectionStyle),
-        if (_keywords.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          if (_isFallback) ...[
+            Text(
+              widget.category!.name,
+              style: text.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '“Diğer” yeniden adlandırılamaz ve silinemez.',
+              style: text.bodySmall!.copyWith(color: c.muted),
+            ),
+          ] else
+            MTextField(
+              label: 'Ad',
+              hint: 'Kategori adı',
+              controller: _name,
+              maxLength: 40,
+              errorText: _nameError,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
+            ),
+          if (_kind == 'expense') ...[
+            const SizedBox(height: 16),
+            MTextField(
+              label: 'Aylık sınır, isteğe bağlı (₺)',
+              hint: amountHint(
+                widget.category?.monthlyLimitKurus,
+                _prefs,
+                'Sınır yok',
+              ),
+              controller: _limit,
+              keyboardType: const TextInputType.numberWithOptions(
+                signed: true,
+                decimal: true,
+              ),
+              errorText: _limitError,
+              onChanged: (_) {
+                if (_limitError != null) setState(() => _limitError = null);
+              },
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text('Renk', style: sectionStyle),
+          const SizedBox(height: 8),
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: 'Renk',
+            child: Wrap(
+              runSpacing: 4,
+              children: [
+                for (final (color, label) in categoryColors)
+                  _ColorDot(
+                    color: color,
+                    label: label,
+                    selected: _color == color,
+                    onTap: () {
+                      if (color != _color) Haptics.play(Haptic.select);
+                      setState(() => _color = color);
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('Simge', style: sectionStyle),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              for (final keyword in _keywords)
-                _KeywordChip(
-                  keyword: keyword,
-                  onRemove: () => setState(() => _keywords.remove(keyword)),
+              for (final (name, label) in categoryIcons)
+                MergeSemantics(
+                  child: Semantics(
+                    selected: _icon == name,
+                    child: Pressable(
+                      semanticLabel: label,
+                      borderRadius: BorderRadius.circular(44 * 0.32),
+                      onTap: () {
+                        if (name != _icon) Haptics.play(Haptic.select);
+                        setState(() => _icon = name);
+                      },
+                      child: CategoryIcon(
+                        icon: name,
+                        color: _color,
+                        selected: _icon == name,
+                        size: 44,
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
-        ],
-        const SizedBox(height: 8),
-        ExcludeSemantics(
-          child: Text(
-            'Yeni kelime',
-            style: text.bodySmall!.copyWith(color: c.muted),
+          const SizedBox(height: 16),
+          Text('Tanıma kelimeleri', style: sectionStyle),
+          if (_keywords.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final keyword in _keywords)
+                  _KeywordChip(
+                    keyword: keyword,
+                    onRemove: () => setState(() => _keywords.remove(keyword)),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          ExcludeSemantics(
+            child: Text(
+              'Yeni kelime',
+              style: text.bodySmall!.copyWith(color: c.muted),
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Semantics(
-                label: 'Yeni kelime',
-                child: TextField(
-                  controller: _kw,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _addKeyword(),
-                  style: text.bodyLarge,
-                  decoration: InputDecoration(
-                    hintText: 'Örn. carrefour',
-                    hintStyle: text.bodyLarge!.copyWith(color: c.muted),
-                    filled: true,
-                    fillColor: c.card,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 14,
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                // Enter adds the word here instead of saving the category.
+                child: SubmitOnEnter(
+                  claimsFocus: false,
+                  onSubmit: _addKeyword,
+                  child: Semantics(
+                    label: 'Yeni kelime',
+                    child: TextField(
+                      controller: _kw,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addKeyword(),
+                      style: text.bodyLarge,
+                      decoration: InputDecoration(
+                        hintText: 'Örn. carrefour',
+                        hintStyle: text.bodyLarge!.copyWith(color: c.muted),
+                        filled: true,
+                        fillColor: c.card,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 14,
+                        ),
+                        enabledBorder: fieldBorder(c.line),
+                        focusedBorder: fieldBorder(c.accent, 2),
+                      ),
                     ),
-                    enabledBorder: fieldBorder(c.line),
-                    focusedBorder: fieldBorder(c.accent, 2),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
+              const SizedBox(width: 8),
+              MButton(
+                label: 'Ekle',
+                kind: MButtonKind.outline,
+                expand: false,
+                onPressed: _addKeyword,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
+          if (_isEdit && !_isFallback) ...[
+            const SizedBox(height: 10),
             MButton(
-              label: 'Ekle',
-              kind: MButtonKind.outline,
-              expand: false,
-              onPressed: _addKeyword,
+              label: 'Kategoriyi sil',
+              kind: MButtonKind.danger,
+              onPressed: _saving ? null : _delete,
             ),
           ],
-        ),
-        const SizedBox(height: 16),
-        MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
-        if (_isEdit && !_isFallback) ...[
-          const SizedBox(height: 10),
-          MButton(
-            label: 'Kategoriyi sil',
-            kind: MButtonKind.danger,
-            onPressed: _saving ? null : _delete,
-          ),
         ],
-      ],
+      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,21 +29,30 @@ class BudgetScreen extends ConsumerWidget {
     final categories = ref.watch(categoriesProvider).value ?? const [];
 
     void addLimit() => showMelfiSheet<void>(context, newLimitPage(viewed));
+    Widget row(BudgetLine line) => _LineRow(
+      line: line,
+      prefs: prefs,
+      onTap: () =>
+          showMelfiSheet<void>(context, limitPage(line.category.id, viewed)),
+    );
 
     return ScreenFrame(
       children: [
-        const ScreenTitle('Bütçe'),
-        const SizedBox(height: 8),
-        MonthSwitcher(
-          title: viewed.title,
-          onPrev: viewed > first
-              ? () => ref.read(selectedMonthProvider.notifier).step(-1)
-              : null,
-          onNext: viewed < last
-              ? () => ref.read(selectedMonthProvider.notifier).step(1)
-              : null,
-          onPick: () => openMonthPicker(context),
-        ),
+        // The web layout's top bar has the title and the month.
+        if (!context.isWide) ...[
+          const ScreenTitle('Bütçe'),
+          const SizedBox(height: 8),
+          MonthSwitcher(
+            title: viewed.title,
+            onPrev: viewed > first
+                ? () => ref.read(selectedMonthProvider.notifier).step(-1)
+                : null,
+            onNext: viewed < last
+                ? () => ref.read(selectedMonthProvider.notifier).step(1)
+                : null,
+            onPick: () => openMonthPicker(context),
+          ),
+        ],
         if (budget == null) ...[
           if (value.hasError) const EmptyState(message: 'Bütçe açılamadı.'),
         ] else if (budget.isEmpty)
@@ -54,17 +65,13 @@ class BudgetScreen extends ConsumerWidget {
           const SizedBox(height: 14),
           _TotalPanel(budget: budget, prefs: prefs),
           const SizedBox(height: 12),
-          MoveList([
-            for (final line in budget.lines)
-              _LineRow(
-                line: line,
-                prefs: prefs,
-                onTap: () => showMelfiSheet<void>(
-                  context,
-                  limitPage(line.category.id, viewed),
-                ),
-              ),
-          ]),
+          if (context.isWide)
+            _LineGrid([
+              for (final line in budget.lines)
+                MCard(padding: EdgeInsets.zero, child: row(line)),
+            ])
+          else
+            MoveList([for (final line in budget.lines) row(line)]),
           if (categories.any(lacksLimit)) ...[
             const SizedBox(height: 12),
             MButton(
@@ -78,6 +85,31 @@ class BudgetScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The budget lines as cards, in as many columns of 340 or more as fit.
+class _LineGrid extends StatelessWidget {
+  const _LineGrid(this.cards);
+
+  static const _narrowest = 340.0;
+  static const _gap = 12.0;
+
+  final List<Widget> cards;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = math.max(1, (box.maxWidth + _gap) ~/ (_narrowest + _gap));
+      final width = (box.maxWidth - (columns - 1) * _gap) / columns;
+      return Wrap(
+        spacing: _gap,
+        runSpacing: _gap,
+        children: [
+          for (final card in cards) SizedBox(width: width, child: card),
+        ],
+      );
+    },
+  );
 }
 
 /// The month's total, on the dark panel of both themes.

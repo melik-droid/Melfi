@@ -3,6 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../haptics.dart';
 import '../tokens.dart';
 
+/// Whether the keyboard focus is on a button, which takes Enter itself.
+bool get buttonHasFocus =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<FocusableActionDetector>() !=
+    null;
+
 /// The base of everything tappable: press feedback, keyboard activation and a
 /// visible focus ring.
 class Pressable extends StatefulWidget {

@@ -224,26 +224,29 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
     ];
 
-    return Padding(
-      padding: _side,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, f) in fields.indexed) ...[
-            if (i > 0) const SizedBox(height: 12),
-            f,
+    return SubmitOnEnter(
+      onSubmit: _saving ? null : _save,
+      child: Padding(
+        padding: _side,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, f) in fields.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              f,
+            ],
+            if (editing != null) ...[
+              if (editing.payments.isNotEmpty) _Payments(editing),
+              const SizedBox(height: 16),
+              MButton(
+                label: 'Borcu kaldır',
+                kind: MButtonKind.danger,
+                onPressed: _saving ? null : () => _remove(editing),
+              ),
+            ],
           ],
-          if (editing != null) ...[
-            if (editing.payments.isNotEmpty) _Payments(editing),
-            const SizedBox(height: 16),
-            MButton(
-              label: 'Borcu kaldır',
-              kind: MButtonKind.danger,
-              onPressed: _saving ? null : () => _remove(editing),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

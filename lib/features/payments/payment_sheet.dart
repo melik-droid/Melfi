@@ -278,77 +278,84 @@ class _PaymentState extends ConsumerState<_Payment> {
     final canSave = !_saving && amount > 0 && warning == null;
     final c = context.colors;
 
-    return AmountSheet(
-      line: target.line,
-      display: typed.display(hidden: prefs.hideAmounts),
-      empty: typed.isEmpty,
-      onKey: (key) =>
-          setState(() => typed.press(key, hidden: prefs.hideAmounts)),
-      chips: [
-        for (final (label, value) in target.presets)
-          PickChip(
-            label: label,
-            selected: !typed.isEmpty && amount == value,
-            onTap: () => setState(() => typed.set(value)),
-          ),
-      ],
-      choices: [
-        // The day shares the label's line so the button stays on screen.
-        Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Nereden ödedin?',
-                  style: walletText(context, 12, color: c.muted),
+    return SubmitOnEnter(
+      onSubmit: canSave
+          ? () => _save(target.draft(account.account.id, amount, date), amount)
+          : null,
+      child: AmountSheet(
+        line: target.line,
+        display: typed.display(hidden: prefs.hideAmounts),
+        empty: typed.isEmpty,
+        onKey: (key) =>
+            setState(() => typed.press(key, hidden: prefs.hideAmounts)),
+        chips: [
+          for (final (label, value) in target.presets)
+            PickChip(
+              label: label,
+              selected: !typed.isEmpty && amount == value,
+              onTap: () => setState(() => typed.set(value)),
+            ),
+        ],
+        choices: [
+          // The day shares the label's line so the button stays on screen.
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Nereden ödedin?',
+                    style: walletText(context, 12, color: c.muted),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              DateButton(
-                label: relativeDay(date, today: today),
-                onTap: () => setState(() => _calendarOpen = !_calendarOpen),
-              ),
+                const SizedBox(width: 8),
+                DateButton(
+                  label: relativeDay(date, today: today),
+                  onTap: () => setState(() => _calendarOpen = !_calendarOpen),
+                ),
+              ],
+            ),
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              for (final a in wallet.accounts)
+                PickChip(
+                  label: a.account.name,
+                  selected: a.account.id == account.account.id,
+                  onTap: () => setState(() => _accountId = a.account.id),
+                ),
             ],
           ),
-        ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          children: [
-            for (final a in wallet.accounts)
-              PickChip(
-                label: a.account.name,
-                selected: a.account.id == account.account.id,
-                onTap: () => setState(() => _accountId = a.account.id),
-              ),
-          ],
-        ),
-      ],
-      rows: [
-        ...target.rows(amount, date),
-        (
-          '${account.account.name} hesabında kalacak',
-          prefs.money(_balanceAfter(account, amount, date)),
-        ),
-      ],
-      warning: warning,
-      calendar: _calendarOpen
-          ? MonthCalendar(
-              selected: date,
-              today: today,
-              onPick: (day) => setState(() {
-                _date = day;
-                _calendarOpen = false;
-              }),
-            )
-          : null,
-      button: MButton(
-        label: 'Ödedim',
-        onPressed: canSave
-            ? () =>
-                  _save(target.draft(account.account.id, amount, date), amount)
+        ],
+        rows: [
+          ...target.rows(amount, date),
+          (
+            '${account.account.name} hesabında kalacak',
+            prefs.money(_balanceAfter(account, amount, date)),
+          ),
+        ],
+        warning: warning,
+        calendar: _calendarOpen
+            ? MonthCalendar(
+                selected: date,
+                today: today,
+                onPick: (day) => setState(() {
+                  _date = day;
+                  _calendarOpen = false;
+                }),
+              )
             : null,
+        button: MButton(
+          label: 'Ödedim',
+          onPressed: canSave
+              ? () => _save(
+                  target.draft(account.account.id, amount, date),
+                  amount,
+                )
+              : null,
+        ),
       ),
     );
   }

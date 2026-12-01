@@ -12,19 +12,23 @@ import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
 import 'rule_form.dart';
+import 'rule_table.dart';
 
 /// Every recurring rule, with what they add up to.
 SheetPage rulesPage() =>
-    SheetPage(title: 'Tekrarlayanlar', builder: (_) => const _Rules());
+    SheetPage(title: 'Tekrarlayanlar', builder: (_) => const RulesBody());
 
-class _Rules extends ConsumerStatefulWidget {
-  const _Rules();
+class RulesBody extends ConsumerStatefulWidget {
+  const RulesBody({super.key});
 
   @override
-  ConsumerState<_Rules> createState() => _RulesState();
+  ConsumerState<RulesBody> createState() => _RulesBodyState();
 }
 
-class _RulesState extends ConsumerState<_Rules> {
+class _RulesBodyState extends ConsumerState<RulesBody> {
+  /// The narrowest content that gets the table.
+  static const _tableWidth = 620.0;
+
   /// null | expense | income
   String? _kind;
 
@@ -122,24 +126,35 @@ class _RulesState extends ConsumerState<_Rules> {
           ),
           const SizedBox(height: 14),
           if (shown.isNotEmpty)
-            MCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (i, v) in shown.indexed) ...[
-                    if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-                    _RuleRow(
-                      key: Key('rule-${v.rule.id}'),
-                      view: v,
-                      amount:
-                          '${v.rule.kind == 'income' ? '+' : '−'}'
-                          '${prefs.money(v.rule.amountKurus)}',
-                      onTap: () => sheet.push(ruleOrLoanPage(v.rule)),
-                    ),
-                  ],
-                ],
-              ),
+            LayoutBuilder(
+              builder: (context, box) {
+                if (context.isWide && box.maxWidth >= _tableWidth) {
+                  return RuleTable(
+                    shown,
+                    onOpen: (v) => sheet.push(ruleOrLoanPage(v.rule)),
+                  );
+                }
+                return MCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (i, v) in shown.indexed) ...[
+                        if (i > 0)
+                          Divider(height: 1, thickness: 1, color: c.line),
+                        _RuleRow(
+                          key: Key('rule-${v.rule.id}'),
+                          view: v,
+                          amount:
+                              '${v.rule.kind == 'income' ? '+' : '−'}'
+                              '${prefs.money(v.rule.amountKurus)}',
+                          onTap: () => sheet.push(ruleOrLoanPage(v.rule)),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
         ],
         const SizedBox(height: 14),

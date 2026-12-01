@@ -360,82 +360,85 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final f in fields)
-          Padding(padding: _side.copyWith(bottom: 12), child: f),
-        Padding(
-          padding: _side,
-          child: Text('Neyle ödenir', style: label),
-        ),
-        if (wallet != null)
-          PaymentStrip(
-            cards: wallet.cards,
-            accounts: wallet.accounts,
-            selected: payment,
-            prefs: prefs,
-            onSelect: (value) => setState(() {
-              _payment = value;
-              _paymentError = null;
-            }),
-          ),
-        if (_paymentError case final text?)
-          Padding(padding: _side, child: error(text)),
-        const SizedBox(height: 12),
-        if (_asksToday(today))
+    return SubmitOnEnter(
+      onSubmit: _saving ? null : () => _save(payment),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final f in fields)
+            Padding(padding: _side.copyWith(bottom: 12), child: f),
           Padding(
-            padding: _side.copyWith(bottom: 12),
-            child: MCard(
-              padding: EdgeInsets.zero,
-              child: MSwitchRow(
-                label: 'Bugünkü taksit ödenen sayısında',
-                value: _todayCounted,
-                onChanged: (value) => setState(() => _todayCounted = value),
+            padding: _side,
+            child: Text('Neyle ödenir', style: label),
+          ),
+          if (wallet != null)
+            PaymentStrip(
+              cards: wallet.cards,
+              accounts: wallet.accounts,
+              selected: payment,
+              prefs: prefs,
+              onSelect: (value) => setState(() {
+                _payment = value;
+                _paymentError = null;
+              }),
+            ),
+          if (_paymentError case final text?)
+            Padding(padding: _side, child: error(text)),
+          const SizedBox(height: 12),
+          if (_asksToday(today))
+            Padding(
+              padding: _side.copyWith(bottom: 12),
+              child: MCard(
+                padding: EdgeInsets.zero,
+                child: MSwitchRow(
+                  label: 'Bugünkü taksit ödenen sayısında',
+                  value: _todayCounted,
+                  onChanged: (value) => setState(() => _todayCounted = value),
+                ),
               ),
             ),
-          ),
-        if (summary != null)
-          Padding(
-            padding: _side.copyWith(bottom: 4),
-            child: Text(
-              summary,
-              style: walletText(context, 14, weight: FontWeight.w600),
+          if (summary != null)
+            Padding(
+              padding: _side.copyWith(bottom: 4),
+              child: Text(
+                summary,
+                style: walletText(context, 14, weight: FontWeight.w600),
+              ),
+            ),
+          const Padding(
+            padding: _side,
+            child: FormNote(
+              'Her ay taksit gider olarak kendiliğinden yazılır. '
+              'Faiz hesaplanmaz.',
             ),
           ),
-        const Padding(
-          padding: _side,
-          child: FormNote(
-            'Her ay taksit gider olarak kendiliğinden yazılır. '
-            'Faiz hesaplanmaz.',
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: _side,
-          child: MButton(
-            label: 'Kaydet',
-            onPressed: _saving ? null : () => _save(payment),
-          ),
-        ),
-        if (editing != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Padding(
             padding: _side,
             child: MButton(
-              label: 'Krediyi kaldır',
-              kind: MButtonKind.danger,
-              onPressed: _saving ? null : () => _remove(editing),
+              label: 'Kaydet',
+              onPressed: _saving ? null : () => _save(payment),
             ),
           ),
-          const SizedBox(height: 6),
-          const Padding(
-            padding: _side,
-            child: FormNote('Yazılmış taksitler listede kalır.'),
-          ),
+          if (editing != null) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: _side,
+              child: MButton(
+                label: 'Krediyi kaldır',
+                kind: MButtonKind.danger,
+                onPressed: _saving ? null : () => _remove(editing),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Padding(
+              padding: _side,
+              child: FormNote('Yazılmış taksitler listede kalır.'),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
