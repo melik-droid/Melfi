@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../entrance.dart';
 import '../tokens.dart';
 
 /// A one-line amount whose changed digits roll to their new value, the last
@@ -33,6 +34,56 @@ class _RollingFigureState extends State<RollingFigure>
 
   bool get _rolling => _from.isNotEmpty;
 
+  /// How long the roll waits before its first digit moves: the intro waits
+  /// for its tile.
+  Duration _lead = Duration.zero;
+
+  /// The intro this figure has seen, and the clock it is rolling in with.
+  int? _seenPlays;
+  Animation<double>? _introClock;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final timing = Enter.timingOf(context);
+    if (timing == null || timing.plays == _seenPlays) return;
+    _seenPlays = timing.plays;
+    final elapsed = timing.elapsed;
+    if (elapsed == null ||
+        timing.mode != EntranceMode.lively ||
+        context.reduceMotion ||
+        widget.text.contains('•')) {
+      return;
+    }
+    final lead = timing.start + Motion.introFigureDelay - elapsed;
+    // Too late to roll in: the figure just shows its value.
+    if (lead.isNegative) return;
+    final from = <int, double>{
+      for (var place = 0; place < widget.text.length; place++)
+        if ((_digit(_at(widget.text, place)!) ?? 0) != 0) place: 0,
+    };
+    if (from.isEmpty) return;
+    _introClock?.removeStatusListener(_onIntroStatus);
+    _introClock = timing.clock..addStatusListener(_onIntroStatus);
+    _lead = lead;
+    _from = from;
+    _controller
+      ..duration =
+          lead + Motion.roll + Motion.rollStagger * from.keys.reduce(math.max)
+      ..forward(from: 0);
+  }
+
+  /// The intro was ended early: the figure shows its value at once.
+  void _onIntroStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _introClock?.removeStatusListener(_onIntroStatus);
+    _introClock = null;
+    if (_rolling && _lead > Duration.zero) {
+      _controller.stop();
+      setState(() => _from = const {});
+    }
+  }
+
   void _onStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) setState(() => _from = const {});
   }
@@ -52,6 +103,7 @@ class _RollingFigureState extends State<RollingFigure>
     if (start == null) return target.toDouble();
     final passed =
         _controller.value * _controller.duration!.inMicroseconds -
+        _lead.inMicroseconds -
         Motion.rollStagger.inMicroseconds * place;
     final t = (passed / Motion.roll.inMicroseconds).clamp(0.0, 1.0);
     return start + (target - start) * Motion.travel.transform(t);
@@ -75,6 +127,7 @@ class _RollingFigureState extends State<RollingFigure>
       }
     }
     _from = from;
+    _lead = Duration.zero;
     if (from.isEmpty) {
       _controller.stop();
       return;
@@ -86,6 +139,7 @@ class _RollingFigureState extends State<RollingFigure>
 
   @override
   void dispose() {
+    _introClock?.removeStatusListener(_onIntroStatus);
     _controller.dispose();
     super.dispose();
   }

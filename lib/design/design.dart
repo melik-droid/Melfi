@@ -12,6 +12,7 @@ export 'components/strip.dart';
 export 'components/submit_on_enter.dart';
 export 'components/switch_row.dart';
 export 'components/toast.dart';
+export 'entrance.dart';
 export 'haptics.dart';
 export 'icons.g.dart';
 export 'layout.dart';

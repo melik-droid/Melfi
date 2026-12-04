@@ -132,4 +132,22 @@ void main() {
       image.dispose();
     },
   );
+
+  testWidgets('a tile with an order enters with its page', (t) async {
+    await t.pumpWidget(
+      host(
+        EntranceHost(
+          mode: EntranceMode.lively,
+          child: Column(
+            children: [
+              _sized(const Tile(order: 3, child: SizedBox.expand())),
+              _sized(const Tile(child: SizedBox.expand())),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(Enter), findsOneWidget);
+    expect(t.widget<Enter>(find.byType(Enter)).order, 3);
+  });
 }

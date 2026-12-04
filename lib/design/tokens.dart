@@ -226,6 +226,10 @@ abstract final class Motion {
   static const barStagger = Duration(milliseconds: 22);
   static const lineDraw = Duration(milliseconds: 1100);
   static const fillStagger = Duration(milliseconds: 60);
+
+  /// How long the intro's shared clock runs: long enough for the last tile's
+  /// figures and bars to settle.
+  static const introWindow = Duration(milliseconds: 3000);
 }
 
 /// A damped spring (damping ratio 0.55) that starts at rest and overshoots

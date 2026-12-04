@@ -1,0 +1,166 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:melfi/design/design.dart';
+
+import '../support/host.dart';
+
+void main() {
+  final hostKey = GlobalKey<EntranceHostState>();
+
+  Widget tiles(EntranceMode mode, {VoidCallback? onTap, String label = 'a'}) =>
+      EntranceHost(
+        key: hostKey,
+        mode: mode,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Enter(
+                order: i,
+                child: GestureDetector(
+                  onTap: i == 2 ? onTap : null,
+                  child: SizedBox(
+                    key: Key('t$i'),
+                    width: 100,
+                    height: 50,
+                    child: Text('$label$i'),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  Future<List<Rect>> rest(WidgetTester t, EntranceMode mode) async {
+    await t.pumpWidget(host(tiles(mode)));
+    return [for (var i = 0; i < 3; i++) t.getRect(find.byKey(Key('t$i')))];
+  }
+
+  Future<void> play(WidgetTester t, [int ms = 0]) async {
+    hostKey.currentState!.play();
+    await t.pump();
+    if (ms > 0) await t.pump(Duration(milliseconds: ms));
+  }
+
+  double opacity(WidgetTester t, int i) {
+    final found = find.ancestor(
+      of: find.byKey(Key('t$i')),
+      matching: find.descendant(
+        of: find.byType(Enter),
+        matching: find.byType(Opacity),
+      ),
+    );
+    return found.evaluate().isEmpty ? 1 : t.widget<Opacity>(found).opacity;
+  }
+
+  final animating = find.descendant(
+    of: find.byType(Enter),
+    matching: find.byWidgetPredicate((w) => w is Opacity || w is Transform),
+  );
+
+  test('mode follows the setting and reduced motion', () {
+    expect(
+      entranceModeOf(lively: true, reduceMotion: false),
+      EntranceMode.lively,
+    );
+    expect(
+      entranceModeOf(lively: false, reduceMotion: false),
+      EntranceMode.fade,
+    );
+    expect(entranceModeOf(lively: true, reduceMotion: true), EntranceMode.off);
+    expect(entranceModeOf(lively: false, reduceMotion: true), EntranceMode.off);
+  });
+
+  testWidgets('lively tiles enter one after another', (t) async {
+    final rects = await rest(t, EntranceMode.lively);
+    await play(t, 100);
+    expect(opacity(t, 0), greaterThan(0));
+    expect(opacity(t, 2), 0);
+    // 140 ms wait for tile 2, then 100 ms into its spring.
+    await t.pump(const Duration(milliseconds: 140));
+    final dy = t.getRect(find.byKey(const Key('t2'))).top - rects[2].top;
+    expect(dy, greaterThan(0));
+    expect(dy, lessThan(17));
+  });
+
+  testWidgets('a lively tile overshoots then rests', (t) async {
+    final rects = await rest(t, EntranceMode.lively);
+    await play(t, 303);
+    final scale = t.getRect(find.byKey(const Key('t0'))).width / 100;
+    expect(scale, closeTo(0.965 + 0.035 * 1.124, 0.005));
+    await t.pumpAndSettle();
+    expect(animating, findsNothing);
+    expect(t.getRect(find.byKey(const Key('t2'))), rects[2]);
+  });
+
+  testWidgets('fade mode fades all at once without moving', (t) async {
+    final rects = await rest(t, EntranceMode.fade);
+    await play(t, 100);
+    final first = opacity(t, 0);
+    expect(first, greaterThan(0));
+    expect(first, lessThan(1));
+    expect(opacity(t, 1), first);
+    expect(opacity(t, 2), first);
+    for (var i = 0; i < 3; i++) {
+      expect(t.getRect(find.byKey(Key('t$i'))), rects[i]);
+    }
+    await t.pump(const Duration(milliseconds: 260));
+    expect(opacity(t, 2), 1);
+  });
+
+  testWidgets('off mode shows tiles as they are', (t) async {
+    await rest(t, EntranceMode.off);
+    await play(t, 1);
+    expect(animating, findsNothing);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(animating, findsNothing);
+  });
+
+  testWidgets('a tile takes taps while it enters', (t) async {
+    var taps = 0;
+    await t.pumpWidget(host(tiles(EntranceMode.lively, onTap: () => taps++)));
+    await play(t, 50);
+    await t.tap(find.byKey(const Key('t2')), warnIfMissed: false);
+    expect(taps, 1);
+  });
+
+  testWidgets('a rebuild does not replay', (t) async {
+    await rest(t, EntranceMode.lively);
+    await play(t);
+    await t.pumpAndSettle();
+    await t.pumpWidget(host(tiles(EntranceMode.lively, label: 'b')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('b0'), findsOneWidget);
+    expect(animating, findsNothing);
+  });
+
+  testWidgets('finish ends a half-way intro at once', (t) async {
+    final rects = await rest(t, EntranceMode.lively);
+    await play(t, 100);
+    hostKey.currentState!.finish();
+    await t.pump();
+    expect(animating, findsNothing);
+    expect(t.getRect(find.byKey(const Key('t1'))), rects[1]);
+  });
+
+  testWidgets('a tile keeps its state through the intro', (t) async {
+    await rest(t, EntranceMode.lively);
+    final before = t.state(
+      find.descendant(
+        of: find.byType(Enter).first,
+        matching: find.byType(RawGestureDetector),
+      ),
+    );
+    await play(t, 100);
+    await t.pumpAndSettle();
+    expect(
+      t.state(
+        find.descendant(
+          of: find.byType(Enter).first,
+          matching: find.byType(RawGestureDetector),
+        ),
+      ),
+      same(before),
+    );
+  });
+}

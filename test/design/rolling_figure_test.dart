@@ -192,4 +192,42 @@ void main() {
       expect(t.getTopLeft(find.text('altta')).dy, below, reason: 'frame $i');
     }
   });
+
+  group('the intro', () {
+    final hostKey = GlobalKey<EntranceHostState>();
+    final wheels = find.descendant(of: figure, matching: find.byType(ClipRect));
+
+    Future<void> playIn(WidgetTester t, EntranceMode mode, String value) async {
+      await t.pumpWidget(
+        host(
+          EntranceHost(
+            key: hostKey,
+            mode: mode,
+            child: Enter(order: 0, child: RollingFigure(value, style: style)),
+          ),
+        ),
+      );
+      hostKey.currentState!.play();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 260));
+    }
+
+    testWidgets('an amount rolls in from zero', (t) async {
+      await playIn(t, EntranceMode.lively, '₺28.400');
+      expect(wheels, findsWidgets);
+      await t.pumpAndSettle();
+      expect(wheels, findsNothing);
+      expect(find.text('₺28.400'), findsOneWidget);
+    });
+
+    testWidgets('hidden amounts do not roll in', (t) async {
+      await playIn(t, EntranceMode.lively, '₺•••');
+      expect(wheels, findsNothing);
+    });
+
+    testWidgets('fade mode does not roll', (t) async {
+      await playIn(t, EntranceMode.fade, '₺28.400');
+      expect(wheels, findsNothing);
+    });
+  });
 }

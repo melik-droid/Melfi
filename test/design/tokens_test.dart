@@ -104,6 +104,7 @@ void main() {
     expect(Motion.barStagger, const Duration(milliseconds: 22));
     expect(Motion.lineDraw, const Duration(milliseconds: 1100));
     expect(Motion.fillStagger, const Duration(milliseconds: 60));
+    expect(Motion.introWindow, const Duration(milliseconds: 3000));
   });
 
   test('the spring starts at rest and overshoots about 12 %', () {

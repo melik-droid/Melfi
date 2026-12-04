@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../entrance.dart';
 import '../tokens.dart';
 
 enum TileKind {
@@ -47,7 +48,7 @@ class Tile extends StatelessWidget {
     final light = Theme.of(context).brightness == Brightness.light;
     final radius = BorderRadius.circular(half ? Radii.tileHalf : Radii.tile);
     final plain = kind == TileKind.plain;
-    return DecoratedBox(
+    final tile = DecoratedBox(
       decoration: BoxDecoration(
         color: plain ? c.card : c.tray,
         borderRadius: radius,
@@ -59,6 +60,8 @@ class Tile extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
+    final order = this.order;
+    return order == null ? tile : Enter(order: order, child: tile);
   }
 }
 
