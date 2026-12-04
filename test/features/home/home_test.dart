@@ -13,6 +13,7 @@ import 'package:melfi/features/budget/budget_screen.dart';
 import 'package:melfi/features/wallet/wallet_ui.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/home/home_parts.dart';
+import 'package:melfi/features/home/month_chart.dart';
 import 'package:melfi/features/home/home_screen.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/ledger/move_row.dart';
