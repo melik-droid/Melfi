@@ -1,3 +1,5 @@
+import 'package:melfi/design/design.dart';
+import 'package:melfi/app/prefs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/features/budget/budget_screen.dart';
@@ -41,45 +43,120 @@ void main() {
     moves: moves(),
   );
 
-  testWidgets('three category columns beside Bütçesiz', (t) async {
-    await open(t);
+  Finder inPane(String pane, Finder f) =>
+      find.descendant(of: find.byKey(Key(pane)), matching: f);
+
+  int orderOf(WidgetTester t, Finder f) => t
+      .widget<Enter>(find.descendant(of: f, matching: find.byType(Enter)).first)
+      .order;
+
+  Future<void> openEmpty(WidgetTester t, {AppPrefs prefs = const AppPrefs()}) =>
+      pumpWebApp(
+        t,
+        location: '/butce',
+        size: const Size(1280, 900),
+        prefs: prefs,
+        categories: FakeCategories(
+          categories: [
+            catRow('market', name: 'Market', order: 0),
+            catRow('diger', name: 'Diğer', fallback: true, order: 1),
+          ],
+        ),
+        moves: moves(),
+      );
+
+  testWidgets('panes: total and categories left, Bütçesiz right', (t) async {
+    // The main area is widest at 1200 of content: three columns.
+    await open(t, size: const Size(1600, 900));
     final a = t.getRect(card('market'));
     final b = t.getRect(card('yemek'));
     final c = t.getRect(card('ulasim'));
     final total = t.getRect(find.byKey(const Key('budgetTotal')));
-    final side = t.getRect(find.byKey(const Key('unbudgetedTray')));
+    expect(
+      inPane('mainPane', find.byKey(const Key('budgetTotal'))),
+      findsOneWidget,
+    );
+    expect(inPane('mainPane', card('ulasim')), findsOneWidget);
+    expect(
+      inPane('sidePane', find.byKey(const Key('unbudgetedTray'))),
+      findsOneWidget,
+    );
     expect(b.top, a.top);
     expect(c.top, a.top);
     expect(b.left, moreOrLessEquals(a.right + 12));
     expect(a.top, moreOrLessEquals(total.bottom + 12));
-    expect(side.left, greaterThan(c.right));
-    expect(side.top, total.top);
+    expect(t.getRect(find.byKey(const Key('unbudgetedTray'))).top, total.top);
   });
 
-  testWidgets('no limits: Bütçesiz keeps a readable width', (t) async {
+  testWidgets('two columns at 1200', (t) async {
+    await open(t, size: const Size(1200, 900));
+    final a = t.getRect(card('market'));
+    final b = t.getRect(card('yemek'));
+    final c = t.getRect(card('ulasim'));
+    expect(b.top, a.top);
+    expect(c.top, moreOrLessEquals(a.bottom + 12));
+    expect(c.left, a.left);
+  });
+
+  testWidgets('panes: intro order', (t) async {
+    await open(t, size: const Size(1600, 900));
+    expect(
+      [
+        orderOf(t, find.byKey(const Key('budgetTotal'))),
+        orderOf(t, find.byKey(const Key('unbudgetedTray'))),
+        orderOf(t, card('market')),
+        orderOf(t, card('yemek')),
+        orderOf(t, card('ulasim')),
+      ],
+      [0, 1, 2, 3, 4],
+    );
+  });
+
+  testWidgets('no limits: the intro left, Bütçesiz right at the side width', (
+    t,
+  ) async {
+    await openEmpty(t);
+    final intro = find.byKey(const Key('budgetIntro'));
+    expect(inPane('mainPane', intro), findsOneWidget);
+    expect(
+      find.descendant(
+        of: intro,
+        matching: find.text(
+          'Sınır koyduğun kategoriler burada görünür. Yandaki listeden bir '
+          'kategoriye bütçe koy.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    final side = find.byKey(const Key('unbudgetedTray'));
+    expect(inPane('sidePane', side), findsOneWidget);
+    expect(t.getRect(side).top, t.getRect(intro).top);
+    expect(orderOf(t, intro), 0);
+    expect(orderOf(t, side), 1);
+  });
+
+  testWidgets('hidden amounts show no digit on panes', (t) async {
     await pumpWebApp(
       t,
       location: '/butce',
-      size: const Size(1280, 900),
-      categories: FakeCategories(
-        categories: [
-          catRow('market', name: 'Market', order: 0),
-          catRow('diger', name: 'Diğer', fallback: true, order: 1),
-        ],
-      ),
+      size: const Size(1600, 900),
+      prefs: const AppPrefs(hideAmounts: true),
+      categories: categories(),
       moves: moves(),
     );
-    final side = t.getRect(find.byKey(const Key('unbudgetedTray')));
-    expect(side.width, lessThanOrEqualTo(560));
-    // The name and its link stay close.
-    final name = t.getRect(find.text('Market'));
-    final link = t.getRect(
+    for (final w in t.widgetList<Text>(
       find.descendant(
-        of: find.byKey(const Key('setLimit-market')),
-        matching: find.text('Bütçe koy'),
+        of: find.byKey(const Key('mainPane')),
+        matching: find.byType(Text),
       ),
-    );
-    expect(link.left - name.right, lessThan(500));
+    )) {
+      final text = w.data ?? w.textSpan?.toPlainText() ?? '';
+      if (!text.contains('₺')) continue;
+      expect(RegExp(r'\d').hasMatch(text), isFalse, reason: text);
+    }
+    for (final w in t.widgetList<RollingFigure>(find.byType(RollingFigure))) {
+      expect(RegExp(r'\d').hasMatch(w.text), isFalse, reason: w.text);
+    }
   });
 
   testWidgets('a narrow web page stacks like the phone', (t) async {
@@ -115,7 +192,7 @@ void main() {
     );
   });
 
-  for (final width in [720.0, 900.0]) {
+  for (final width in [720.0, 900.0, 1110.0, 1280.0]) {
     testWidgets('no overflow at $width with scale 1.6 and long names', (
       t,
     ) async {

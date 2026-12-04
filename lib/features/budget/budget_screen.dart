@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,8 +20,8 @@ import 'limit_sheet.dart';
 class BudgetScreen extends ConsumerWidget {
   const BudgetScreen({super.key});
 
-  /// The narrowest web content that gets the grid.
-  static const _grid = 760.0;
+  /// The narrowest a category column gets beside the side column.
+  static const _column = 240.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,22 +37,27 @@ class BudgetScreen extends ConsumerWidget {
     void openLimit(String categoryId) =>
         showMelfiSheet<void>(context, limitPage(categoryId, viewed));
 
-    Widget page(double width) {
-      final grid = wide && width >= _grid;
+    Widget page(BoxConstraints box) {
+      final panes = ScreenFrame.twoPanes(context, box);
       final gap = Gaps.tile(context);
       final lines = budget?.lines ?? const <BudgetLine>[];
       final unbudgeted = [
         for (final c in categories)
           if (lacksLimit(c)) c,
       ];
-      final total = budget == null || budget.isEmpty
+      final hasSide = budget != null && unbudgeted.isNotEmpty;
+      // With no limits, the main area says what it is for.
+      final head = budget == null
           ? null
+          : budget.isEmpty
+          ? (panes ? const _BudgetIntro() : null)
           : _TotalTile(budget: budget, prefs: prefs);
-      // Reading order, counted from the tiles shown: on the grid Bütçesiz
-      // sits beside the total, so it comes before the categories.
-      final sideFirst = grid && unbudgeted.isNotEmpty;
-      final firstLine = (total == null ? 0 : 1) + (sideFirst ? 1 : 0);
-      final side = budget == null || unbudgeted.isEmpty
+      // Reading order, counted from the tiles shown: on two panes it
+      // alternates, so Bütçesiz comes right after the total; stacked, it
+      // comes last.
+      final sideFirst = panes && hasSide;
+      final firstLine = (head == null ? 0 : 1) + (sideFirst ? 1 : 0);
+      final side = !hasSide
           ? null
           : _Unbudgeted(
               categories: unbudgeted,
@@ -58,7 +65,7 @@ class BudgetScreen extends ConsumerWidget {
               prefs: prefs,
               noLimits: budget.isEmpty,
               order: sideFirst
-                  ? (total == null ? 0 : 1)
+                  ? (head == null ? 0 : 1)
                   : firstLine + lines.length,
               onSet: openLimit,
             );
@@ -70,76 +77,60 @@ class BudgetScreen extends ConsumerWidget {
         index: i,
         onTap: () => openLimit(lines[i].category.id),
       );
+      List<Widget> spaced(List<Widget> rows) => [
+        for (final (i, w) in rows.indexed) ...[
+          if (i > 0) SizedBox(height: gap),
+          w,
+        ],
+      ];
+      final error = budget == null && value.hasError
+          ? const Tile(
+              kind: TileKind.tray,
+              order: 0,
+              padding: EdgeInsets.all(12),
+              child: EmptyState(message: 'Bütçe açılamadı.'),
+            )
+          : null;
 
-      final List<Widget> body;
-      if (grid) {
-        final rows = <Widget>[
-          for (var i = 0; i < lines.length; i += 3)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var j = 0; j < 3; j++) ...[
-                  if (j > 0) SizedBox(width: gap),
-                  Expanded(
-                    child: i + j < lines.length
-                        ? tile(i + j)
-                        : const SizedBox.shrink(),
-                  ),
+      if (panes) {
+        final content = ScreenFrame.contentWidth(context, box);
+        final main = content - ScreenFrame.sideWidth(content) - gap;
+        // As many columns as fit at 240 or wider.
+        final columns = math.max(1, (main + gap) ~/ (_column + gap));
+        return ScreenFrame(
+          side: [?side],
+          children: spaced([
+            ?error,
+            ?head,
+            for (var i = 0; i < lines.length; i += columns)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var j = 0; j < columns; j++) ...[
+                    if (j > 0) SizedBox(width: gap),
+                    Expanded(
+                      child: i + j < lines.length
+                          ? tile(i + j)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-        ];
-        final main = [?total, ...rows];
-        body = [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (main.isNotEmpty)
-                Expanded(
-                  flex: 9,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (i, w) in main.indexed) ...[
-                        if (i > 0) SizedBox(height: gap),
-                        w,
-                      ],
-                    ],
-                  ),
-                ),
-              if (main.isNotEmpty && side != null) SizedBox(width: gap),
-              if (side != null)
-                main.isEmpty
-                    // Alone, it keeps a list's width: names near their links.
-                    ? Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 520),
-                          child: side,
-                        ),
-                      )
-                    : Expanded(flex: 3, child: side),
-            ],
-          ),
-        ];
-      } else {
-        final rows = <Widget>[
-          ?total,
-          for (var i = 0; i < lines.length; i += 2)
-            i + 1 < lines.length
-                ? TilePair(
-                    start: tile(i, half: true),
-                    end: tile(i + 1, half: true),
-                  )
-                : tile(i),
-          ?side,
-        ];
-        body = [
-          for (final (i, w) in rows.indexed) ...[
-            if (i > 0) SizedBox(height: gap),
-            w,
-          ],
-        ];
+              ),
+          ]),
+        );
       }
+
+      final body = spaced([
+        ?head,
+        for (var i = 0; i < lines.length; i += 2)
+          i + 1 < lines.length
+              ? TilePair(
+                  start: tile(i, half: true),
+                  end: tile(i + 1, half: true),
+                )
+              : tile(i),
+        ?side,
+      ]);
 
       return ScreenFrame(
         children: [
@@ -159,24 +150,29 @@ class BudgetScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
           ],
-          if (budget == null) ...[
-            if (value.hasError)
-              const Tile(
-                kind: TileKind.tray,
-                order: 0,
-                padding: EdgeInsets.all(12),
-                child: EmptyState(message: 'Bütçe açılamadı.'),
-              ),
-          ] else
-            ...body,
+          if (budget == null) ?error else ...body,
         ],
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, box) => page(ScreenFrame.contentWidth(context, box)),
-    );
+    return LayoutBuilder(builder: (context, box) => page(box));
   }
+}
+
+/// What the main area says before any limit is set.
+class _BudgetIntro extends StatelessWidget {
+  const _BudgetIntro();
+
+  @override
+  Widget build(BuildContext context) => Tile(
+    key: const Key('budgetIntro'),
+    order: 0,
+    child: Text(
+      'Sınır koyduğun kategoriler burada görünür. Yandaki listeden bir '
+      'kategoriye bütçe koy.',
+      style: walletText(context, 15, color: context.colors.muted),
+    ),
+  );
 }
 
 /// The month's total against all the limits.
