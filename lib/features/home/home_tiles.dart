@@ -738,18 +738,24 @@ class NextTile extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
+                      // Ends at the row's edge, however short the amount.
                       Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
+                        child: Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          child: Text(
-                            _signed(v),
-                            maxLines: 1,
-                            style: walletText(
-                              context,
-                              14,
-                              weight: FontWeight.w600,
-                              color: v.rule.kind == 'income' ? c.income : null,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              _signed(v),
+                              maxLines: 1,
+                              style: walletText(
+                                context,
+                                14,
+                                weight: FontWeight.w600,
+                                color: v.rule.kind == 'income'
+                                    ? c.income
+                                    : null,
+                              ),
                             ),
                           ),
                         ),
@@ -905,22 +911,25 @@ class WhereTile extends StatelessWidget {
             )
           else
             InnerCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      children: [for (final r in rows.take(half)) row(r)],
+              // One category takes the whole width, not half of it.
+              child: rows.length == 1
+                  ? row(rows.single)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            children: [for (final r in rows.take(half)) row(r)],
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: Column(
+                            children: [for (final r in rows.skip(half)) row(r)],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
-                      children: [for (final r in rows.skip(half)) row(r)],
-                    ),
-                  ),
-                ],
-              ),
             ),
         ],
       ),

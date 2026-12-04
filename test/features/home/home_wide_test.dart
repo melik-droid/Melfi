@@ -41,38 +41,17 @@ void main() {
     ],
   );
 
-  testWidgets('the web grid puts the month tile left, accounts and cards '
-      'right', (t) async {
-    await pumpWebApp(
-      t,
-      size: const Size(1280, 2000),
-      moves: tenMoves(),
-      wallet: paymentWallet(),
-    );
-    final month = rect(t, MonthTile);
-    final accounts = rect(t, AccountsTile);
-    final cards = rect(t, CardsTile);
-    expect(accounts.top, month.top);
-    expect(accounts.left, moreOrLessEquals(month.right + 12));
-    expect(month.width / accounts.width, moreOrLessEquals(2, epsilon: 0.05));
-    expect(cards.left, accounts.left);
-    expect(cards.top, moreOrLessEquals(accounts.bottom + 12));
-    // Under the month: the budget and today, side by side.
-    final budget = rect(t, BudgetTile);
-    final today = rect(t, TodayTile);
-    expect(budget.top, moreOrLessEquals(month.bottom + 12));
-    expect(budget.left, month.left);
-    expect(today.top, budget.top);
-    expect(today.right, moreOrLessEquals(month.right));
-    expect(budget.width, moreOrLessEquals(today.width));
-    // The cards stack, the budget rings are large and there are no add
-    // buttons: the top bar has them.
-    expect(find.byType(CardsStrip), findsNothing);
-    expect(find.byType(AddButtons), findsNothing);
-    expect(find.byKey(const Key('cardWarn-max')), findsOneWidget);
-  });
+  Finder inPane(String pane, Type type) =>
+      find.descendant(of: find.byKey(Key(pane)), matching: find.byType(type));
 
-  testWidgets('Nereye gitti sits under them', (t) async {
+  int orderOf(WidgetTester t, Type type) => t
+      .widget<Enter>(
+        find.descendant(of: find.byType(type), matching: find.byType(Enter)),
+      )
+      .order;
+
+  testWidgets('panes: the month, the pair and Nereye gitti left; the wallet '
+      'and next right', (t) async {
     await pumpWebApp(
       t,
       size: const Size(1280, 2400),
@@ -80,34 +59,131 @@ void main() {
       wallet: paymentWallet(),
       recurring: waitingAndNext(),
     );
+    for (final type in [MonthTile, BudgetTile, TodayTile, WhereTile]) {
+      expect(inPane('mainPane', type), findsOneWidget, reason: '$type');
+    }
+    for (final type in [AccountsTile, CardsTile, PendingTile, NextTile]) {
+      expect(inPane('sidePane', type), findsOneWidget, reason: '$type');
+    }
+    final budget = rect(t, BudgetTile);
+    final today = rect(t, TodayTile);
+    expect(today.top, budget.top);
+    expect(today.height, budget.height);
+    // No hole: each tile starts a gap under the one above it.
     final month = rect(t, MonthTile);
-    final where = rect(t, WhereTile);
-    // The tile itself; the space under it belongs to the pending slot.
+    expect(budget.top, moreOrLessEquals(month.bottom + 12));
+    expect(rect(t, WhereTile).top, moreOrLessEquals(budget.bottom + 12));
     final pending = t.getRect(
       find.descendant(
         of: find.byType(PendingTile),
         matching: find.byType(Tile),
       ),
     );
-    final next = rect(t, NextTile);
-    final bottom = [
-      rect(t, CardsTile).bottom,
-      rect(t, TodayTile).bottom,
-    ].reduce((a, b) => a > b ? a : b);
-    expect(where.top, moreOrLessEquals(bottom + 12));
-    expect(where.right, moreOrLessEquals(rect(t, AccountsTile).right));
-    expect(pending.left, month.left);
-    expect(pending.top, where.top);
-    expect(next.top, moreOrLessEquals(pending.bottom + 12));
-    expect(where.width / pending.width, moreOrLessEquals(2, epsilon: 0.05));
-    // Pending and next come in together.
-    int order(Type type) => t
-        .widget<Enter>(
-          find.descendant(of: find.byType(type), matching: find.byType(Enter)),
-        )
-        .order;
-    expect(order(PendingTile), order(NextTile));
+    expect(
+      rect(t, CardsTile).top,
+      moreOrLessEquals(rect(t, AccountsTile).bottom + 12),
+    );
+    expect(pending.top, moreOrLessEquals(rect(t, CardsTile).bottom + 12));
+    expect(rect(t, NextTile).top, moreOrLessEquals(pending.bottom + 12));
+    // Both panes start at the same top.
+    expect(rect(t, AccountsTile).top, month.top);
+    expect(find.byType(CardsStrip), findsNothing);
+    expect(find.byType(AddButtons), findsNothing);
     expect(find.byType(RecapTile), findsNothing);
+  });
+
+  testWidgets('panes: intro order alternates', (t) async {
+    await pumpWebApp(
+      t,
+      size: const Size(1280, 2400),
+      moves: tenMoves(),
+      wallet: paymentWallet(),
+      recurring: waitingAndNext(),
+    );
+    expect(
+      [
+        for (final type in [
+          MonthTile,
+          AccountsTile,
+          BudgetTile,
+          TodayTile,
+          CardsTile,
+          WhereTile,
+          PendingTile,
+          NextTile,
+        ])
+          orderOf(t, type),
+      ],
+      [0, 1, 2, 3, 4, 5, 6, 7],
+    );
+  });
+
+  testWidgets('a past month: Son hareketler spans the main area', (t) async {
+    await pumpWebApp(
+      t,
+      size: const Size(1280, 2400),
+      moves: tenMoves(),
+      wallet: paymentWallet(),
+      recurring: waitingAndNext(),
+    );
+    await t.tap(find.bySemanticsLabel('Önceki ay'));
+    await t.pumpAndSettle();
+    expect(find.byType(BudgetTile), findsNothing);
+    expect(find.byType(PendingTile), findsNothing);
+    expect(find.byType(NextTile), findsNothing);
+    expect(find.byKey(const Key('cardWarn-max')), findsNothing);
+    expect(find.text('Son hareketler'), findsOneWidget);
+    final month = rect(t, MonthTile);
+    final today = rect(t, TodayTile);
+    expect(today.width, month.width);
+    expect(today.top, moreOrLessEquals(month.bottom + 12));
+    expect(rect(t, PastMonthBanner).bottom, lessThan(month.top));
+    expect(
+      [
+        for (final type in [
+          MonthTile,
+          AccountsTile,
+          TodayTile,
+          CardsTile,
+          WhereTile,
+        ])
+          orderOf(t, type),
+      ],
+      [0, 1, 2, 3, 4],
+    );
+  });
+
+  testWidgets("Sıradaki amounts end at the row's right edge", (t) async {
+    await pumpWebApp(
+      t,
+      size: const Size(1280, 2400),
+      moves: tenMoves(),
+      wallet: paymentWallet(),
+      recurring: waitingAndNext(),
+    );
+    final amount = find.descendant(
+      of: find.byType(NextTile),
+      matching: find.textContaining('₺'),
+    );
+    final row = find.ancestor(of: amount, matching: find.byType(Pressable));
+    expect(
+      t.getTopRight(amount).dx,
+      moreOrLessEquals(t.getTopRight(row.first).dx, epsilon: 1),
+    );
+  });
+
+  testWidgets('Nereye gitti with one category spans the card', (t) async {
+    await pumpWebApp(t, size: const Size(1280, 2400), moves: tenMoves());
+    final card = find.descendant(
+      of: find.byType(WhereTile),
+      matching: find.byType(InnerCard),
+    );
+    expect(
+      t
+          .getSize(find.descendant(of: card, matching: find.byType(MeterBar)))
+          .width,
+      greaterThan(t.getSize(card).width * 0.8),
+    );
   });
 
   testWidgets('a narrow web page falls back to the phone order', (t) async {
@@ -184,29 +260,6 @@ void main() {
     expect(find.textContaining('aynı günüyle'), findsNothing);
   });
 
-  testWidgets('a past month fills row two with Nereye gitti', (t) async {
-    await pumpWebApp(
-      t,
-      size: const Size(1280, 2400),
-      moves: tenMoves(),
-      wallet: paymentWallet(),
-      recurring: waitingAndNext(),
-    );
-    await t.tap(find.bySemanticsLabel('Önceki ay'));
-    await t.pumpAndSettle();
-    expect(find.byType(BudgetTile), findsNothing);
-    expect(find.byType(PendingTile), findsNothing);
-    expect(find.byType(NextTile), findsNothing);
-    expect(find.byKey(const Key('cardWarn-max')), findsNothing);
-    final banner = rect(t, PastMonthBanner);
-    final month = rect(t, MonthTile);
-    final where = rect(t, WhereTile);
-    expect(month.top, greaterThan(banner.bottom));
-    expect(where.left, month.left);
-    expect(where.right, moreOrLessEquals(rect(t, CardsTile).right));
-    expect(find.text('Son hareketler'), findsOneWidget);
-  });
-
   testWidgets('short amounts end at the right edge of their row', (t) async {
     await pumpWebApp(
       t,
@@ -229,7 +282,7 @@ void main() {
     );
   });
 
-  for (final width in [720.0, 900.0, 1100.0]) {
+  for (final width in [720.0, 900.0, 1100.0, 1110.0]) {
     testWidgets('no overflow at $width with scale 1.6 and long names', (
       t,
     ) async {

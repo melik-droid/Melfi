@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../entrance.dart';
@@ -108,7 +111,7 @@ class InnerCard extends StatelessWidget {
 }
 
 /// Two half tiles side by side, as tall as the taller. With one side missing,
-/// the other takes the row. Nothing inside may use a `LayoutBuilder`.
+/// the other takes the row.
 class TilePair extends StatelessWidget {
   const TilePair({super.key, required this.start, required this.end});
 
@@ -120,15 +123,128 @@ class TilePair extends StatelessWidget {
     final start = this.start;
     final end = this.end;
     if (start == null || end == null) return start ?? end ?? const SizedBox();
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: start),
-          SizedBox(width: Gaps.tile(context)),
-          Expanded(child: end),
-        ],
-      ),
+    return _EqualRow(
+      gap: Gaps.tile(context),
+      textDirection: Directionality.of(context),
+      children: [start, end],
     );
   }
+}
+
+/// Lays out its children in equal widths, then again at the tallest one's
+/// height. Unlike `IntrinsicHeight`, a child may use a `LayoutBuilder`.
+class _EqualRow extends MultiChildRenderObjectWidget {
+  const _EqualRow({
+    required this.gap,
+    required this.textDirection,
+    required super.children,
+  });
+
+  final double gap;
+  final TextDirection textDirection;
+
+  @override
+  _RenderEqualRow createRenderObject(BuildContext context) =>
+      _RenderEqualRow(gap, textDirection);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderEqualRow row) => row
+    ..gap = gap
+    ..textDirection = textDirection;
+}
+
+class _EqualRowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EqualRowData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EqualRowData> {
+  _RenderEqualRow(this._gap, this._textDirection);
+
+  double _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EqualRowData) child.parentData = _EqualRowData();
+  }
+
+  List<RenderBox> get _children {
+    final list = <RenderBox>[];
+    var child = firstChild;
+    while (child != null) {
+      list.add(child);
+      child = childAfter(child);
+    }
+    return list;
+  }
+
+  double _cell(double width) =>
+      math.max(0, (width - _gap * (childCount - 1)) / childCount);
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _children.fold(
+    0.0,
+    (h, c) => math.max(h, c.getMinIntrinsicHeight(_cell(width))),
+  );
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _children.fold(
+    0.0,
+    (h, c) => math.max(h, c.getMaxIntrinsicHeight(_cell(width))),
+  );
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _children.fold(0.0, (w, c) => w + c.getMinIntrinsicWidth(height)) +
+      _gap * math.max(0, childCount - 1);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _children.fold(0.0, (w, c) => w + c.getMaxIntrinsicWidth(height)) +
+      _gap * math.max(0, childCount - 1);
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final cell = _cell(width);
+    final children = _children;
+    var height = 0.0;
+    for (final c in children) {
+      c.layout(BoxConstraints.tightFor(width: cell), parentUsesSize: true);
+      height = math.max(height, c.size.height);
+    }
+    height = constraints.constrainHeight(height);
+    for (final (i, c) in children.indexed) {
+      // The tallest keeps its first layout: laying it out again at its own
+      // height can overflow by a rounding error.
+      if (c.size.height != height) {
+        c.layout(BoxConstraints.tight(Size(cell, height)));
+      }
+      final slot = _textDirection == TextDirection.ltr
+          ? i
+          : children.length - 1 - i;
+      (c.parentData! as _EqualRowData).offset = Offset(slot * (cell + _gap), 0);
+    }
+    size = constraints.constrain(Size(width, height));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

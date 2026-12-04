@@ -35,9 +35,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// The narrowest web content that gets the grid.
-  static const _grid = 760.0;
-
   /// The day the user picked in the chart, and the month it was picked in.
   int? _picked;
   YearMonth? _pickedIn;
@@ -102,8 +99,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // The web layout's top bar has the month, the eye and the add button.
     final wide = context.isWide;
-    // The intro follows the layout's reading order: the web grid's, or the
-    // stacked one of the phone and of a narrow web page.
+    // The intro follows the layout's reading order: on two panes it
+    // alternates between them (main, side, main, …); stacked, it is the
+    // phone's. A past month has no budget, so the panes' orders close up.
+    final shift = isCurrent ? 0 : 1;
+    final hasPending = _pendingSlot && isCurrent;
     _Tiles tiles({required bool grid}) => _Tiles(
       month: ledger != null
           ? MonthTile(
@@ -130,7 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // leaves them out.
       pending: !_pendingSlot || !isCurrent
           ? null
-          : (gap) => PendingTile(order: grid ? 5 : 1, views: pending, gap: gap),
+          : (gap) => PendingTile(order: grid ? 6 : 1, views: pending, gap: gap),
       accounts: wallet == null
           ? null
           : AccountsTile(
@@ -153,7 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       cards: wallet == null
           ? null
           : CardsTile(
-              order: 4,
+              order: grid ? 4 - shift : 4,
               wallet: wallet,
               prefs: prefs,
               today: today,
@@ -168,7 +168,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       today: ledger == null
           ? null
           : TodayTile(
-              order: grid ? 3 : 5,
+              order: grid ? 3 - shift : 5,
               month: viewed,
               moves: todays,
               current: isCurrent,
@@ -177,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       next: next.isEmpty
           ? null
           : NextTile(
-              order: grid ? 5 : 6,
+              order: grid ? (hasPending ? 7 : 6) : 6,
               rules: next,
               prefs: prefs,
               count: wide ? 3 : 2,
@@ -194,7 +194,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       where: !wide
           ? null
           : WhereTile(
-              order: grid ? 6 : 7,
+              order: grid ? 5 - shift : 7,
               spent: ref.watch(spentProvider(viewed)).value ?? const {},
               categories: lookup?.categories ?? const {},
               prefs: prefs,
@@ -230,18 +230,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       );
     }
-    return ScreenFrame(
-      children: [
-        for (final b in banner) ...[b, SizedBox(height: Gaps.tile(context))],
-        LayoutBuilder(
-          builder: (context, box) => box.maxWidth < _grid
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _stacked(context, tiles(grid: false)),
-                )
-              : _gridOf(context, tiles(grid: true)),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final gap = Gaps.tile(context);
+        final banners = [
+          for (final b in banner) ...[b, SizedBox(height: gap)],
+        ];
+        if (!ScreenFrame.twoPanes(context, box)) {
+          return ScreenFrame(
+            children: [
+              ...banners,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _stacked(context, tiles(grid: false)),
+              ),
+            ],
+          );
+        }
+        final t = tiles(grid: true);
+        final main = <Widget>[
+          ?t.month,
+          // Side by side they share one height, so neither leaves a hole.
+          if (t.budget != null && t.today != null)
+            TilePair(start: t.budget, end: t.today)
+          else
+            ?t.budget ?? t.today,
+          ?t.where,
+        ];
+        return ScreenFrame(
+          side: [
+            ?t.accounts,
+            ?t.cards,
+            // The pending tile carries the space under it, to fold it away
+            // too.
+            if (t.pending != null || t.next != null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [?t.pending?.call(t.next == null ? 0 : gap), ?t.next],
+              ),
+          ],
+          children: [
+            ...banners,
+            for (final (i, w) in main.indexed) ...[
+              if (i > 0) SizedBox(height: gap),
+              w,
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -271,69 +307,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (t.pending case final pending?) pending(Gaps.tile(context)),
       for (final (i, row) in rows.indexed) ...[if (i > 0) gap, row],
     ];
-  }
-
-  /// The web grid: twelve columns in rows of `Expanded`, tiles top-aligned
-  /// at their own heights.
-  Widget _gridOf(BuildContext context, _Tiles t) {
-    final gap = Gaps.tile(context);
-    Widget? column(List<Widget?> tiles) {
-      final shown = tiles.nonNulls.toList();
-      if (shown.isEmpty) return null;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, tile) in shown.indexed) ...[
-            if (i > 0) SizedBox(height: gap),
-            tile,
-          ],
-        ],
-      );
-    }
-
-    Widget? row(List<(int, Widget?)> cells) {
-      final shown = [
-        for (final (flex, w) in cells)
-          if (w != null) (flex, w),
-      ];
-      if (shown.isEmpty) return null;
-      if (shown.length == 1) return shown.single.$2;
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (i, (flex, w)) in shown.indexed) ...[
-            if (i > 0) SizedBox(width: gap),
-            Expanded(flex: flex, child: w),
-          ],
-        ],
-      );
-    }
-
-    return column([
-          row([
-            (
-              8,
-              column([
-                t.month,
-                row([(4, t.budget), (4, t.today)]),
-              ]),
-            ),
-            (4, column([t.accounts, t.cards])),
-          ]),
-          row([
-            (
-              4,
-              t.pending == null
-                  ? t.next
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [t.pending!(t.next == null ? 0 : gap), ?t.next],
-                    ),
-            ),
-            (8, t.where),
-          ]),
-        ]) ??
-        const SizedBox.shrink();
   }
 }
 

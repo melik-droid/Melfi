@@ -193,4 +193,29 @@ void main() {
     );
     expect(t.getSize(find.byKey(const Key('a'))).width, 300);
   });
+
+  testWidgets('a pair may hold a LayoutBuilder', (t) async {
+    await t.pumpWidget(
+      host(
+        SizedBox(
+          width: 300,
+          child: TilePair(
+            start: const Tile(key: Key('a'), child: SizedBox(height: 40)),
+            end: Tile(
+              key: const Key('b'),
+              child: LayoutBuilder(
+                builder: (context, box) =>
+                    SizedBox(width: box.maxWidth, height: 90),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    final a = t.getRect(find.byKey(const Key('a')));
+    final b = t.getRect(find.byKey(const Key('b')));
+    expect(a.height, b.height);
+    expect(a.width, b.width);
+  });
 }

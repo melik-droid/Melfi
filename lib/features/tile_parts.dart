@@ -29,7 +29,7 @@ class TileHead extends StatelessWidget {
     }
     // The trailing part, often an amount, keeps what it needs up to three
     // quarters of the row and sits at the right edge; the title takes the
-    // rest. Its LayoutBuilder keeps a head with [trailing] out of a TilePair.
+    // rest.
     return LayoutBuilder(
       builder: (context, box) => Row(
         children: [
