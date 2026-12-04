@@ -88,3 +88,4 @@ Kurallar:
 - Çubuklar için 22 ms, "sıralı öğeler 40–80 ms" kuralının istisnasıdır: 30 çubuk 40 ms ile 1,2 sn'yi aşar.
 - Karonun kendisi hover'da hareket etmez (kalkmaz, gölgesi değişmez). Yalnız karonun içindeki gerçek etkileşimler tepki verir.
 - Sürekli dönen süs hareketi yoktur: nabız, dalga, parıltı yok ("çok genel ve AI duruyor").
+- Sayfa olarak açılan sayfalar (telefonda Tekrarlayanlar ve Ayarlar) açılış oynatmaz: sayfanın kendi kayarak açılması yeter, karolar yerinde durur.
