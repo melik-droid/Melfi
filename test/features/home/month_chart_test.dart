@@ -261,6 +261,30 @@ void main() {
       expect(find.byKey(const Key('capMark2')), findsNothing);
     });
 
+    testWidgets('a rebuild with the same line starts no animation', (t) async {
+      await chart(t, mode: ChartMode.cumulative);
+      await t.pumpAndSettle();
+      // Same values, new lists: a parent rebuild, not new data.
+      set(
+        () => shown = ledger(
+          cumulative: [...shown.cumulative],
+          previous: [...shown.previousCumulative],
+        ),
+      );
+      await t.pump();
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('new values still move the line', (t) async {
+      await chart(t, mode: ChartMode.cumulative);
+      await t.pumpAndSettle();
+      set(() => shown = ledger(cumulative: const [100000, 70000, 150000]));
+      await t.pump();
+      expect(t.hasRunningAnimations, isTrue);
+      await t.pumpAndSettle();
+      expect(painter(t).series.last, 150000);
+    });
+
     testWidgets('the cumulative line ends in a dot at today', (t) async {
       await chart(t, mode: ChartMode.cumulative);
       final p = painter(t);

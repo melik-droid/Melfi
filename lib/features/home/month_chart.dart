@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -509,7 +510,7 @@ class DailyBars extends StatelessWidget {
 
 /// Income less expense so far, this month as a line ending in a dot today,
 /// the month before dashed behind it.
-class CumulativeChart extends StatelessWidget {
+class CumulativeChart extends StatefulWidget {
   const CumulativeChart({
     super.key,
     required this.series,
@@ -534,20 +535,34 @@ class CumulativeChart extends StatelessWidget {
   final List<String> Function(int day) tipLines;
 
   @override
+  State<CumulativeChart> createState() => _CumulativeChartState();
+}
+
+class _CumulativeChartState extends State<CumulativeChart> {
+  /// The line's target. Kept while the values stay the same, so a rebuild
+  /// with an equal series does not start the tween again.
+  List<double> _end = const [];
+
+  @override
   Widget build(BuildContext context) {
+    final widget = this.widget;
+    final series = [for (final v in widget.series) v.toDouble()];
+    if (!listEquals(series, _end)) _end = series;
     final c = context.colors;
     final timing = Enter.timingOf(context);
     final reduce = context.reduceMotion;
+    final days = widget.days;
+    final previous = widget.previous;
     return _ScrubArea(
       areaKey: const Key('cumulativeChart'),
-      identity: identity,
+      identity: widget.identity,
       count: days,
-      selected: selected,
-      onPick: onPick,
-      valueText: valueText,
-      tipLines: tipLines,
+      selected: widget.selected,
+      onPick: widget.onPick,
+      valueText: widget.valueText,
+      tipLines: widget.tipLines,
       builder: (context, step) => TweenAnimationBuilder<List<double>>(
-        tween: _SeriesTween(end: [for (final v in series) v.toDouble()]),
+        tween: _SeriesTween(end: _end),
         duration: reduce ? Duration.zero : Motion.fold,
         curve: Motion.ui,
         builder: (context, shown, _) => CustomPaint(
