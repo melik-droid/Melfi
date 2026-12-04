@@ -48,6 +48,13 @@ class _Appearance extends ConsumerWidget {
               ),
               Divider(height: 1, thickness: 1, color: context.colors.line),
               MSwitchRow(
+                label: 'Canlı açılış',
+                sub: 'Sayfalar açılırken karolar sırayla gelir.',
+                value: prefs.livelyIntro,
+                onChanged: notifier.setLivelyIntro,
+              ),
+              Divider(height: 1, thickness: 1, color: context.colors.line),
+              MSwitchRow(
                 label: 'Dokunsal geri bildirim',
                 sub: 'Tuşlara basınca hafif titreşim.',
                 value: prefs.haptics,

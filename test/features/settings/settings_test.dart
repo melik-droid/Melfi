@@ -8,6 +8,7 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
+import 'package:melfi/features/settings/appearance_page.dart';
 import 'package:melfi/features/settings/general_page.dart';
 import 'package:melfi/features/settings/settings_page.dart';
 
@@ -90,6 +91,32 @@ void main() {
     testWidgets('no overflow on a small screen with large text', (t) async {
       await open(t, settingsPage(), size: const Size(320, 640), textScale: 1.6);
       expect(t.takeException(), isNull);
+    });
+  });
+
+  group('Görünüm', () {
+    testWidgets('Görünüm switches the lively intro', (t) async {
+      final container = await open(t, appearancePage());
+      expect(find.text('Canlı açılış'), findsOneWidget);
+      expect(
+        find.text('Sayfalar açılırken karolar sırayla gelir.'),
+        findsOneWidget,
+      );
+      expect(container.read(prefsProvider).livelyIntro, isTrue);
+      await tapOn(t, find.text('Canlı açılış'));
+      expect(container.read(prefsProvider).livelyIntro, isFalse);
+      final stored = await t.runAsync(db.readSettings);
+      expect(stored!['lively_intro'], '0');
+    });
+
+    testWidgets('the switch sits between hiding amounts and haptics', (
+      t,
+    ) async {
+      await open(t, appearancePage(), size: const Size(390, 1200));
+      final hide = t.getTopLeft(find.text('Tutarları gizle')).dy;
+      final lively = t.getTopLeft(find.text('Canlı açılış')).dy;
+      final haptics = t.getTopLeft(find.text('Dokunsal geri bildirim')).dy;
+      expect(hide < lively && lively < haptics, isTrue);
     });
   });
 

@@ -13,6 +13,7 @@ const _hideKey = 'hide_amounts';
 const _hapticsKey = 'haptics';
 const _budgetWarnKey = 'budget_warn_percent';
 const _openAddKey = 'open_add_on_launch';
+const _livelyKey = 'lively_intro';
 const _eveningKey = 'notify_evening';
 const _eveningHourKey = 'notify_evening_hour';
 const _statementKey = 'notify_statement';
@@ -113,6 +114,7 @@ class AppPrefs {
     this.haptics = true,
     this.budgetWarn = 90,
     this.openAddOnLaunch = false,
+    this.livelyIntro = true,
     this.notices = const NoticePrefs(),
   });
 
@@ -136,6 +138,7 @@ class AppPrefs {
         _ => defaults.budgetWarn,
       },
       openAddOnLaunch: flag(_openAddKey, defaults.openAddOnLaunch),
+      livelyIntro: flag(_livelyKey, defaults.livelyIntro),
       notices: NoticePrefs.fromSettings(s),
     );
   }
@@ -152,6 +155,10 @@ class AppPrefs {
   /// Whether the app starts on the add expense sheet.
   final bool openAddOnLaunch;
 
+  /// Whether pages open with their tiles coming in one after another; off,
+  /// they only fade in.
+  final bool livelyIntro;
+
   final NoticePrefs notices;
 
   AppPrefs copyWith({
@@ -161,6 +168,7 @@ class AppPrefs {
     bool? haptics,
     int? budgetWarn,
     bool? openAddOnLaunch,
+    bool? livelyIntro,
     NoticePrefs? notices,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
@@ -169,6 +177,7 @@ class AppPrefs {
     haptics: haptics ?? this.haptics,
     budgetWarn: budgetWarn ?? this.budgetWarn,
     openAddOnLaunch: openAddOnLaunch ?? this.openAddOnLaunch,
+    livelyIntro: livelyIntro ?? this.livelyIntro,
     notices: notices ?? this.notices,
   );
 }
@@ -224,6 +233,12 @@ class PrefsNotifier extends Notifier<AppPrefs> {
   Future<void> setOpenAddOnLaunch(bool value) => _change(
     state.copyWith(openAddOnLaunch: value),
     _openAddKey,
+    value ? '1' : '0',
+  );
+
+  Future<void> setLivelyIntro(bool value) => _change(
+    state.copyWith(livelyIntro: value),
+    _livelyKey,
     value ? '1' : '0',
   );
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/prefs.dart';
 import '../design/design.dart';
 import 'tab_reselect.dart';
 
@@ -75,7 +76,7 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
       }
     });
     final mode = entranceModeOf(
-      lively: true,
+      lively: ref.watch(prefsProvider.select((p) => p.livelyIntro)),
       reduceMotion: context.reduceMotion,
     );
     final wide = context.isWide;

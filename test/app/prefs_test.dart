@@ -28,7 +28,9 @@ void main() {
       'theme_mode': 'dark',
       'show_kurus': '0',
       'hide_amounts': '1',
+      'lively_intro': '0',
     });
+    expect(prefs.livelyIntro, isFalse);
     expect(prefs.themeMode, ThemeMode.dark);
     expect(prefs.showKurus, isFalse);
     expect(prefs.hideAmounts, isTrue);
@@ -46,12 +48,14 @@ void main() {
     await prefs.setThemeMode(ThemeMode.dark);
     await prefs.setShowKurus(false);
     await prefs.setHideAmounts(true);
+    await prefs.setLivelyIntro(false);
 
     expect(container.read(prefsProvider).themeMode, ThemeMode.dark);
     final stored = AppPrefs.fromSettings(await db.readSettings());
     expect(stored.themeMode, ThemeMode.dark);
     expect(stored.showKurus, isFalse);
     expect(stored.hideAmounts, isTrue);
+    expect(stored.livelyIntro, isFalse);
   });
 
   test('startup reads the stored preferences', () async {
@@ -92,6 +96,12 @@ void main() {
     await container.read(prefsProvider.notifier).setHideAmounts(true);
     expect(container.read(prefsProvider).hideAmounts, isFalse);
     expect(container.read(toastProvider)?.message, 'Ayar kaydedilemedi.');
+  });
+
+  test('the lively intro is on unless switched off', () {
+    expect(const AppPrefs().livelyIntro, isTrue);
+    expect(AppPrefs.fromSettings({'lively_intro': 'x'}).livelyIntro, isTrue);
+    expect(AppPrefs.fromSettings({'lively_intro': '0'}).livelyIntro, isFalse);
   });
 
   test('haptics are on unless switched off', () {
