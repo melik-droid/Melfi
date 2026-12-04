@@ -335,11 +335,10 @@ class _CardsTileState extends State<CardsTile> {
     return cards.where((v) => v.card.id == _front).firstOrNull ?? cards.first;
   }
 
-  void _pay(BuildContext context) {
+  void _pay(BuildContext context, [CardView? card]) {
     final wallet = widget.wallet;
     final target =
-        (widget.warn ? wallet.warnings.firstOrNull : null) ??
-        (widget.stack ? _frontCard : wallet.cards.firstOrNull);
+        card ?? (widget.stack ? _frontCard : wallet.cards.firstOrNull);
     if (target == null) return;
     if (target.due.status == DueStatus.ask) {
       openStatement(context, target.card.id);
@@ -354,27 +353,44 @@ class _CardsTileState extends State<CardsTile> {
     final wallet = widget.wallet;
     final prefs = widget.prefs;
     final cards = wallet.cards;
+    final warnings = widget.warn ? wallet.warnings : const <CardView>[];
+    // On the phone, three cards or more run in a strip to the tile's edges,
+    // so the last one peeking out says it scrolls; the rest keeps the
+    // tile's inset.
+    const inset = 18.0;
+    final strip = !widget.stack && cards.length > 2;
+    Widget pad(Widget child) => strip
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: inset),
+            child: child,
+          )
+        : child;
 
     return Tile(
       order: widget.order,
+      padding: strip
+          ? const EdgeInsets.symmetric(vertical: inset)
+          : const EdgeInsets.all(inset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TileHead(
-            'Kartlar',
-            trailing: cards.isEmpty
-                ? null
-                : widget.onAll != null
-                ? TileLink(
-                    'Borç ${prefs.money(wallet.totalDebt)}',
-                    onTap: widget.onAll!,
-                  )
-                : Text(
-                    'Borç ${prefs.money(wallet.totalDebt)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: walletText(context, 13, weight: FontWeight.w600),
-                  ),
+          pad(
+            TileHead(
+              'Kartlar',
+              trailing: cards.isEmpty
+                  ? null
+                  : widget.onAll != null
+                  ? TileLink(
+                      'Borç ${prefs.money(wallet.totalDebt)}',
+                      onTap: widget.onAll!,
+                    )
+                  : Text(
+                      'Borç ${prefs.money(wallet.totalDebt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: walletText(context, 13, weight: FontWeight.w600),
+                    ),
+            ),
           ),
           const SizedBox(height: 10),
           if (cards.isEmpty) ...[
@@ -387,15 +403,44 @@ class _CardsTileState extends State<CardsTile> {
           ] else ...[
             if (widget.stack)
               _stack(context)
+            else if (strip)
+              CardsStrip(
+                cards: cards,
+                prefs: prefs,
+                onOpen: widget.onOpen,
+                inset: inset,
+                chip: (v) => !warnings.contains(v),
+              )
             else
-              CardsStrip(cards: cards, prefs: prefs, onOpen: widget.onOpen),
-            for (final v
-                in widget.warn ? wallet.warnings : const <CardView>[]) ...[
+              // One or two cards share the row: nothing is cut off.
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    for (final (i, v) in cards.indexed) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: MiniCard(
+                          view: v,
+                          prefs: prefs,
+                          width: null,
+                          chip: !warnings.contains(v),
+                          onTap: () => widget.onOpen(v.card.id),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            // A warning carries its own payment, so it is said once.
+            for (final v in warnings) ...[
               const SizedBox(height: 8),
-              _warning(context, v),
+              pad(_warning(context, v)),
             ],
-            const SizedBox(height: 12),
-            TileButton('Ödeme gir', onTap: () => _pay(context)),
+            if (warnings.isEmpty) ...[
+              const SizedBox(height: 12),
+              pad(TileButton('Ödeme gir', onTap: () => _pay(context))),
+            ],
           ],
         ],
       ),
@@ -417,18 +462,29 @@ class _CardsTileState extends State<CardsTile> {
           color: dueFill(c, v.due, c.accentSoft),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            Text(
-              dueTitle(v, widget.today),
-              style: walletText(context, 13, weight: FontWeight.w600),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    dueTitle(v, widget.today),
+                    style: walletText(context, 13, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    dueSub(v, widget.prefs, widget.today),
+                    style: walletText(context, 12, color: c.muted),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 1),
-            Text(
-              dueSub(v, widget.prefs, widget.today),
-              style: walletText(context, 12, color: c.muted),
+            const SizedBox(width: 8),
+            TileLink(
+              v.due.status == DueStatus.ask ? 'Ekstreyi gir' : 'Öde',
+              onTap: () => _pay(context, v),
             ),
           ],
         ),

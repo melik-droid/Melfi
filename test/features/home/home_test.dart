@@ -520,9 +520,48 @@ void main() {
     expect(find.textContaining('Borç'), findsNothing);
   });
 
+  testWidgets('one or two cards share the row, nothing cut off', (t) async {
+    for (final count in [1, 2]) {
+      await pumpHome(t, wallet: walletWith(cards: count));
+      final tile = t.getRect(find.byType(CardsTile));
+      final cards = [
+        for (final e in find.byType(MiniCard).evaluate())
+          t.getRect(find.byWidget(e.widget)),
+      ];
+      expect(cards.first.left, moreOrLessEquals(tile.left + 18));
+      expect(cards.last.right, moreOrLessEquals(tile.right - 18));
+      expect(cards.map((r) => r.width).toSet(), hasLength(1));
+      expect(cards.first.height, 106);
+      expect(find.byType(CardsStrip), findsNothing, reason: '$count');
+    }
+  });
+
+  testWidgets('three cards: the strip runs to the tile edge', (t) async {
+    await pumpHome(t, wallet: walletWith(cards: 3));
+    final tile = t.getRect(find.byType(CardsTile));
+    final strip = t.getRect(find.byType(CardsStrip));
+    expect(strip.left, moreOrLessEquals(tile.left));
+    expect(strip.right, moreOrLessEquals(tile.right));
+    // The first card lines up with the rest of the tile.
+    expect(
+      t.getRect(find.byType(MiniCard).first).left,
+      moreOrLessEquals(tile.left + 18),
+    );
+  });
+
+  testWidgets('mini cards draw their pattern', (t) async {
+    await pumpHome(t, wallet: walletWith());
+    final pattern = find.descendant(
+      of: find.byType(MiniCard),
+      matching: find.byKey(const Key('miniPattern')),
+    );
+    expect(pattern, findsOneWidget);
+    expect(pattern, isNot(paintsNothing));
+  });
+
   testWidgets('mini cards show name, digits, debt and use', (t) async {
     await pumpHome(t, wallet: walletWith());
-    expect(t.getSize(find.byType(MiniCard)), const Size(168, 106));
+    final width = t.getSize(find.byType(MiniCard)).width;
     expect(find.text('Maximum'), findsOneWidget);
     expect(find.text('••4821'), findsOneWidget);
     expect(find.text('₺6.000'), findsOneWidget);
@@ -532,7 +571,7 @@ void main() {
         matching: find.byType(FractionallySizedBox),
       ),
     );
-    expect(fill.width, closeTo((168 - 2 - 24) * 0.25, 0.5));
+    expect(fill.width, closeTo((width - 2 - 24) * 0.25, 0.5));
   });
 
   testWidgets('the card strip drags with a mouse', (t) async {

@@ -7,6 +7,7 @@ import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_screen.dart';
 import 'package:melfi/features/home/home_tiles.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
+import 'package:melfi/features/tile_parts.dart';
 import 'package:melfi/features/wallet/card_face.dart';
 import 'package:melfi/features/wallet/cards_section.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
@@ -76,7 +77,9 @@ void main() {
         greaterThan(t.getBottomLeft(find.byType(MiniCard)).dy),
       );
 
-      await tapOn(t, find.text('Ödeme gir'));
+      // The warning carries the payment; no second button below it.
+      expect(find.widgetWithText(TileButton, 'Ödeme gir'), findsNothing);
+      await tapOn(t, find.descendant(of: label, matching: find.text('Öde')));
       expect(find.text('Nereden ödedin?'), findsOneWidget);
     });
 
@@ -88,7 +91,7 @@ void main() {
       expect(find.text('Maximum ekstresi kesildi'), findsOneWidget);
       expect(find.text('25 Kas kesimi · son ödeme 5 Ara'), findsOneWidget);
       expect(strip(t), colors(t).accentSoft);
-      await tapOn(t, find.text('Ödeme gir'));
+      await tapOn(t, find.text('Ekstreyi gir'));
       expect(find.text('Ekstreyi kaydet'), findsOneWidget);
     });
 
@@ -129,7 +132,9 @@ void main() {
       expect(find.byKey(const Key('cardWarn-max')), findsNothing);
     });
 
-    testWidgets('the small card carries the warning label', (t) async {
+    testWidgets('the warning shows once, the small card still says it', (
+      t,
+    ) async {
       final handle = t.ensureSemantics();
       await pump(t, paymentWallet());
       expect(
@@ -137,7 +142,7 @@ void main() {
           of: find.byType(MiniCard),
           matching: find.text('5 gün'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.bySemanticsLabel('Maximum kartı, borç ₺700, 5 gün'),

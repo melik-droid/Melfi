@@ -237,14 +237,21 @@ class MiniCard extends StatelessWidget {
     required this.view,
     required this.prefs,
     required this.onTap,
+    this.width = stripWidth,
+    this.chip = true,
   });
 
-  static const double width = 168;
+  /// The width in a strip; null fills what the row gives.
+  static const double stripWidth = 150;
   static const double height = 106;
 
+  final double? width;
   final CardView view;
   final AppPrefs prefs;
   final VoidCallback onTap;
+
+  /// Whether the due label shows on the card; the tile may say it beside.
+  final bool chip;
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +300,16 @@ class MiniCard extends StatelessWidget {
           maxScaleFactor: 1.3,
           child: Stack(
             children: [
+              // The face's pattern, scaled down with the card.
+              Positioned.fill(
+                child: CustomPaint(
+                  key: const Key('miniPattern'),
+                  painter: CardPatternPainter(
+                    pattern: view.art,
+                    color: skin.line,
+                  ),
+                ),
+              ),
               Positioned(
                 left: 12,
                 right: 12,
@@ -326,8 +343,8 @@ class MiniCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (view.due.chip case final chip?)
-                Positioned(left: 12, top: 33, child: DueChip(chip)),
+              if (view.due.chip case final label? when chip)
+                Positioned(left: 12, top: 33, child: DueChip(label)),
               Positioned(
                 left: 12,
                 right: 12,
@@ -374,25 +391,40 @@ class MiniCard extends StatelessWidget {
   }
 }
 
-/// A row of [MiniCard]s that drags with touch, mouse and trackpad.
+/// A row of [MiniCard]s that drags with touch, mouse and trackpad. It runs
+/// to the edges it is given; [inset] lines its first card up with the
+/// content around it, and the last card peeks out at the other edge.
 class CardsStrip extends StatelessWidget {
   const CardsStrip({
     super.key,
     required this.cards,
     required this.prefs,
     required this.onOpen,
+    this.inset = 0,
+    this.chip = _always,
   });
 
   final List<CardView> cards;
   final AppPrefs prefs;
   final ValueChanged<String> onOpen;
+  final double inset;
+
+  /// Whether a card shows its due label.
+  final bool Function(CardView view) chip;
+
+  static bool _always(CardView _) => true;
 
   @override
   Widget build(BuildContext context) => HStrip(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: EdgeInsets.symmetric(vertical: 6, horizontal: inset),
     children: [
       for (final v in cards)
-        MiniCard(view: v, prefs: prefs, onTap: () => onOpen(v.card.id)),
+        MiniCard(
+          view: v,
+          prefs: prefs,
+          chip: chip(v),
+          onTap: () => onOpen(v.card.id),
+        ),
     ],
   );
 }

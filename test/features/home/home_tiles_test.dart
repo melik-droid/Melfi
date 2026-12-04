@@ -287,7 +287,9 @@ void main() {
       expect(kindOf(t, CardsTile), TileKind.plain);
       expect(find.text('Kartlar'), findsOneWidget);
       expect(find.text('Borç ₺7.000'), findsOneWidget);
-      expect(find.byType(CardsStrip), findsOneWidget);
+      // Two cards share the row; a strip is for three or more.
+      expect(find.byType(CardsStrip), findsNothing);
+      expect(find.byType(MiniCard), findsNWidgets(2));
       await t.tap(find.byType(MiniCard).first);
       expect(opened, 'max');
     });
@@ -374,13 +376,14 @@ void main() {
       expect(opened, 'max');
     });
 
-    testWidgets('Ödeme gir pays the warning card', (t) async {
+    testWidgets('Öde in the warning pays that card', (t) async {
       await pump(t, tile(paymentWallet()), wallet: paymentWallet());
-      await tapOn(t, find.text('Ödeme gir'));
+      expect(find.text('Ödeme gir'), findsNothing);
+      await tapOn(t, find.text('Öde'));
       expect(find.text('Nereden ödedin?'), findsOneWidget);
     });
 
-    testWidgets('Ödeme gir asks for the amount when the statement is unknown', (
+    testWidgets('Ekstreyi gir asks for the amount when it is unknown', (
       t,
     ) async {
       final w = paymentWallet(
@@ -388,7 +391,7 @@ void main() {
         settings: {'due_warn_days': '3'},
       );
       await pump(t, tile(w), wallet: w);
-      await tapOn(t, find.text('Ödeme gir'));
+      await tapOn(t, find.text('Ekstreyi gir'));
       expect(find.text('Ekstreyi kaydet'), findsOneWidget);
     });
 
