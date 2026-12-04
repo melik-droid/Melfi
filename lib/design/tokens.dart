@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'layout.dart';
+
 /// The Melfi palette. Colour carries meaning only: [accent] for the main
 /// action and selection, [income] green, [danger] red, [warn] amber.
 class MelfiColors extends ThemeExtension<MelfiColors> {
@@ -27,6 +29,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
     required this.warnSoft,
     required this.hero,
     required this.segmentThumb,
+    required this.tray,
+    required this.inner,
+    required this.tileLine,
   });
 
   final Color bg;
@@ -51,6 +56,16 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
   final Color hero;
   final Color segmentThumb;
 
+  /// The grey tile that holds inner cards, and the web sidebar.
+  final Color tray;
+
+  /// A card inside a tray, and the sidebar's selected pill.
+  final Color inner;
+
+  /// The edge of a plain tile or inner card in the dark theme, where shadows
+  /// do not show.
+  final Color tileLine;
+
   static const light = MelfiColors(
     bg: Color(0xFFFCFCFD),
     card: Color(0xFFFFFFFF),
@@ -73,6 +88,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
     warnSoft: Color(0xFFFFF3D6),
     hero: Color(0xFF16171B),
     segmentThumb: Color(0xFFFFFFFF),
+    tray: Color(0xFFF3F4F6),
+    inner: Color(0xFFFFFFFF),
+    tileLine: Color(0x00000000),
   );
 
   static const dark = MelfiColors(
@@ -97,6 +115,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
     warnSoft: Color(0xFF33260A),
     hero: Color(0xFF22242B),
     segmentThumb: Color(0xFF35373F),
+    tray: Color(0xFF141519),
+    inner: Color(0xFF1E2025),
+    tileLine: Color(0xFF24262C),
   );
 
   @override
@@ -130,6 +151,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
       warnSoft: mix(warnSoft, other.warnSoft),
       hero: mix(hero, other.hero),
       segmentThumb: mix(segmentThumb, other.segmentThumb),
+      tray: mix(tray, other.tray),
+      inner: mix(inner, other.inner),
+      tileLine: mix(tileLine, other.tileLine),
     );
   }
 }
@@ -142,6 +166,14 @@ abstract final class Radii {
   static const double sheet = 26;
   static const double segment = 12;
   static const double segmentThumb = 9;
+  static const double tile = 22;
+  static const double tileHalf = 20;
+  static const double inner = 14;
+}
+
+abstract final class Gaps {
+  /// The space between tiles.
+  static double tile(BuildContext context) => context.isWide ? 12 : 10;
 }
 
 abstract final class Motion {

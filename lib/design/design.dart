@@ -7,6 +7,7 @@ export 'components/pressable.dart';
 export 'components/rolling_figure.dart';
 export 'components/segmented.dart';
 export 'components/sheet.dart';
+export 'components/tile.dart';
 export 'components/strip.dart';
 export 'components/submit_on_enter.dart';
 export 'components/switch_row.dart';

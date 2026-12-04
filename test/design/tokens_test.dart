@@ -113,4 +113,13 @@ void main() {
     expect(Motion.spring.transform(0.2), closeTo(0.939, 0.003));
     expect(Motion.spring.transform(0.01), lessThan(0.01));
   });
+
+  test('bento surfaces match the design', () {
+    expect(MelfiColors.light.tray, const Color(0xFFF3F4F6));
+    expect(MelfiColors.dark.tray, const Color(0xFF141519));
+    expect(MelfiColors.light.inner, const Color(0xFFFFFFFF));
+    expect(MelfiColors.dark.inner, const Color(0xFF1E2025));
+    expect(MelfiColors.light.tileLine, const Color(0x00000000));
+    expect(MelfiColors.dark.tileLine, const Color(0xFF24262C));
+  });
 }
