@@ -8,6 +8,7 @@ import 'package:melfi/features/ledger/move_row.dart';
 import 'package:melfi/features/ledger/move_table.dart';
 
 import '../../support/ledger.dart';
+import '../../support/recurring.dart';
 import '../../support/wallet.dart';
 import '../../support/web.dart';
 
@@ -74,7 +75,7 @@ void main() {
     ),
   );
 
-  group('totals strip', () {
+  group('Bu ay', () {
     Future<void> openTotals(
       WidgetTester t, {
       AppPrefs prefs = const AppPrefs(),
@@ -102,14 +103,22 @@ void main() {
             category: 'market',
             account: 'is',
           ),
+          mv(
+            'o',
+            amount: 100,
+            date: DateTime(2026, 10, 5),
+            category: 'market',
+            account: 'is',
+          ),
         ],
       ),
     );
 
-    testWidgets('the totals strip shows Net, Gelen and Giden', (t) async {
+    testWidgets('Bu ay shows Net, Gelen and Giden', (t) async {
       await openTotals(t);
-      final strip = find.byKey(const Key('movesTotals'));
+      final tile = find.byKey(const Key('movesMonth'));
       for (final text in [
+        'Bu ay',
         'Net',
         'Gelen',
         'Giden',
@@ -118,27 +127,34 @@ void main() {
         '−₺11.000',
       ]) {
         expect(
-          find.descendant(of: strip, matching: find.text(text)),
+          find.descendant(of: tile, matching: find.text(text)),
           findsOneWidget,
           reason: text,
         );
       }
     });
 
-    testWidgets('the strip is first, then the controls', (t) async {
+    testWidgets('Bu ay names a past month', (t) async {
       await openTotals(t);
+      await t.tap(find.bySemanticsLabel('Önceki ay'));
+      await t.pumpAndSettle();
       expect(
-        t.getRect(find.byKey(const Key('movesTotals'))).bottom,
-        lessThan(t.getRect(find.byKey(const Key('movesControls'))).top),
+        find.descendant(
+          of: find.byKey(const Key('movesMonth')),
+          matching: find.text('Ekim 2026'),
+        ),
+        findsOneWidget,
       );
     });
 
-    testWidgets('hidden amounts show no digit in the strip', (t) async {
+    testWidgets('hidden amounts: Bu ay shows no digit', (t) async {
       await openTotals(t, prefs: const AppPrefs(hideAmounts: true));
-      final strip = find.byKey(const Key('movesTotals'));
-      for (final w in t.widgetList<RollingFigure>(
-        find.descendant(of: strip, matching: find.byType(RollingFigure)),
-      )) {
+      final tile = find.byKey(const Key('movesMonth'));
+      final figures = t.widgetList<RollingFigure>(
+        find.descendant(of: tile, matching: find.byType(RollingFigure)),
+      );
+      expect(figures, hasLength(3));
+      for (final w in figures) {
         expect(RegExp(r'\d').hasMatch(w.text), isFalse, reason: w.text);
       }
     });
@@ -186,7 +202,7 @@ void main() {
     }
   });
 
-  testWidgets('without Yaklaşan the days tray comes right after the controls', (
+  testWidgets('without Yaklaşan the days tray comes right after Bu ay', (
     t,
   ) async {
     await pumpWebApp(
@@ -214,7 +230,10 @@ void main() {
         )
         .order;
     expect(find.byType(UpcomingGroup), findsNothing);
-    expect(orderOf('movesDays'), orderOf('movesControls') + 1);
+    // Main first, then the side's Bu ay, then the days.
+    expect(orderOf('movesControls'), 0);
+    expect(orderOf('movesMonth'), 1);
+    expect(orderOf('movesDays'), 2);
   });
 
   testWidgets('all-time search keeps months as separate tiles', (t) async {
@@ -318,7 +337,8 @@ void main() {
   });
 
   testWidgets('search, scope and filter share one row', (t) async {
-    await open(t);
+    // The main area beside the side column is widest at 1200 of content.
+    await open(t, size: const Size(1600, 900));
     await t.enterText(find.byType(TextField), 'kahve');
     await t.pumpAndSettle();
     final field = t.getCenter(find.byType(TextField)).dy;
@@ -363,13 +383,130 @@ void main() {
     }
   });
 
+  Finder inPane(String pane, String key) => find.descendant(
+    of: find.byKey(Key(pane)),
+    matching: find.byKey(Key(key)),
+  );
+
+  int orderOf(WidgetTester t, String key) => t
+      .widget<Enter>(
+        find.descendant(of: find.byKey(Key(key)), matching: find.byType(Enter)),
+      )
+      .order;
+
+  Future<void> openWithUpcoming(WidgetTester t) => pumpWebApp(
+    t,
+    location: '/hareketler',
+    size: const Size(1280, 900),
+    moves: moves(),
+    recurring: FakeRecurring(
+      rules: [rec('r1', name: 'Netflix', amount: 22999, day: 1)],
+    ),
+    wallet: testWallet(
+      accounts: [
+        cashAcc(),
+        acc('is', name: 'Maaş hesabı'),
+      ],
+      cards: [cardRow('max', name: 'Maximum')],
+    ),
+  );
+
+  testWidgets('panes: controls and days left, Bu ay and Yaklaşan right', (
+    t,
+  ) async {
+    await openWithUpcoming(t);
+    expect(inPane('mainPane', 'movesControls'), findsOneWidget);
+    expect(inPane('mainPane', 'movesDays'), findsOneWidget);
+    expect(inPane('sidePane', 'movesMonth'), findsOneWidget);
+    expect(inPane('sidePane', 'upcomingTray'), findsOneWidget);
+    // Both panes start at the same top.
+    expect(
+      t.getRect(find.byKey(const Key('movesMonth'))).top,
+      t.getRect(find.byKey(const Key('movesControls'))).top,
+    );
+  });
+
+  testWidgets('panes: intro order', (t) async {
+    await openWithUpcoming(t);
+    expect(
+      [
+        for (final key in [
+          'movesControls',
+          'movesMonth',
+          'movesDays',
+          'upcomingTray',
+        ])
+          orderOf(t, key),
+      ],
+      [0, 1, 2, 3],
+    );
+  });
+
+  testWidgets('resizing across 840 keeps the search', (t) async {
+    await open(t);
+    await t.enterText(find.byType(TextField), 'migros');
+    await t.pumpAndSettle();
+    for (final width in [1000.0, 900.0, 860.0, 1280.0]) {
+      t.view.physicalSize = Size(width, 900);
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(find.byType(TextField)).controller!.text,
+        'migros',
+        reason: '$width',
+      );
+    }
+    expect(find.byKey(const Key('sidePane')), findsOneWidget);
+  });
+
+  testWidgets('a narrow web page: Bu ay, controls, Yaklaşan, days', (t) async {
+    await pumpWebApp(
+      t,
+      location: '/hareketler',
+      size: const Size(860, 1400),
+      moves: moves(),
+      recurring: FakeRecurring(
+        rules: [rec('r1', name: 'Netflix', amount: 22999, day: 1)],
+      ),
+      wallet: testWallet(
+        accounts: [
+          cashAcc(),
+          acc('is', name: 'Maaş hesabı'),
+        ],
+        cards: [cardRow('max', name: 'Maximum')],
+      ),
+    );
+    expect(find.byKey(const Key('sidePane')), findsNothing);
+    final tops = [
+      for (final key in [
+        'movesMonth',
+        'movesControls',
+        'upcomingTray',
+        'movesDays',
+      ])
+        t.getRect(find.byKey(Key(key))).top,
+    ];
+    expect(tops, orderedEquals([...tops]..sort()));
+    expect(
+      [
+        for (final key in [
+          'movesMonth',
+          'movesControls',
+          'upcomingTray',
+          'movesDays',
+        ])
+          orderOf(t, key),
+      ],
+      [0, 1, 2, 3],
+    );
+  });
+
   testWidgets('phone list below 620', (t) async {
     await open(t, size: const Size(800, 900));
     expect(find.byType(MoveTable), findsNothing);
     expect(find.byType(MoveRow), findsWidgets);
   });
 
-  for (final width in [900.0, 1200.0]) {
+  for (final width in [900.0, 1110.0, 1200.0]) {
     testWidgets('no overflow at $width with scale 1.6 and long names', (
       t,
     ) async {

@@ -22,6 +22,7 @@ import '../ledger/month_switcher.dart';
 import '../ledger/move_row.dart';
 import '../ledger/move_table.dart';
 import '../screen_frame.dart';
+import '../tile_parts.dart';
 import '../tab_reselect.dart';
 import '../wallet/wallet_ui.dart';
 import 'move_groups.dart';
@@ -39,7 +40,7 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
   /// The narrowest content that gets the table, and that gets the search and
   /// both controls on one row.
   static const _tableWidth = 620.0;
-  static const _oneRowWidth = 900.0;
+  static const _oneRowWidth = 820.0;
 
   final _queryController = TextEditingController();
   String _query = '';
@@ -205,11 +206,143 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
       ],
     );
 
-    Widget page(double width) {
+    Widget page(BoxConstraints box) {
+      final content = ScreenFrame.contentWidth(context, box);
+      final panes = ScreenFrame.twoPanes(context, box);
+      final gap = Gaps.tile(context);
+      // The main area is what the table and the controls have.
+      final width = panes
+          ? content - ScreenFrame.sideWidth(content) - gap
+          : content;
       // A wide page shows a table and puts the controls side by side.
       final table = wide && width >= _tableWidth;
       final oneRow = wide && width >= _oneRowWidth;
-      final gap = Gaps.tile(context);
+      final hasUpcoming = upcoming.isNotEmpty;
+      // The intro reads top to bottom: on two panes it alternates between
+      // them (controls, Bu ay, days, Yaklaşan); a narrow web page starts
+      // with Bu ay; the phone with the controls.
+      final (
+        int monthOrder,
+        int controlsOrder,
+        int upcomingOrder,
+        int daysOrder,
+      ) = panes
+          ? (1, 0, 3, 2)
+          : wide
+          ? (0, 1, 2, hasUpcoming ? 3 : 2)
+          : (-1, 0, 1, hasUpcoming ? 2 : 1);
+
+      final month = _MonthFigures(
+        title: isCurrentMonth ? 'Bu ay' : viewed.title,
+        totals: totals,
+        prefs: prefs,
+        order: monthOrder,
+      );
+      final controls = Tile(
+        key: const Key('movesControls'),
+        kind: TileKind.tray,
+        order: controlsOrder,
+        padding: const EdgeInsets.all(12),
+        child: oneRow
+            ? Row(
+                children: [
+                  Expanded(flex: 4, child: search),
+                  if (hasQuery) ...[
+                    const SizedBox(width: 10),
+                    Expanded(flex: 3, child: scope),
+                  ],
+                  const SizedBox(width: 10),
+                  Expanded(flex: 5, child: filter),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  search,
+                  if (hasQuery) ...[const SizedBox(height: 10), scope],
+                  const SizedBox(height: 10),
+                  filter,
+                ],
+              ),
+      );
+      final upcomingTile = hasUpcoming
+          ? UpcomingGroup(rules: upcoming, order: upcomingOrder)
+          : null;
+      // Each entry comes with the space above it.
+      final days = <Widget>[
+        if (groups != null)
+          // Searching all time can list thousands: each month is a tile of
+          // its own, so the page stays lazy, and the rows stay still.
+          if (scopeAll) ...[
+            for (final g in groups) ...[
+              SizedBox(height: gap),
+              Tile(
+                key: Key('monthTray-${g.label}'),
+                kind: TileKind.tray,
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (table) const MoveTableHeader(inner: true),
+                    day(g, table: table, identity: null, first: !table),
+                  ],
+                ),
+              ),
+            ],
+            if (groups.isEmpty) ...[
+              SizedBox(height: gap),
+              Tile(
+                key: const Key('movesDays'),
+                kind: TileKind.tray,
+                padding: const EdgeInsets.all(12),
+                child: _buildEmpty(
+                  context,
+                  hasQuery: hasQuery,
+                  isCurrentMonth: isCurrentMonth,
+                ),
+              ),
+            ],
+          ] else if (groups.isNotEmpty || !hasUpcoming || panes) ...[
+            SizedBox(height: gap),
+            Tile(
+              key: const Key('movesDays'),
+              kind: TileKind.tray,
+              order: daysOrder,
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (table && groups.isNotEmpty)
+                    const MoveTableHeader(inner: true),
+                  AnimatedRows<MoveGroup>(
+                    items: groups,
+                    keyOf: (g) => g.label,
+                    identity: identity,
+                    builder: (context, g, first) => day(
+                      g,
+                      table: table,
+                      identity: identity,
+                      first: first && !table,
+                    ),
+                  ),
+                  if (groups.isEmpty)
+                    _buildEmpty(
+                      context,
+                      hasQuery: hasQuery,
+                      isCurrentMonth: isCurrentMonth,
+                    ),
+                ],
+              ),
+            ),
+          ],
+      ];
+
+      if (panes) {
+        return ScreenFrame(
+          side: [month, ?upcomingTile],
+          children: [controls, ...days],
+        );
+      }
       return ScreenFrame(
         children: [
           if (!wide) ...[
@@ -225,10 +358,6 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
               ],
             ),
             const SizedBox(height: 8),
-          ],
-          if (wide)
-            _TotalsStrip(totals: totals, prefs: prefs)
-          else
             _MonthBar(
               title: viewed.title,
               totals: totals,
@@ -241,111 +370,19 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
                   : null,
               onPick: () => openMonthPicker(context),
             ),
-          SizedBox(height: wide ? gap : 8),
-          Tile(
-            key: const Key('movesControls'),
-            kind: TileKind.tray,
-            order: wide ? 1 : 0,
-            padding: const EdgeInsets.all(12),
-            child: oneRow
-                ? Row(
-                    children: [
-                      Expanded(flex: 4, child: search),
-                      if (hasQuery) ...[
-                        const SizedBox(width: 10),
-                        Expanded(flex: 3, child: scope),
-                      ],
-                      const SizedBox(width: 10),
-                      Expanded(flex: 5, child: filter),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      search,
-                      if (hasQuery) ...[const SizedBox(height: 10), scope],
-                      const SizedBox(height: 10),
-                      filter,
-                    ],
-                  ),
-          ),
-          if (upcoming.isNotEmpty) ...[
+            const SizedBox(height: 8),
+          ] else ...[
+            month,
             SizedBox(height: gap),
-            UpcomingGroup(rules: upcoming, order: wide ? 2 : 1),
           ],
-          if (groups != null)
-            // Searching all time can list thousands: each month is a tile of
-            // its own, so the page stays lazy, and the rows stay still.
-            if (scopeAll) ...[
-              for (final g in groups) ...[
-                SizedBox(height: gap),
-                Tile(
-                  key: Key('monthTray-${g.label}'),
-                  kind: TileKind.tray,
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (table) const MoveTableHeader(inner: true),
-                      day(g, table: table, identity: null, first: !table),
-                    ],
-                  ),
-                ),
-              ],
-              if (groups.isEmpty) ...[
-                SizedBox(height: gap),
-                Tile(
-                  key: const Key('movesDays'),
-                  kind: TileKind.tray,
-                  padding: const EdgeInsets.all(12),
-                  child: _buildEmpty(
-                    context,
-                    hasQuery: hasQuery,
-                    isCurrentMonth: isCurrentMonth,
-                  ),
-                ),
-              ],
-            ] else if (groups.isNotEmpty || upcoming.isEmpty) ...[
-              SizedBox(height: gap),
-              Tile(
-                key: const Key('movesDays'),
-                kind: TileKind.tray,
-                // Right after Yaklaşan, or after the controls without it.
-                order: (wide ? 2 : 1) + (upcoming.isNotEmpty ? 1 : 0),
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (table && groups.isNotEmpty)
-                      const MoveTableHeader(inner: true),
-                    AnimatedRows<MoveGroup>(
-                      items: groups,
-                      keyOf: (g) => g.label,
-                      identity: identity,
-                      builder: (context, g, first) => day(
-                        g,
-                        table: table,
-                        identity: identity,
-                        first: first && !table,
-                      ),
-                    ),
-                    if (groups.isEmpty)
-                      _buildEmpty(
-                        context,
-                        hasQuery: hasQuery,
-                        isCurrentMonth: isCurrentMonth,
-                      ),
-                  ],
-                ),
-              ),
-            ],
+          controls,
+          if (upcomingTile != null) ...[SizedBox(height: gap), upcomingTile],
+          ...days,
         ],
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, box) => page(ScreenFrame.contentWidth(context, box)),
-    );
+    return LayoutBuilder(builder: (context, box) => page(box));
   }
 
   /// A phone row; all but a waiting one can be swiped away.
@@ -616,58 +653,70 @@ class _GroupHeader extends StatelessWidget {
   }
 }
 
-/// The web's Net, Gelen and Giden of the month, side by side.
-class _TotalsStrip extends StatelessWidget {
-  const _TotalsStrip({required this.totals, required this.prefs});
+/// The web's Net, Gelen and Giden of the month, one under another.
+class _MonthFigures extends StatelessWidget {
+  const _MonthFigures({
+    required this.title,
+    required this.totals,
+    required this.prefs,
+    required this.order,
+  });
 
+  final String title;
   final MonthTotals totals;
   final AppPrefs prefs;
+  final int order;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final net = totals.income - totals.expense;
-    Widget figure(String label, String value, Color color) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: walletText(context, 12, color: c.muted)),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: RollingFigure(
-            value,
-            style: walletText(
-              context,
-              22,
-              weight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ),
-      ],
-    );
-    return Tile(
-      key: const Key('movesTotals'),
-      order: 0,
+    Widget line(String label, String value, Color color) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
+          Text(label, style: walletText(context, 13, color: c.muted)),
+          const SizedBox(width: 12),
           Expanded(
-            child: figure('Net', prefs.money(net, plusSign: net > 0), c.text),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: figure(
-              'Gelen',
-              prefs.money(totals.income, plusSign: true),
-              c.income,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: RollingFigure(
+                value,
+                style: walletText(
+                  context,
+                  15,
+                  weight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: figure('Giden', prefs.money(-totals.expense), c.text),
+        ],
+      ),
+    );
+    return Tile(
+      key: const Key('movesMonth'),
+      order: order,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TileHead(title),
+          const SizedBox(height: 8),
+          Text('Net', style: walletText(context, 12, color: c.muted)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: RollingFigure(
+              prefs.money(net, plusSign: net > 0),
+              style: walletText(context, 26, weight: FontWeight.w600),
+            ),
           ),
+          const SizedBox(height: 10),
+          line('Gelen', prefs.money(totals.income, plusSign: true), c.income),
+          Divider(height: 1, thickness: 1, color: c.line),
+          line('Giden', prefs.money(-totals.expense), c.text),
         ],
       ),
     );
