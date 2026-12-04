@@ -11,9 +11,28 @@ import 'tab_reselect.dart';
 /// again. Its tiles play the intro when the page is shown and when its tab
 /// is tapped again (docs/design/hareket.md, "Canlılık").
 class ScreenFrame extends ConsumerStatefulWidget {
-  const ScreenFrame({super.key, required this.children});
+  const ScreenFrame({super.key, required this.children, this.side});
 
+  /// The page, or with [side] its main area.
   final List<Widget> children;
+
+  /// The web side column. With it the page is two panes: the main area
+  /// scrolls with the page, the side column stays in view and scrolls on its
+  /// own only when it is taller than the window. Pages pass it only when
+  /// [twoPanes] says so.
+  final List<Widget>? side;
+
+  /// The narrowest content that gets two panes.
+  static const _panes = 840.0;
+
+  /// Whether a web page given [box] has room for the main area and the side
+  /// column.
+  static bool twoPanes(BuildContext context, BoxConstraints box) =>
+      context.isWide && contentWidth(context, box) >= _panes;
+
+  /// How wide the side column is in [content]: narrower in smaller windows.
+  static double sideWidth(double content) =>
+      (content * 0.3).clamp(300.0, 360.0);
 
   /// The widest a web page's content gets, and the space beside it at least.
   static const _wideContent = 1200.0;
@@ -31,6 +50,7 @@ class ScreenFrame extends ConsumerStatefulWidget {
 
 class _ScreenFrameState extends ConsumerState<ScreenFrame> {
   final _scroll = ScrollController();
+  final _sideScroll = ScrollController();
   final _entrance = GlobalKey<EntranceHostState>();
 
   /// Counts the times the page was shown; each one plays the intro.
@@ -54,15 +74,18 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
   @override
   void dispose() {
     _scroll.dispose();
+    _sideScroll.dispose();
     super.dispose();
   }
 
   void _toTop() {
-    if (!_scroll.hasClients || _scroll.offset <= 0) return;
-    if (context.reduceMotion) {
-      _scroll.jumpTo(0);
-    } else {
-      _scroll.animateTo(0, duration: Motion.fold, curve: Motion.ui);
+    for (final scroll in [_scroll, _sideScroll]) {
+      if (!scroll.hasClients || scroll.offset <= 0) continue;
+      if (context.reduceMotion) {
+        scroll.jumpTo(0);
+      } else {
+        scroll.animateTo(0, duration: Motion.fold, curve: Motion.ui);
+      }
     }
   }
 
@@ -86,19 +109,62 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
       mode: mode,
       trigger: _shows,
       child: LayoutBuilder(
-        builder: (context, box) => ListView(
-          controller: _scroll,
-          padding: wide
-              ? EdgeInsets.fromLTRB(
-                  (box.maxWidth - ScreenFrame.contentWidth(context, box)) / 2,
-                  16,
-                  (box.maxWidth - ScreenFrame.contentWidth(context, box)) / 2,
-                  ScreenFrame._wideInset,
-                )
-              : const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: widget.children,
-        ),
+        builder: (context, box) {
+          final side = widget.side;
+          if (side != null && wide) return _panes(context, box, side);
+          return ListView(
+            controller: _scroll,
+            padding: wide
+                ? EdgeInsets.fromLTRB(
+                    (box.maxWidth - ScreenFrame.contentWidth(context, box)) / 2,
+                    16,
+                    (box.maxWidth - ScreenFrame.contentWidth(context, box)) / 2,
+                    ScreenFrame._wideInset,
+                  )
+                : const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: widget.children,
+          );
+        },
       ),
+    );
+  }
+
+  /// The main area and the side column, each its own scroll view.
+  Widget _panes(BuildContext context, BoxConstraints box, List<Widget> side) {
+    final content = ScreenFrame.contentWidth(context, box);
+    final inset = (box.maxWidth - content) / 2;
+    final gap = Gaps.tile(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: ListView(
+            key: const Key('mainPane'),
+            controller: _scroll,
+            padding: EdgeInsets.fromLTRB(
+              inset,
+              16,
+              gap,
+              ScreenFrame._wideInset,
+            ),
+            children: widget.children,
+          ),
+        ),
+        SizedBox(
+          width: ScreenFrame.sideWidth(content) + inset,
+          child: ListView(
+            key: const Key('sidePane'),
+            controller: _sideScroll,
+            padding: EdgeInsets.fromLTRB(0, 16, inset, ScreenFrame._wideInset),
+            children: [
+              for (final (i, tile) in side.indexed) ...[
+                if (i > 0) SizedBox(height: gap),
+                tile,
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

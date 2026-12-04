@@ -163,4 +163,119 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(entering, findsNothing);
   });
+
+  group('panes', () {
+    Future<void> panes(
+      WidgetTester t, {
+      double width = 1248,
+      double mainHeight = 200,
+      double sideHeight = 200,
+    }) async {
+      t.view.physicalSize = Size(width, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        host(
+          WideLayout(
+            allowed: true,
+            child: SizedBox(
+              width: width,
+              height: 800,
+              child: ScreenFrame(
+                side: [
+                  Tile(
+                    key: const Key('side0'),
+                    order: 1,
+                    child: SizedBox(height: sideHeight),
+                  ),
+                  const Tile(key: Key('side1'), child: SizedBox(height: 40)),
+                ],
+                children: [
+                  Tile(
+                    key: const Key('main0'),
+                    order: 0,
+                    child: SizedBox(height: mainHeight),
+                  ),
+                  const Tile(key: Key('main1'), child: SizedBox(height: 40)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final side = find.byKey(const Key('sidePane'));
+    final main = find.byKey(const Key('mainPane'));
+    double top(WidgetTester t, String key) =>
+        t.getTopLeft(find.byKey(Key(key))).dy;
+
+    testWidgets('the side column is 360 at 1200 of content and 300 at 840', (
+      t,
+    ) async {
+      await panes(t);
+      await t.pumpAndSettle();
+      expect(t.getSize(side).width, 360 + 24);
+      await panes(t, width: 888);
+      await t.pumpAndSettle();
+      expect(t.getSize(side).width, 300 + 24);
+    });
+
+    testWidgets('the main area scrolls and the side stays', (t) async {
+      await panes(t, mainHeight: 3000);
+      await t.pumpAndSettle();
+      final sideTop = top(t, 'side0');
+      final mainTop = top(t, 'main0');
+      await t.drag(main, const Offset(0, -400));
+      await t.pumpAndSettle();
+      expect(top(t, 'main0'), lessThan(mainTop));
+      expect(top(t, 'side0'), sideTop);
+    });
+
+    testWidgets('a tall side column scrolls on its own', (t) async {
+      await panes(t, sideHeight: 2000);
+      await t.pumpAndSettle();
+      final sideTop = top(t, 'side0');
+      final mainTop = top(t, 'main0');
+      await t.drag(side, const Offset(0, -400));
+      await t.pumpAndSettle();
+      expect(top(t, 'side0'), lessThan(sideTop));
+      expect(top(t, 'main0'), mainTop);
+    });
+
+    testWidgets('a tab reselect scrolls both panes to the top', (t) async {
+      await panes(t, mainHeight: 3000, sideHeight: 2000);
+      await t.pumpAndSettle();
+      final sideTop = top(t, 'side0');
+      final mainTop = top(t, 'main0');
+      await t.drag(main, const Offset(0, -400));
+      await t.drag(side, const Offset(0, -400));
+      await t.pumpAndSettle();
+      ProviderScope.containerOf(t.element(find.byType(ScreenFrame)))
+          .read(tabReselectProvider.notifier)
+          .tap(0);
+      await t.pumpAndSettle();
+      expect(top(t, 'main0'), mainTop);
+      expect(top(t, 'side0'), sideTop);
+    });
+
+    testWidgets('the intro plays across both panes', (t) async {
+      await panes(t);
+      await t.pump(const Duration(milliseconds: 60));
+      for (final key in ['main0', 'side0']) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byWidgetPredicate(
+              (w) => w is Opacity && w.opacity < 1,
+            ),
+          ),
+          findsWidgets,
+          reason: key,
+        );
+      }
+      await t.pumpAndSettle();
+      expect(entering, findsNothing);
+    });
+  });
 }
