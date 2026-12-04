@@ -158,6 +158,55 @@ void main() {
     );
   });
 
+  testWidgets('resizing across 840 keeps the filter', (t) async {
+    await open(t);
+    await t.tap(find.text('Gelir'));
+    await t.pumpAndSettle();
+    expect(find.text('Kira'), findsNothing);
+    for (final width in [1000.0, 1280.0]) {
+      t.view.physicalSize = Size(width, 900);
+      await t.pumpAndSettle();
+      expect(find.text('Kira'), findsNothing, reason: '$width');
+    }
+  });
+
+  testWidgets('no rules: the waiting records come right after the rules', (
+    t,
+  ) async {
+    repo = FakeRecurring(
+      pending: [
+        mv(
+          'p',
+          amount: 64000,
+          date: DateTime(2026, 11, 29),
+          note: 'Elektrik',
+          category: 'market',
+          card: 'max',
+          status: 'pending',
+        ),
+      ],
+    );
+    await pumpWebApp(
+      t,
+      location: '/tekrarlayanlar',
+      size: const Size(1280, 900),
+      recurring: repo,
+    );
+    expect(
+      t
+          .widget<Enter>(
+            find
+                .descendant(
+                  of: find.byType(PendingTile),
+                  matching: find.byType(Enter),
+                )
+                .first,
+          )
+          .order,
+      1,
+    );
+  });
+
   testWidgets('panes: intro order', (t) async {
     await open(t, pending: true);
     expect(
@@ -198,7 +247,7 @@ void main() {
     expect(find.byKey(const Key('rule-kira')), findsOneWidget);
   });
 
-  for (final width in [900.0, 1110.0, 1280.0]) {
+  for (final width in [900.0, 1110.0, 1130.0, 1280.0]) {
     testWidgets('no overflow at $width with scale 1.6 and long names', (
       t,
     ) async {

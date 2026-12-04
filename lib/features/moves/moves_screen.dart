@@ -274,11 +274,13 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
           // Searching all time can list thousands: each month is a tile of
           // its own, so the page stays lazy, and the rows stay still.
           if (scopeAll) ...[
-            for (final g in groups) ...[
+            for (final (k, g) in groups.indexed) ...[
               SizedBox(height: gap),
               Tile(
                 key: Key('monthTray-${g.label}'),
                 kind: TileKind.tray,
+                // The months take the days tray's turn, one after another.
+                order: daysOrder + k,
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -118,6 +118,22 @@ void main() {
     );
   });
 
+  testWidgets('a past month: the banner spans both panes', (t) async {
+    await pumpWebApp(
+      t,
+      size: const Size(1280, 2400),
+      moves: tenMoves(),
+      wallet: paymentWallet(),
+    );
+    await t.tap(find.bySemanticsLabel('Önceki ay'));
+    await t.pumpAndSettle();
+    final banner = rect(t, PastMonthBanner);
+    expect(banner.right, moreOrLessEquals(rect(t, AccountsTile).right));
+    // The side column lines up with the month tile, under the banner.
+    expect(rect(t, AccountsTile).top, rect(t, MonthTile).top);
+    expect(rect(t, MonthTile).top, greaterThan(banner.bottom));
+  });
+
   testWidgets('a past month: Son hareketler spans the main area', (t) async {
     await pumpWebApp(
       t,
@@ -282,7 +298,7 @@ void main() {
     );
   });
 
-  for (final width in [720.0, 900.0, 1100.0, 1110.0]) {
+  for (final width in [720.0, 900.0, 1100.0, 1110.0, 1130.0]) {
     testWidgets('no overflow at $width with scale 1.6 and long names', (
       t,
     ) async {

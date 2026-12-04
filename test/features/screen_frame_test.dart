@@ -165,6 +165,40 @@ void main() {
     expect(entering, findsNothing);
   });
 
+  test('pane orders alternate rows of the main area with the side', () {
+    expect(
+      paneOrders(
+        [
+          ['month'],
+          ['budget', 'today'],
+          ['where'],
+        ],
+        ['accounts', 'cards', 'pending', 'next'],
+      ),
+      {
+        'month': 0,
+        'accounts': 1,
+        'budget': 2,
+        'today': 3,
+        'cards': 4,
+        'where': 5,
+        'pending': 6,
+        'next': 7,
+      },
+    );
+    // What is missing leaves no gap.
+    expect(
+      paneOrders(
+        [
+          ['month'],
+          ['today'],
+        ],
+        ['next'],
+      ),
+      {'month': 0, 'next': 1, 'today': 2},
+    );
+  });
+
   group('panes', () {
     Future<void> panes(
       WidgetTester t, {
@@ -272,6 +306,22 @@ void main() {
       await t.pumpAndSettle();
       expect(top(t, 'side0'), lessThan(sideTop));
       expect(top(t, 'main0'), mainTop);
+    });
+
+    testWidgets('a side column under 840 of content is a mistake', (t) async {
+      await panes(t, width: 800);
+      expect(t.takeException(), isAssertionError);
+    });
+
+    testWidgets('the main scrollbar sits at the window edge', (t) async {
+      await panes(t, mainHeight: 3000);
+      await t.pumpAndSettle();
+      final bar = find.ancestor(
+        of: find.byKey(const Key('mainPane')),
+        matching: find.byType(Scrollbar),
+      );
+      expect(bar, findsOneWidget);
+      expect(t.getRect(bar).right, 1248);
     });
 
     testWidgets('a tab reselect scrolls both panes to the top', (t) async {

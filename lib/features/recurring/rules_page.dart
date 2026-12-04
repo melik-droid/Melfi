@@ -122,7 +122,8 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
             if (_pendingSlot) SizedBox(height: gap),
           ],
           // The pending tile carries no space under it here: nothing follows.
-          if (_pendingSlot) PendingTile(order: 3, views: pending, gap: 0),
+          if (_pendingSlot)
+            PendingTile(order: views.isEmpty ? 1 : 3, views: pending, gap: 0),
         ],
       );
     }

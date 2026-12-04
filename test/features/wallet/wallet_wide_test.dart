@@ -234,7 +234,7 @@ void main() {
     expect(panel('max'), findsNothing);
   });
 
-  for (final width in [720.0, 900.0, 1100.0, 1110.0, 1280.0]) {
+  for (final width in [720.0, 900.0, 1100.0, 1110.0, 1130.0, 1280.0]) {
     testWidgets('no overflow at $width with scale 1.6', (t) async {
       await open(
         t,

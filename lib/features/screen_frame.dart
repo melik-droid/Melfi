@@ -12,7 +12,15 @@ import 'tab_reselect.dart';
 /// again. Its tiles play the intro when the page is shown and when its tab
 /// is tapped again (docs/design/hareket.md, "Canlılık").
 class ScreenFrame extends ConsumerStatefulWidget {
-  const ScreenFrame({super.key, required this.children, this.side});
+  const ScreenFrame({
+    super.key,
+    required this.children,
+    this.side,
+    this.header,
+  });
+
+  /// A notice over the whole width, above the main area and the side column.
+  final Widget? header;
 
   /// The page, or with [side] its main area.
   final List<Widget> children;
@@ -53,6 +61,10 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
   final _scroll = ScrollController();
   final _sideScroll = ScrollController();
   final _entrance = GlobalKey<EntranceHostState>();
+
+  /// The main area's list keeps its state, its scroll and its tiles' state,
+  /// when the page switches between one column and two panes.
+  final _main = GlobalKey();
 
   /// Counts the times the page was shown; each one plays the intro.
   int _shows = 0;
@@ -112,8 +124,14 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
       child: LayoutBuilder(
         builder: (context, box) {
           final side = widget.side;
+          assert(
+            side == null || ScreenFrame.twoPanes(context, box),
+            'A side column needs ScreenFrame.twoPanes.',
+          );
           if (side != null && wide) return _panes(context, box, side);
+          final header = widget.header;
           return ListView(
+            key: _main,
             controller: _scroll,
             padding: wide
                 ? EdgeInsets.fromLTRB(
@@ -123,28 +141,39 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
                     ScreenFrame._wideInset,
                   )
                 : const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            children: widget.children,
+            children: [
+              if (header != null) ...[
+                header,
+                SizedBox(height: Gaps.tile(context)),
+              ],
+              ...widget.children,
+            ],
           );
         },
       ),
     );
   }
 
-  /// The main area and the side column, each its own scroll view.
+  /// The main area and the side column, each its own scroll view. The
+  /// main area's scrollbar sits at the window's edge; the side column shows
+  /// none.
   Widget _panes(BuildContext context, BoxConstraints box, List<Widget> side) {
     final content = ScreenFrame.contentWidth(context, box);
     final inset = (box.maxWidth - content) / 2;
     final gap = Gaps.tile(context);
-    return Row(
+    final header = widget.header;
+    final top = header == null ? 16.0 : gap;
+    final panes = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
+          key: const Key('mainPane'),
           child: ListView(
-            key: const Key('mainPane'),
+            key: _main,
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(
               inset,
-              16,
+              top,
               gap,
               ScreenFrame._wideInset,
             ),
@@ -157,25 +186,47 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
           // cannot, the page under it scrolls.
           child: Listener(
             onPointerSignal: _passWheel,
-            child: ListView(
-              key: const Key('sidePane'),
-              controller: _sideScroll,
-              padding: EdgeInsets.fromLTRB(
-                0,
-                16,
-                inset,
-                ScreenFrame._wideInset,
-              ),
-              children: [
-                for (final (i, tile) in side.indexed) ...[
-                  if (i > 0) SizedBox(height: gap),
-                  tile,
+            // The side column's scrolling is not the main scrollbar's.
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (_) => true,
+              child: ListView(
+                key: const Key('sidePane'),
+                controller: _sideScroll,
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  top,
+                  inset,
+                  ScreenFrame._wideInset,
+                ),
+                children: [
+                  for (final (i, tile) in side.indexed) ...[
+                    if (i > 0) SizedBox(height: gap),
+                    tile,
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ],
+    );
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: Scrollbar(
+        controller: _scroll,
+        child: header == null
+            ? panes
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(inset, 16, inset, 0),
+                    child: header,
+                  ),
+                  Expanded(child: panes),
+                ],
+              ),
+      ),
     );
   }
 
@@ -212,4 +263,25 @@ class ScreenTitle extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Intro orders for a page on two panes: the main area's first row, the side
+/// column's first tile, the main area's second row, and so on; tiles side by
+/// side in a row take their turns left to right. Only the tiles given count,
+/// so a missing tile leaves no gap.
+Map<T, int> paneOrders<T>(List<List<T>> main, List<T> side) {
+  final orders = <T, int>{};
+  final rows = [
+    for (final row in main)
+      if (row.isNotEmpty) row,
+  ];
+  for (var i = 0; i < math.max(rows.length, side.length); i++) {
+    if (i < rows.length) {
+      for (final tile in rows[i]) {
+        orders[tile] = orders.length;
+      }
+    }
+    if (i < side.length) orders[side[i]] = orders.length;
+  }
+  return orders;
 }

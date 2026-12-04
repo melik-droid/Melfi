@@ -100,10 +100,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The web layout's top bar has the month, the eye and the add button.
     final wide = context.isWide;
     // The intro follows the layout's reading order: on two panes it
-    // alternates between them (main, side, main, …); stacked, it is the
-    // phone's. A past month has no budget, so the panes' orders close up.
-    final shift = isCurrent ? 0 : 1;
+    // alternates between them (main, side, main, …), counting only the tiles
+    // shown; stacked, it is the phone's.
     final hasPending = _pendingSlot && isCurrent;
+    final paned = paneOrders<String>(
+      [
+        if (ledger != null) ['month'],
+        [if (isCurrent) 'budget', if (ledger != null) 'today'],
+        ['where'],
+      ],
+      [
+        if (wallet != null) ...['accounts', 'cards'],
+        if (hasPending) 'pending',
+        if (next.isNotEmpty) 'next',
+      ],
+    );
+    int pane(String tile) => paned[tile] ?? 0;
     _Tiles tiles({required bool grid}) => _Tiles(
       month: ledger != null
           ? MonthTile(
@@ -130,11 +142,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // leaves them out.
       pending: !_pendingSlot || !isCurrent
           ? null
-          : (gap) => PendingTile(order: grid ? 6 : 1, views: pending, gap: gap),
+          : (gap) => PendingTile(
+              order: grid ? pane('pending') : 1,
+              views: pending,
+              gap: gap,
+            ),
       accounts: wallet == null
           ? null
           : AccountsTile(
-              order: grid ? 1 : 2,
+              order: grid ? pane('accounts') : 2,
               wallet: wallet,
               prefs: prefs,
               half: isCurrent && !wide,
@@ -142,7 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
       budget: isCurrent
           ? BudgetTile(
-              order: grid ? 2 : 3,
+              order: grid ? pane('budget') : 3,
               budget: budget == null || budget.isEmpty ? null : budget,
               prefs: prefs,
               large: wide,
@@ -153,7 +169,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       cards: wallet == null
           ? null
           : CardsTile(
-              order: grid ? 4 - shift : 4,
+              order: grid ? pane('cards') : 4,
               wallet: wallet,
               prefs: prefs,
               today: today,
@@ -168,7 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       today: ledger == null
           ? null
           : TodayTile(
-              order: grid ? 3 - shift : 5,
+              order: grid ? pane('today') : 5,
               month: viewed,
               moves: todays,
               current: isCurrent,
@@ -177,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       next: next.isEmpty
           ? null
           : NextTile(
-              order: grid ? (hasPending ? 7 : 6) : 6,
+              order: grid ? pane('next') : 6,
               rules: next,
               prefs: prefs,
               count: wide ? 3 : 2,
@@ -194,7 +210,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       where: !wide
           ? null
           : WhereTile(
-              order: grid ? 5 - shift : 7,
+              order: grid ? pane('where') : 7,
               spent: ref.watch(spentProvider(viewed)).value ?? const {},
               categories: lookup?.categories ?? const {},
               prefs: prefs,
@@ -233,13 +249,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return LayoutBuilder(
       builder: (context, box) {
         final gap = Gaps.tile(context);
-        final banners = [
-          for (final b in banner) ...[b, SizedBox(height: gap)],
-        ];
+        // The banner spans the page, over both panes.
+        final header = banner.isEmpty ? null : banner.single;
         if (!ScreenFrame.twoPanes(context, box)) {
           return ScreenFrame(
+            header: header,
             children: [
-              ...banners,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: _stacked(context, tiles(grid: false)),
@@ -269,8 +284,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [?t.pending?.call(t.next == null ? 0 : gap), ?t.next],
               ),
           ],
+          header: header,
           children: [
-            ...banners,
             for (final (i, w) in main.indexed) ...[
               if (i > 0) SizedBox(height: gap),
               w,

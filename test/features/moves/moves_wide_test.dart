@@ -442,6 +442,35 @@ void main() {
     );
   });
 
+  testWidgets('resizing across 840 keeps the search focused', (t) async {
+    await open(t);
+    await t.tap(find.byType(TextField));
+    await t.enterText(find.byType(TextField), 'migros');
+    await t.pumpAndSettle();
+    for (final width in [1000.0, 1280.0]) {
+      t.view.physicalSize = Size(width, 900);
+      await t.pumpAndSettle();
+      expect(
+        t.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+        isTrue,
+        reason: '$width',
+      );
+    }
+  });
+
+  testWidgets('all-time search: the months enter after Bu ay', (t) async {
+    await open(t);
+    await t.enterText(find.byType(TextField), 'a');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tüm zamanlar'));
+    await t.pumpAndSettle();
+    final trays = find.byWidgetPredicate(
+      (w) => w is Tile && '${w.key}'.contains('monthTray-'),
+    );
+    expect(trays, findsWidgets);
+    expect(orderOf(t, '${t.widget<Tile>(trays.first).key}'.split("'")[1]), 2);
+  });
+
   testWidgets('resizing across 840 keeps the search', (t) async {
     await open(t);
     await t.enterText(find.byType(TextField), 'migros');
@@ -506,7 +535,7 @@ void main() {
     expect(find.byType(MoveRow), findsWidgets);
   });
 
-  for (final width in [900.0, 1110.0, 1200.0]) {
+  for (final width in [900.0, 1110.0, 1130.0, 1200.0]) {
     testWidgets('no overflow at $width with scale 1.6 and long names', (
       t,
     ) async {
