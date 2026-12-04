@@ -26,6 +26,8 @@ import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import '../wallet/wallet_view.dart';
 import 'home_parts.dart';
+import 'month_chart.dart';
+import 'month_tile.dart';
 
 /// Özet: the month at a glance, balances, cards and the latest movements.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -42,6 +44,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// The day the user picked in the bars, and the month it was picked in.
   int? _picked;
   YearMonth? _pickedIn;
+
+  /// Günlük or Birikimli; kept across months, not saved.
+  ChartMode _chart = ChartMode.daily;
 
   void _openWallet(void Function(WalletViewNotifier view) show) {
     show(ref.read(walletViewProvider.notifier));
@@ -107,10 +112,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hero = <Widget>[
       const SizedBox(height: 14),
       if (ledger != null) ...[
-        HeroCard(
+        MonthTile(
           ledger: ledger,
           label: isCurrent ? 'Bu ay kalan' : '${viewed.title} kalanı',
           prefs: prefs,
+          chart: _chart,
+          onChart: (mode) => setState(() => _chart = mode),
+          footnote: wide,
           selectedDay: day,
           onPickDay: (d) => setState(() => _picked = d),
           onToggleHide: wide

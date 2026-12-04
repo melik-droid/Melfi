@@ -67,6 +67,7 @@ class MonthChart extends StatelessWidget {
     final Widget chart = switch (mode) {
       ChartMode.daily => DailyBars(
         key: const ValueKey(ChartMode.daily),
+        identity: ledger.month,
         daily: ledger.daily,
         lastDay: lastDay,
         selected: selectedDay,
@@ -76,6 +77,7 @@ class MonthChart extends StatelessWidget {
       ),
       ChartMode.cumulative => CumulativeChart(
         key: const ValueKey(ChartMode.cumulative),
+        identity: ledger.month,
         series: ledger.cumulative,
         previous: ledger.previousCumulative,
         days: ledger.daily.length,
@@ -123,9 +125,13 @@ class _ScrubArea extends StatefulWidget {
     required this.valueText,
     required this.tipLines,
     required this.builder,
+    this.identity,
   });
 
   final Key areaKey;
+
+  /// A new identity (another month) takes the tip down.
+  final Object? identity;
   final int count;
   final int selected;
   final ValueChanged<int> onPick;
@@ -143,6 +149,19 @@ class _ScrubAreaState extends State<_ScrubArea> {
   bool _focused = false;
   bool _scrubbing = false;
   bool _hovering = false;
+
+  /// A tap or a finished drag leaves the tip up until a tap elsewhere.
+  bool _pinned = false;
+
+  void _pin(bool on) {
+    if (mounted && on != _pinned) setState(() => _pinned = on);
+  }
+
+  @override
+  void didUpdateWidget(_ScrubArea oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.identity != oldWidget.identity) _pinned = false;
+  }
 
   void _scrub(bool on) {
     if (mounted && on != _scrubbing) setState(() => _scrubbing = on);
@@ -167,6 +186,7 @@ class _ScrubAreaState extends State<_ScrubArea> {
     final n = widget.count;
     final selected = widget.selected;
     final showLine = _scrubbing || _hovering;
+    final showTip = showLine || _pinned;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -206,67 +226,76 @@ class _ScrubAreaState extends State<_ScrubArea> {
                 pickAt(e.localPosition.dx);
               },
               onExit: (_) => _hover(false),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => pickAt(d.localPosition.dx),
-                onHorizontalDragStart: (d) {
-                  _scrub(true);
-                  pickAt(d.localPosition.dx);
-                },
-                onHorizontalDragUpdate: (d) => pickAt(d.localPosition.dx),
-                onHorizontalDragEnd: (_) => _scrub(false),
-                onHorizontalDragCancel: () => _scrub(false),
-                child: SizedBox(
-                  key: widget.areaKey,
-                  height: DailyBars.height,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(child: widget.builder(context, step)),
-                      if (showLine)
-                        AnimatedPositioned(
-                          duration: reduce ? Duration.zero : Motion.scrub,
-                          curve: Motion.ui,
-                          left: center - 0.5,
-                          width: 1,
-                          top: -4,
-                          bottom: -2,
-                          child: IgnorePointer(
-                            child: ColoredBox(
-                              key: const Key('barsHairline'),
-                              color: c.accent.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ),
-                      if (showLine)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: DailyBars.height + 8,
-                          child: IgnorePointer(
-                            child: CustomSingleChildLayout(
-                              delegate: _TipLayout(center),
-                              child: _Tip(widget.tipLines(selected)),
-                            ),
-                          ),
-                        ),
-                      if (_focused)
-                        Positioned(
-                          left: -4,
-                          top: -4,
-                          right: -4,
-                          bottom: -4,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              key: const Key('barsRing'),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: c.accent, width: 2),
+              child: TapRegion(
+                onTapOutside: (_) => _pin(false),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) {
+                    pickAt(d.localPosition.dx);
+                    _pin(true);
+                  },
+                  onHorizontalDragStart: (d) {
+                    _scrub(true);
+                    pickAt(d.localPosition.dx);
+                  },
+                  onHorizontalDragUpdate: (d) => pickAt(d.localPosition.dx),
+                  onHorizontalDragEnd: (_) {
+                    _scrub(false);
+                    _pin(true);
+                  },
+                  onHorizontalDragCancel: () => _scrub(false),
+                  child: SizedBox(
+                    key: widget.areaKey,
+                    height: DailyBars.height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(child: widget.builder(context, step)),
+                        if (showLine)
+                          AnimatedPositioned(
+                            duration: reduce ? Duration.zero : Motion.scrub,
+                            curve: Motion.ui,
+                            left: center - 0.5,
+                            width: 1,
+                            top: -4,
+                            bottom: -2,
+                            child: IgnorePointer(
+                              child: ColoredBox(
+                                key: const Key('barsHairline'),
+                                color: c.accent.withValues(alpha: 0.7),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                        if (showTip)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: DailyBars.height + 8,
+                            child: IgnorePointer(
+                              child: CustomSingleChildLayout(
+                                delegate: _TipLayout(center),
+                                child: _Tip(widget.tipLines(selected)),
+                              ),
+                            ),
+                          ),
+                        if (_focused)
+                          Positioned(
+                            left: -4,
+                            top: -4,
+                            right: -4,
+                            bottom: -4,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                key: const Key('barsRing'),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: c.accent, width: 2),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -359,7 +388,11 @@ class DailyBars extends StatelessWidget {
     required this.valueText,
     this.tipLines,
     this.lastDay,
+    this.identity,
   });
+
+  /// Passed to the scrub area: a new one takes the tip down.
+  final Object? identity;
 
   static const double gap = 3;
   static const double height = 56;
@@ -441,6 +474,7 @@ class DailyBars extends StatelessWidget {
 
     return _ScrubArea(
       areaKey: const Key('dailyBars'),
+      identity: identity,
       count: daily.length,
       selected: selected,
       onPick: onPick,
@@ -484,8 +518,10 @@ class CumulativeChart extends StatelessWidget {
     required this.onPick,
     required this.valueText,
     required this.tipLines,
+    this.identity,
   });
 
+  final Object? identity;
   final List<int> series;
   final List<int> previous;
 
@@ -503,6 +539,7 @@ class CumulativeChart extends StatelessWidget {
     final reduce = context.reduceMotion;
     return _ScrubArea(
       areaKey: const Key('cumulativeChart'),
+      identity: identity,
       count: days,
       selected: selected,
       onPick: onPick,

@@ -226,7 +226,6 @@ void main() {
           sameDayLater,
           thisMonthInstallment,
         ],
-        totals: const {},
         lookup: lookup,
         today: today,
       );
@@ -242,31 +241,6 @@ void main() {
       expect(ledger.daily[17], 30000);
       expect(ledger.daily[24], 1000);
     });
-
-    test('previous month and the first month', () {
-      final totals = {
-        YearMonth(2026, 10): const MonthTotals(income: 100000, expense: 50000),
-      };
-      final nov = buildMonth(
-        month: YearMonth(2026, 11),
-        moves: const [],
-        totals: totals,
-        lookup: lookup,
-        today: ledgerToday,
-      );
-      expect(nov.previous.left, 50000);
-      expect(nov.hasEarlier, isTrue);
-
-      final oct = buildMonth(
-        month: YearMonth(2026, 10),
-        moves: const [],
-        totals: totals,
-        lookup: lookup,
-        today: ledgerToday,
-      );
-      expect(oct.previous.left, 0);
-      expect(oct.hasEarlier, isFalse);
-    });
   });
 
   group('same-day comparison', () {
@@ -279,7 +253,6 @@ void main() {
       month: m,
       moves: moves,
       previousMoves: previous,
-      totals: const {},
       lookup: lookup,
       today: today,
     );
@@ -596,6 +569,7 @@ void main() {
       container.listen(ongoingProvider('max'), (_, _) {});
       container.listen(allMovesProvider, (_, _) {});
       container.listen(moveProvider('m1'), (_, _) {});
+      container.listen(monthTotalsProvider, (_, _) {});
       await container.read(categoriesProvider.future);
       await container.read(namesProvider.future);
       await container.read(purchasesProvider.future);

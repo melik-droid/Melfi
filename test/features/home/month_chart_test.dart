@@ -37,6 +37,18 @@ void main() {
   Offset day(WidgetTester t, int n) =>
       t.getCenter(find.byKey(ValueKey('bar$n')));
 
+  testWidgets('a tap shows the tip until a tap elsewhere', (t) async {
+    await pump(t);
+    final tip = find.byKey(const Key('chartTip'));
+    expect(tip, findsNothing);
+    await t.tapAt(day(t, 12));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: tip, matching: find.text('12')), findsOneWidget);
+    await t.tapAt(Offset.zero);
+    await t.pumpAndSettle();
+    expect(tip, findsNothing);
+  });
+
   testWidgets('no line at rest or after a tap', (t) async {
     await pump(t);
     expect(find.byKey(line), findsNothing);
@@ -131,8 +143,6 @@ void main() {
       month: nov,
       moves: const [],
       totals: const MonthTotals(),
-      previous: const MonthTotals(),
-      hasEarlier: true,
       daily: daily ?? [for (var i = 0; i < 30; i++) i < 3 ? 10000 : 0],
       compare: MonthCompare(
         month: YearMonth(2026, 10),
@@ -291,6 +301,10 @@ void main() {
           findsOneWidget,
         );
         await finger.up();
+        await t.pumpAndSettle();
+        // The last picked day stays readable until a tap elsewhere.
+        expect(tip, findsOneWidget);
+        await t.tapAt(Offset.zero);
         await t.pumpAndSettle();
         expect(tip, findsNothing);
       },

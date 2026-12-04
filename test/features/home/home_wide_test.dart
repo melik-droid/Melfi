@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
+import 'package:melfi/features/home/month_tile.dart';
 import 'package:melfi/features/ledger/move_row.dart';
 import 'package:melfi/features/payments/due_widgets.dart';
 
@@ -31,7 +32,7 @@ void main() {
 
   testWidgets('two columns at 1280', (t) async {
     await pumpWebApp(t, moves: tenMoves(), wallet: paymentWallet());
-    final hero = rect(t, HeroCard);
+    final hero = rect(t, MonthTile);
     final balance = rect(t, BalanceRow);
     expect(balance.left, moreOrLessEquals(hero.right + 16));
     expect(balance.top, hero.top);
@@ -48,7 +49,7 @@ void main() {
       moves: tenMoves(),
       wallet: paymentWallet(),
     );
-    final hero = rect(t, HeroCard);
+    final hero = rect(t, MonthTile);
     final balance = rect(t, BalanceRow);
     expect(balance.top, greaterThan(hero.bottom));
     expect(balance.width, hero.width);
@@ -56,6 +57,14 @@ void main() {
     expect(
       t.getRect(find.byType(MoveRow).first).top,
       greaterThan(balance.bottom),
+    );
+  });
+
+  testWidgets('the footnote shows on the web', (t) async {
+    await pumpWebApp(t, moves: tenMoves());
+    expect(
+      find.text('Geçen ayın aynı günüyle kıyaslanır, ayın tamamıyla değil.'),
+      findsOneWidget,
     );
   });
 
@@ -71,7 +80,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(DueStrip), findsNothing);
     final banner = rect(t, PastMonthBanner);
-    final hero = rect(t, HeroCard);
+    final hero = rect(t, MonthTile);
     expect(banner.left, hero.left);
     expect(banner.width, hero.width);
     expect(rect(t, BalanceRow).top, banner.top);
