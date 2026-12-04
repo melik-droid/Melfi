@@ -631,6 +631,25 @@ void main() {
       );
     });
 
+    testWidgets('an installment purchase counts its first part', (t) async {
+      await openWithBudget(t);
+      // Before the 25th cut: the first part falls in November.
+      await t.tap(find.bySemanticsLabel('Tarih seç'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('20'));
+      await t.pumpAndSettle();
+      await tapKeys(t, ['1', '0', '0', '0']);
+      await t.tap(installmentOption('3'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Kaydet · ₺1.000'));
+      await t.tap(find.text('Kaydet · ₺1.000'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Market eklendi · Market bütçesinde ₺466,66 kaldı'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('hidden amounts show no digit', (t) async {
       await openWithBudget(t, prefs: const AppPrefs(hideAmounts: true));
       await save(t, ['4', '5', '0'], note: 'Migros');

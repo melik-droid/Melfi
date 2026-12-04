@@ -30,10 +30,31 @@ String? firstInstallmentNote(
   return 'İlk taksit ${monthName(cut.month)} ekstresine yansıyacak';
 }
 
+/// What an expense adds to a month's budget: the whole amount on its date,
+/// or a card purchase's first installment on its first cut. Null for an
+/// installment purchase without a cut day.
+(int, YearMonth)? budgetCharge(EntryDraft draft, {required int? statementDay}) {
+  if (draft.installments <= 1) {
+    return (draft.amountKurus, YearMonth.of(draft.date));
+  }
+  if (statementDay == null) return null;
+  return (
+    splitInstallments(draft.amountKurus, draft.installments).first,
+    YearMonth.of(
+      installmentCuts(statementDay, draft.date, draft.installments).first,
+    ),
+  );
+}
+
 /// What an expense leaves of its category's limit, else null: for income, a
 /// category without a limit, or a budget not loaded. [budget] is read before
-/// the write, so the new amount is added to it.
-String? budgetNote(EntryDraft draft, Budget? budget, AppPrefs prefs) {
+/// the write, so [amountKurus], what the expense adds to it, is added to it.
+String? budgetNote(
+  EntryDraft draft,
+  int amountKurus,
+  Budget? budget,
+  AppPrefs prefs,
+) {
   if (draft.kind != EntryKind.expense || budget == null) return null;
   final line = budget.lines
       .where((l) => l.category.id == draft.categoryId)
@@ -42,7 +63,7 @@ String? budgetNote(EntryDraft draft, Budget? budget, AppPrefs prefs) {
   final cat = line.category.name;
   final note = draft.note?.trim() ?? '';
   final title = note.isEmpty ? cat : note;
-  final left = line.limitKurus - line.spentKurus - draft.amountKurus;
+  final left = line.limitKurus - line.spentKurus - amountKurus;
   return left < 0
       ? '$title eklendi · $cat bütçesi ${prefs.money(-left)} aştı'
       : '$title eklendi · $cat bütçesinde ${prefs.money(left)} kaldı';
@@ -58,13 +79,16 @@ Future<void> saveEntry(
   final toast = ref.read(toastProvider.notifier);
   final prefs = ref.read(prefsProvider);
   final today = ref.read(todayProvider);
-  final budget = ref.read(budgetProvider(YearMonth.of(draft.date))).value;
+  final charge = budgetCharge(draft, statementDay: statementDay);
+  final budget = charge == null
+      ? null
+      : ref.read(budgetProvider(charge.$2)).value;
   final added = await repo.add(draft);
   final prefix = draft.kind == EntryKind.expense ? 'Gider' : 'Gelir';
   undoToast(
     toast,
     firstInstallmentNote(draft, statementDay: statementDay, today: today) ??
-        budgetNote(draft, budget, prefs) ??
+        (charge == null ? null : budgetNote(draft, charge.$1, budget, prefs)) ??
         '$prefix kaydedildi · ${prefs.money(draft.amountKurus)}',
     () => repo.remove(added),
   );

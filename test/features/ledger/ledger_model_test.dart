@@ -264,6 +264,28 @@ void main() {
       mv('o4', amount: 100000, date: DateTime(2026, 10, 31)),
     ];
 
+    test('an installment counts from the 1st in both months', () {
+      Movement installment(String id, DateTime date) => mv(
+        id,
+        amount: 150000,
+        date: date,
+        card: 'max',
+        purchase: 'p1',
+        installmentNo: 1,
+      );
+      final nov = month(
+        YearMonth(2026, 11),
+        today: DateTime(2026, 11, 3, 10),
+        moves: [installment('n', DateTime(2026, 11, 25))],
+        previous: [installment('o', DateTime(2026, 10, 25))],
+      );
+      expect(nov.totals.left, -150000);
+      expect(nov.compare!.previous.left, -150000);
+      // The line ends where the figure above it stands.
+      expect(nov.cumulative.last, nov.totals.left);
+      expect(nov.previousCumulative[2], -150000);
+    });
+
     test(
       'the current month compares with the same day of the previous one',
       () {

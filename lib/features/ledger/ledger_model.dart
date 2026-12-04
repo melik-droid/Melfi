@@ -216,11 +216,8 @@ MonthLedger buildMonth({
     totals: totalsOf(shown),
     daily: daily,
     compare: compare,
-    cumulative: cumulativeNet(dailyIncome(shown, month), daily, days: dayCount),
-    previousCumulative: cumulativeNet(
-      dailyIncome(shownBefore, before),
-      dailyExpense(shownBefore, before),
-    ),
+    cumulative: cumulativeOf(shown, month, days: dayCount),
+    previousCumulative: cumulativeOf(shownBefore, before),
   );
 }
 
