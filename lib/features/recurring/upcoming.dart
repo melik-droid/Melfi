@@ -8,6 +8,7 @@ import '../../design/design.dart';
 import '../debts/loan_form.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/move_mark.dart';
+import '../tile_parts.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
 
@@ -20,12 +21,13 @@ int _signedAmount(RuleView v) =>
 bool _isTomorrow(DateTime day, DateTime today) =>
     day == DateTime(today.year, today.month, today.day + 1);
 
-/// Hareketler's dashed group of what is written next.
+/// Hareketler's tray of what is written next: faded rows, not yet written.
 class UpcomingGroup extends ConsumerWidget {
-  const UpcomingGroup({super.key, required this.rules});
+  const UpcomingGroup({super.key, required this.rules, this.order});
 
   /// Rules sharing the soonest date.
   final List<RuleView> rules;
+  final int? order;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,138 +43,96 @@ class UpcomingGroup extends ConsumerWidget {
       color: c.muted,
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Yaklaşan · ${shortDate(day, today: today)}',
-                  style: muted,
+    Widget row(RuleView v) => Pressable(
+      insetRing: true,
+      borderRadius: BorderRadius.circular(Radii.card),
+      onTap: () => showMelfiSheet<void>(context, ruleOrLoanPage(v.rule)),
+      child: Opacity(
+        opacity: 0.55,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                MoveMark(
+                  category: categories?[v.rule.categoryId],
+                  kind: v.rule.kind,
                 ),
-              ),
-              if (_isTomorrow(day, today)) Text('yarın', style: muted),
-            ],
-          ),
-        ),
-        CustomPaint(
-          foregroundPainter: _DashedBorder(c.faint),
-          child: Column(
-            children: [
-              for (final v in rules)
-                Pressable(
-                  insetRing: true,
-                  borderRadius: BorderRadius.circular(Radii.card),
-                  onTap: () =>
-                      showMelfiSheet<void>(context, ruleOrLoanPage(v.rule)),
-                  child: Opacity(
-                    opacity: 0.55,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        v.rule.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: walletText(context, 15, weight: FontWeight.w500),
                       ),
-                      child: LayoutBuilder(
-                        builder: (context, box) => Row(
-                          children: [
-                            MoveMark(
-                              category: categories?[v.rule.categoryId],
-                              kind: v.rule.kind,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    v.rule.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: walletText(
-                                      context,
-                                      15,
-                                      weight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Tekrarlayan · ${v.payment}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: walletText(
-                                      context,
-                                      12,
-                                      color: c.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: box.maxWidth * 0.45,
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: Text(
-                                  _signed(prefs, _signedAmount(v)),
-                                  maxLines: 1,
-                                  style: walletText(
-                                    context,
-                                    15,
-                                    weight: FontWeight.w600,
-                                    color: v.rule.kind == 'income'
-                                        ? c.income
-                                        : c.text,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tekrarlayan · ${v.payment}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: walletText(context, 12, color: c.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      _signed(prefs, _signedAmount(v)),
+                      maxLines: 1,
+                      style: walletText(
+                        context,
+                        15,
+                        weight: FontWeight.w600,
+                        color: v.rule.kind == 'income' ? c.income : c.text,
                       ),
                     ),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
-      ],
+      ),
+    );
+
+    return Tile(
+      key: const Key('upcomingTray'),
+      kind: TileKind.tray,
+      order: order,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TileHead(
+            'Yaklaşan · ${shortDate(day, today: today)}',
+            trailing: _isTomorrow(day, today)
+                ? Text('yarın', style: muted)
+                : null,
+          ),
+          const SizedBox(height: 8),
+          InnerCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (i, v) in rules.indexed) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                  row(v),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(Radii.card),
-        ).deflate(0.5),
-      );
-    for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 8) {
-        canvas.drawPath(metric.extractPath(at, at + 4), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

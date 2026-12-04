@@ -49,7 +49,10 @@ class _Columns extends StatelessWidget {
 
 /// The column names over the tables.
 class MoveTableHeader extends StatelessWidget {
-  const MoveTableHeader({super.key});
+  const MoveTableHeader({super.key, this.inner = false});
+
+  /// Over a table on an [InnerCard], which has a border only in dark.
+  final bool inner;
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +65,11 @@ class MoveTableHeader extends StatelessWidget {
     Widget heading(String text) =>
         Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     // One more than the card's border on each side.
+    final border = inner && Theme.of(context).brightness == Brightness.light
+        ? 0.0
+        : 1.0;
     return Padding(
-      padding: _inset + const EdgeInsets.symmetric(horizontal: 1),
+      padding: _inset + EdgeInsets.symmetric(horizontal: border),
       child: _Columns(
         mark: const SizedBox.shrink(),
         title: heading('Açıklama'),

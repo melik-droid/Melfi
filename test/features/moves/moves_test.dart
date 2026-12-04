@@ -10,6 +10,7 @@ import 'package:melfi/domain/ledger.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/moves/moves_screen.dart';
+import 'package:melfi/features/tab_reselect.dart';
 
 import '../../support/ledger.dart';
 
@@ -124,6 +125,91 @@ void main() {
     );
   });
 
+  group('trays', () {
+    final two = [
+      mv(
+        'e1',
+        amount: 45000,
+        date: DateTime(2026, 11, 28),
+        note: 'Migros',
+        category: 'market',
+        card: 'max',
+      ),
+      mv(
+        'e2',
+        amount: 9000,
+        date: DateTime(2026, 11, 27),
+        note: 'Kahve',
+        category: 'yemek',
+        card: 'max',
+      ),
+    ];
+    TileKind kindAt(WidgetTester t, String key) =>
+        t.widget<Tile>(find.byKey(Key(key))).kind;
+    Finder inDays(Finder f) =>
+        find.descendant(of: find.byKey(const Key('movesDays')), matching: f);
+
+    testWidgets('controls and days sit in trays', (t) async {
+      await pumpMoves(t, moves: two);
+      expect(kindAt(t, 'movesControls'), TileKind.tray);
+      expect(kindAt(t, 'movesDays'), TileKind.tray);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('movesControls')),
+          matching: find.byType(TextField),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("each day's rows sit on an inner card", (t) async {
+      await pumpMoves(t, moves: two);
+      expect(inDays(find.byType(InnerCard)), findsNWidgets(2));
+      expect(find.byType(MCard), findsNothing);
+    });
+
+    testWidgets('the empty state sits in the days tray', (t) async {
+      await pumpMoves(t, moves: [two.first.copyWith(kind: 'income')]);
+      await t.tap(find.text('Gider'));
+      await t.pumpAndSettle();
+      expect(inDays(find.text('Bu ayda gider yok.')), findsOneWidget);
+    });
+
+    /// The opacity the intro gives the tile under [key]; 1 at rest.
+    double opacityOf(WidgetTester t, String key) {
+      final intro = find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byWidgetPredicate(
+          (w) => w is Opacity && w.child is Transform,
+        ),
+      );
+      return intro.evaluate().isEmpty
+          ? 1
+          : t.widget<Opacity>(intro.first).opacity;
+    }
+
+    testWidgets('tiles enter in reading order', (t) async {
+      final container = await pumpMoves(t, moves: two);
+      container.read(tabReselectProvider.notifier).tap(tabMoves);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(
+        opacityOf(t, 'movesControls'),
+        greaterThan(opacityOf(t, 'movesDays')),
+      );
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('a filter change does not replay the intro', (t) async {
+      await pumpMoves(t, moves: two);
+      await t.tap(find.text('Gider'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      expect(opacityOf(t, 'movesDays'), 1);
+      await t.pumpAndSettle();
+    });
+  });
+
   testWidgets('the month bar and day headers line up with the cards', (
     t,
   ) async {
@@ -141,7 +227,8 @@ void main() {
       ],
     );
 
-    final card = t.getRect(find.byType(MCard));
+    final tray = t.getRect(find.byKey(const Key('movesDays')));
+    final card = t.getRect(find.byType(InnerCard));
     // The left arrow's drawn square, inside its larger touch target.
     final arrow = find.ancestor(
       of: find.byIcon(Lu.chevronLeft),
@@ -149,7 +236,7 @@ void main() {
         (w) => w is Container && w.decoration != null,
       ),
     );
-    expect(t.getRect(arrow.first).left, card.left);
+    expect(t.getRect(arrow.first).left, tray.left);
     expect(
       t.getSize(
         find.ancestor(of: arrow.first, matching: find.byType(Pressable)).first,
@@ -622,7 +709,7 @@ void main() {
     );
 
     final screenRight = t.getTopRight(find.byType(MovesScreen)).dx;
-    final cardRight = t.getTopRight(find.byType(MCard).first).dx;
+    final cardRight = t.getTopRight(find.byType(InnerCard).first).dx;
 
     // Month income total (+₺7 in 12 px) sits at screenRight - 20.
     final monthIncome = find.byWidgetPredicate(

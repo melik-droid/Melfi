@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/design/design.dart';
 import 'package:melfi/features/ledger/move_row.dart';
 import 'package:melfi/features/ledger/move_table.dart';
 
@@ -70,6 +72,118 @@ void main() {
       cards: [cardRow('max', name: 'Maximum')],
     ),
   );
+
+  group('totals strip', () {
+    Future<void> openTotals(
+      WidgetTester t, {
+      AppPrefs prefs = const AppPrefs(),
+    }) => pumpWebApp(
+      t,
+      location: '/hareketler',
+      size: const Size(1280, 900),
+      prefs: prefs,
+      moves: FakeMoves(
+        moves: [
+          mv(
+            'i',
+            kind: 'income',
+            amount: 4200000,
+            date: DateTime(2026, 11, 3),
+            note: 'Maaş',
+            category: 'maas',
+            account: 'is',
+          ),
+          mv(
+            'e',
+            amount: 1100000,
+            date: DateTime(2026, 11, 5),
+            note: 'Kira',
+            category: 'market',
+            account: 'is',
+          ),
+        ],
+      ),
+    );
+
+    testWidgets('the totals strip shows Net, Gelen and Giden', (t) async {
+      await openTotals(t);
+      final strip = find.byKey(const Key('movesTotals'));
+      for (final text in [
+        'Net',
+        'Gelen',
+        'Giden',
+        '+₺31.000',
+        '+₺42.000',
+        '−₺11.000',
+      ]) {
+        expect(
+          find.descendant(of: strip, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+    });
+
+    testWidgets('the strip is first, then the controls', (t) async {
+      await openTotals(t);
+      expect(
+        t.getRect(find.byKey(const Key('movesTotals'))).bottom,
+        lessThan(t.getRect(find.byKey(const Key('movesControls'))).top),
+      );
+    });
+
+    testWidgets('hidden amounts show no digit in the strip', (t) async {
+      await openTotals(t, prefs: const AppPrefs(hideAmounts: true));
+      final strip = find.byKey(const Key('movesTotals'));
+      for (final w in t.widgetList<RollingFigure>(
+        find.descendant(of: strip, matching: find.byType(RollingFigure)),
+      )) {
+        expect(RegExp(r'\d').hasMatch(w.text), isFalse, reason: w.text);
+      }
+    });
+  });
+
+  testWidgets('all-time search keeps months as separate tiles', (t) async {
+    await pumpWebApp(
+      t,
+      location: '/hareketler',
+      size: const Size(1280, 900),
+      moves: FakeMoves(
+        moves: [
+          mv(
+            'n',
+            amount: 100,
+            date: DateTime(2026, 11, 3),
+            note: 'Kayıt 1',
+            category: 'market',
+            account: 'is',
+          ),
+          mv(
+            'o',
+            amount: 200,
+            date: DateTime(2026, 10, 3),
+            note: 'Kayıt 2',
+            category: 'market',
+            account: 'is',
+          ),
+        ],
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'kayıt');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tüm zamanlar'));
+    await t.pumpAndSettle();
+    final trays = find.byWidgetPredicate(
+      (w) => w is Tile && '${w.key}'.contains('monthTray-'),
+    );
+    expect(trays, findsNWidgets(2));
+    expect(
+      find.ancestor(of: trays.first, matching: find.byType(Enter)),
+      findsNothing,
+    );
+    expect(find.text('Kayıt 1'), findsOneWidget);
+    expect(find.text('Kayıt 2'), findsOneWidget);
+  });
 
   testWidgets('table headers at 1280', (t) async {
     await open(t);

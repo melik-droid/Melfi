@@ -177,27 +177,39 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
       ref.watch(pendingProvider).hasValue,
     );
 
-    Widget day(MoveGroup g, {required bool table, required Object? identity}) =>
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _GroupHeader(
-              label: g.label,
-              expenseKurus: g.expenseKurus,
-              prefs: prefs,
-            ),
-            if (table)
-              MoveTable(g.items, onOpen: (v) => openRecord(context, v.move))
-            else
-              MoveList(identity: identity, [for (final v in g.items) _row(v)]),
-          ],
-        );
+    Widget day(
+      MoveGroup g, {
+      required bool table,
+      required Object? identity,
+      required bool first,
+    }) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _GroupHeader(
+          label: g.label,
+          expenseKurus: g.expenseKurus,
+          prefs: prefs,
+          first: first,
+        ),
+        if (table)
+          MoveTable(
+            g.items,
+            inner: true,
+            onOpen: (v) => openRecord(context, v.move),
+          )
+        else
+          MoveList(identity: identity, inner: true, [
+            for (final v in g.items) _row(v),
+          ]),
+      ],
+    );
 
     Widget page(double width) {
       // A wide page shows a table and puts the controls side by side.
       final table = wide && width >= _tableWidth;
       final oneRow = wide && width >= _oneRowWidth;
+      final gap = Gaps.tile(context);
       return ScreenFrame(
         children: [
           if (!wide) ...[
@@ -214,64 +226,99 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
             ),
             const SizedBox(height: 8),
           ],
-          _MonthBar(
-            switcher: !wide,
-            title: viewed.title,
-            totals: totals,
-            prefs: prefs,
-            onPrev: viewed > first
-                ? () => ref.read(selectedMonthProvider.notifier).step(-1)
-                : null,
-            onNext: viewed < last
-                ? () => ref.read(selectedMonthProvider.notifier).step(1)
-                : null,
-            onPick: () => openMonthPicker(context),
+          if (wide)
+            _TotalsStrip(totals: totals, prefs: prefs)
+          else
+            _MonthBar(
+              title: viewed.title,
+              totals: totals,
+              prefs: prefs,
+              onPrev: viewed > first
+                  ? () => ref.read(selectedMonthProvider.notifier).step(-1)
+                  : null,
+              onNext: viewed < last
+                  ? () => ref.read(selectedMonthProvider.notifier).step(1)
+                  : null,
+              onPick: () => openMonthPicker(context),
+            ),
+          SizedBox(height: wide ? gap : 8),
+          Tile(
+            key: const Key('movesControls'),
+            kind: TileKind.tray,
+            order: wide ? 1 : 0,
+            padding: const EdgeInsets.all(12),
+            child: oneRow
+                ? Row(
+                    children: [
+                      Expanded(flex: 4, child: search),
+                      if (hasQuery) ...[
+                        const SizedBox(width: 10),
+                        Expanded(flex: 3, child: scope),
+                      ],
+                      const SizedBox(width: 10),
+                      Expanded(flex: 5, child: filter),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      search,
+                      if (hasQuery) ...[const SizedBox(height: 10), scope],
+                      const SizedBox(height: 10),
+                      filter,
+                    ],
+                  ),
           ),
-          const SizedBox(height: 8),
-          if (oneRow)
-            Row(
-              children: [
-                Expanded(flex: 4, child: search),
-                if (hasQuery) ...[
-                  const SizedBox(width: 10),
-                  Expanded(flex: 3, child: scope),
-                ],
-                const SizedBox(width: 10),
-                Expanded(flex: 5, child: filter),
-              ],
-            )
-          else ...[
-            search,
-            if (hasQuery) ...[const SizedBox(height: 10), scope],
-            const SizedBox(height: 10),
-            filter,
+          if (upcoming.isNotEmpty) ...[
+            SizedBox(height: gap),
+            UpcomingGroup(rules: upcoming, order: wide ? 2 : 1),
           ],
-          const SizedBox(height: 4),
-          if (upcoming.isNotEmpty) UpcomingGroup(rules: upcoming),
-          if (groups != null) ...[
-            if (table && groups.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const MoveTableHeader(),
-            ],
-            // Searching all time can list thousands: those stay lazy and
-            // still.
+          if (groups != null)
+            // Searching all time can list thousands: each month is a tile of
+            // its own, so the page stays lazy, and the rows stay still.
             if (scopeAll)
-              for (final g in groups) day(g, table: table, identity: null)
-            else
-              AnimatedRows<MoveGroup>(
-                items: groups,
-                keyOf: (g) => g.label,
-                identity: identity,
-                builder: (context, g, first) =>
-                    day(g, table: table, identity: identity),
+              for (final g in groups) ...[
+                SizedBox(height: gap),
+                Tile(
+                  key: Key('monthTray-${g.label}'),
+                  kind: TileKind.tray,
+                  padding: const EdgeInsets.all(12),
+                  child: day(g, table: table, identity: null, first: true),
+                ),
+              ]
+            else if (groups.isNotEmpty || upcoming.isEmpty) ...[
+              SizedBox(height: gap),
+              Tile(
+                key: const Key('movesDays'),
+                kind: TileKind.tray,
+                order: wide ? 3 : 2,
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (table && groups.isNotEmpty)
+                      const MoveTableHeader(inner: true),
+                    AnimatedRows<MoveGroup>(
+                      items: groups,
+                      keyOf: (g) => g.label,
+                      identity: identity,
+                      builder: (context, g, first) => day(
+                        g,
+                        table: table,
+                        identity: identity,
+                        first: first && !table,
+                      ),
+                    ),
+                    if (groups.isEmpty)
+                      _buildEmpty(
+                        context,
+                        hasQuery: hasQuery,
+                        isCurrentMonth: isCurrentMonth,
+                      ),
+                  ],
+                ),
               ),
-            if (groups.isEmpty && upcoming.isEmpty)
-              _buildEmpty(
-                context,
-                hasQuery: hasQuery,
-                isCurrentMonth: isCurrentMonth,
-              ),
-          ],
+            ],
         ],
       );
     }
@@ -351,6 +398,7 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
   }
 }
 
+/// The phone's month switcher with the month's totals beside it.
 class _MonthBar extends StatelessWidget {
   const _MonthBar({
     required this.title,
@@ -359,11 +407,8 @@ class _MonthBar extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
     required this.onPick,
-    required this.switcher,
   });
 
-  /// Whether the month is picked here; else only the totals show.
-  final bool switcher;
   final String title;
   final MonthTotals totals;
   final AppPrefs prefs;
@@ -378,14 +423,12 @@ class _MonthBar extends StatelessWidget {
       builder: (context, box) => Row(
         children: [
           Expanded(
-            child: switcher
-                ? MonthSwitcher(
-                    title: title,
-                    onPrev: onPrev,
-                    onNext: onNext,
-                    onPick: onPick,
-                  )
-                : const SizedBox.shrink(),
+            child: MonthSwitcher(
+              title: title,
+              onPrev: onPrev,
+              onNext: onNext,
+              onPick: onPick,
+            ),
           ),
           const SizedBox(width: 8),
           ConstrainedBox(
@@ -501,17 +544,21 @@ class _GroupHeader extends StatelessWidget {
     required this.label,
     required this.expenseKurus,
     required this.prefs,
+    this.first = false,
   });
 
   final String label;
   final int expenseKurus;
   final AppPrefs prefs;
 
+  /// The first in its tray: no space above it.
+  final bool first;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 7),
+      padding: EdgeInsets.only(top: first ? 2 : 16, bottom: 7),
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
@@ -544,6 +591,64 @@ class _GroupHeader extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The web's Net, Gelen and Giden of the month, side by side.
+class _TotalsStrip extends StatelessWidget {
+  const _TotalsStrip({required this.totals, required this.prefs});
+
+  final MonthTotals totals;
+  final AppPrefs prefs;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final net = totals.income - totals.expense;
+    Widget figure(String label, String value, Color color) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: walletText(context, 12, color: c.muted)),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: RollingFigure(
+            value,
+            style: walletText(
+              context,
+              22,
+              weight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+    return Tile(
+      key: const Key('movesTotals'),
+      order: 0,
+      child: Row(
+        children: [
+          Expanded(
+            child: figure('Net', prefs.money(net, plusSign: net > 0), c.text),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: figure(
+              'Gelen',
+              prefs.money(totals.income, plusSign: true),
+              c.income,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: figure('Giden', prefs.money(-totals.expense), c.text),
+          ),
+        ],
       ),
     );
   }

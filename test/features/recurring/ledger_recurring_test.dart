@@ -162,6 +162,29 @@ void main() {
     expect(find.text('Sıklık'), findsOneWidget);
   });
 
+  testWidgets('upcoming is a tray without a dashed border', (t) async {
+    await pump(t, const MovesScreen(), items: [plain], rules: [tomorrow]);
+    final tray = find.byKey(const Key('upcomingTray'));
+    expect(t.widget<Tile>(tray).kind, TileKind.tray);
+    expect(
+      find.descendant(of: tray, matching: find.text('Yaklaşan · 1 Ara')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tray, matching: find.byType(InnerCard)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(UpcomingGroup),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.foregroundPainter != null,
+        ),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('Özet shows what waits and what comes next', (t) async {
     await pump(
       t,
