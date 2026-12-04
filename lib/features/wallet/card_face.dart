@@ -110,7 +110,7 @@ const List<CardSkin> cardSkins = [
   ),
   CardSkin(
     label: 'Kırmızı',
-    stops: [Color(0xFFE8202B), Color(0xFFC8101C), Color(0xFFA30C16)],
+    stops: [Color(0xFFE41C27), Color(0xFFC8101C), Color(0xFFA30C16)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
     line: Color(0x33FFFFFF),
@@ -134,7 +134,7 @@ const List<CardSkin> cardSkins = [
   ),
   CardSkin(
     label: 'Açık mavi',
-    stops: [Color(0xFF3A93DC), Color(0xFF1773C2), Color(0xFF0E5A9C)],
+    stops: [Color(0xFF1F76C4), Color(0xFF1468AE), Color(0xFF0E5A9C)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
     line: Color(0x33FFFFFF),
@@ -142,7 +142,7 @@ const List<CardSkin> cardSkins = [
   ),
   CardSkin(
     label: 'Yeşil',
-    stops: [Color(0xFF1E9E62), Color(0xFF00844A), Color(0xFF00683A)],
+    stops: [Color(0xFF0A8450), Color(0xFF00703F), Color(0xFF005A32)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
     line: Color(0x33FFFFFF),
@@ -190,7 +190,7 @@ const List<CardSkin> cardSkins = [
   ),
   CardSkin(
     label: 'Turkuaz',
-    stops: [Color(0xFF14A08E), Color(0xFF007A6B), Color(0xFF006356)],
+    stops: [Color(0xFF08826F), Color(0xFF007A6B), Color(0xFF006356)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
     line: Color(0x33FFFFFF),

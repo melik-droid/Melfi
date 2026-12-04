@@ -69,6 +69,19 @@ void main() {
     expect(cardSkins[3].stops.first, const Color(0xFF2A6355));
   });
 
+  test('new colours keep text readable across the whole gradient', () {
+    // The small bank line sits top left, on the first stop.
+    for (final s in cardSkins.skip(6)) {
+      for (final stop in s.stops) {
+        expect(
+          _contrast(s.fg, stop),
+          greaterThanOrEqualTo(4.5),
+          reason: '${s.label} $stop',
+        );
+      }
+    }
+  });
+
   test('an unknown colour is the first', () {
     expect(skinOf(-1), cardSkins.first);
     expect(skinOf(63), cardSkins.first);
