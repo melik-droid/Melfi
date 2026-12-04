@@ -17,6 +17,7 @@ import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/card_face.dart';
 import 'package:melfi/features/wallet/cards_section.dart';
+import 'package:melfi/features/wallet/wallet_ui.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_motion.dart';
 
@@ -56,7 +57,7 @@ void main() {
     double textScale = 1,
     bool reduceMotion = false,
     String? initial,
-    bool sideBySide = false,
+    WalletPane? pane,
     List<Movement> items = const [],
     List<InstallmentPurchase> purchases = const [],
   }) async {
@@ -82,7 +83,7 @@ void main() {
             children: [
               CardsSection(
                 selectedId: selected,
-                sideBySide: sideBySide,
+                pane: pane,
                 onSelect: (id) => setState(() => selected = id),
               ),
             ],
@@ -250,7 +251,7 @@ void main() {
     });
 
     testWidgets('next to the details a mouse drag reorders', (t) async {
-      await pump(t, sideBySide: true, size: const Size(900, 900));
+      await pump(t, pane: WalletPane.side, size: const Size(900, 900));
       await move(t, 'max', kind: PointerDeviceKind.mouse);
       expect(repo.calls, ['reorder bonus,max']);
     });

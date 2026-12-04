@@ -15,7 +15,10 @@ void openNewDebt(BuildContext context) =>
 
 /// The Borçlar part of Cüzdan: what is left on loans and personal debts.
 class DebtsSection extends ConsumerWidget {
-  const DebtsSection({super.key});
+  const DebtsSection({super.key, this.pane});
+
+  /// The web pane this draws, or the whole part when stacked.
+  final WalletPane? pane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,12 +31,16 @@ class DebtsSection extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       child: child,
     );
+    // The side column has the figure only when there is one.
+    final side = pane == WalletPane.side;
     if (debts == null) {
+      if (side) return const SizedBox.shrink();
       return value.hasError
           ? tray(const EmptyState(message: 'Borçlar açılamadı.'))
           : const SizedBox.shrink();
     }
     if (debts.isEmpty) {
+      if (side) return const SizedBox.shrink();
       return tray(
         EmptyState(
           message: 'Takip ettiğin borç yok.',
@@ -43,25 +50,30 @@ class DebtsSection extends ConsumerWidget {
       );
     }
     final prefs = ref.watch(prefsProvider);
+    final figure = Figure(
+      label: 'Kalan borç',
+      value: prefs.money(debts.totalLeft),
+    );
+    if (side) {
+      return Tile(key: const Key('debtsTotal'), order: 1, child: figure);
+    }
+    final entries = [
+      for (final loan in debts.loans) _LoanCard(loan, prefs),
+      for (final debt in debts.debts) _DebtCard(debt, prefs),
+    ];
 
     return tray(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Figure(
-              label: 'Kalan borç',
-              value: prefs.money(debts.totalLeft),
+          if (pane == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: figure,
             ),
-          ),
-          for (final loan in debts.loans) ...[
-            const SizedBox(height: 10),
-            _LoanCard(loan, prefs),
-          ],
-          for (final debt in debts.debts) ...[
-            const SizedBox(height: 10),
-            _DebtCard(debt, prefs),
+          for (final (i, e) in entries.indexed) ...[
+            if (pane == null || i > 0) const SizedBox(height: 10),
+            e,
           ],
         ],
       ),

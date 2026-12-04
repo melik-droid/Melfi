@@ -6,6 +6,10 @@ import '../../app/prefs.dart';
 import '../../core/format/money.dart';
 import '../../design/design.dart';
 
+/// Which of the web's two panes a Cüzdan part draws: the main area holds the
+/// list or the open card, the side column the figures (and the deck).
+enum WalletPane { main, side }
+
 /// A text style from the theme's body text.
 TextStyle walletText(
   BuildContext context,

@@ -53,17 +53,16 @@ class CardsSection extends ConsumerStatefulWidget {
     super.key,
     required this.selectedId,
     required this.onSelect,
-    this.sideBySide = false,
+    this.pane,
   });
 
   final String? selectedId;
   final ValueChanged<String?> onSelect;
 
-  /// The web layout: the deck on the left, one card's details beside it. A
-  /// card is always shown there, the first one when none is selected.
-  final bool sideBySide;
-
-  static const _deckWidth = 340.0;
+  /// The web pane this draws: the side column has the figures and the deck,
+  /// the main area one card's details. A card is always shown there, the
+  /// first one when none is selected. Null draws the whole part stacked.
+  final WalletPane? pane;
 
   @override
   ConsumerState<CardsSection> createState() => _CardsSectionState();
@@ -163,6 +162,8 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     final wallet = ref.watch(walletProvider).value;
     if (wallet == null) return const SizedBox.shrink();
     if (wallet.cards.isEmpty) {
+      // The side column keeps only the actions.
+      if (widget.pane == WalletPane.side) return const SizedBox.shrink();
       return Tile(
         kind: TileKind.tray,
         order: 0,
@@ -191,28 +192,29 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     }
 
     final displayCard = selected ?? _lastSelected;
+    final figuresRow = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Figure(
+              label: 'Toplam borç',
+              value: prefs.money(wallet.totalDebt),
+            ),
+          ),
+          VerticalDivider(width: 33, thickness: 1, color: c.line),
+          Expanded(
+            child: Figure(
+              label: 'Kalan limit',
+              value: prefs.money(wallet.totalLeft),
+            ),
+          ),
+        ],
+      ),
+    );
     final figures = Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 16),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Figure(
-                label: 'Toplam borç',
-                value: prefs.money(wallet.totalDebt),
-              ),
-            ),
-            VerticalDivider(width: 33, thickness: 1, color: c.line),
-            Expanded(
-              child: Figure(
-                label: 'Kalan limit',
-                value: prefs.money(wallet.totalLeft),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: figuresRow,
     );
     final ids = [for (final v in wallet.cards) v.card.id];
     final faces = [
@@ -220,44 +222,37 @@ class _CardsSectionState extends ConsumerState<CardsSection>
         faceData(v, prefs, today, wallet.defaultPayment),
     ];
 
-    if (widget.sideBySide) {
+    if (widget.pane != null) {
       // The fallback is only drawn: the selection stays as it was.
       final shown = selected ?? wallet.cards.first;
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: CardsSection._deckWidth,
-            child: Enter(
-              order: 0,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  figures,
-                  CardStack(
-                    ids: ids,
-                    cards: faces,
-                    selectedId: null,
-                    markedId: shown.card.id,
-                    onReorder: _reordered,
-                    // A second click on the shown card keeps it.
-                    onSelect: (id) => widget.onSelect(id ?? shown.card.id),
-                  ),
-                ],
-              ),
-            ),
+      if (widget.pane == WalletPane.main) {
+        return _tray(
+          _CardPanel(
+            shown,
+            key: Key('cardPanel-${shown.card.id}'),
+            today: today,
+            onSelect: widget.onSelect,
+            entrance: kAlwaysCompleteAnimation,
+            direction: 0,
           ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: _tray(
-              _CardPanel(
-                shown,
-                key: Key('cardPanel-${shown.card.id}'),
-                today: today,
-                onSelect: widget.onSelect,
-                entrance: kAlwaysCompleteAnimation,
-                direction: 0,
-              ),
+          order: 0,
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Tile(key: const Key('cardFigures'), order: 1, child: figuresRow),
+          SizedBox(height: Gaps.tile(context)),
+          Enter(
+            order: 2,
+            child: CardStack(
+              ids: ids,
+              cards: faces,
+              selectedId: null,
+              markedId: shown.card.id,
+              onReorder: _reordered,
+              // A second click on the shown card keeps it.
+              onSelect: (id) => widget.onSelect(id ?? shown.card.id),
             ),
           ),
         ],
@@ -354,10 +349,10 @@ class _CardsSectionState extends ConsumerState<CardsSection>
   }
 
   /// The open card's details: a tray of inner cards.
-  Widget _tray(Widget child) => Tile(
+  Widget _tray(Widget child, {int order = 1}) => Tile(
     key: const Key('cardTray'),
     kind: TileKind.tray,
-    order: 1,
+    order: order,
     padding: const EdgeInsets.all(12),
     child: child,
   );
