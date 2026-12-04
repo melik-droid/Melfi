@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,10 +24,14 @@ SheetPage settingsPage() =>
 
 /// The grouped settings rows, in the sheet and on the web page.
 class SettingsBody extends ConsumerWidget {
-  const SettingsBody({super.key});
+  const SettingsBody({super.key, this.flowing = false, this.firstOrder = 0});
 
-  /// The narrowest column of the web page.
-  static const _narrowest = 340.0;
+  /// The web's main area: the groups in two columns that each stack on
+  /// their own, Uygulama and Cüzdan left, Kayıtlar and Veri right.
+  final bool flowing;
+
+  /// The intro order of the first group, when a tile comes before them.
+  final int firstOrder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,12 +89,15 @@ class SettingsBody extends ConsumerWidget {
     ];
 
     final c = context.colors;
+    // Flowing, the intro reads the first row left to right, then the side
+    // column's tile, then the second row.
+    int orderOf(int i) => flowing ? const [0, 1, 3, 4][i] : firstOrder + i;
     final blocks = [
       for (final (i, (title, rows)) in groups.indexed)
         Tile(
           key: Key('settingsGroup-$title'),
           kind: TileKind.tray,
-          order: i,
+          order: orderOf(i),
           padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -119,26 +124,26 @@ class SettingsBody extends ConsumerWidget {
         ),
     ];
 
-    // The web page has room for columns; a sheet never does.
-    return LayoutBuilder(
-      builder: (context, box) {
-        final columns = context.isWide
-            ? math.max(
-                1,
-                (box.maxWidth + Gaps.tile(context)) ~/
-                    (_narrowest + Gaps.tile(context)),
-              )
-            : 1;
-        final gap = Gaps.tile(context);
-        final width = (box.maxWidth - (columns - 1) * gap) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final block in blocks) SizedBox(width: width, child: block),
-          ],
-        );
-      },
+    final gap = Gaps.tile(context);
+    Widget column(List<Widget> tiles) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, tile) in tiles.indexed) ...[
+          if (i > 0) SizedBox(height: gap),
+          tile,
+        ],
+      ],
+    );
+    if (!flowing) return column(blocks);
+    // blocks: Uygulama, Kayıtlar, Cüzdan, Veri.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: column([blocks[0], blocks[2]])),
+        SizedBox(width: gap),
+        Expanded(child: column([blocks[1], blocks[3]])),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
+import 'package:melfi/features/settings/setting_row.dart';
 
 import '../support/ledger.dart';
 import '../support/payments.dart';
@@ -69,7 +70,8 @@ void main() {
     expect(find.text('Ekim 2026'), findsOneWidget);
     expect(find.textContaining('Geçmiş bir aya'), findsOneWidget);
     await go(t, 'Hareketler');
-    expect(find.text('Ekim 2026'), findsOneWidget);
+    // The top bar's month and the side column's figures.
+    expect(find.text('Ekim 2026'), findsNWidgets(2));
     expect(find.bySemanticsLabel('Önceki ay'), findsOneWidget);
   });
 
@@ -153,15 +155,19 @@ void main() {
   testWidgets('the theme, with Sistem, is in Ayarlar > Görünüm', (t) async {
     await pumpWebApp(t);
     await go(t, 'Ayarlar');
-    await t.tap(find.text('Görünüm'));
+    await t.tap(find.widgetWithText(SettingRow, 'Görünüm'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Koyu'));
+    final dialog = find.byKey(sheet);
+    await t.tap(find.descendant(of: dialog, matching: find.text('Koyu')));
     await t.pumpAndSettle();
     expect(
       Theme.of(t.element(find.byKey(sidebar))).brightness,
       Brightness.dark,
     );
-    expect(find.text('Sistem'), findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text('Sistem')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('urgent dot on Cüzdan', (t) async {
@@ -187,7 +193,7 @@ void main() {
       'Bildirimler row', (t) async {
     await pumpWebApp(t, location: '/ayarlar');
     expect(find.text('Bildirimler'), findsNothing);
-    await t.tap(find.text('Görünüm'));
+    await t.tap(find.widgetWithText(SettingRow, 'Görünüm'));
     await t.pumpAndSettle();
     expect(find.byKey(sheet), findsOneWidget);
     expect(find.text('Sistem'), findsWidgets);

@@ -5,44 +5,94 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/web.dart';
 
 void main() {
-  testWidgets('settings groups form two columns', (t) async {
+  Finder group(String title) => find.byKey(Key('settingsGroup-$title'));
+  Finder inPane(String pane, Finder f) =>
+      find.descendant(of: find.byKey(Key(pane)), matching: f);
+  int orderOf(WidgetTester t, Finder f) => t
+      .widget<Enter>(find.descendant(of: f, matching: find.byType(Enter)).first)
+      .order;
+
+  testWidgets('panes: two flowing columns and the Görünüm tile right', (
+    t,
+  ) async {
     await pumpWebApp(t, location: '/ayarlar');
-    final app = t.getTopLeft(find.text('Uygulama'));
-    final records = t.getTopLeft(find.text('Kayıtlar'));
-    final wallet = t.getTopLeft(find.text('Cüzdan').last);
-    expect(records.dy, app.dy);
-    expect(records.dx - app.dx, greaterThanOrEqualTo(340));
-    expect(wallet.dx, app.dx);
-    expect(wallet.dy, greaterThan(app.dy));
+    final app = t.getRect(group('Uygulama'));
+    final records = t.getRect(group('Kayıtlar'));
+    final wallet = t.getRect(group('Cüzdan'));
+    final data = t.getRect(group('Veri'));
+    expect(records.top, app.top);
+    expect(wallet.left, app.left);
+    expect(data.left, records.left);
+    expect(records.left, greaterThan(app.right));
+    // Each column stacks on its own.
+    expect(wallet.top, moreOrLessEquals(app.bottom + 12));
+    expect(data.top, moreOrLessEquals(records.bottom + 12));
+    final tile = find.byKey(const Key('appearanceTile'));
+    expect(inPane('sidePane', tile), findsOneWidget);
+    expect(t.getRect(tile).top, app.top);
+    for (final text in [
+      'Açık',
+      'Koyu',
+      'Sistem',
+      'Tutarları gizle',
+      'Kuruşları göster',
+    ]) {
+      expect(
+        find.descendant(of: tile, matching: find.text(text)),
+        findsOneWidget,
+        reason: text,
+      );
+    }
   });
 
-  testWidgets('web: groups enter in reading order', (t) async {
+  testWidgets('the Görünüm tile switches the theme', (t) async {
     await pumpWebApp(t, location: '/ayarlar');
-    int orderOf(String title) => t
-        .widget<Enter>(
-          find.descendant(
-            of: find.byKey(Key('settingsGroup-$title')),
-            matching: find.byType(Enter),
-          ),
-        )
-        .order;
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('appearanceTile')),
+        matching: find.text('Koyu'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(
+      Theme.of(t.element(find.byKey(const Key('appearanceTile')))).brightness,
+      Brightness.dark,
+    );
+  });
+
+  testWidgets('panes: intro order', (t) async {
+    await pumpWebApp(t, location: '/ayarlar');
     expect(
       [
-        for (final g in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri']) orderOf(g),
+        orderOf(t, group('Uygulama')),
+        orderOf(t, group('Kayıtlar')),
+        orderOf(t, find.byKey(const Key('appearanceTile'))),
+        orderOf(t, group('Cüzdan')),
+        orderOf(t, group('Veri')),
       ],
-      [0, 1, 2, 3],
+      [0, 1, 2, 3, 4],
     );
   });
 
-  testWidgets('one column when 340 does not fit twice', (t) async {
-    await pumpWebApp(t, location: '/ayarlar', size: const Size(800, 900));
+  testWidgets('a narrow web page: Görünüm first, then one column', (t) async {
+    await pumpWebApp(t, location: '/ayarlar', size: const Size(860, 1400));
+    expect(find.byKey(const Key('sidePane')), findsNothing);
+    final tile = t.getRect(find.byKey(const Key('appearanceTile')));
+    final tops = [
+      for (final g in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri'])
+        t.getRect(group(g)).top,
+    ];
+    expect(tile.bottom, lessThan(tops.first));
+    expect(tops, orderedEquals([...tops]..sort()));
     expect(
-      t.getTopLeft(find.text('Kayıtlar')).dy,
-      greaterThan(t.getTopLeft(find.text('Uygulama')).dy),
+      t.getRect(group('Kayıtlar')).left,
+      t.getRect(group('Uygulama')).left,
     );
+    expect(orderOf(t, find.byKey(const Key('appearanceTile'))), 0);
+    expect(orderOf(t, group('Uygulama')), 1);
   });
 
-  for (final width in [720.0, 900.0, 1100.0]) {
+  for (final width in [720.0, 900.0, 1100.0, 1110.0, 1280.0]) {
     testWidgets('no overflow at $width with scale 1.6', (t) async {
       await pumpWebApp(
         t,
