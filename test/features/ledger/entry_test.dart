@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,8 @@ import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/domain/year_month.dart';
+import 'package:melfi/features/budget/budget_model.dart';
 import 'package:melfi/features/ledger/calendar.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/entry_sheet.dart';
@@ -532,6 +535,110 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('Gider kaydedildi · ₺•••'), findsOneWidget);
+  });
+
+  group('the budget in the save toast', () {
+    /// Market has a ₺[limit] limit and ₺200 spent already this month.
+    Future<void> openWithBudget(
+      WidgetTester t, {
+      int? limit = 100000,
+      AppPrefs prefs = const AppPrefs(),
+    }) async {
+      await openSheet(
+        t,
+        prefs: prefs,
+        fakeMoves: FakeMoves(
+          moves: [
+            mv(
+              'old',
+              amount: 20000,
+              date: DateTime(2026, 11, 10),
+              category: 'market',
+              card: 'max',
+            ),
+          ],
+        ),
+        fakeCategories: FakeCategories(
+          categories: [
+            for (final c in sampleCategories)
+              c.id == 'market'
+                  ? c.copyWith(monthlyLimitKurus: Value(limit))
+                  : c,
+          ],
+        ),
+      );
+      // Özet keeps the month's budget read while the app runs.
+      ProviderScope.containerOf(t.element(find.byType(Scaffold).first))
+          .listen(budgetProvider(YearMonth(2026, 11)), (_, _) {});
+      await t.pumpAndSettle();
+    }
+
+    Future<void> save(WidgetTester t, List<String> keys, {String? note}) async {
+      await tapKeys(t, keys);
+      if (note != null) {
+        await t.enterText(noteField(), note);
+        await t.pump();
+      }
+      await t.ensureVisible(find.textContaining('Kaydet'));
+      await t.tap(find.textContaining('Kaydet'));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('an expense names what is left of its budget', (t) async {
+      await openWithBudget(t);
+      await save(t, ['4', '5', '0'], note: 'Migros');
+      expect(
+        find.text('Migros eklendi · Market bütçesinde ₺350 kaldı'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an expense over its budget says by how much', (t) async {
+      await openWithBudget(t, limit: 50000);
+      await save(t, ['4', '5', '0'], note: 'Migros');
+      expect(
+        find.text('Migros eklendi · Market bütçesi ₺150 aştı'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without a note the category names it', (t) async {
+      await openWithBudget(t);
+      await save(t, ['1', '0']);
+      expect(
+        find.text('Market eklendi · Market bütçesinde ₺790 kaldı'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no limit, no budget clause', (t) async {
+      await openWithBudget(t, limit: null);
+      await save(t, ['4', '5', '0'], note: 'Migros');
+      expect(find.text('Gider kaydedildi · ₺450'), findsOneWidget);
+    });
+
+    testWidgets('the installment note still wins', (t) async {
+      await openWithBudget(t);
+      await tapKeys(t, ['1', '0', '0', '0']);
+      await t.tap(installmentOption('3'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Kaydet · ₺1.000'));
+      await t.tap(find.text('Kaydet · ₺1.000'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('İlk taksit Aralık ekstresine yansıyacak'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hidden amounts show no digit', (t) async {
+      await openWithBudget(t, prefs: const AppPrefs(hideAmounts: true));
+      await save(t, ['4', '5', '0'], note: 'Migros');
+      expect(
+        find.text('Migros eklendi · Market bütçesinde ₺••• kaldı'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('double tap on Kaydet saves once', (t) async {
