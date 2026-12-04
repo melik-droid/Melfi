@@ -1,3 +1,4 @@
+import 'package:melfi/features/recurring/upcoming.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
@@ -141,6 +142,79 @@ void main() {
         expect(RegExp(r'\d').hasMatch(w.text), isFalse, reason: w.text);
       }
     });
+  });
+
+  testWidgets('all-time search tables keep their headers', (t) async {
+    await pumpWebApp(
+      t,
+      location: '/hareketler',
+      size: const Size(1280, 900),
+      moves: FakeMoves(
+        moves: [
+          mv(
+            'n',
+            amount: 100,
+            date: DateTime(2026, 11, 3),
+            note: 'Kayıt 1',
+            category: 'market',
+            account: 'is',
+          ),
+          mv(
+            'o',
+            amount: 200,
+            date: DateTime(2026, 10, 3),
+            note: 'Kayıt 2',
+            category: 'market',
+            account: 'is',
+          ),
+        ],
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'kayıt');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tüm zamanlar'));
+    await t.pumpAndSettle();
+    for (final label in ['Kasım 2026', 'Ekim 2026']) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key('monthTray-$label')),
+          matching: find.byType(MoveTableHeader),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+  });
+
+  testWidgets('without Yaklaşan the days tray comes right after the controls', (
+    t,
+  ) async {
+    await pumpWebApp(
+      t,
+      location: '/hareketler',
+      size: const Size(1280, 900),
+      moves: FakeMoves(
+        moves: [
+          mv(
+            'n',
+            amount: 100,
+            date: DateTime(2026, 11, 3),
+            category: 'market',
+            account: 'is',
+          ),
+        ],
+      ),
+    );
+    int orderOf(String key) => t
+        .widget<Enter>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(Enter),
+          ),
+        )
+        .order;
+    expect(find.byType(UpcomingGroup), findsNothing);
+    expect(orderOf('movesDays'), orderOf('movesControls') + 1);
   });
 
   testWidgets('all-time search keeps months as separate tiles', (t) async {

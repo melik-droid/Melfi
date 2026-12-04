@@ -283,7 +283,13 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
                   key: Key('monthTray-${g.label}'),
                   kind: TileKind.tray,
                   padding: const EdgeInsets.all(12),
-                  child: day(g, table: table, identity: null, first: true),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (table) const MoveTableHeader(inner: true),
+                      day(g, table: table, identity: null, first: !table),
+                    ],
+                  ),
                 ),
               ],
               if (groups.isEmpty) ...[
@@ -304,7 +310,8 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
               Tile(
                 key: const Key('movesDays'),
                 kind: TileKind.tray,
-                order: wide ? 3 : 2,
+                // Right after Yaklaşan, or after the controls without it.
+                order: (wide ? 2 : 1) + (upcoming.isNotEmpty ? 1 : 0),
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
