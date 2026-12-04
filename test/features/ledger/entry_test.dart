@@ -543,6 +543,7 @@ void main() {
       WidgetTester t, {
       int? limit = 100000,
       AppPrefs prefs = const AppPrefs(),
+      bool watched = true,
     }) async {
       await openSheet(
         t,
@@ -568,8 +569,10 @@ void main() {
         ),
       );
       // Özet keeps the month's budget read while the app runs.
-      ProviderScope.containerOf(t.element(find.byType(Scaffold).first))
-          .listen(budgetProvider(YearMonth(2026, 11)), (_, _) {});
+      if (watched) {
+        ProviderScope.containerOf(t.element(find.byType(Scaffold).first))
+            .listen(budgetProvider(YearMonth(2026, 11)), (_, _) {});
+      }
       await t.pumpAndSettle();
     }
 
@@ -607,6 +610,15 @@ void main() {
       await save(t, ['1', '0']);
       expect(
         find.text('Market eklendi · Market bütçesinde ₺790 kaldı'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the clause shows when no screen reads the budget', (t) async {
+      await openWithBudget(t, watched: false);
+      await save(t, ['4', '5', '0'], note: 'Migros');
+      expect(
+        find.text('Migros eklendi · Market bütçesinde ₺350 kaldı'),
         findsOneWidget,
       );
     });

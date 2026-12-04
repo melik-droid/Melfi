@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/prefs.dart';
@@ -69,6 +71,27 @@ String? budgetNote(
       : '$title eklendi · $cat bütçesinde ${prefs.money(left)} kaldı';
 }
 
+/// [month]'s budget, waiting briefly when no screen has it loaded; null if
+/// it fails or takes too long, so saving never waits on it for long.
+Future<Budget?> _budgetOf(WidgetRef ref, YearMonth month) async {
+  final done = Completer<Budget?>();
+  final sub = ref.listenManual<AsyncValue<Budget>>(budgetProvider(month), (
+    _,
+    next,
+  ) {
+    if (done.isCompleted || next.isLoading) return;
+    done.complete(next.value);
+  }, fireImmediately: true);
+  try {
+    return await done.future.timeout(
+      const Duration(milliseconds: 300),
+      onTimeout: () => null,
+    );
+  } finally {
+    sub.close();
+  }
+}
+
 /// Writes a new income or expense and offers undo. Throws if the write fails.
 Future<void> saveEntry(
   WidgetRef ref,
@@ -80,9 +103,7 @@ Future<void> saveEntry(
   final prefs = ref.read(prefsProvider);
   final today = ref.read(todayProvider);
   final charge = budgetCharge(draft, statementDay: statementDay);
-  final budget = charge == null
-      ? null
-      : ref.read(budgetProvider(charge.$2)).value;
+  final budget = charge == null ? null : await _budgetOf(ref, charge.$2);
   final added = await repo.add(draft);
   final prefix = draft.kind == EntryKind.expense ? 'Gider' : 'Gelir';
   undoToast(
