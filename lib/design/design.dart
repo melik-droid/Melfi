@@ -3,6 +3,7 @@ export 'components/button.dart';
 export 'components/card.dart';
 export 'components/empty_state.dart';
 export 'components/field.dart';
+export 'components/key_cap.dart';
 export 'components/meter.dart';
 export 'components/pressable.dart';
 export 'components/rolling_figure.dart';

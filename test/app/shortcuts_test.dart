@@ -39,55 +39,45 @@ void main() {
     expect(find.byKey(sheet), findsOneWidget);
   });
 
-  for (final (logical, letter, label) in const [
-    (LogicalKeyboardKey.keyO, 'o', 'Özet'),
-    (LogicalKeyboardKey.keyH, 'h', 'Hareketler'),
-    (LogicalKeyboardKey.keyC, 'c', 'Cüzdan'),
-    (LogicalKeyboardKey.keyB, 'b', 'Bütçe'),
-    (LogicalKeyboardKey.keyT, 't', 'Tekrarlayanlar'),
-    (LogicalKeyboardKey.keyA, 'a', 'Ayarlar'),
+  for (final (logical, digit, label) in const [
+    (LogicalKeyboardKey.digit1, '1', 'Özet'),
+    (LogicalKeyboardKey.digit2, '2', 'Hareketler'),
+    (LogicalKeyboardKey.digit3, '3', 'Cüzdan'),
+    (LogicalKeyboardKey.digit4, '4', 'Bütçe'),
+    (LogicalKeyboardKey.digit5, '5', 'Tekrarlayanlar'),
+    (LogicalKeyboardKey.digit6, '6', 'Ayarlar'),
   ]) {
-    testWidgets('G then $letter goes to $label', (t) async {
+    testWidgets('$digit goes to $label', (t) async {
       await pumpWebApp(t, location: label == 'Özet' ? '/butce' : '/');
-      await g(t);
-      await key(t, logical, letter);
+      await key(t, logical, digit);
       expect(title(t), label);
     });
   }
 
-  testWidgets('G then wait 2 s then H does nothing', (t) async {
+  testWidgets('the letter keys of the old chords do nothing', (t) async {
     await pumpWebApp(t);
     await g(t);
-    await t.pump(const Duration(seconds: 2));
     await key(t, LogicalKeyboardKey.keyH, 'h');
     expect(title(t), 'Özet');
   });
 
-  testWidgets('G then X cancels', (t) async {
-    await pumpWebApp(t);
-    await g(t);
-    await key(t, LogicalKeyboardKey.keyX, 'x');
-    await key(t, LogicalKeyboardKey.keyH, 'h');
-    expect(title(t), 'Özet');
-  });
-
-  testWidgets('N in the search field types and opens nothing', (t) async {
+  testWidgets('N and digits in the search field type and open nothing', (
+    t,
+  ) async {
     await pumpWebApp(t, location: '/hareketler');
     await t.tap(find.byType(TextField));
     await t.pump();
     await n(t);
-    await g(t);
-    await key(t, LogicalKeyboardKey.keyO, 'o');
+    await key(t, LogicalKeyboardKey.digit1, '1');
     expect(find.byKey(sheet), findsNothing);
     expect(title(t), 'Hareketler');
   });
 
-  testWidgets('N and G with a dialog open do nothing', (t) async {
+  testWidgets('N and digits with a dialog open do nothing', (t) async {
     await pumpWebApp(t);
     await n(t);
     await n(t);
-    await g(t);
-    await key(t, LogicalKeyboardKey.keyH, 'h');
+    await key(t, LogicalKeyboardKey.digit2, '2');
     expect(find.byKey(sheet), findsOneWidget);
     expect(title(t), 'Özet');
   });

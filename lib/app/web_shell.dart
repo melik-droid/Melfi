@@ -13,15 +13,16 @@ import '../features/tab_reselect.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_ui.dart';
 import 'prefs.dart';
+import 'shortcuts.dart';
 
-/// The web layout's pages, in branch order, with the key that follows `G`.
-const List<(String path, String label, IconData icon, String key)> webPages = [
-  ('/', 'Özet', Lu.house, 'O'),
-  ('/hareketler', 'Hareketler', Lu.arrowLeftRight, 'H'),
-  ('/cuzdan', 'Cüzdan', Lu.wallet, 'C'),
-  ('/butce', 'Bütçe', Lu.chartPie, 'B'),
-  ('/tekrarlayanlar', 'Tekrarlayanlar', Lu.repeat, 'T'),
-  ('/ayarlar', 'Ayarlar', Lu.slidersHorizontal, 'A'),
+/// The web layout's pages, in branch order; the number keys follow it.
+const List<(String path, String label, IconData icon)> webPages = [
+  ('/', 'Özet', Lu.house),
+  ('/hareketler', 'Hareketler', Lu.arrowLeftRight),
+  ('/cuzdan', 'Cüzdan', Lu.wallet),
+  ('/butce', 'Bütçe', Lu.chartPie),
+  ('/tekrarlayanlar', 'Tekrarlayanlar', Lu.repeat),
+  ('/ayarlar', 'Ayarlar', Lu.slidersHorizontal),
 ];
 
 const int _walletPage = 2;
@@ -110,13 +111,11 @@ class WebSidebar extends ConsumerWidget {
                   _SidePages(
                     selected: shell.currentIndex,
                     items: [
-                      for (final (index, (_, label, icon, key))
-                          in webPages.indexed)
+                      for (final (index, (_, label, icon)) in webPages.indexed)
                         _SideItem(
                           key: ValueKey('sideItem$index'),
                           label: label,
                           icon: icon,
-                          shortcut: 'G $key',
                           selected: index == shell.currentIndex,
                           dot: index == _walletPage && urgent,
                           onTap: () => selectTab(ref, shell, index),
@@ -127,18 +126,14 @@ class WebSidebar extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            MSegmented<Brightness>(
-              semanticLabel: 'Tema',
-              segments: const [
-                MSegment(Brightness.light, 'Açık'),
-                MSegment(Brightness.dark, 'Koyu'),
-              ],
-              value: Theme.of(context).brightness,
-              onChanged: (next) => ref
-                  .read(prefsProvider.notifier)
-                  .setThemeMode(
-                    next == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
-                  ),
+            // The theme lives in Ayarlar > Görünüm, with Sistem.
+            _SideItem(
+              key: const Key('sideShortcuts'),
+              label: 'Kısayollar',
+              icon: Lu.keyboard,
+              selected: false,
+              dot: false,
+              onTap: () => showMelfiSheet<void>(context, shortcutsPage()),
             ),
           ],
         ),
@@ -260,7 +255,6 @@ class _SideItem extends StatelessWidget {
     super.key,
     required this.label,
     required this.icon,
-    required this.shortcut,
     required this.selected,
     required this.onTap,
     required this.dot,
@@ -268,7 +262,6 @@ class _SideItem extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final String shortcut;
   final bool selected;
   final VoidCallback onTap;
 
@@ -322,13 +315,6 @@ class _SideItem extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
-                ExcludeSemantics(
-                  child: Text(
-                    shortcut,
-                    maxLines: 1,
-                    style: walletText(context, 11, color: c.muted),
-                  ),
-                ),
               ],
             ),
           ),
@@ -346,7 +332,7 @@ class WebTopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (path, label, _, _) = webPages[index];
+    final (path, label, _) = webPages[index];
     final hidden = ref.watch(prefsProvider.select((p) => p.hideAmounts));
     final viewed = ref.watch(viewedMonthProvider);
     final (:first, :last) = ref.watch(monthRangeProvider);
@@ -456,7 +442,7 @@ class _PaletteField extends StatelessWidget {
               style: walletText(context, 13, color: c.muted),
             ),
             const SizedBox(width: 24),
-            Text('⌘K', style: walletText(context, 11, color: c.muted)),
+            KeyCaps(paletteKeys),
           ],
         ),
       ),
@@ -498,14 +484,7 @@ class _AddExpense extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              'N',
-              style: walletText(
-                context,
-                11,
-                color: c.onAccent.withValues(alpha: 0.75),
-              ),
-            ),
+            const KeyCap('N', onAccent: true),
           ],
         ),
       ),

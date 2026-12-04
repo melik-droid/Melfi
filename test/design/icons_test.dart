@@ -13,7 +13,7 @@ void main() {
       File('tool/lucide/info.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final src = File('lib/design/icons.g.dart').readAsStringSync();
-    expect(names.length, 58);
+    expect(names.length, 59);
     for (final name in names) {
       final hex = (info[name]['encodedCode'] as String).substring(1);
       final camel = name

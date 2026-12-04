@@ -109,13 +109,59 @@ void main() {
     expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
   });
 
-  testWidgets('theme segment switches to dark', (t) async {
+  testWidgets('the sidebar has no theme switch and no key letters', (t) async {
     await pumpWebApp(t);
-    await go(t, 'Koyu');
+    expect(
+      find.descendant(of: find.byKey(sidebar), matching: find.text('Koyu')),
+      findsNothing,
+    );
+    for (final text in ['G O', 'G H', 'G A', '1', '2']) {
+      expect(
+        find.descendant(of: find.byKey(sidebar), matching: find.text(text)),
+        findsNothing,
+        reason: text,
+      );
+    }
+  });
+
+  testWidgets('Kısayollar lists the keys', (t) async {
+    await pumpWebApp(t);
+    await t.tap(find.byKey(const Key('sideShortcuts')));
+    await t.pumpAndSettle();
+    expect(find.text('Klavye kısayolları'), findsOneWidget);
+    for (final (key, label) in [
+      ('1', 'Özet'),
+      ('2', 'Hareketler'),
+      ('6', 'Ayarlar'),
+      ('N', 'Gider ekle'),
+    ]) {
+      final row = find.byKey(Key('shortcut-$key'));
+      expect(
+        find.descendant(of: row, matching: find.text(label)),
+        findsOneWidget,
+        reason: key,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(KeyCap)),
+        findsWidgets,
+        reason: key,
+      );
+    }
+    expect(find.byKey(const Key('shortcut-palette')), findsOneWidget);
+  });
+
+  testWidgets('the theme, with Sistem, is in Ayarlar > Görünüm', (t) async {
+    await pumpWebApp(t);
+    await go(t, 'Ayarlar');
+    await t.tap(find.text('Görünüm'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Koyu'));
+    await t.pumpAndSettle();
     expect(
       Theme.of(t.element(find.byKey(sidebar))).brightness,
       Brightness.dark,
     );
+    expect(find.text('Sistem'), findsOneWidget);
   });
 
   testWidgets('urgent dot on Cüzdan', (t) async {

@@ -65,4 +65,5 @@ abstract final class Lu {
   static const IconData clock = IconData(0xe087, fontFamily: 'Lucide');
   static const IconData fileText = IconData(0xe0cc, fontFamily: 'Lucide');
   static const IconData handCoins = IconData(0xe5b8, fontFamily: 'Lucide');
+  static const IconData keyboard = IconData(0xe284, fontFamily: 'Lucide');
 }
