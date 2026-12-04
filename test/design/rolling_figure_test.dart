@@ -90,13 +90,65 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('hidden changes at once', (t) async {
+  List<String?> shown(WidgetTester t) => [
+    for (final e
+        in find.descendant(of: figure, matching: find.byType(Text)).evaluate())
+      (e.widget as Text).data,
+  ];
+
+  testWidgets('hiding rolls the digits into stars', (t) async {
     await pump(t, '₺32.460');
-    await change(t, '₺•••');
-    expect(inFigure('₺•••'), findsOneWidget);
-    await change(t, '₺32.460');
-    expect(inFigure('₺32.460'), findsOneWidget);
+    await change(t, '₺***', 60);
+    // On the way, digits and stars are both there; ₺ stays put.
+    expect(shown(t), contains('*'));
+    expect(
+      shown(t).where((s) => s != null && RegExp(r'\d').hasMatch(s)),
+      isNotEmpty,
+    );
+    await t.pumpAndSettle();
+    expect(inFigure('₺***'), findsOneWidget);
     expect(texts(t), 1);
+  });
+
+  testWidgets('showing rolls the stars back into digits', (t) async {
+    await pump(t, '−₺***');
+    await change(t, '−₺1.250', 60);
+    expect(shown(t), contains('*'));
+    expect(shown(t), contains('−₺'));
+    await t.pumpAndSettle();
+    expect(inFigure('−₺1.250'), findsOneWidget);
+    expect(texts(t), 1);
+  });
+
+  testWidgets('the width moves from the old text to the new', (t) async {
+    await pump(t, '₺***');
+    final hidden = t.getSize(figure).width;
+    await change(t, '₺1.234.567');
+    await t.pumpAndSettle();
+    final plain = t.getSize(figure).width;
+    await change(t, '₺***');
+    expect(t.getSize(figure).width, moreOrLessEquals(plain, epsilon: 0.5));
+    await t.pump(const Duration(milliseconds: 250));
+    final mid = t.getSize(figure).width;
+    expect(mid, lessThan(plain));
+    expect(mid, greaterThan(hidden));
+    await t.pumpAndSettle();
+    expect(t.getSize(figure).width, moreOrLessEquals(hidden, epsilon: 0.5));
+  });
+
+  testWidgets('reduced motion hides at once', (t) async {
+    await pump(t, '₺32.460', reduceMotion: true);
+    await change(t, '₺***');
+    expect(texts(t), 1);
+    expect(inFigure('₺***'), findsOneWidget);
+  });
+
+  testWidgets('semantics read the hidden value mid-roll', (t) async {
+    final handle = t.ensureSemantics();
+    await pump(t, '₺32.460');
+    await change(t, '₺***', 60);
+    expect(find.bySemanticsLabel('₺***'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('reduced motion changes at once', (t) async {
@@ -262,7 +314,7 @@ void main() {
     });
 
     testWidgets('hidden amounts do not roll in', (t) async {
-      await playIn(t, EntranceMode.lively, '₺•••');
+      await playIn(t, EntranceMode.lively, '₺***');
       expect(wheels, findsNothing);
     });
 

@@ -738,7 +738,7 @@ void main() {
         limitPage('market', november),
         prefs: const AppPrefs(hideAmounts: true),
       );
-      expect(amount(t), '₺•••');
+      expect(amount(t), '₺***');
       // Only the month and the keys themselves carry digits.
       List<String> figures() =>
           textsWithDigits(t)
@@ -746,7 +746,7 @@ void main() {
               .toList();
       expect(figures(), isEmpty);
       await tapOn(t, step('500 artır'));
-      expect(amount(t), '₺•••');
+      expect(amount(t), '₺***');
       expect(figures(), isEmpty);
       await keys(t, '7');
       expect(amount(t), '₺7');

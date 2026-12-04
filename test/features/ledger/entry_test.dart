@@ -456,7 +456,7 @@ void main() {
   );
 
   testWidgets(
-    'hidden amounts: edit shows ₺••• and an untouched save keeps the amount',
+    'hidden amounts: edit shows ₺*** and an untouched save keeps the amount',
     (t) async {
       final edit = EntryEdit(
         ref: const MoveRef('m1'),
@@ -474,12 +474,12 @@ void main() {
         prefs: const AppPrefs(hideAmounts: true),
       );
 
-      expect(find.text('₺•••'), findsWidgets);
-      expect(find.text('Kaydet · ₺•••'), findsOneWidget);
+      expect(find.text('₺***'), findsWidgets);
+      expect(find.text('Kaydet · ₺***'), findsOneWidget);
       expect(find.textContaining('450'), findsNothing);
 
-      await t.ensureVisible(find.text('Kaydet · ₺•••'));
-      await t.tap(find.text('Kaydet · ₺•••'));
+      await t.ensureVisible(find.text('Kaydet · ₺***'));
+      await t.tap(find.text('Kaydet · ₺***'));
       await t.pumpAndSettle();
 
       expect(moves.calls, [
@@ -525,7 +525,7 @@ void main() {
       ),
     );
 
-    expect(find.text('₺•••'), findsNWidgets(2));
+    expect(find.text('₺***'), findsNWidgets(2));
     expect(find.textContaining('8.500'), findsNothing);
     expect(find.textContaining('1.250'), findsNothing);
 
@@ -534,7 +534,7 @@ void main() {
     await t.tap(find.textContaining('Kaydet'));
     await t.pumpAndSettle();
 
-    expect(find.text('Gider kaydedildi · ₺•••'), findsOneWidget);
+    expect(find.text('Gider kaydedildi · ₺***'), findsOneWidget);
   });
 
   group('the budget in the save toast', () {
@@ -666,7 +666,7 @@ void main() {
       await openWithBudget(t, prefs: const AppPrefs(hideAmounts: true));
       await save(t, ['4', '5', '0'], note: 'Migros');
       expect(
-        find.text('Migros eklendi · Market bütçesinde ₺••• kaldı'),
+        find.text('Migros eklendi · Market bütçesinde ₺*** kaldı'),
         findsOneWidget,
       );
     });
@@ -1171,7 +1171,7 @@ void main() {
       );
 
       expect(
-        find.text('3 × ₺••• · ilk taksit 25 Kas ekstresinde'),
+        find.text('3 × ₺*** · ilk taksit 25 Kas ekstresinde'),
         findsOneWidget,
       );
       expect(find.textContaining('1.000'), findsNothing);

@@ -262,7 +262,7 @@ void main() {
     );
     await tap(t, find.text('Aç'));
     expect(find.textContaining('640'), findsNothing);
-    await tap(t, find.text('Onayla · ₺•••'));
+    await tap(t, find.text('Onayla · ₺***'));
     expect(repo.calls, ['approve p1 64000']);
   });
 

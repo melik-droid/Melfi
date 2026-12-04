@@ -539,7 +539,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     final saveLabel = amount <= 0
         ? 'Tutar gir'
         : _hiddenAmount
-        ? 'Kaydet · ₺•••'
+        ? 'Kaydet · ₺***'
         : 'Kaydet · ${formatMoney(amount)}';
     final editing = widget.editing;
 
@@ -563,7 +563,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: AmountDisplay(
-                text: _hiddenAmount ? '₺•••' : typedText(_typed),
+                text: _hiddenAmount ? '₺***' : typedText(_typed),
                 empty: !_hiddenAmount && _typed.isEmpty,
               ),
             ),

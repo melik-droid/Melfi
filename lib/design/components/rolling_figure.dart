@@ -6,7 +6,8 @@ import '../entrance.dart';
 import '../tokens.dart';
 
 /// A one-line amount whose changed digits roll to their new value, the last
-/// place first. At rest it is a single [Text].
+/// place first. Hiding an amount rolls its characters into stars, and showing
+/// it rolls them back. At rest it is a single [Text].
 class RollingFigure extends StatefulWidget {
   const RollingFigure(
     this.text, {
@@ -34,6 +35,12 @@ class _RollingFigureState extends State<RollingFigure>
 
   bool get _rolling => _from.isNotEmpty;
 
+  /// The text a hide or show rolls away from, while it does.
+  String? _swapFrom;
+
+  /// Hidden amounts are stars (`₺***`).
+  static bool _hidden(String text) => text.contains('*');
+
   /// How long the roll waits before its first digit moves: the intro waits
   /// for its tile.
   Duration _lead = Duration.zero;
@@ -52,7 +59,7 @@ class _RollingFigureState extends State<RollingFigure>
     if (elapsed == null ||
         timing.mode != EntranceMode.lively ||
         context.reduceMotion ||
-        widget.text.contains('•')) {
+        _hidden(widget.text)) {
       return;
     }
     final lead = timing.start + Motion.introFigureDelay - elapsed;
@@ -85,7 +92,12 @@ class _RollingFigureState extends State<RollingFigure>
   }
 
   void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) setState(() => _from = const {});
+    if (status == AnimationStatus.completed) {
+      setState(() {
+        _from = const {};
+        _swapFrom = null;
+      });
+    }
   }
 
   static int? _digit(String char) {
@@ -97,24 +109,61 @@ class _RollingFigureState extends State<RollingFigure>
   static String? _at(String text, int place) =>
       place < text.length ? text[text.length - 1 - place] : null;
 
-  /// What the digit at [place] shows right now on its way to [target].
-  double _position(int place, int target) {
-    final start = _from[place];
-    if (start == null) return target.toDouble();
+  /// What [from] and [to] share at the start, and the rest of each.
+  static (String, String, String) _split(String from, String to) {
+    var shared = 0;
+    while (shared < from.length &&
+        shared < to.length &&
+        from[shared] == to[shared]) {
+      shared++;
+    }
+    return (
+      to.substring(0, shared),
+      from.substring(shared),
+      to.substring(shared),
+    );
+  }
+
+  /// How far the character at [place], counted from the right, has come.
+  double _progress(int place) {
     final passed =
         _controller.value * _controller.duration!.inMicroseconds -
         _lead.inMicroseconds -
         Motion.rollStagger.inMicroseconds * place;
     final t = (passed / Motion.roll.inMicroseconds).clamp(0.0, 1.0);
-    return start + (target - start) * Motion.travel.transform(t);
+    return Motion.travel.transform(t);
+  }
+
+  /// What the digit at [place] shows right now on its way to [target].
+  double _position(int place, int target) {
+    final start = _from[place];
+    if (start == null) return target.toDouble();
+    return start + (target - start) * _progress(place);
   }
 
   @override
   void didUpdateWidget(RollingFigure old) {
     super.didUpdateWidget(old);
     if (widget.text == old.text) return;
-    // Hidden amounts show no digit, not even on the way.
-    final hidden = old.text.contains('•') || widget.text.contains('•');
+    _swapFrom = null;
+    // Hiding or showing rolls every character after what the two share.
+    if (_hidden(old.text) != _hidden(widget.text)) {
+      _from = const {};
+      _lead = Duration.zero;
+      if (context.reduceMotion) {
+        _controller.stop();
+        return;
+      }
+      _swapFrom = old.text;
+      final (_, gone, come) = _split(old.text, widget.text);
+      final slots = math.max(gone.length, come.length);
+      _controller
+        ..duration = Motion.roll + Motion.rollStagger * math.max(0, slots - 1)
+        ..forward(from: 0);
+      return;
+    }
+    // Two hidden amounts have no digits to roll.
+    final hidden = _hidden(old.text);
     final from = <int, double>{};
     if (!hidden && !context.reduceMotion) {
       for (var place = 0; place < widget.text.length; place++) {
@@ -149,6 +198,8 @@ class _RollingFigureState extends State<RollingFigure>
     final style = widget.style.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final swapFrom = _swapFrom;
+    if (swapFrom != null) return _swap(context, style, swapFrom);
     if (!_rolling) {
       return Text(
         widget.text,
@@ -215,6 +266,81 @@ class _RollingFigureState extends State<RollingFigure>
                 )
               else
                 char(widget.text[i]),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Each character after the shared start rolls up and out while its
+  /// replacement rolls in from below, the last place first; each slot's
+  /// width moves from the old character's to the new one's.
+  Widget _swap(BuildContext context, TextStyle style, String from) {
+    final (shared, gone, come) = _split(from, widget.text);
+    final slots = math.max(gone.length, come.length);
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    final scaler = MediaQuery.textScalerOf(context);
+    Size measure(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final size = painter.size;
+      painter.dispose();
+      return size;
+    }
+
+    final height = measure('0').height;
+    double widthOf(String? char) => char == null ? 0 : measure(char).width;
+    Widget char(String value) => Text(value, maxLines: 1, style: style);
+
+    return Semantics(
+      label: widget.text,
+      excludeSemantics: true,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.ltr,
+          children: [
+            if (shared.isNotEmpty) char(shared),
+            for (var i = 0; i < slots; i++)
+              Builder(
+                builder: (context) {
+                  final before = i < gone.length ? gone[i] : null;
+                  final after = i < come.length ? come[i] : null;
+                  final t = _progress(slots - 1 - i);
+                  final width =
+                      widthOf(before) + (widthOf(after) - widthOf(before)) * t;
+                  // A moving character has no say in where a baseline row
+                  // puts the figure.
+                  return IgnoreBaseline(
+                    child: ClipRect(
+                      child: SizedBox(
+                        width: width,
+                        height: height,
+                        child: Stack(
+                          children: [
+                            if (before != null)
+                              Positioned(
+                                left: 0,
+                                top: -t * height,
+                                child: char(before),
+                              ),
+                            if (after != null)
+                              Positioned(
+                                left: 0,
+                                top: (1 - t) * height,
+                                child: char(after),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),

@@ -198,9 +198,9 @@ void failedToast(ToastNotifier toast) =>
 String amountPrefill(int? kurus, AppPrefs prefs) =>
     kurus == null || prefs.hideAmounts ? '' : moneyInput(kurus);
 
-/// The hint for an amount field holding [kurus]: `₺•••` while it is hidden.
+/// The hint for an amount field holding [kurus]: `₺***` while it is hidden.
 String? amountHint(int? kurus, AppPrefs prefs, String? otherwise) =>
-    kurus != null && prefs.hideAmounts ? '₺•••' : otherwise;
+    kurus != null && prefs.hideAmounts ? '₺***' : otherwise;
 
 /// What a blank amount field means: the hidden current value, else [blank].
 int? blankMeans(int? current, AppPrefs prefs, int? blank) =>

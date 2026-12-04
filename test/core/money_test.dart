@@ -23,9 +23,9 @@ void main() {
   });
 
   test('hidden amounts keep the sign', () {
-    expect(formatMoney(-45000, hidden: true), '−₺•••');
-    expect(formatMoney(45000, hidden: true, plusSign: true), '+₺•••');
-    expect(formatMoney(45000, hidden: true), '₺•••');
+    expect(formatMoney(-45000, hidden: true), '−₺***');
+    expect(formatMoney(45000, hidden: true, plusSign: true), '+₺***');
+    expect(formatMoney(45000, hidden: true), '₺***');
   });
 
   test('parses typed amounts', () {
@@ -78,6 +78,6 @@ void main() {
     expect(shortAmount(100000), '1 B');
     expect(shortAmount(1240000), '12,4 B');
     expect(shortAmount(12500000), '125 B');
-    expect(shortAmount(85000, hidden: true), '•••');
+    expect(shortAmount(85000, hidden: true), '***');
   });
 }

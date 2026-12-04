@@ -294,7 +294,7 @@ void main() {
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
     }
-    expect(find.textContaining('₺•••'), findsWidgets);
+    expect(find.textContaining('₺***'), findsWidgets);
   });
 
   testWidgets('the preview follows the form', (t) async {
@@ -810,8 +810,8 @@ void main() {
       ],
     );
 
-    expect(find.text('₺••• / ay'), findsOneWidget);
-    expect(find.text('1/6 · kalan 5 taksit, ₺•••'), findsOneWidget);
+    expect(find.text('₺*** / ay'), findsOneWidget);
+    expect(find.text('1/6 · kalan 5 taksit, ₺***'), findsOneWidget);
     final digits = RegExp(r'₺\d');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);

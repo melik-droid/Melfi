@@ -104,7 +104,7 @@ void main() {
     expect(text.style!.color, MelfiColors.light.danger);
   });
 
-  testWidgets('hidden amounts show ₺•••', (t) async {
+  testWidgets('hidden amounts show ₺***', (t) async {
     await pump(t, wallet: sample, prefs: const AppPrefs(hideAmounts: true));
     await t.tap(find.text('Ek hesap'));
     await t.pumpAndSettle();
@@ -112,7 +112,7 @@ void main() {
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
     }
-    expect(find.textContaining('₺•••'), findsWidgets);
+    expect(find.textContaining('₺***'), findsWidgets);
   });
 
   testWidgets('new account saves parsed values and shows the undo toast', (

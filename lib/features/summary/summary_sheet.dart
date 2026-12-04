@@ -319,7 +319,7 @@ class _Figures extends StatelessWidget {
     final names = {for (final cat in data.categories) cat.id: cat.name};
     // A rate is a figure about money too.
     final rate = prefs.hideAmounts
-        ? '•••'
+        ? '***'
         : totals.income <= 0
         ? '—'
         : '${totals.left < 0 ? '−' : ''}%'

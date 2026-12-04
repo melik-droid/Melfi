@@ -347,7 +347,7 @@ void main() {
       expect(find.bySemanticsLabel('Tutarları göster'), findsNothing);
       await t.tap(find.bySemanticsLabel('Tutarları gizle'));
       await t.pumpAndSettle();
-      expect(heroText(t), '₺•••');
+      expect(heroText(t), '₺***');
       expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
       final digits = RegExp(r'₺\d|\d₺');
       for (final w in t.widgetList<Text>(find.byType(Text))) {

@@ -223,7 +223,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: AmountDisplay(
-                text: _hiddenAmount ? '₺•••' : typedText(_typed),
+                text: _hiddenAmount ? '₺***' : typedText(_typed),
                 empty: !_hiddenAmount && _typed.isEmpty,
                 size: 52,
                 height: 80,

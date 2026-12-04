@@ -42,7 +42,7 @@ class _Appearance extends ConsumerWidget {
               Divider(height: 1, thickness: 1, color: context.colors.line),
               MSwitchRow(
                 label: 'Tutarları gizle',
-                sub: 'Rakamlar ••• görünür.',
+                sub: 'Rakamlar *** görünür.',
                 value: prefs.hideAmounts,
                 onChanged: notifier.setHideAmounts,
               ),

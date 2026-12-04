@@ -21,7 +21,7 @@ Uygulamadaki yeni animasyonların kaynağı (2026-12-01, kullanıcı isteği). Y
 | `Motion.fadeIn` | 350 ms, 80 ms gecikme (`Motion.fadeDelay`) | Gelen içerik |
 | `Motion.fadeOut` | 250 ms | Giden içerik |
 | `Motion.fly` | 500 ms | Kaydırıp atma ve geri dönme |
-| `Motion.roll` | 700 ms | Dönen rakam |
+| `Motion.roll` | 700 ms | Dönen rakam; tutarları gizleyip gösterince karakterlerin `***` ile yer değiştirmesi (sağdan başlar, `rollStagger` arayla, genişlik de akar) |
 | `Motion.rollStagger` | 35 ms | Rakamlar arası gecikme, sağdan başlar |
 | `Motion.scrub` | 180 ms | Parmağı izleyen çizgi |
 | `Motion.pageShift` | 28 px | Modal içinde gelen sayfanın kayma mesafesi |

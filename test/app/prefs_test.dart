@@ -111,7 +111,7 @@ void main() {
 
   test('money follows preferences', () {
     expect(const AppPrefs(showKurus: false).money(14050), '₺141');
-    expect(const AppPrefs(hideAmounts: true).money(-45000), '−₺•••');
+    expect(const AppPrefs(hideAmounts: true).money(-45000), '−₺***');
     expect(const AppPrefs().money(4200000, plusSign: true), '+₺42.000');
   });
 

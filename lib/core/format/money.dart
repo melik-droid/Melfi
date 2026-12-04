@@ -24,7 +24,7 @@ String formatMoney(
       : plusSign
       ? '+'
       : '';
-  if (hidden) return '$sign₺•••';
+  if (hidden) return '$sign₺***';
   final decimals = withKurus
       ? ',${(abs % 100).toString().padLeft(2, '0')}'
       : '';
@@ -68,7 +68,7 @@ int? parseMoney(String input) {
 /// A short amount for a small cell: `850`, `12,4 B`, `125 B`. Whole lira,
 /// rounded half up; thousands are written `B`.
 String shortAmount(int kurus, {bool hidden = false}) {
-  if (hidden) return '•••';
+  if (hidden) return '***';
   final lira = (kurus.abs() + 50) ~/ 100;
   final sign = kurus < 0 && lira != 0 ? _minus : '';
   if (lira < 1000) return '$sign$lira';

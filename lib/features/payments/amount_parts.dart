@@ -38,7 +38,7 @@ class TypedAmount {
     if (_typed case final typed?) return typedText(typed);
     final start = _start;
     if (start == null) return typedText('');
-    return hidden ? '₺•••' : typedText(typedFrom(start));
+    return hidden ? '₺***' : typedText(typedFrom(start));
   }
 }
 

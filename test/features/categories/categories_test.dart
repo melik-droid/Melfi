@@ -455,7 +455,7 @@ void main() {
         prefs: hidden,
       );
       expect(limitField(t).controller!.text, isEmpty);
-      expect(limitField(t).hint, '₺•••');
+      expect(limitField(t).hint, '₺***');
       await save(t);
       expect(repo.calls, [
         'update market|Market|shopping-cart|null|migros|800000',
@@ -548,7 +548,7 @@ void main() {
         categories: limited(),
         prefs: hidden,
       );
-      expect(find.text('₺••• sınır · migros'), findsOneWidget);
+      expect(find.text('₺*** sınır · migros'), findsOneWidget);
       expect(find.textContaining('8.000'), findsNothing);
     });
 

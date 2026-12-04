@@ -242,7 +242,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('₺•••'), findsWidgets);
+    expect(find.text('₺***'), findsWidgets);
   });
 
   testWidgets('no overflow at 720 with text scale 1.6', (t) async {

@@ -547,8 +547,8 @@ void main() {
       ],
     );
 
-    expect(find.text('−₺•••'), findsOneWidget);
-    expect(find.text('Toplam ₺•••'), findsOneWidget);
+    expect(find.text('−₺***'), findsOneWidget);
+    expect(find.text('Toplam ₺***'), findsOneWidget);
     final digits = RegExp(r'₺\d|\d.*₺');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);

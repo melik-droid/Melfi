@@ -144,7 +144,7 @@ void main() {
       MoveList([MoveRow(view: view)]),
       prefs: const AppPrefs(hideAmounts: true),
     );
-    expect(find.text('−₺•••'), findsOneWidget);
+    expect(find.text('−₺***'), findsOneWidget);
     final digits = RegExp(r'\d');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);

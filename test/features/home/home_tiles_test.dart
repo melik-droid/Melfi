@@ -409,7 +409,7 @@ void main() {
         prefs: prefs,
         size: const Size(1280, 900),
       );
-      expect(find.text('Borç ₺•••'), findsOneWidget);
+      expect(find.text('Borç ₺***'), findsOneWidget);
       // The limit share is not an amount.
       for (final w in t.widgetList<Text>(find.byType(Text))) {
         expect(RegExp(r'₺\d').hasMatch(w.data ?? ''), isFalse, reason: w.data);
