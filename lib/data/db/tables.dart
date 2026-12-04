@@ -51,8 +51,12 @@ class Cards extends Table with SyncColumns {
   TextColumn get bankName => text()();
   TextColumn get last4 => text().nullable()();
 
-  /// Card face colour, 0–5.
+  /// Card face colour, an index into the app's colour list.
   IntColumn get theme => integer()();
+
+  /// Card face pattern, an index into the app's pattern list; null means the
+  /// one the card's id picks (schema 1 cards).
+  IntColumn get pattern => integer().nullable()();
   IntColumn get limitKurus => integer()();
 
   /// The debt at [openingAt]; older records do not change it.
@@ -65,7 +69,8 @@ class Cards extends Table with SyncColumns {
 
   @override
   List<String> get customConstraints => [
-    'CHECK (theme BETWEEN 0 AND 5)',
+    'CHECK (theme BETWEEN 0 AND 63)',
+    'CHECK (pattern IS NULL OR pattern BETWEEN 0 AND 63)',
     'CHECK (limit_kurus > 0)',
     "CHECK (last4 IS NULL OR "
         "(length(last4) = 4 AND last4 NOT GLOB '*[^0-9]*'))",

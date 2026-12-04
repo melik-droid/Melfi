@@ -210,6 +210,19 @@ void main() {
     expect(await dump(), before);
   });
 
+  test('a schema 1 backup, before cards had a pattern, restores', () async {
+    await fill();
+    final file = await exported();
+    final tables = file['tables'] as Map<String, dynamic>;
+    for (final row in (tables['cards'] as List).cast<Map<String, dynamic>>()) {
+      row.remove('pattern');
+    }
+    await repo.restore(bytes({...file, 'schema': 1}));
+    final card = await db.select(db.cards).getSingle();
+    expect(card.theme, 1);
+    expect(card.pattern, isNull);
+  });
+
   test('a backup from a newer version', () async {
     await fill();
     final before = await dump();

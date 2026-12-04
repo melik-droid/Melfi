@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,21 @@ class AppDatabase extends _$AppDatabase {
       await seedDatabase(this);
       await customStatement('PRAGMA user_version = $schemaVersion');
     }),
+    // Rebuilding a table drops it, which references would refuse: they are
+    // off here and on again in beforeOpen. The version is saved in the same
+    // transaction, as on create.
+    onUpgrade: (m, from, to) async {
+      await customStatement('PRAGMA foreign_keys = OFF');
+      await transaction(() async {
+        if (from < 2) {
+          // More colours and a pattern per card.
+          await m.alterTable(
+            TableMigration(cards, newColumns: [cards.pattern]),
+          );
+        }
+        await customStatement('PRAGMA user_version = $to');
+      });
+    },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
