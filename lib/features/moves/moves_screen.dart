@@ -276,7 +276,7 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
           if (groups != null)
             // Searching all time can list thousands: each month is a tile of
             // its own, so the page stays lazy, and the rows stay still.
-            if (scopeAll)
+            if (scopeAll) ...[
               for (final g in groups) ...[
                 SizedBox(height: gap),
                 Tile(
@@ -285,8 +285,21 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
                   padding: const EdgeInsets.all(12),
                   child: day(g, table: table, identity: null, first: true),
                 ),
-              ]
-            else if (groups.isNotEmpty || upcoming.isEmpty) ...[
+              ],
+              if (groups.isEmpty) ...[
+                SizedBox(height: gap),
+                Tile(
+                  key: const Key('movesDays'),
+                  kind: TileKind.tray,
+                  padding: const EdgeInsets.all(12),
+                  child: _buildEmpty(
+                    context,
+                    hasQuery: hasQuery,
+                    isCurrentMonth: isCurrentMonth,
+                  ),
+                ),
+              ],
+            ] else if (groups.isNotEmpty || upcoming.isEmpty) ...[
               SizedBox(height: gap),
               Tile(
                 key: const Key('movesDays'),

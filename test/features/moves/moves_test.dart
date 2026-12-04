@@ -569,6 +569,38 @@ void main() {
     },
   );
 
+  testWidgets('no match in all time says so in a tray', (t) async {
+    await pumpMoves(
+      t,
+      moves: [
+        mv(
+          'e1',
+          amount: 45000,
+          date: DateTime(2026, 11, 30),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+    await t.enterText(searchField(), 'migros');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tüm zamanlar'));
+    await t.pumpAndSettle();
+    await t.enterText(searchField(), 'olmayan');
+    await t.pumpAndSettle();
+
+    final empty = find.text('Eşleşen hareket yok.');
+    expect(empty, findsOneWidget);
+    expect(
+      t
+          .widget<Tile>(find.ancestor(of: empty, matching: find.byType(Tile)))
+          .kind,
+      TileKind.tray,
+    );
+    expect(find.text('Aramayı temizle'), findsOneWidget);
+  });
+
   testWidgets('no match offers Aramayı temizle', (t) async {
     await pumpMoves(
       t,
