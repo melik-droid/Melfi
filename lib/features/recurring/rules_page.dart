@@ -20,8 +20,15 @@ import 'rule_table.dart';
 SheetPage rulesPage() =>
     SheetPage(title: 'Tekrarlayanlar', builder: (_) => const RulesBody());
 
+/// Which part of Tekrarlayanlar a [RulesBody] draws: on the web's two panes
+/// the rules sit in the main area, the figures and the waiting records in
+/// the side column.
+enum RulesPart { all, main, side }
+
 class RulesBody extends ConsumerStatefulWidget {
-  const RulesBody({super.key});
+  const RulesBody({super.key, this.part = RulesPart.all});
+
+  final RulesPart part;
 
   @override
   ConsumerState<RulesBody> createState() => _RulesBodyState();
@@ -78,8 +85,9 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
           (sum, v) => sum + per(v.rule.amountKurus, Schedule.of(v.rule)),
         );
 
+    final part = widget.part;
     Widget figure(String label, String kind, int order) => Tile(
-      half: true,
+      half: part == RulesPart.all,
       order: order,
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -101,6 +109,100 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
       ),
     );
 
+    if (part == RulesPart.side) {
+      // Main first: the rules are 0, then the figures and what waits.
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (views.isNotEmpty) ...[
+            figure('Aylık sabit gider', 'expense', 1),
+            SizedBox(height: gap),
+            figure('Aylık düzenli gelir', 'income', 2),
+            if (_pendingSlot) SizedBox(height: gap),
+          ],
+          // The pending tile carries no space under it here: nothing follows.
+          if (_pendingSlot) PendingTile(order: 3, views: pending, gap: 0),
+        ],
+      );
+    }
+
+    final tray = Tile(
+      key: const Key('rulesTray'),
+      kind: TileKind.tray,
+      order: part == RulesPart.main ? 0 : 3,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (views.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'Henüz tekrarlayan kaydın yok.',
+                textAlign: TextAlign.center,
+                style: walletText(context, 14, color: c.muted),
+              ),
+            )
+          else ...[
+            MSegmented<String?>(
+              semanticLabel: 'Filtre',
+              segments: const [
+                MSegment(null, 'Tümü'),
+                MSegment('expense', 'Gider'),
+                MSegment('income', 'Gelir'),
+              ],
+              value: _kind,
+              onChanged: (value) => setState(() => _kind = value),
+            ),
+            if (shown.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, box) {
+                  if (context.isWide && box.maxWidth >= _tableWidth) {
+                    return RuleTable(
+                      shown,
+                      inner: true,
+                      onOpen: (v) => sheet.push(ruleOrLoanPage(v.rule)),
+                    );
+                  }
+                  return InnerCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (i, v) in shown.indexed) ...[
+                          if (i > 0)
+                            Divider(height: 1, thickness: 1, color: c.line),
+                          _RuleRow(
+                            key: Key('rule-${v.rule.id}'),
+                            view: v,
+                            amount:
+                                '${v.rule.kind == 'income' ? '+' : '−'}'
+                                '${prefs.money(v.rule.amountKurus)}',
+                            onTap: () => sheet.push(ruleOrLoanPage(v.rule)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+          const SizedBox(height: 12),
+          MButton(
+            label: 'Yeni tekrarlayan',
+            kind: MButtonKind.outline,
+            icon: Lu.plus,
+            onPressed: () => sheet.push(ruleFormPage()),
+          ),
+        ],
+      ),
+    );
+    if (part == RulesPart.main) return tray;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,80 +215,7 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
           ),
           SizedBox(height: gap),
         ],
-        Tile(
-          key: const Key('rulesTray'),
-          kind: TileKind.tray,
-          order: 3,
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (views.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(
-                    'Henüz tekrarlayan kaydın yok.',
-                    textAlign: TextAlign.center,
-                    style: walletText(context, 14, color: c.muted),
-                  ),
-                )
-              else ...[
-                MSegmented<String?>(
-                  semanticLabel: 'Filtre',
-                  segments: const [
-                    MSegment(null, 'Tümü'),
-                    MSegment('expense', 'Gider'),
-                    MSegment('income', 'Gelir'),
-                  ],
-                  value: _kind,
-                  onChanged: (value) => setState(() => _kind = value),
-                ),
-                if (shown.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      if (context.isWide && box.maxWidth >= _tableWidth) {
-                        return RuleTable(
-                          shown,
-                          inner: true,
-                          onOpen: (v) => sheet.push(ruleOrLoanPage(v.rule)),
-                        );
-                      }
-                      return InnerCard(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final (i, v) in shown.indexed) ...[
-                              if (i > 0)
-                                Divider(height: 1, thickness: 1, color: c.line),
-                              _RuleRow(
-                                key: Key('rule-${v.rule.id}'),
-                                view: v,
-                                amount:
-                                    '${v.rule.kind == 'income' ? '+' : '−'}'
-                                    '${prefs.money(v.rule.amountKurus)}',
-                                onTap: () => sheet.push(ruleOrLoanPage(v.rule)),
-                              ),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ],
-              const SizedBox(height: 12),
-              MButton(
-                label: 'Yeni tekrarlayan',
-                kind: MButtonKind.outline,
-                icon: Lu.plus,
-                onPressed: () => sheet.push(ruleFormPage()),
-              ),
-            ],
-          ),
-        ),
+        tray,
       ],
     );
   }
