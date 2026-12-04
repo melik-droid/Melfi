@@ -377,8 +377,20 @@ void main() {
     expect(repo.calls.last, 'remove new');
   });
 
+  testWidgets('Kartı düzenle is a button beside Borcu düzelt', (t) async {
+    await pump(t, initial: 'max');
+    final edit = find.widgetWithText(MButton, 'Kartı düzenle');
+    final debt = find.widgetWithText(MButton, 'Borcu düzelt');
+    expect(edit, findsOneWidget);
+    expect(find.text('Kartı düzenle'), findsOneWidget);
+    expect(t.getRect(edit).top, t.getRect(debt).top);
+    expect(t.getRect(edit).right, lessThan(t.getRect(debt).left));
+  });
+
   testWidgets('edit has no debt field', (t) async {
     await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('Kartı düzenle'), findsWidgets);
@@ -567,6 +579,8 @@ void main() {
 
   testWidgets('hidden amounts do not leak into the card edit form', (t) async {
     await pump(t, initial: 'max', prefs: const AppPrefs(hideAmounts: true));
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('60.000'), findsNothing);

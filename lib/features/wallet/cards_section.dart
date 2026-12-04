@@ -635,49 +635,9 @@ class _CardPanel extends ConsumerWidget {
                 const SizedBox(height: 8),
                 StatementBlock(view: v),
                 Divider(height: 1, thickness: 1, color: c.line),
-                LayoutBuilder(
-                  builder: (context, box) => Row(
-                    children: [
-                      Expanded(child: Text(dueNote(v.due), style: muted)),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: box.maxWidth * 0.6,
-                        ),
-                        child: Pressable(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => showMelfiSheet<void>(
-                            context,
-                            cardFormPage(card: v),
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 44),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Center(
-                                widthFactor: 1,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'Kartı düzenle',
-                                    maxLines: 1,
-                                    style: walletText(
-                                      context,
-                                      13,
-                                      weight: FontWeight.w600,
-                                      color: c.accent,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(dueNote(v.due), style: muted),
                 ),
               ],
             ),
@@ -798,10 +758,31 @@ class _CardPanel extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              MButton(
-                label: 'Borcu düzelt',
-                kind: MButtonKind.outline,
-                onPressed: () => showMelfiSheet<void>(context, cardDebtPage(v)),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: MButton(
+                        label: 'Kartı düzenle',
+                        kind: MButtonKind.outline,
+                        onPressed: () => showMelfiSheet<void>(
+                          context,
+                          cardFormPage(card: v),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: MButton(
+                        label: 'Borcu düzelt',
+                        kind: MButtonKind.outline,
+                        onPressed: () =>
+                            showMelfiSheet<void>(context, cardDebtPage(v)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
               MButton(
