@@ -246,6 +246,11 @@ void main() {
       expect(mid, lessThan(to));
       await t.pumpAndSettle();
       expect(t.getTopLeft(pill).dy, to);
+      final press = find.descendant(
+        of: item(1),
+        matching: find.byType(Pressable),
+      );
+      expect(t.getSize(pill).height, t.getSize(press).height);
       expect(
         t
             .widget<DecoratedBox>(

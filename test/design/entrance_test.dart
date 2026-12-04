@@ -189,4 +189,42 @@ void main() {
     expect(shown(), 0);
     await t.pumpAndSettle();
   });
+
+  testWidgets('a tile built mid-intro joins it in step', (t) async {
+    Widget page({required bool late}) => host(
+      EntranceHost(
+        key: hostKey,
+        mode: EntranceMode.lively,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Enter(order: 0, child: SizedBox(key: Key('t0'), height: 9)),
+            if (late)
+              const Enter(
+                order: 0,
+                child: SizedBox(key: Key('late'), height: 9),
+              ),
+          ],
+        ),
+      ),
+    );
+    double shown(String key) => t
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.byKey(Key(key)),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    await t.pumpWidget(page(late: false));
+    await play(t, 60);
+    await t.pumpWidget(page(late: true));
+    await t.pump(const Duration(milliseconds: 40));
+    expect(shown('late'), shown('t0'));
+    expect(shown('late'), greaterThan(0));
+    await t.pumpAndSettle();
+    expect(animating, findsNothing);
+  });
 }

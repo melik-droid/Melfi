@@ -220,6 +220,47 @@ void main() {
       expect(find.text('₺28.400'), findsOneWidget);
     });
 
+    testWidgets('a change before the roll starts ends on the new value', (
+      t,
+    ) async {
+      String value = '₺28.400';
+      late StateSetter setValue;
+      await t.pumpWidget(
+        host(
+          EntranceHost(
+            key: hostKey,
+            mode: EntranceMode.lively,
+            child: Enter(
+              order: 0,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  setValue = setState;
+                  return RollingFigure(value, style: style);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      hostKey.currentState!.play();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      setValue(() => value = '₺30.500');
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(wheels, findsNothing);
+      expect(find.text('₺30.500'), findsOneWidget);
+    });
+
+    testWidgets('finishing the intro shows the value at once', (t) async {
+      await playIn(t, EntranceMode.lively, '₺28.400');
+      expect(wheels, findsWidgets);
+      hostKey.currentState!.finish();
+      await t.pump();
+      expect(wheels, findsNothing);
+      expect(find.text('₺28.400'), findsOneWidget);
+    });
+
     testWidgets('hidden amounts do not roll in', (t) async {
       await playIn(t, EntranceMode.lively, '₺•••');
       expect(wheels, findsNothing);

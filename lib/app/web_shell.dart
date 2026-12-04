@@ -222,7 +222,12 @@ class _SidePagesState extends State<_SidePages> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final (i, item) in widget.items.indexed)
-              KeyedSubtree(key: _keys[i], child: item),
+              // The gap sits outside the measured box, so the pill is as
+              // tall as the item.
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: KeyedSubtree(key: _keys[i], child: item),
+              ),
           ],
         ),
       ],
@@ -254,61 +259,57 @@ class _SideItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = selected ? c.accent : c.text;
-    // The 2 px gap is outside the item, so the pill matches the item.
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: MergeSemantics(
-        child: Semantics(
-          selected: selected,
-          child: Pressable(
-            onTap: onTap,
-            haptic: selected ? null : Haptic.select,
-            borderRadius: BorderRadius.circular(Radii.field),
-            insetRing: true,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Radii.field),
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 19, color: color),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: walletText(
-                        context,
-                        14,
-                        weight: FontWeight.w500,
-                        color: color,
-                      ),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: Pressable(
+          onTap: onTap,
+          haptic: selected ? null : Haptic.select,
+          borderRadius: BorderRadius.circular(Radii.field),
+          insetRing: true,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.field),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 19, color: color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: walletText(
+                      context,
+                      14,
+                      weight: FontWeight.w500,
+                      color: color,
                     ),
                   ),
-                  if (dot)
-                    Container(
-                      key: const Key('walletDot'),
-                      width: 8,
-                      height: 8,
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: c.dangerBar,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ExcludeSemantics(
-                    child: Text(
-                      shortcut,
-                      maxLines: 1,
-                      style: walletText(context, 11, color: c.muted),
+                ),
+                if (dot)
+                  Container(
+                    key: const Key('walletDot'),
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: c.dangerBar,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ],
-              ),
+                ExcludeSemantics(
+                  child: Text(
+                    shortcut,
+                    maxLines: 1,
+                    style: walletText(context, 11, color: c.muted),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
