@@ -212,7 +212,7 @@ void main() {
     for (final (label, sentence) in [
       ('Hareketler', 'Bu ayda kayıt yok.'),
       ('Cüzdan', 'Henüz kart eklemedin.'),
-      ('Bütçe', 'Henüz bütçe sınırı yok.'),
+      ('Bütçe', 'Harcamalara sınır koy, ilerlemesi burada görünsün.'),
       ('Özet', 'Bu ay kalan'),
     ]) {
       await t.tap(tab(label));

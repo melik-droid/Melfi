@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:melfi/design/design.dart';
+import 'package:melfi/features/budget/budget_screen.dart';
 
 import '../../support/ledger.dart';
 import '../../support/web.dart';
@@ -23,8 +23,8 @@ void main() {
   );
 
   Finder card(String id) => find.ancestor(
-    of: find.byKey(Key('budgetBar-$id')),
-    matching: find.byType(MCard),
+    of: find.byKey(Key('budgetRing-$id')),
+    matching: find.byType(BudgetCategoryTile),
   );
 
   Future<void> open(
@@ -41,26 +41,31 @@ void main() {
     moves: moves(),
   );
 
-  testWidgets('budget lines sit side by side at 1280', (t) async {
+  testWidgets('three category columns beside Bütçesiz', (t) async {
     await open(t);
     final a = t.getRect(card('market'));
     final b = t.getRect(card('yemek'));
     final c = t.getRect(card('ulasim'));
+    final total = t.getRect(find.byKey(const Key('budgetTotal')));
+    final side = t.getRect(find.byKey(const Key('unbudgetedTray')));
     expect(b.top, a.top);
+    expect(c.top, a.top);
     expect(b.left, moreOrLessEquals(a.right + 12));
-    expect(c.top, greaterThan(a.bottom));
-    expect(a.width, greaterThanOrEqualTo(340));
-    // The total spans both columns, and adding stays offered.
-    final total = t.getRect(find.byKey(const Key('budgetTotalBar')));
-    expect(total.width, greaterThan(a.width * 1.5));
-    expect(find.text('Sınır ekle'), findsOneWidget);
+    expect(a.top, moreOrLessEquals(total.bottom + 12));
+    expect(side.left, greaterThan(c.right));
+    expect(side.top, total.top);
   });
 
-  testWidgets('one column when 340 does not fit twice', (t) async {
-    await open(t, size: const Size(800, 900));
+  testWidgets('a narrow web page stacks like the phone', (t) async {
+    await open(t, size: const Size(800, 1400));
+    final a = t.getRect(card('market'));
+    final b = t.getRect(card('yemek'));
+    final c = t.getRect(card('ulasim'));
+    expect(b.top, a.top);
+    expect(c.top, greaterThan(a.bottom));
     expect(
-      t.getRect(card('yemek')).top,
-      greaterThan(t.getRect(card('market')).bottom),
+      t.getRect(find.byKey(const Key('unbudgetedTray'))).top,
+      greaterThan(c.bottom),
     );
   });
 
@@ -80,7 +85,7 @@ void main() {
     );
     expect(
       t.getTopRight(amount).dx,
-      moreOrLessEquals(t.getTopRight(card('yemek')).dx - 14, epsilon: 2),
+      lessThanOrEqualTo(t.getTopRight(card('yemek')).dx - 14 + 0.5),
     );
   });
 

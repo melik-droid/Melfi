@@ -143,6 +143,15 @@ void main() {
   ShareBar bar(WidgetTester t, String key) =>
       t.widget<ShareBar>(find.byKey(Key(key)));
 
+  MeterRing ring(WidgetTester t, String id) =>
+      t.widget<MeterRing>(find.byKey(Key('budgetRing-$id')));
+
+  MeterBar total(WidgetTester t) =>
+      t.widget<MeterBar>(find.byKey(const Key('budgetTotalBar')));
+
+  final unbudgeted = find.byKey(const Key('unbudgetedTray'));
+  Finder inUnbudgeted(Finder f) => find.descendant(of: unbudgeted, matching: f);
+
   bool enabled(WidgetTester t, String label) =>
       t.widget<MButton>(find.widgetWithText(MButton, label)).onPressed != null;
 
@@ -198,15 +207,18 @@ void main() {
       expect(find.text('Yemek'), findsOneWidget);
       expect(find.text('₺450 / ₺300'), findsOneWidget);
       expect(find.text('₺150 aşıldı'), findsOneWidget);
-      expect(find.text('Ulaşım'), findsNothing);
-      expect(find.text('Diğer'), findsNothing);
+      // Ulaşım and Diğer have no limit: only in Bütçesiz.
+      expect(find.text('Ulaşım'), findsOneWidget);
+      expect(inUnbudgeted(find.text('Ulaşım')), findsOneWidget);
+      expect(inUnbudgeted(find.text('Diğer')), findsOneWidget);
+      // In reading order: Market, then Yemek beside it.
       expect(
-        t.getTopLeft(find.text('Market')).dy,
-        lessThan(t.getTopLeft(find.text('Yemek')).dy),
+        t.getTopLeft(find.text('Market')).dx,
+        lessThan(t.getTopLeft(find.text('Yemek')).dx),
       );
-      expect(bar(t, 'budgetBar-market').share, closeTo(0.125, 1e-9));
-      expect(bar(t, 'budgetBar-yemek').share, 1);
-      expect(bar(t, 'budgetTotalBar').share, closeTo(145000 / 830000, 1e-9));
+      expect(ring(t, 'market').share, closeTo(0.125, 1e-9));
+      expect(ring(t, 'yemek').share, 1);
+      expect(total(t).share, closeTo(145000 / 830000, 1e-9));
     });
 
     testWidgets('rows take the colour of their state', (t) async {
@@ -216,10 +228,10 @@ void main() {
       expect(colorOf(t, '₺7.000 kaldı'), c.text);
       expect(colorOf(t, '₺10 kaldı'), c.warn);
       expect(colorOf(t, '₺150 aşıldı'), c.danger);
-      expect(bar(t, 'budgetBar-market').color, c.text);
-      expect(bar(t, 'budgetBar-ulasim').color, c.warn);
-      expect(bar(t, 'budgetBar-yemek').color, c.dangerBar);
-      expect(bar(t, 'budgetTotalBar').color, MelfiColors.dark.accent);
+      expect(ring(t, 'market').color, c.text);
+      expect(ring(t, 'ulasim').color, c.warn);
+      expect(ring(t, 'yemek').color, c.dangerBar);
+      expect(total(t).color, c.accent);
     });
 
     testWidgets('the warning threshold comes from the settings', (t) async {
@@ -237,8 +249,8 @@ void main() {
     testWidgets('the total bar turns red once the total is over', (t) async {
       await pumpBudget(t, cats: limited(market: 50000, yemek: 30000));
       expect(find.text('/ ₺800'), findsOneWidget);
-      expect(bar(t, 'budgetTotalBar').color, MelfiColors.dark.dangerBar);
-      expect(bar(t, 'budgetTotalBar').share, 1);
+      expect(total(t).color, MelfiColors.light.dangerBar);
+      expect(total(t).share, 1);
     });
 
     testWidgets('only what Hareketler counts is spent', (t) async {
@@ -324,17 +336,29 @@ void main() {
       expect(find.text('Bu aya dön'), findsOneWidget);
     });
 
-    testWidgets('Sınır ekle shows while an expense category has none', (
-      t,
-    ) async {
+    testWidgets('Bütçesiz lists categories without a limit', (t) async {
       await pumpBudget(t);
-      expect(find.text('Sınır ekle'), findsOneWidget);
-      await tapOn(t, find.text('Sınır ekle'));
-      expect(find.text('Ulaşım'), findsOneWidget);
-      expect(find.text('₺200 harcandı'), findsOneWidget);
+      expect(t.widget<Tile>(unbudgeted).kind, TileKind.tray);
+      expect(inUnbudgeted(find.text('Ulaşım')), findsOneWidget);
+      expect(inUnbudgeted(find.text('₺200')), findsOneWidget);
+      expect(inUnbudgeted(find.text('Bütçe koy')), findsNWidgets(2));
+      expect(find.text('Sınır ekle'), findsNothing);
     });
 
-    testWidgets('no Sınır ekle once every expense category has a limit', (
+    testWidgets("Bütçe koy opens that category's limit", (t) async {
+      await pumpBudget(t);
+      await tapOn(
+        t,
+        find.descendant(
+          of: find.byKey(const Key('setLimit-ulasim')),
+          matching: find.text('Bütçe koy'),
+        ),
+      );
+      expect(find.text('Kasım 2026: ₺200 harcandı'), findsOneWidget);
+      expect(find.text('aylık sınır'), findsOneWidget);
+    });
+
+    testWidgets('no Bütçesiz once every expense category has a limit', (
       t,
     ) async {
       await pumpBudget(
@@ -345,16 +369,81 @@ void main() {
           catRow('maas', name: 'Maaş', kind: 'income'),
         ],
       );
-      expect(find.text('Sınır ekle'), findsNothing);
+      expect(unbudgeted, findsNothing);
     });
 
-    testWidgets('with no limit there is one sentence and a button', (t) async {
+    testWidgets('no limits: a sentence and Bütçe koy in the tray', (t) async {
       await pumpBudget(t, cats: limited(market: null, yemek: null));
-      expect(find.text('Henüz bütçe sınırı yok.'), findsOneWidget);
+      expect(find.byKey(const Key('budgetTotal')), findsNothing);
       expect(find.text('Harcanan'), findsNothing);
+      expect(
+        inUnbudgeted(
+          find.text('Harcamalara sınır koy, ilerlemesi burada görünsün.'),
+        ),
+        findsOneWidget,
+      );
+      // Market, Yemek, Ulaşım and Diğer.
+      expect(inUnbudgeted(find.text('Bütçe koy')), findsNWidgets(4));
       expect(find.text('Kasım 2026'), findsOneWidget);
-      await tapOn(t, find.text('Sınır ekle'));
-      expect(find.text('Market'), findsOneWidget);
+    });
+
+    testWidgets('each category is a tray tile with a ring', (t) async {
+      await pumpBudget(t, cats: limited(ulasim: 21000));
+      final tiles = find.byType(BudgetCategoryTile);
+      expect(tiles, findsNWidgets(3));
+      for (final e in tiles.evaluate()) {
+        final tile = find.descendant(
+          of: find.byWidget(e.widget),
+          matching: find.byType(Tile),
+        );
+        expect(t.widget<Tile>(tile).kind, TileKind.tray);
+        expect(
+          find.descendant(
+            of: find.byWidget(e.widget),
+            matching: find.byType(MeterRing),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('categories come in pairs', (t) async {
+      await pumpBudget(t, cats: limited(ulasim: 21000));
+      final tiles = find.byType(BudgetCategoryTile);
+      final a = t.getRect(tiles.at(0));
+      final b = t.getRect(tiles.at(1));
+      final c = t.getRect(tiles.at(2));
+      expect(b.top, a.top);
+      expect(b.left, greaterThan(a.right));
+      expect(c.top, greaterThan(a.bottom));
+      expect(c.width, greaterThan(a.width * 1.8));
+    });
+
+    testWidgets('the total tile is white with a bar', (t) async {
+      await pumpBudget(t);
+      expect(
+        t.widget<Tile>(find.byKey(const Key('budgetTotal'))).kind,
+        TileKind.plain,
+      );
+      expect(find.byKey(const Key('budgetTotalBar')), findsOneWidget);
+    });
+
+    testWidgets('a month change does not replay the intro', (t) async {
+      await pumpBudget(t);
+      await t.tap(step('Önceki ay'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Opacity &&
+              w.opacity < 1 &&
+              w.child is Transform &&
+              (w.child! as Transform).child is Transform,
+        ),
+        findsNothing,
+      );
+      await t.pumpAndSettle();
     });
 
     testWidgets('a row opens its limit sheet for the viewed month', (t) async {
@@ -382,14 +471,22 @@ void main() {
       expect(textsWithDigits(t), ['Kasım 2026']);
     });
 
-    testWidgets('row figures sit at the right edge', (t) async {
+    testWidgets('tile figures stay inside their tile', (t) async {
       await pumpBudget(t, size: const Size(600, 900));
-      final right = t.getTopRight(find.byKey(const Key('budgetBar-market'))).dx;
-      expect(
-        t.getTopRight(find.text('₺1.000 / ₺8.000')).dx,
-        closeTo(right, 0.5),
-      );
-      expect(t.getTopRight(find.text('₺450 / ₺300')).dx, closeTo(right, 0.5));
+      // Each tile's figures end inside its padding.
+      for (final (id, text) in [
+        ('market', '₺1.000 / ₺8.000'),
+        ('yemek', '₺450 / ₺300'),
+      ]) {
+        final tile = find.ancestor(
+          of: find.byKey(Key('budgetRing-$id')),
+          matching: find.byType(BudgetCategoryTile),
+        );
+        expect(
+          t.getTopRight(find.text(text)).dx,
+          lessThanOrEqualTo(t.getTopRight(tile).dx - 14 + 0.5),
+        );
+      }
     });
 
     testWidgets('no overflow on a small screen with large text', (t) async {
@@ -625,8 +722,13 @@ void main() {
 
     testWidgets('undoing a first limit empties the sheet', (t) async {
       await pumpBudget(t, cats: limited(yemek: null));
-      await tapOn(t, find.text('Sınır ekle'));
-      await tapOn(t, find.text('Yemek'));
+      await tapOn(
+        t,
+        find.descendant(
+          of: find.byKey(const Key('setLimit-yemek')),
+          matching: find.text('Bütçe koy'),
+        ),
+      );
       await keys(t, '9000');
       await tapOn(t, find.text('Kaydet'));
       await tapOn(t, find.text('Yemek'));
