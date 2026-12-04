@@ -652,7 +652,6 @@ void main() {
     );
     expect(inHome(find.text('Nereye gitti')), findsNothing);
     expect(inHome(find.byType(DueStrip)), findsNothing);
-    expect(inHome(find.byType(BalanceRow)), findsNothing);
     expect(inHome(find.byKey(const Key('planCard'))), findsNothing);
   });
 

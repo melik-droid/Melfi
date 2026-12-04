@@ -8,11 +8,8 @@ import '../../design/design.dart';
 import '../debts/loan_form.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/move_mark.dart';
-import '../ledger/move_row.dart';
 import '../wallet/wallet_ui.dart';
-import 'pending_page.dart';
 import 'recurring_model.dart';
-import 'rules_page.dart';
 
 String _signed(AppPrefs prefs, int kurus) =>
     prefs.money(kurus, plusSign: kurus > 0);
@@ -22,37 +19,6 @@ int _signedAmount(RuleView v) =>
 
 bool _isTomorrow(DateTime day, DateTime today) =>
     day == DateTime(today.year, today.month, today.day + 1);
-
-/// Özet's list of records waiting for confirmation.
-class PendingList extends ConsumerWidget {
-  const PendingList({super.key, required this.views});
-
-  final List<MoveView> views;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Semantics(
-        header: true,
-        child: Text(
-          'Bekleyen',
-          style: walletText(context, 15, weight: FontWeight.w600),
-        ),
-      ),
-      const SizedBox(height: 8),
-      MoveList([
-        for (final v in views)
-          MoveRow(
-            view: v,
-            sub:
-                '${shortDate(v.move.date, today: ref.watch(todayProvider))} · ${v.meta}',
-            onTap: () => openPending(context, v.move.id),
-          ),
-      ]),
-    ],
-  );
-}
 
 /// Hareketler's dashed group of what is written next.
 class UpcomingGroup extends ConsumerWidget {
@@ -178,77 +144,6 @@ class UpcomingGroup extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Özet's row naming what is written next; it opens the list.
-class NextRuleRow extends ConsumerWidget {
-  const NextRuleRow({super.key, required this.rules});
-
-  final List<RuleView> rules;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final prefs = ref.watch(prefsProvider);
-    final today = ref.watch(todayProvider);
-    final c = context.colors;
-    final day = rules.first.next!;
-    final name = rules.length == 1
-        ? rules.first.rule.name
-        : '${rules.first.rule.name} +${rules.length - 1}';
-    final when = _isTomorrow(day, today)
-        ? 'Yarın'
-        : shortDate(day, today: today);
-    final sum = rules.fold(0, (s, v) => s + _signedAmount(v));
-
-    return MergeSemantics(
-      child: Pressable(
-        insetRing: true,
-        onTap: () => showMelfiSheet<void>(context, rulesPage()),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: LayoutBuilder(
-            builder: (context, box) => Row(
-              children: [
-                Icon(Lu.repeat, size: 18, color: c.muted),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: walletText(context, 14, weight: FontWeight.w500),
-                      ),
-                      Text(
-                        'Sıradaki tekrarlayan · $when',
-                        style: walletText(context, 12, color: c.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      _signed(prefs, sum),
-                      maxLines: 1,
-                      style: walletText(context, 14, weight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
