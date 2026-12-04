@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,76 +69,170 @@ class WebSidebar extends ConsumerWidget {
     final urgent = ref.watch(
       walletProvider.select((w) => w.value?.hasUrgent ?? false),
     );
-    return Container(
-      key: const Key('sidebar'),
-      width: 220,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-      decoration: BoxDecoration(
-        color: c.card,
-        border: Border(right: BorderSide(color: c.line)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 18),
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/brand/mark-${dark ? 'dark' : 'light'}.png',
-                  width: 28,
-                  height: 28,
-                  excludeFromSemantics: true,
-                ),
-                const SizedBox(width: 9),
-                Flexible(
-                  child: Text(
-                    'Melfi',
-                    maxLines: 1,
-                    style: walletText(context, 18, weight: FontWeight.w600),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      child: Container(
+        key: const Key('sidebar'),
+        width: 220,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        decoration: BoxDecoration(
+          color: c.tray,
+          borderRadius: BorderRadius.circular(Radii.tile),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 18),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/brand/mark-${dark ? 'dark' : 'light'}.png',
+                    width: 28,
+                    height: 28,
+                    excludeFromSemantics: true,
                   ),
-                ),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      'Melfi',
+                      maxLines: 1,
+                      style: walletText(context, 18, weight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  _SidePages(
+                    selected: shell.currentIndex,
+                    items: [
+                      for (final (index, (_, label, icon, key))
+                          in webPages.indexed)
+                        _SideItem(
+                          key: ValueKey('sideItem$index'),
+                          label: label,
+                          icon: icon,
+                          shortcut: 'G $key',
+                          selected: index == shell.currentIndex,
+                          dot: index == _walletPage && urgent,
+                          onTap: () => selectTab(ref, shell, index),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            MSegmented<Brightness>(
+              semanticLabel: 'Tema',
+              segments: const [
+                MSegment(Brightness.light, 'Açık'),
+                MSegment(Brightness.dark, 'Koyu'),
               ],
+              value: Theme.of(context).brightness,
+              onChanged: (next) => ref
+                  .read(prefsProvider.notifier)
+                  .setThemeMode(
+                    next == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The page list, with one pill behind the selected page that slides to the
+/// next one chosen.
+class _SidePages extends StatefulWidget {
+  const _SidePages({required this.selected, required this.items});
+
+  final int selected;
+  final List<Widget> items;
+
+  @override
+  State<_SidePages> createState() => _SidePagesState();
+}
+
+class _SidePagesState extends State<_SidePages> {
+  final _stack = GlobalKey();
+  List<GlobalKey> _keys = const [];
+
+  /// Each item's place in the list, measured after layout.
+  List<Rect> _rects = const [];
+
+  void _measure(Duration _) {
+    if (!mounted) return;
+    final stack = _stack.currentContext?.findRenderObject() as RenderBox?;
+    if (stack == null) return;
+    final rects = [
+      for (final key in _keys)
+        if (key.currentContext?.findRenderObject() case final RenderBox box)
+          box.localToGlobal(Offset.zero, ancestor: stack) & box.size,
+    ];
+    if (!listEquals(rects, _rects)) setState(() => _rects = rects);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_keys.length != widget.items.length) {
+      _keys = [for (final _ in widget.items) GlobalKey()];
+    }
+    WidgetsBinding.instance.addPostFrameCallback(_measure);
+    final c = context.colors;
+    final light = Theme.of(context).brightness == Brightness.light;
+    final rect = widget.selected < _rects.length
+        ? _rects[widget.selected]
+        : null;
+    return Stack(
+      key: _stack,
+      children: [
+        if (rect != null)
+          AnimatedPositioned(
+            key: const Key('sidePill'),
+            duration: context.reduceMotion ? Duration.zero : Motion.segment,
+            curve: Motion.curve,
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.inner,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: light
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x0F16171B),
+                          offset: Offset(0, 1),
+                          blurRadius: 2,
+                        ),
+                      ]
+                    : null,
+                border: light ? null : Border.all(color: c.tileLine),
+              ),
             ),
           ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                for (final (index, (_, label, icon, key)) in webPages.indexed)
-                  _SideItem(
-                    label: label,
-                    icon: icon,
-                    shortcut: 'G $key',
-                    selected: index == shell.currentIndex,
-                    dot: index == _walletPage && urgent,
-                    onTap: () => selectTab(ref, shell, index),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          MSegmented<Brightness>(
-            semanticLabel: 'Tema',
-            segments: const [
-              MSegment(Brightness.light, 'Açık'),
-              MSegment(Brightness.dark, 'Koyu'),
-            ],
-            value: Theme.of(context).brightness,
-            onChanged: (next) => ref
-                .read(prefsProvider.notifier)
-                .setThemeMode(
-                  next == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
-                ),
-          ),
-        ],
-      ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, item) in widget.items.indexed)
+              KeyedSubtree(key: _keys[i], child: item),
+          ],
+        ),
+      ],
     );
   }
 }
 
 class _SideItem extends StatelessWidget {
   const _SideItem({
+    super.key,
     required this.label,
     required this.icon,
     required this.shortcut,
@@ -159,6 +254,7 @@ class _SideItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = selected ? c.accent : c.text;
+    // The 2 px gap is outside the item, so the pill matches the item.
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: MergeSemantics(
@@ -173,7 +269,6 @@ class _SideItem extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: selected ? c.accentSoft : null,
                 borderRadius: BorderRadius.circular(Radii.field),
               ),
               child: Row(

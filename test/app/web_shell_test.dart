@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
 
 import '../support/ledger.dart';
@@ -211,5 +212,66 @@ void main() {
       await go(t, label);
       expect(t.takeException(), isNull, reason: label);
     }
+  });
+
+  group('the sidebar tray', () {
+    Finder item(int i) => find.byKey(ValueKey('sideItem$i'));
+    final pill = find.byKey(const Key('sidePill'));
+
+    testWidgets('the sidebar is a tray', (t) async {
+      await pumpWebApp(t);
+      final box = t.widget<Container>(find.byKey(sidebar));
+      final d = box.decoration! as BoxDecoration;
+      final c = MelfiColors.light;
+      expect(d.color, c.tray);
+      expect(d.borderRadius, BorderRadius.circular(Radii.tile));
+      expect(d.border, isNull);
+      final rect = t.getRect(find.byKey(sidebar));
+      expect(rect.left, 12);
+      expect(rect.top, 12);
+      expect(rect.bottom, 800 - 12);
+    });
+
+    testWidgets('the selected pill slides to the chosen page', (t) async {
+      await pumpWebApp(t);
+      await t.pumpAndSettle();
+      final from = t.getTopLeft(item(0)).dy;
+      final to = t.getTopLeft(item(1)).dy;
+      expect(t.getTopLeft(pill).dy, from);
+      await t.tap(side('Hareketler'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      final mid = t.getTopLeft(pill).dy;
+      expect(mid, greaterThan(from));
+      expect(mid, lessThan(to));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(pill).dy, to);
+      expect(
+        t
+            .widget<DecoratedBox>(
+              find
+                  .descendant(of: pill, matching: find.byType(DecoratedBox))
+                  .first,
+            )
+            .decoration,
+        isA<BoxDecoration>().having(
+          (d) => d.color,
+          'color',
+          MelfiColors.light.inner,
+        ),
+      );
+    });
+
+    testWidgets('the pill jumps with reduced motion', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pumpWebApp(t);
+      await t.pumpAndSettle();
+      await t.tap(side('Hareketler'));
+      await t.pump();
+      await t.pump();
+      expect(t.getTopLeft(pill).dy, t.getTopLeft(item(1)).dy);
+    });
   });
 }
