@@ -208,12 +208,12 @@ void main() {
 
   testWidgets('four tabs switch screens', (t) async {
     await pumpApp(t);
-    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ay kalan'), findsOneWidget);
     for (final (label, sentence) in [
       ('Hareketler', 'Bu ayda kayıt yok.'),
       ('Cüzdan', 'Henüz kart eklemedin.'),
       ('Bütçe', 'Henüz bütçe sınırı yok.'),
-      ('Özet', 'Bu ayda kayıt yok.'),
+      ('Özet', 'Bu ay kalan'),
     ]) {
       await t.tap(tab(label));
       await t.pumpAndSettle();
@@ -232,8 +232,8 @@ void main() {
 
   testWidgets('an unknown address opens Özet', (t) async {
     await pumpApp(t, location: '/yok');
-    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
     expect(find.text('Bu ay kalan'), findsOneWidget);
+    expect(find.text('Gider ekle'), findsOneWidget);
   });
 
   testWidgets('the logo follows the theme', (t) async {
@@ -324,7 +324,7 @@ void main() {
 
   testWidgets('content is at most 560 wide on a wide screen', (t) async {
     await pumpApp(t, size: const Size(1200, 900));
-    final text = find.text('Bu ayda kayıt yok.');
+    final text = find.text('Bu ay kalan');
     final screen = find.ancestor(of: text, matching: find.byType(ListView));
     expect(t.getSize(screen).width, 560);
     expect(t.getCenter(screen).dx, 600);

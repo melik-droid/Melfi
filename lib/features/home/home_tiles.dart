@@ -38,23 +38,26 @@ class _Head extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final trailing = this.trailing;
+    final head = Semantics(
+      header: true,
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: walletText(context, 13, color: c.muted),
+      ),
+    );
+    if (trailing == null) {
+      return Align(alignment: AlignmentDirectional.centerStart, child: head);
+    }
+    // Each side may take up to half the row; the trailing part sits at the
+    // right edge.
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: walletText(context, 13, color: c.muted),
-            ),
-          ),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          Flexible(child: trailing),
-        ],
+        Flexible(child: head),
+        const SizedBox(width: 8),
+        Flexible(child: trailing),
       ],
     );
   }
@@ -395,6 +398,8 @@ class CardsTile extends StatefulWidget {
     required this.today,
     required this.onOpen,
     required this.stack,
+    this.onAll,
+    this.warn = true,
     this.order,
   });
 
@@ -404,6 +409,13 @@ class CardsTile extends StatefulWidget {
 
   /// Shows a card in Cüzdan.
   final void Function(String id) onOpen;
+
+  /// Shows all cards in Cüzdan, from the debt at the title's right.
+  final VoidCallback? onAll;
+
+  /// Whether the payment warnings show: they speak about now, so a past
+  /// month leaves them out.
+  final bool warn;
 
   /// The web's stacked cards; the phone has a strip.
   final bool stack;
@@ -426,7 +438,7 @@ class _CardsTileState extends State<CardsTile> {
   void _pay(BuildContext context) {
     final wallet = widget.wallet;
     final target =
-        wallet.warnings.firstOrNull ??
+        (widget.warn ? wallet.warnings.firstOrNull : null) ??
         (widget.stack ? _frontCard : wallet.cards.firstOrNull);
     if (target == null) return;
     if (target.due.status == DueStatus.ask) {
@@ -452,6 +464,11 @@ class _CardsTileState extends State<CardsTile> {
             'Kartlar',
             trailing: cards.isEmpty
                 ? null
+                : widget.onAll != null
+                ? _Link(
+                    'Borç ${prefs.money(wallet.totalDebt)}',
+                    onTap: widget.onAll!,
+                  )
                 : Text(
                     'Borç ${prefs.money(wallet.totalDebt)}',
                     maxLines: 1,
@@ -472,7 +489,8 @@ class _CardsTileState extends State<CardsTile> {
               _stack(context)
             else
               CardsStrip(cards: cards, prefs: prefs, onOpen: widget.onOpen),
-            for (final v in wallet.warnings) ...[
+            for (final v
+                in widget.warn ? wallet.warnings : const <CardView>[]) ...[
               const SizedBox(height: 8),
               _warning(context, v),
             ],
@@ -499,9 +517,20 @@ class _CardsTileState extends State<CardsTile> {
           color: dueFill(c, v.due, c.accentSoft),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          dueTitle(v, widget.today),
-          style: walletText(context, 13, weight: FontWeight.w600),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              dueTitle(v, widget.today),
+              style: walletText(context, 13, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              dueSub(v, widget.prefs, widget.today),
+              style: walletText(context, 12, color: c.muted),
+            ),
+          ],
         ),
       ),
     );

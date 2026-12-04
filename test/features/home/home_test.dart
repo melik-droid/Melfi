@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,9 +12,10 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/budget/budget_screen.dart';
-import 'package:melfi/features/wallet/wallet_ui.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/home/home_parts.dart';
+import 'package:melfi/features/home/home_tiles.dart';
+import 'package:melfi/features/payments/due_widgets.dart';
 import 'package:melfi/features/home/month_chart.dart';
 import 'package:melfi/features/home/month_tile.dart';
 import 'package:melfi/features/home/home_screen.dart';
@@ -123,6 +126,9 @@ void main() {
     String location = '/',
     List<Category>? categories,
     List<RecurringRule>? rules,
+    List<Movement> pending = const [],
+    FakeMoves? fakeMoves,
+    bool settle = true,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -141,15 +147,18 @@ void main() {
             prefs: prefs,
             clock: clock,
             wallet: wallet ?? walletWith(),
-            moves: FakeMoves(moves: moves),
+            moves: fakeMoves ?? FakeMoves(moves: moves),
             categories: FakeCategories(categories: categories),
-            recurring: FakeRecurring(rules: rules ?? const []),
+            recurring: FakeRecurring(
+              rules: rules ?? const [],
+              pending: pending,
+            ),
           ),
         ],
         child: MelfiApp(router: router),
       ),
     );
-    await t.pumpAndSettle();
+    if (settle) await t.pumpAndSettle();
     return ProviderScope.containerOf(t.element(find.byType(HomeScreen)));
   }
 
@@ -457,12 +466,12 @@ void main() {
     });
   });
 
-  testWidgets('the balance row opens Hesaplar', (t) async {
+  testWidgets('the accounts tile opens Hesaplar', (t) async {
     await pumpHome(t);
-    expect(find.text('Hesaplarda toplam'), findsOneWidget);
+    expect(find.text('Hesaplarda'), findsOneWidget);
     expect(find.text('₺12.950'), findsOneWidget);
-    expect(find.text('Maaş hesabı ₺12.500 · Nakit ₺450'), findsOneWidget);
-    await t.tap(find.text('Hesaplarda toplam'));
+    expect(find.text('Maaş hesabı'), findsOneWidget);
+    await t.tap(find.text('Hesaplarda'));
     await t.pumpAndSettle();
     expect(find.text('Toplam bakiye'), findsOneWidget);
     expect(find.text('Toplam borç'), findsNothing);
@@ -470,8 +479,10 @@ void main() {
 
   testWidgets('a card opens in Cüzdan, selected', (t) async {
     await pumpHome(t, wallet: walletWith(cards: 2));
+    await t.ensureVisible(find.byType(MiniCard).last);
+    await t.pumpAndSettle();
     expect(find.text('Kartlar'), findsOneWidget);
-    expect(find.text('Cüzdan · borç ₺12.000'), findsOneWidget);
+    expect(find.text('Borç ₺12.000'), findsOneWidget);
     expect(find.byType(MiniCard), findsNWidgets(2));
     await t.tap(find.byType(MiniCard).last);
     await t.pumpAndSettle();
@@ -481,26 +492,31 @@ void main() {
 
   testWidgets('a card tap clicks once', (t) async {
     await pumpHome(t, wallet: walletWith(cards: 2));
+    await t.ensureVisible(find.byType(MiniCard).last);
+    await t.pumpAndSettle();
     final log = recordHaptics(t);
     await t.tap(find.byType(MiniCard).last);
     await t.pumpAndSettle();
     expect(log, ['selectionClick']);
   });
 
-  testWidgets('Cüzdan · borç opens all cards', (t) async {
+  testWidgets('the debt by Kartlar opens all cards', (t) async {
     final container = await pumpHome(t, wallet: walletWith(cards: 2));
     container.read(walletViewProvider.notifier).showCard('max');
-    await t.tap(find.text('Cüzdan · borç ₺12.000'));
+    await t.ensureVisible(find.text('Borç ₺12.000'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Borç ₺12.000'));
     await t.pumpAndSettle();
     expect(find.text('Toplam borç'), findsOneWidget);
     expect(find.text('Tüm kartlar'), findsNothing);
   });
 
-  testWidgets('no cards, no card strip', (t) async {
+  testWidgets('no cards offers Kart ekle', (t) async {
     await pumpHome(t, wallet: testWallet());
-    expect(find.text('Kartlar'), findsNothing);
+    expect(find.text('Kartlar'), findsOneWidget);
+    expect(find.text('Kart ekle'), findsOneWidget);
     expect(find.byType(MiniCard), findsNothing);
-    expect(find.textContaining('Cüzdan · borç'), findsNothing);
+    expect(find.textContaining('Borç'), findsNothing);
   });
 
   testWidgets('mini cards show name, digits, debt and use', (t) async {
@@ -521,6 +537,8 @@ void main() {
   testWidgets('the card strip drags with a mouse', (t) async {
     await pumpHome(t, wallet: walletWith(cards: 3));
     final first = find.byType(MiniCard).first;
+    await t.ensureVisible(first);
+    await t.pumpAndSettle();
     final before = t.getTopLeft(first).dx;
     final gesture = await t.startGesture(
       t.getCenter(first),
@@ -533,40 +551,19 @@ void main() {
     expect(t.getTopLeft(first).dx, lessThan(before - 50));
   });
 
-  testWidgets('recent shows the first four; Tümü opens Hareketler', (t) async {
-    await pumpHome(
-      t,
-      // Tall enough for the list under the cards to be built.
-      size: const Size(390, 1400),
-      moves: [
-        ...novemberMoves(),
-        mv(
-          'extra',
-          amount: 5000,
-          date: DateTime(2026, 11, 20),
-          note: 'Taksi',
-          category: 'ulasim',
-          account: 'is',
-        ),
-      ],
-    );
-    expect(find.text('Son hareketler'), findsOneWidget);
-    expect(find.byType(MoveRow), findsNWidgets(4));
+  testWidgets("Bugün shows today's rows; Tümü opens Hareketler", (t) async {
+    await pumpHome(t, size: const Size(390, 2000), moves: novemberMoves());
+    expect(find.text('Bugün'), findsOneWidget);
+    expect(find.byType(MoveRow), findsOneWidget);
     expect(find.text('Kahve'), findsOneWidget);
-    expect(find.text('Taksi'), findsOneWidget);
-    expect(find.text('Fatura'), findsOneWidget);
-    expect(find.text('Migros'), findsOneWidget);
-    expect(find.text('Maaş'), findsNothing);
+    expect(find.text('Migros'), findsNothing);
 
-    await t.ensureVisible(find.text('Migros'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Migros'));
+    await t.tap(find.text('Kahve'));
     await t.pumpAndSettle();
     expect(find.text('Ayrıntı'), findsOneWidget);
     await t.tapAt(const Offset(195, 20));
     await t.pumpAndSettle();
 
-    await t.ensureVisible(find.text('Tümü'));
     await t.tap(find.text('Tümü'));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
@@ -633,30 +630,33 @@ void main() {
     await pumpHome(t, wallet: testWallet());
     expect(heroText(t), '₺0');
     expect(find.textContaining('göre'), findsNothing);
-    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('Bugün kayıt yok.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byType(MoveRow), findsNothing);
-    expect(find.text('Kartlar'), findsNothing);
+    expect(find.text('Kart ekle'), findsOneWidget);
+    expect(
+      find.text('Harcamalara sınır koy, burada görünsün.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('nothing from later stages', (t) async {
+  testWidgets('the phone has none of the web-only parts', (t) async {
     await pumpHome(
       t,
+      size: const Size(390, 2400),
       moves: [...novemberMoves(), ...octoberMoves()],
       wallet: walletWith(),
     );
-    for (final text in [
-      'Ödeme gir',
-      'Bütçe',
-      'Sıradaki tekrarlayan',
-      'Tekrarlayan',
-    ]) {
-      expect(inHome(find.text(text)), findsNothing, reason: text);
-    }
-    expect(inHome(find.textContaining('Bütçe')), findsNothing);
+    expect(inHome(find.text('Nereye gitti')), findsNothing);
+    expect(inHome(find.byType(DueStrip)), findsNothing);
+    expect(inHome(find.byType(BalanceRow)), findsNothing);
+    expect(inHome(find.byKey(const Key('planCard'))), findsNothing);
   });
 
-  testWidgets('the month tile and the balance chevron sit at the right edge '
-      'with short text', (t) async {
+  testWidgets('the tiles and their links sit at the right edge', (t) async {
     await pumpHome(
       t,
       size: const Size(600, 1100),
@@ -681,26 +681,23 @@ void main() {
       closeTo(tileRight - 18, 1),
     );
 
-    final balanceRight = t.getTopRight(find.byType(BalanceRow)).dx;
-    expect(balanceRight, closeTo(screenRight - 20, 1));
+    final cardsRight = t.getTopRight(find.byType(CardsTile)).dx;
+    expect(cardsRight, closeTo(screenRight - 20, 1));
     expect(
-      t
-          .getTopRight(
-            find.descendant(
-              of: find.byType(BalanceRow),
-              matching: find.byIcon(Lu.chevronRight),
-            ),
-          )
-          .dx,
-      closeTo(balanceRight - 15, 1),
+      t.getTopRight(find.text('Borç ₺6.000')).dx,
+      closeTo(cardsRight - 18 - 4, 1),
+    );
+    // The budget tile ends at the right edge beside the accounts.
+    expect(
+      t.getTopRight(find.byType(BudgetTile)).dx,
+      closeTo(screenRight - 20, 1),
     );
 
     await t.ensureVisible(find.text('Tümü'));
     await t.pumpAndSettle();
-    expect(t.getTopRight(find.text('Tümü')).dx, closeTo(screenRight - 20, 1));
     expect(
-      t.getTopRight(find.text('Cüzdan · borç ₺6.000')).dx,
-      closeTo(screenRight - 20, 1),
+      t.getTopRight(find.text('Tümü')).dx,
+      closeTo(t.getTopRight(find.byType(TodayTile)).dx - 18 - 4, 1),
     );
   });
 
@@ -799,7 +796,7 @@ void main() {
       );
       expect(
         t.getTopLeft(find.text('Kasım özeti')).dy,
-        lessThan(t.getTopLeft(find.text('Son hareketler')).dy),
+        greaterThan(t.getTopLeft(find.text('Bugün')).dy),
       );
       await t.tap(find.text('Kasım özeti'));
       await t.pumpAndSettle();
@@ -828,7 +825,7 @@ void main() {
     });
   });
 
-  group('budget card', () {
+  group('budget and next tiles', () {
     /// November spends ₺1.000 in Market, ₺450 in Yemek and ₺1.500 in Diğer.
     List<Category> limits({int? market, int? yemek, int? other}) => [
       catRow('market', name: 'Market', order: 0, limit: market),
@@ -838,77 +835,40 @@ void main() {
     ];
 
     final netflix = rec('netflix', name: 'Netflix', amount: 22999, day: 1);
+    final spotify = rec('spotify', name: 'Spotify', amount: 5999, day: 3);
+    final gym = rec('gym', name: 'Spor', amount: 90000, day: 9);
 
-    Finder card() => find.byKey(const Key('planCard'));
+    Finder inTile(Type type, Finder f) =>
+        find.descendant(of: find.byType(type), matching: f);
 
-    Finder inCard(Finder f) => find.descendant(of: card(), matching: f);
-
-    Future<void> reveal(WidgetTester t) async {
+    Future<void> reveal(WidgetTester t, Type type) async {
       await t.scrollUntilVisible(
-        card(),
+        find.byType(type),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await t.ensureVisible(card());
+      await t.ensureVisible(find.byType(type));
       await t.pumpAndSettle();
     }
 
-    ShareBar budgetBar(WidgetTester t) =>
-        t.widget<ShareBar>(find.byKey(const Key('homeBudgetBar')));
-
-    Color? colorOf(WidgetTester t, String text) =>
-        t.widget<Text>(find.text(text)).style?.color;
-
-    testWidgets('sums the limited categories and says all is well', (t) async {
+    testWidgets('rings for the limited categories, overs first', (t) async {
       await pumpHome(
         t,
         moves: novemberMoves(),
-        categories: limits(market: 800000, yemek: 300000),
+        categories: limits(market: 80000, yemek: 300000, other: 800000),
       );
-      await reveal(t);
-      expect(inCard(find.text('Bütçe')), findsOneWidget);
-      expect(inCard(find.text('₺1.450 / ₺11.000')), findsOneWidget);
+      await reveal(t, BudgetTile);
+      expect(inTile(BudgetTile, find.byType(MeterRing)), findsNWidgets(3));
       expect(
-        inCard(find.text('Tüm kategoriler sınırın içinde')),
-        findsOneWidget,
+        t.getCenter(inTile(BudgetTile, find.text('Market'))).dx,
+        lessThan(t.getCenter(inTile(BudgetTile, find.text('Diğer'))).dx),
       );
+      expect(inTile(BudgetTile, find.text('1 bütçe aşıldı')), findsOneWidget);
+      // The accounts share the row.
       expect(
-        colorOf(t, 'Tüm kategoriler sınırın içinde'),
-        MelfiColors.light.muted,
+        t.getTopLeft(find.byType(BudgetTile)).dy,
+        t.getTopLeft(find.byType(AccountsTile)).dy,
       );
-      expect(budgetBar(t).share, closeTo(145000 / 1100000, 1e-9));
-      expect(budgetBar(t).color, MelfiColors.light.text);
-      expect(find.textContaining('Sıradaki tekrarlayan'), findsNothing);
-    });
-
-    testWidgets('names the categories near their limit', (t) async {
-      await pumpHome(
-        t,
-        moves: novemberMoves(),
-        categories: limits(market: 105000, yemek: 50000),
-      );
-      await reveal(t);
-      const note = 'Market, Yemek sınıra yaklaşıyor';
-      expect(inCard(find.text(note)), findsOneWidget);
-      expect(colorOf(t, note), MelfiColors.light.warn);
-    });
-
-    testWidgets('names every category over its limit, before the near ones', (
-      t,
-    ) async {
-      await pumpHome(
-        t,
-        moves: novemberMoves(),
-        categories: limits(market: 80000, yemek: 30000, other: 155000),
-      );
-      await reveal(t);
-      const note = 'Market ₺200 aşıldı · Yemek ₺150 aşıldı';
-      expect(inCard(find.text(note)), findsOneWidget);
-      expect(colorOf(t, note), MelfiColors.light.danger);
-      expect(inCard(find.textContaining('yaklaşıyor')), findsNothing);
-      // ₺2.950 of ₺2.650.
-      expect(budgetBar(t).color, MelfiColors.light.dangerBar);
-      expect(budgetBar(t).share, 1);
     });
 
     testWidgets('a tap opens the Bütçe tab', (t) async {
@@ -917,102 +877,174 @@ void main() {
         moves: novemberMoves(),
         categories: limits(market: 800000),
       );
-      await reveal(t);
-      await t.tap(inCard(find.text('Bütçe')));
+      await reveal(t, BudgetTile);
+      await t.tap(inTile(BudgetTile, find.text('Market')));
       await t.pumpAndSettle();
       expect(find.byType(BudgetScreen), findsOneWidget);
       expect(find.text('Harcanan'), findsOneWidget);
     });
 
-    testWidgets('shares its card with the next rule, which opens the list', (
-      t,
-    ) async {
-      await pumpHome(
-        t,
-        moves: novemberMoves(),
-        categories: limits(market: 800000),
-        rules: [netflix],
-      );
-      await reveal(t);
-      expect(inCard(find.text('Bütçe')), findsOneWidget);
-      expect(inCard(find.text('Netflix')), findsOneWidget);
-      expect(inCard(find.text('Sıradaki tekrarlayan · Yarın')), findsOneWidget);
+    testWidgets('without a limit it offers Bütçe koy', (t) async {
+      await pumpHome(t, moves: novemberMoves());
+      await reveal(t, BudgetTile);
+      await t.tap(find.text('Bütçe koy'));
+      await t.pumpAndSettle();
+      expect(find.byType(BudgetScreen), findsOneWidget);
+    });
+
+    testWidgets('the next two rules sit beside the summary', (t) async {
+      await pumpHome(t, moves: novemberMoves(), rules: [gym, spotify, netflix]);
+      await reveal(t, NextTile);
+      expect(inTile(NextTile, find.text('Netflix')), findsOneWidget);
+      expect(inTile(NextTile, find.text('Yarın')), findsOneWidget);
+      expect(inTile(NextTile, find.text('Spotify')), findsOneWidget);
+      expect(inTile(NextTile, find.text('Spor')), findsNothing);
       expect(
-        t.getTopLeft(find.text('Netflix')).dy,
-        greaterThan(t.getTopLeft(inCard(find.text('Bütçe'))).dy),
+        t.getTopLeft(find.byType(NextTile)).dy,
+        t.getTopLeft(find.byType(RecapTile)).dy,
       );
       await t.tap(find.text('Netflix'));
       await t.pumpAndSettle();
       expect(find.text('Aylık sabit gider'), findsOneWidget);
     });
 
-    testWidgets('without a limit the next rule stands alone', (t) async {
-      await pumpHome(t, moves: novemberMoves(), rules: [netflix]);
-      await reveal(t);
-      expect(inCard(find.text('Netflix')), findsOneWidget);
-      expect(inCard(find.text('Bütçe')), findsNothing);
-      expect(find.byKey(const Key('homeBudgetBar')), findsNothing);
-    });
-
-    testWidgets('with neither there is no card', (t) async {
+    testWidgets('without rules the summary takes the row', (t) async {
       await pumpHome(t, moves: novemberMoves());
-      await t.drag(find.byType(ListView).first, const Offset(0, -2000));
-      await t.pumpAndSettle();
-      expect(card(), findsNothing);
-    });
-
-    testWidgets('a past month leaves it out', (t) async {
-      final container = await pumpHome(
-        t,
-        moves: [...novemberMoves(), ...octoberMoves()],
-        categories: limits(market: 800000),
-        rules: [netflix],
+      await reveal(t, RecapTile);
+      expect(find.byType(NextTile), findsNothing);
+      expect(
+        t.getSize(find.byType(RecapTile)).width,
+        t.getSize(find.byType(TodayTile)).width,
       );
-      container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
-      await t.pumpAndSettle();
-      await t.drag(find.byType(ListView).first, const Offset(0, -2000));
-      await t.pumpAndSettle();
-      expect(card(), findsNothing);
     });
 
     testWidgets('hidden amounts show no digit', (t) async {
       await pumpHome(
         t,
+        size: const Size(390, 2400),
         moves: novemberMoves(),
         categories: limits(market: 80000),
+        rules: [netflix],
         prefs: const AppPrefs(hideAmounts: true),
       );
-      await reveal(t);
-      expect(inCard(find.text('₺••• / ₺•••')), findsOneWidget);
-      expect(inCard(find.text('Market ₺••• aşıldı')), findsOneWidget);
-      expect(inCard(find.textContaining(RegExp(r'\d'))), findsNothing);
-    });
-
-    testWidgets('the figure sits at the right edge with short text', (t) async {
-      await pumpHome(
-        t,
-        size: const Size(600, 844),
-        moves: novemberMoves(),
-        categories: limits(market: 800000),
-      );
-      await reveal(t);
-      expect(
-        t.getTopRight(find.text('₺1.000 / ₺8.000')).dx,
-        closeTo(t.getTopRight(card()).dx - 15, 1),
-      );
-    });
-
-    testWidgets('no overflow at 320×640, text scale 1.6', (t) async {
-      await pumpHome(
-        t,
-        size: const Size(320, 640),
-        textScale: 1.6,
-        moves: novemberMoves(),
-        categories: limits(market: 1, yemek: 1, other: 999999999),
-        rules: [netflix],
-      );
-      await reveal(t);
-      expect(t.takeException(), isNull);
+      for (final type in [BudgetTile, NextTile, AccountsTile, CardsTile]) {
+        expect(
+          inTile(type, find.textContaining(RegExp(r'₺\d'))),
+          findsNothing,
+          reason: '$type',
+        );
+      }
     });
   });
+
+  group('the phone layout', () {
+    List<(double, double, int)> orders(WidgetTester t) => [
+      for (final e in find.byType(Enter).evaluate())
+        (
+          t.getTopLeft(find.byWidget(e.widget)).dy,
+          t.getTopLeft(find.byWidget(e.widget)).dx,
+          (e.widget as Enter).order,
+        ),
+    ];
+
+    /// What each [Enter] wraps its tile in right now.
+    List<Widget> wrappers(WidgetTester t) {
+      final found = <Widget>[];
+      for (final e in find.byType(Enter).evaluate()) {
+        e.visitChildren((builder) {
+          if (builder.widget is! AnimatedBuilder) return;
+          builder.visitChildren((w) => found.add(w.widget));
+        });
+      }
+      return found;
+    }
+
+    testWidgets('phone tiles come in reading order', (t) async {
+      await pumpHome(
+        t,
+        size: const Size(390, 2400),
+        moves: [...novemberMoves(), ...octoberMoves()],
+        rules: [rec('netflix', name: 'Netflix', amount: 22999, day: 1)],
+        pending: [
+          mv(
+            'p1',
+            amount: 2500000,
+            note: 'Kira',
+            status: 'pending',
+            account: 'is',
+          ),
+        ],
+      );
+      final found = orders(t)
+        ..sort(
+          (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2),
+        );
+      expect([for (final f in found) f.$3], [0, 1, 2, 3, 4, 5, 6, 7]);
+      // The add buttons sit between the month tile and the rest.
+      final add = t.getTopLeft(find.byType(AddButtons)).dy;
+      expect(add, greaterThan(t.getBottomLeft(find.byType(MonthTile)).dy));
+      expect(add, lessThan(t.getTopLeft(find.byType(PendingTile)).dy));
+    });
+
+    testWidgets('a past month has no budget, warnings or next rules, and says '
+        'Son hareketler', (t) async {
+      final container = await pumpHome(
+        t,
+        size: const Size(390, 2400),
+        moves: [...novemberMoves(), ...octoberMoves()],
+        rules: [rec('netflix', name: 'Netflix', amount: 22999, day: 1)],
+        wallet: paymentWallet(),
+      );
+      expect(find.byKey(const Key('cardWarn-max')), findsOneWidget);
+      container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+      await t.pumpAndSettle();
+      expect(find.byType(BudgetTile), findsNothing);
+      expect(find.byType(NextTile), findsNothing);
+      expect(find.byKey(const Key('cardWarn-max')), findsNothing);
+      expect(find.text('Son hareketler'), findsOneWidget);
+      expect(find.text('Ekim gideri'), findsOneWidget);
+      // The accounts take the whole row.
+      expect(
+        t.getSize(find.byType(AccountsTile)).width,
+        t.getSize(find.byType(CardsTile)).width,
+      );
+    });
+
+    testWidgets('the intro plays when Özet opens', (t) async {
+      await pumpHome(t, moves: novemberMoves(), settle: false);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      expect(wrappers(t).whereType<Opacity>(), isNotEmpty);
+      await t.pumpAndSettle();
+      expect(wrappers(t).whereType<Opacity>(), isEmpty);
+    });
+
+    testWidgets('tiles that load after the intro show at rest', (t) async {
+      final moves = _LateMoves(moves: novemberMoves());
+      await pumpHome(t, fakeMoves: moves, settle: false);
+      await t.pump();
+      await t.pump(Motion.introWindow);
+      expect(find.byType(MonthTile), findsNothing);
+      moves.gate.complete();
+      await t.pump();
+      await t.pump();
+      expect(find.byType(MonthTile), findsOneWidget);
+      expect(wrappers(t).whereType<Opacity>(), isEmpty);
+      expect(wrappers(t).whereType<Transform>(), isEmpty);
+      await t.pumpAndSettle();
+    });
+  });
+}
+
+/// Holds every month's movements back until [gate] completes.
+class _LateMoves extends FakeMoves {
+  _LateMoves({super.moves});
+
+  final gate = Completer<void>();
+
+  @override
+  Stream<List<Movement>> watchMonth(YearMonth m) async* {
+    await gate.future;
+    yield* super.watchMonth(m);
+  }
 }

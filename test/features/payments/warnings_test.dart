@@ -5,6 +5,7 @@ import 'package:melfi/app/prefs.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_screen.dart';
+import 'package:melfi/features/home/home_tiles.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/wallet/card_face.dart';
 import 'package:melfi/features/wallet/cards_section.dart';
@@ -55,7 +56,7 @@ void main() {
     }
 
     Color strip(WidgetTester t) =>
-        (t.widget<Container>(find.byKey(const Key('dueStrip-max'))).decoration!
+        (t.widget<Container>(find.byKey(const Key('cardWarn-max'))).decoration!
                 as BoxDecoration)
             .color!;
 
@@ -64,10 +65,16 @@ void main() {
       expect(find.text('Maximum son ödemesi 5 gün sonra'), findsOneWidget);
       expect(find.text('5 Ara · ekstreden ₺500 kaldı'), findsOneWidget);
       expect(strip(t), colors(t).warnSoft);
-      // Between the add buttons and the balances.
-      final top = t.getTopLeft(find.byKey(const Key('dueStrip-max'))).dy;
-      expect(top, greaterThan(t.getTopLeft(find.byType(AddButtons)).dy));
-      expect(top, lessThan(t.getTopLeft(find.byType(BalanceRow)).dy));
+      // Inside the Kartlar tile, under the cards.
+      final label = find.byKey(const Key('cardWarn-max'));
+      expect(
+        find.ancestor(of: label, matching: find.byType(CardsTile)),
+        findsOneWidget,
+      );
+      expect(
+        t.getTopLeft(label).dy,
+        greaterThan(t.getBottomLeft(find.byType(MiniCard)).dy),
+      );
 
       await tapOn(t, find.text('Ödeme gir'));
       expect(find.text('Nereden ödedin?'), findsOneWidget);
@@ -81,7 +88,7 @@ void main() {
       expect(find.text('Maximum ekstresi kesildi'), findsOneWidget);
       expect(find.text('25 Kas kesimi · son ödeme 5 Ara'), findsOneWidget);
       expect(strip(t), colors(t).accentSoft);
-      await tapOn(t, find.text('Tutarı gir'));
+      await tapOn(t, find.text('Ödeme gir'));
       expect(find.text('Ekstreyi kaydet'), findsOneWidget);
     });
 
@@ -104,6 +111,8 @@ void main() {
     testWidgets('tapping the text opens the card in Cüzdan', (t) async {
       final container = await pump(t, paymentWallet());
       // The screen alone has no router; the view is what changes.
+      await t.ensureVisible(find.text('Maximum son ödemesi 5 gün sonra'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Maximum son ödemesi 5 gün sonra'));
       expect(container.read(walletViewProvider).selectedCardId, 'max');
       t.takeException();
@@ -113,11 +122,11 @@ void main() {
       final container = await pump(t, paymentWallet());
       container.read(selectedMonthProvider.notifier).step(-1);
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('dueStrip-max')), findsNothing);
+      expect(find.byKey(const Key('cardWarn-max')), findsNothing);
 
       await t.pumpWidget(const SizedBox());
       await pump(t, paymentWallet(statement: 30000));
-      expect(find.byKey(const Key('dueStrip-max')), findsNothing);
+      expect(find.byKey(const Key('cardWarn-max')), findsNothing);
     });
 
     testWidgets('the small card carries the warning label', (t) async {

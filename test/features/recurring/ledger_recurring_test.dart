@@ -169,23 +169,26 @@ void main() {
       pending: [waiting],
       rules: [tomorrow, also],
     );
-    expect(find.text('Bekleyen'), findsOneWidget);
+    expect(find.text('Onay bekleyenler'), findsOneWidget);
     expect(find.text('Elektrik'), findsOneWidget);
     await t.scrollUntilVisible(
-      find.text('Netflix +1'),
+      find.text('Netflix'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Sıradaki tekrarlayan · Yarın'), findsOneWidget);
-    expect(find.text('−₺329,98'), findsOneWidget);
-    await tap(t, find.text('Netflix +1'));
+    expect(find.text('Sıradaki'), findsOneWidget);
+    expect(find.text('Spotify'), findsOneWidget);
+    expect(find.text('Yarın'), findsNWidgets(2));
+    expect(find.text('−₺229,99'), findsOneWidget);
+    expect(find.text('−₺99,99'), findsOneWidget);
+    await tap(t, find.text('Netflix'));
     expect(find.text('Aylık sabit gider'), findsOneWidget);
   });
 
   testWidgets('Özet has neither without rules', (t) async {
     await pump(t, const HomeScreen());
-    expect(find.text('Bekleyen'), findsNothing);
-    expect(find.textContaining('Sıradaki tekrarlayan'), findsNothing);
+    expect(find.text('Onay bekleyenler'), findsNothing);
+    expect(find.text('Sıradaki'), findsNothing);
   });
 
   testWidgets('confirming writes the typed amount and can be undone', (

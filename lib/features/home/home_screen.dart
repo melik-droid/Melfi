@@ -9,6 +9,7 @@ import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../recurring/upcoming.dart';
 import '../recurring/recurring_model.dart';
+import '../../domain/budget.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../budget/budget_model.dart';
@@ -26,6 +27,7 @@ import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import '../wallet/wallet_view.dart';
 import 'home_parts.dart';
+import 'home_tiles.dart';
 import 'month_chart.dart';
 import 'month_tile.dart';
 
@@ -90,6 +92,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // The web layout's top bar has the month and the add button.
     final wide = context.isWide;
+    if (!wide) {
+      return _phone(
+        context,
+        prefs: prefs,
+        today: today,
+        viewed: viewed,
+        isCurrent: isCurrent,
+        day: day,
+        ledgerValue: ledgerValue,
+        wallet: wallet,
+        pending: [
+          if (lookup != null)
+            for (final m in pending) moveView(m, lookup),
+        ],
+        budget: budget,
+      );
+    }
 
     // Each block is built once; the phone stacks them in this order, and a
     // wide enough page splits them into two columns.
@@ -254,6 +273,136 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             );
           },
         ),
+      ],
+    );
+  }
+
+  /// The phone's Özet: the month tile, the add buttons, then the tiles in
+  /// reading order.
+  Widget _phone(
+    BuildContext context, {
+    required AppPrefs prefs,
+    required DateTime today,
+    required YearMonth viewed,
+    required bool isCurrent,
+    required int day,
+    required AsyncValue<MonthLedger> ledgerValue,
+    required Wallet? wallet,
+    required List<MoveView> pending,
+    required Budget? budget,
+  }) {
+    final ledger = ledgerValue.value;
+    final gap = SizedBox(height: Gaps.tile(context));
+    final next = isCurrent
+        ? nextRules(ref.watch(ruleViewsProvider), today)
+        : const <RuleView>[];
+    final todays = ledger == null
+        ? const <MoveView>[]
+        : isCurrent
+        ? [
+            for (final v in ledger.moves)
+              if (dateOnly(v.move.date) == dateOnly(today)) v,
+          ]
+        : ledger.moves;
+    final hasRecap = ledger != null && ledger.moves.isNotEmpty;
+
+    return ScreenFrame(
+      children: [
+        HomeHeader(
+          title: viewed.title,
+          onPick: () => openMonthPicker(context),
+          onSettings: () => showMelfiSheet<void>(context, settingsPage()),
+        ),
+        if (!isCurrent) ...[
+          const SizedBox(height: 8),
+          PastMonthBanner(
+            onBack: () => ref.read(selectedMonthProvider.notifier).thisMonth(),
+          ),
+        ],
+        const SizedBox(height: 14),
+        if (ledger != null)
+          MonthTile(
+            order: 0,
+            ledger: ledger,
+            label: isCurrent ? 'Bu ay kalan' : '${viewed.title} kalanı',
+            prefs: prefs,
+            chart: _chart,
+            onChart: (mode) => setState(() => _chart = mode),
+            selectedDay: day,
+            onPickDay: (d) => setState(() => _picked = d),
+            onToggleHide: () => ref
+                .read(prefsProvider.notifier)
+                .setHideAmounts(!prefs.hideAmounts),
+          )
+        else if (ledgerValue.hasError)
+          const EmptyState(message: 'Özet açılamadı.'),
+        const SizedBox(height: 12),
+        AddButtons(
+          onExpense: () => openEntry(context),
+          onIncome: () => openEntry(context, kind: EntryKind.income),
+        ),
+        const SizedBox(height: 12),
+        if (pending.isNotEmpty) ...[PendingTile(order: 1, views: pending), gap],
+        if (wallet != null) ...[
+          TilePair(
+            start: AccountsTile(
+              order: 2,
+              wallet: wallet,
+              prefs: prefs,
+              half: isCurrent,
+              onOpen: () => _openWallet((view) => view.showAccounts()),
+            ),
+            end: isCurrent
+                ? BudgetTile(
+                    order: 3,
+                    budget: budget,
+                    prefs: prefs,
+                    large: false,
+                    half: true,
+                    onOpen: () => context.go('/butce'),
+                  )
+                : null,
+          ),
+          gap,
+          CardsTile(
+            order: 4,
+            wallet: wallet,
+            prefs: prefs,
+            today: today,
+            stack: false,
+            warn: isCurrent,
+            onOpen: (id) => _openWallet((view) => view.showCard(id)),
+            onAll: () => _openWallet((view) {
+              view.showPart(WalletPart.cards);
+              view.select(null);
+            }),
+          ),
+          gap,
+        ],
+        if (ledger != null)
+          TodayTile(
+            order: 5,
+            moves: todays,
+            current: isCurrent,
+            onAll: () => context.go('/hareketler'),
+          ),
+        if (next.isNotEmpty || hasRecap) ...[
+          gap,
+          TilePair(
+            start: next.isEmpty
+                ? null
+                : NextTile(order: 6, rules: next, prefs: prefs, count: 2),
+            end: hasRecap
+                ? RecapTile(
+                    order: 7,
+                    half: next.isNotEmpty,
+                    title: '${monthName(viewed.month)} özeti',
+                    onTap: () =>
+                        showMelfiSheet<void>(context, summaryPage(viewed)),
+                  )
+                : null,
+          ),
+        ],
       ],
     );
   }
