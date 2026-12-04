@@ -1010,6 +1010,31 @@ void main() {
       );
     });
 
+    testWidgets('a past month leaves the pending tile out, as on the web', (
+      t,
+    ) async {
+      final container = await pumpHome(
+        t,
+        moves: [...novemberMoves(), ...octoberMoves()],
+        recurring: LivePending([
+          mv(
+            'p1',
+            amount: 2500000,
+            note: 'Kira',
+            status: 'pending',
+            account: 'is',
+          ),
+        ]),
+      );
+      expect(find.byType(PendingTile), findsOneWidget);
+      container.read(selectedMonthProvider.notifier).show(YearMonth(2026, 10));
+      await t.pumpAndSettle();
+      expect(find.byType(PendingTile), findsNothing);
+      container.read(selectedMonthProvider.notifier).thisMonth();
+      await t.pumpAndSettle();
+      expect(find.text('Onay bekleyenler'), findsOneWidget);
+    });
+
     testWidgets('confirming the last pending row folds its tile away', (
       t,
     ) async {

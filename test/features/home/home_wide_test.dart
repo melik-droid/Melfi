@@ -133,6 +133,34 @@ void main() {
     expect(find.byType(CardsStrip), findsNothing);
   });
 
+  testWidgets('a narrow web page enters in reading order', (t) async {
+    await pumpWebApp(
+      t,
+      size: const Size(800, 2400),
+      moves: tenMoves(),
+      wallet: paymentWallet(),
+      recurring: waitingAndNext(),
+    );
+    int order(Type type) => t
+        .widget<Enter>(
+          find.descendant(of: find.byType(type), matching: find.byType(Enter)),
+        )
+        .order;
+    final reading = [
+      MonthTile,
+      PendingTile,
+      AccountsTile,
+      BudgetTile,
+      CardsTile,
+      TodayTile,
+      NextTile,
+      WhereTile,
+    ];
+    final orders = [for (final type in reading) order(type)];
+    expect(orders, [...orders]..sort(), reason: '$orders');
+    expect(orders.toSet().length, orders.length, reason: '$orders');
+  });
+
   testWidgets('the footnote explains the comparison', (t) async {
     await pumpWebApp(t, moves: tenMoves());
     expect(

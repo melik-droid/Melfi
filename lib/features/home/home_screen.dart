@@ -102,7 +102,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // The web layout's top bar has the month, the eye and the add button.
     final wide = context.isWide;
-    final t = _Tiles(
+    // The intro follows the layout's reading order: the web grid's, or the
+    // stacked one of the phone and of a narrow web page.
+    _Tiles tiles({required bool grid}) => _Tiles(
       month: ledger != null
           ? MonthTile(
               order: 0,
@@ -124,13 +126,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : ledgerValue.hasError
           ? const EmptyState(message: 'Özet açılamadı.')
           : null,
-      pending: !_pendingSlot || (wide && !isCurrent)
+      // Waiting records are about now, like the budget: a past month
+      // leaves them out.
+      pending: !_pendingSlot || !isCurrent
           ? null
-          : (gap) => PendingTile(order: wide ? 5 : 1, views: pending, gap: gap),
+          : (gap) => PendingTile(order: grid ? 5 : 1, views: pending, gap: gap),
       accounts: wallet == null
           ? null
           : AccountsTile(
-              order: wide ? 1 : 2,
+              order: grid ? 1 : 2,
               wallet: wallet,
               prefs: prefs,
               half: isCurrent && !wide,
@@ -138,7 +142,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
       budget: isCurrent
           ? BudgetTile(
-              order: wide ? 2 : 3,
+              order: grid ? 2 : 3,
               budget: budget == null || budget.isEmpty ? null : budget,
               prefs: prefs,
               large: wide,
@@ -164,7 +168,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       today: ledger == null
           ? null
           : TodayTile(
-              order: wide ? 3 : 5,
+              order: grid ? 3 : 5,
               month: viewed,
               moves: todays,
               current: isCurrent,
@@ -173,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       next: next.isEmpty
           ? null
           : NextTile(
-              order: wide ? 5 : 6,
+              order: grid ? 5 : 6,
               rules: next,
               prefs: prefs,
               count: wide ? 3 : 2,
@@ -190,7 +194,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       where: !wide
           ? null
           : WhereTile(
-              order: 6,
+              order: grid ? 6 : 7,
               spent: ref.watch(spentProvider(viewed)).value ?? const {},
               categories: lookup?.categories ?? const {},
               prefs: prefs,
@@ -217,7 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SizedBox(height: 14),
           ..._stacked(
             context,
-            t,
+            tiles(grid: false),
             add: AddButtons(
               onExpense: () => openEntry(context),
               onIncome: () => openEntry(context, kind: EntryKind.income),
@@ -233,9 +237,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           builder: (context, box) => box.maxWidth < _grid
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _stacked(context, t),
+                  children: _stacked(context, tiles(grid: false)),
                 )
-              : _gridOf(context, t),
+              : _gridOf(context, tiles(grid: true)),
         ),
       ],
     );
