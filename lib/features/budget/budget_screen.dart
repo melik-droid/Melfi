@@ -258,15 +258,20 @@ class BudgetCategoryTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              line.category.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: walletText(context, 15, weight: FontWeight.w500),
-            ),
-            const SizedBox(height: 12),
+            // The ring sits beside the name, so the figures below have the
+            // tile's whole width and keep a readable size.
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Expanded(
+                  child: Text(
+                    line.category.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: walletText(context, 15, weight: FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 MeterRing(
                   key: Key('budgetRing-${line.category.id}'),
                   share: line.share,
@@ -275,34 +280,33 @@ class BudgetCategoryTile extends StatelessWidget {
                   stroke: 6,
                   index: index,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: prefs.money(line.spentKurus),
-                            style: walletText(
-                              context,
-                              14,
-                              weight: FontWeight.w600,
-                              color: ink,
-                            ),
-                          ),
-                          TextSpan(
-                            text: ' / ${prefs.money(line.limitKurus)}',
-                            style: walletText(context, 14, color: c.muted),
-                          ),
-                        ],
-                      ),
-                      maxLines: 1,
-                    ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  prefs.money(line.spentKurus),
+                  key: Key('budgetSpent-${line.category.id}'),
+                  maxLines: 1,
+                  style: walletText(
+                    context,
+                    18,
+                    weight: FontWeight.w600,
+                    color: ink,
                   ),
                 ),
-              ],
+              ),
+            ),
+            Text(
+              '/ ${prefs.money(line.limitKurus)}',
+              key: Key('budgetLimit-${line.category.id}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: walletText(context, 12, color: c.muted),
             ),
             const SizedBox(height: 10),
             Text(

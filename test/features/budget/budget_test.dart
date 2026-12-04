@@ -143,6 +143,11 @@ void main() {
   ShareBar bar(WidgetTester t, String key) =>
       t.widget<ShareBar>(find.byKey(Key(key)));
 
+  String figures(WidgetTester t, String id) => [
+    for (final part in ['budgetSpent', 'budgetLimit'])
+      t.widget<Text>(find.byKey(Key('$part-$id'))).data,
+  ].join(' ');
+
   MeterRing ring(WidgetTester t, String id) =>
       t.widget<MeterRing>(find.byKey(Key('budgetRing-$id')));
 
@@ -202,10 +207,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Market'), findsOneWidget);
-      expect(find.text('₺1.000 / ₺8.000'), findsOneWidget);
+      expect(figures(t, 'market'), '₺1.000 / ₺8.000');
       expect(find.text('₺7.000 kaldı'), findsOneWidget);
       expect(find.text('Yemek'), findsOneWidget);
-      expect(find.text('₺450 / ₺300'), findsOneWidget);
+      expect(figures(t, 'yemek'), '₺450 / ₺300');
       expect(find.text('₺150 aşıldı'), findsOneWidget);
       // Ulaşım and Diğer have no limit: only in Bütçesiz.
       expect(find.text('Ulaşım'), findsOneWidget);
@@ -311,7 +316,7 @@ void main() {
           ),
         ],
       );
-      expect(find.text('₺50 / ₺8.000'), findsOneWidget);
+      expect(figures(t, 'market'), '₺50 / ₺8.000');
     });
 
     testWidgets('the arrows move the shared month, with today\'s limits', (
@@ -321,8 +326,8 @@ void main() {
       await tapOn(t, step('Önceki ay'));
       expect(find.text('Ekim 2026'), findsOneWidget);
       expect(container.read(viewedMonthProvider), YearMonth(2026, 10));
-      expect(find.text('₺500 / ₺8.000'), findsOneWidget);
-      expect(find.text('₺0 / ₺300'), findsOneWidget);
+      expect(figures(t, 'market'), '₺500 / ₺8.000');
+      expect(figures(t, 'yemek'), '₺0 / ₺300');
       // October is the first month with a record.
       expect(stepEnabled(t, 'Önceki ay'), isFalse);
       await tapOn(t, step('Sonraki ay'));
@@ -461,9 +466,9 @@ void main() {
       await tapOn(t, find.text('Market'));
       await tapOn(t, step('500 artır'));
       await tapOn(t, find.text('Kaydet'));
-      expect(find.text('₺1.000 / ₺8.500'), findsOneWidget);
+      expect(figures(t, 'market'), '₺1.000 / ₺8.500');
       await tapOn(t, find.text('Geri al'));
-      expect(find.text('₺1.000 / ₺8.000'), findsOneWidget);
+      expect(figures(t, 'market'), '₺1.000 / ₺8.000');
     });
 
     testWidgets('hidden amounts show no digit', (t) async {
@@ -471,21 +476,43 @@ void main() {
       expect(textsWithDigits(t), ['Kasım 2026']);
     });
 
+    testWidgets('figures in half tiles stay readable', (t) async {
+      for (final (size, scale) in [
+        (const Size(375, 812), 1.0),
+        (const Size(320, 640), 1.6),
+      ]) {
+        await pumpBudget(
+          t,
+          size: size,
+          textScale: scale,
+          cats: limited(market: 123456700, yemek: 200000000),
+        );
+        // Drawn height, after any shrinking: the spent figure keeps at
+        // least the size of body text.
+        final spent = find.byKey(const Key('budgetSpent-market'));
+        expect(
+          t.getRect(spent).height,
+          greaterThanOrEqualTo(15),
+          reason: '$size × $scale',
+        );
+      }
+    });
+
     testWidgets('tile figures stay inside their tile', (t) async {
       await pumpBudget(t, size: const Size(600, 900));
       // Each tile's figures end inside its padding.
-      for (final (id, text) in [
-        ('market', '₺1.000 / ₺8.000'),
-        ('yemek', '₺450 / ₺300'),
-      ]) {
+      for (final id in ['market', 'yemek']) {
         final tile = find.ancestor(
           of: find.byKey(Key('budgetRing-$id')),
           matching: find.byType(BudgetCategoryTile),
         );
-        expect(
-          t.getTopRight(find.text(text)).dx,
-          lessThanOrEqualTo(t.getTopRight(tile).dx - 14 + 0.5),
-        );
+        for (final part in ['budgetRing', 'budgetSpent', 'budgetLimit']) {
+          expect(
+            t.getTopRight(find.byKey(Key('$part-$id'))).dx,
+            lessThanOrEqualTo(t.getTopRight(tile).dx - 14 + 0.5),
+            reason: '$part-$id',
+          );
+        }
       }
     });
 
