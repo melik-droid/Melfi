@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:melfi/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/features/recurring/rule_table.dart';
@@ -92,6 +93,31 @@ void main() {
     await t.tap(find.text('Yeni tekrarlayan'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sheet')), findsOneWidget);
+  });
+
+  testWidgets('web: the table sits on an inner card', (t) async {
+    await open(t);
+    final tray = find.byKey(const Key('rulesTray'));
+    expect(t.widget<Tile>(tray).kind, TileKind.tray);
+    expect(
+      find.descendant(
+        of: find.descendant(of: tray, matching: find.byType(InnerCard)),
+        matching: find.byKey(const Key('ruleRow-kira')),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('web: tiles enter in reading order', (t) async {
+    await open(t);
+    int orderIn(Finder f) => t
+        .widget<Enter>(find.ancestor(of: f, matching: find.byType(Enter)).first)
+        .order;
+    final expense = orderIn(find.text('Aylık sabit gider'));
+    final income = orderIn(find.text('Aylık düzenli gelir'));
+    final rules = orderIn(find.byKey(const Key('ruleRow-kira')));
+    expect(expense, lessThan(income));
+    expect(income, lessThan(rules));
   });
 
   testWidgets('amounts end at the same x', (t) async {

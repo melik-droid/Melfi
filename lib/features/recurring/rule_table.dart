@@ -49,10 +49,18 @@ class _Columns extends StatelessWidget {
 /// The rules as a table: the web layout's list. A row opens the rule; its
 /// switch pauses and resumes it.
 class RuleTable extends ConsumerStatefulWidget {
-  const RuleTable(this.rules, {super.key, required this.onOpen});
+  const RuleTable(
+    this.rules, {
+    super.key,
+    required this.onOpen,
+    this.inner = false,
+  });
 
   final List<RuleView> rules;
   final ValueChanged<RuleView> onOpen;
+
+  /// On an [InnerCard] inside a tray instead of its own card.
+  final bool inner;
 
   @override
   ConsumerState<RuleTable> createState() => _RuleTableState();
@@ -173,13 +181,27 @@ class _RuleTableState extends ConsumerState<RuleTable> {
       );
     }
 
+    // An inner card has a border only in dark.
+    final border =
+        widget.inner && Theme.of(context).brightness == Brightness.light
+        ? 0.0
+        : 1.0;
+    final rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, v) in widget.rules.indexed) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+          row(v),
+        ],
+      ],
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           // Level with the rows: the card's border and its inner space.
-          padding: const EdgeInsets.fromLTRB(15, 0, 1, 6),
+          padding: EdgeInsets.fromLTRB(14 + border, 0, border, 6),
           child: Row(
             children: [
               Expanded(
@@ -197,18 +219,10 @@ class _RuleTableState extends ConsumerState<RuleTable> {
             ],
           ),
         ),
-        MCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (i, v) in widget.rules.indexed) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-                row(v),
-              ],
-            ],
-          ),
-        ),
+        if (widget.inner)
+          InnerCard(padding: EdgeInsets.zero, child: rows)
+        else
+          MCard(padding: EdgeInsets.zero, child: rows),
       ],
     );
   }

@@ -26,11 +26,12 @@ void main() {
     bool phone = true,
     Size size = const Size(390, 844),
     double textScale = 1,
+    FakeRecurring? recurring,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    repo = FakeRecurring(rules: rules, written: written);
+    repo = recurring ?? FakeRecurring(rules: rules, written: written);
     await t.pumpWidget(
       ProviderScope(
         overrides: [
@@ -135,6 +136,107 @@ void main() {
     await tap(t, find.text('Gelir'));
     expect(find.text('Maaş'), findsOneWidget);
     expect(find.text('Kira'), findsNothing);
+  });
+
+  group('tiles', () {
+    final waiting = mv(
+      'p1',
+      amount: 64000,
+      note: 'Elektrik',
+      status: 'pending',
+      account: 'is',
+    );
+    final tray = find.byKey(const Key('rulesTray'));
+
+    testWidgets('waiting records lead the page', (t) async {
+      await pumpPage(
+        t,
+        rulesPage(),
+        recurring: FakeRecurring(rules: [rent], pending: [waiting]),
+      );
+      expect(
+        t.getTopLeft(find.text('Onay bekleyenler')).dy,
+        lessThan(t.getTopLeft(find.text('Aylık sabit gider')).dy),
+      );
+    });
+
+    testWidgets('confirming the last pending row folds the strip', (t) async {
+      await pumpPage(
+        t,
+        rulesPage(),
+        recurring: LivePending([waiting], rules: [rent]),
+      );
+      await t.tap(find.byKey(const Key('confirm-p1')));
+      await t.pump();
+      await t.pump(Motion.fold ~/ 3);
+      expect(find.text('Onay bekleyenler'), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(find.text('Onay bekleyenler'), findsNothing);
+    });
+
+    testWidgets('rules sit on an inner card in a tray', (t) async {
+      await pumpPage(t, rulesPage(), rules: [rent, salary, power]);
+      expect(t.widget<Tile>(tray).kind, TileKind.tray);
+      final inner = find.descendant(of: tray, matching: find.byType(InnerCard));
+      expect(inner, findsOneWidget);
+      for (final id in ['r1', 'r2', 'r3']) {
+        expect(
+          find.descendant(of: inner, matching: find.byKey(Key('rule-$id'))),
+          findsOneWidget,
+          reason: id,
+        );
+      }
+      expect(find.byType(MCard), findsNothing);
+    });
+
+    testWidgets('figures are white half tiles side by side', (t) async {
+      await pumpPage(t, rulesPage(), rules: [rent, salary]);
+      Finder tileOf(String text) =>
+          find.ancestor(of: find.text(text), matching: find.byType(Tile));
+      final a = t.widget<Tile>(tileOf('Aylık sabit gider'));
+      final b = t.widget<Tile>(tileOf('Aylık düzenli gelir'));
+      expect(a.kind, TileKind.plain);
+      expect(a.half, isTrue);
+      expect(b.half, isTrue);
+      expect(
+        t.getTopLeft(tileOf('Aylık sabit gider')).dy,
+        t.getTopLeft(tileOf('Aylık düzenli gelir')).dy,
+      );
+    });
+
+    testWidgets('no rules: the sentence and the button sit in the tray', (
+      t,
+    ) async {
+      await pumpPage(t, rulesPage());
+      for (final text in [
+        'Henüz tekrarlayan kaydın yok.',
+        'Yeni tekrarlayan',
+      ]) {
+        expect(
+          find.descendant(of: tray, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      expect(find.text('Aylık sabit gider'), findsNothing);
+    });
+
+    testWidgets('in a sheet the tiles rest', (t) async {
+      await pumpPage(t, rulesPage(), rules: [rent]);
+      expect(
+        find.ancestor(of: tray, matching: find.byType(EntranceHost)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: tray,
+          matching: find.byWidgetPredicate(
+            (w) => w is Opacity && w.child is Transform,
+          ),
+        ),
+        findsNothing,
+      );
+    });
   });
 
   testWidgets('an empty list says so and offers a new one', (t) async {
@@ -345,6 +447,7 @@ void main() {
       size: const Size(600, 900),
     );
     final row = t.getRect(find.byKey(const Key('rule-r1')));
+    expect(row.right, lessThan(600 - 20 - 12));
     expect(t.getRect(find.text('−₺5')).right, closeTo(row.right - 14, 1));
   });
 

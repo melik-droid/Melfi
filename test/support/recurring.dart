@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 
@@ -61,3 +63,24 @@ MoveView pendingView(String id, {String note = 'Kira', int amount = 2500000}) =>
       meta: 'Maaş hesabı',
       tone: MoveTone.expense,
     );
+
+/// Pending records that leave the list once confirmed, as the database does.
+class LivePending extends FakeRecurring {
+  LivePending(List<Movement> pending, {super.rules}) : _waiting = [...pending];
+
+  final List<Movement> _waiting;
+  final _changes = StreamController<List<Movement>>.broadcast();
+
+  @override
+  Stream<List<Movement>> watchPending() async* {
+    yield [..._waiting];
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> approve(String movementId, int amountKurus) async {
+    await super.approve(movementId, amountKurus);
+    _waiting.removeWhere((m) => m.id == movementId);
+    _changes.add([..._waiting]);
+  }
+}

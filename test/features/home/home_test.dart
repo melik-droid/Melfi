@@ -1013,7 +1013,7 @@ void main() {
     testWidgets('confirming the last pending row folds its tile away', (
       t,
     ) async {
-      final live = _LivePending([
+      final live = LivePending([
         mv(
           'p1',
           amount: 2500000,
@@ -1111,26 +1111,5 @@ class _LateMoves extends FakeMoves {
   Stream<List<Movement>> watchMonth(YearMonth m) async* {
     await gate.future;
     yield* super.watchMonth(m);
-  }
-}
-
-/// Pending records that leave the list once confirmed, as the database does.
-class _LivePending extends FakeRecurring {
-  _LivePending(List<Movement> pending) : _waiting = [...pending];
-
-  final List<Movement> _waiting;
-  final _changes = StreamController<List<Movement>>.broadcast();
-
-  @override
-  Stream<List<Movement>> watchPending() async* {
-    yield [..._waiting];
-    yield* _changes.stream;
-  }
-
-  @override
-  Future<void> approve(String movementId, int amountKurus) async {
-    await super.approve(movementId, amountKurus);
-    _waiting.removeWhere((m) => m.id == movementId);
-    _changes.add([..._waiting]);
   }
 }
