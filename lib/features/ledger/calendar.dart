@@ -225,6 +225,7 @@ class _NavButton extends StatelessWidget {
         semanticLabel: label,
         borderRadius: BorderRadius.circular(Radii.field),
         onTap: onTap,
+        haptic: Haptic.select,
         child: SizedBox.square(
           dimension: 44,
           child: Center(child: Icon(icon, size: 18, color: color)),

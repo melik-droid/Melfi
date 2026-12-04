@@ -8,6 +8,7 @@ import '../features/ledger/ledger_model.dart';
 import '../features/ledger/month_picker.dart';
 import '../features/ledger/month_switcher.dart';
 import '../features/palette/command_palette.dart';
+import '../features/tab_reselect.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_ui.dart';
 import 'prefs.dart';
@@ -110,10 +111,7 @@ class WebSidebar extends ConsumerWidget {
                     shortcut: 'G $key',
                     selected: index == shell.currentIndex,
                     dot: index == _walletPage && urgent,
-                    onTap: () => shell.goBranch(
-                      index,
-                      initialLocation: index == shell.currentIndex,
-                    ),
+                    onTap: () => selectTab(ref, shell, index),
                   ),
               ],
             ),

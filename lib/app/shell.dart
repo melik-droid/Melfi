@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/tab_reselect.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_view.dart';
 import 'web_shell.dart';
@@ -17,8 +18,8 @@ const List<(String, IconData)> _tabs = [
   ('Bütçe', Lu.chartPie),
 ];
 
-const int _home = 0;
-const int _walletTab = 2;
+const int _home = tabHome;
+const int _walletTab = tabWallet;
 
 class MelfiShell extends ConsumerWidget {
   const MelfiShell({super.key, required this.shell});
@@ -64,7 +65,7 @@ class MelfiShell extends ConsumerWidget {
   }
 }
 
-class _BottomBar extends StatelessWidget {
+class _BottomBar extends ConsumerWidget {
   const _BottomBar({required this.shell, required this.urgent});
 
   final StatefulNavigationShell shell;
@@ -73,7 +74,7 @@ class _BottomBar extends StatelessWidget {
   final bool urgent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     return DecoratedBox(
       key: const Key('bottomBar'),
@@ -98,10 +99,7 @@ class _BottomBar extends StatelessWidget {
                         icon: icon,
                         selected: index == shell.currentIndex,
                         dot: index == _walletTab && urgent,
-                        onTap: () => shell.goBranch(
-                          index,
-                          initialLocation: index == shell.currentIndex,
-                        ),
+                        onTap: () => selectTab(ref, shell, index),
                       ),
                     ),
                 ],

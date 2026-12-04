@@ -255,8 +255,20 @@ class _SheetViewState extends State<_SheetView>
     setState(() => _turnFrom(_pages.removeLast(), deeper: false));
   }
 
+  /// The sheet has been felt leaving, or leaves for a reason that makes its
+  /// own vibration (a save's toast, a delete's warning).
+  bool _sendingOff = false;
+
+  /// The user sends the sheet away: one tap of feedback, unless the drag
+  /// already gave it.
+  void _dismiss() {
+    if (!_sendingOff) Haptics.play(Haptic.dismiss);
+    close<Object?>();
+  }
+
   @override
   void close<R>([R? result]) {
+    _sendingOff = true;
     // A save can finish while the sheet is already on its way out; popping
     // then would remove the page underneath.
     if (ModalRoute.of(context)?.isCurrent ?? false) {
@@ -277,9 +289,11 @@ class _SheetViewState extends State<_SheetView>
       _raw += details.primaryDelta!;
       _offset = _resisted(_raw);
     });
-    // A bump where letting go starts to close the sheet.
+    // A bump each way where letting go starts to close the sheet.
     final threshold = _sheetKey.currentContext!.size!.height * _dismissFraction;
-    if (before <= threshold && _raw > threshold) Haptics.play(Haptic.grab);
+    if ((before <= threshold) != (_raw <= threshold)) {
+      Haptics.play(Haptic.grab);
+    }
   }
 
   void _onDragEnd(DragEndDetails details) {
@@ -289,8 +303,10 @@ class _SheetViewState extends State<_SheetView>
         _raw > height * _dismissFraction ||
         (velocity >= _flingVelocity && _raw >= _flingDistance);
     if (dismiss) {
+      // Past the line the bump has already told; a fling has not.
+      if (_raw > height * _dismissFraction) _sendingOff = true;
       // The offset stays, so the exit continues from under the finger.
-      close<Object?>();
+      _dismiss();
     } else {
       _settle();
     }
@@ -421,7 +437,12 @@ class _SheetViewState extends State<_SheetView>
     return PopScope(
       canPop: _pages.length == 1,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) pop();
+        if (!didPop) {
+          pop();
+        } else if (!_sendingOff) {
+          // The backdrop or the system back button took the sheet away.
+          Haptics.play(Haptic.dismiss);
+        }
       },
       child: _SheetScope(
         controller: this,
@@ -638,7 +659,7 @@ class _SheetViewState extends State<_SheetView>
                   icon: Lu.x,
                   label: 'Kapat',
                   bordered: false,
-                  onPressed: () => close<Object?>(),
+                  onPressed: _dismiss,
                 ),
               ],
             ),

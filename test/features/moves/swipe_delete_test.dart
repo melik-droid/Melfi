@@ -104,32 +104,62 @@ void main() {
   double left(WidgetTester t, String note) =>
       t.getTopLeft(find.text(note).first).dx;
 
-  testWidgets('slow swipe past a third deletes with undo', (t) async {
+  final strip = find.byKey(const Key('swipeDelete'));
+
+  /// Slides a row open and lets go.
+  Future<void> open(WidgetTester t, String note) => swipe(t, note, -200);
+
+  /// Presses the open row's strip.
+  Future<void> pressSil(WidgetTester t) async {
+    await t.tap(strip);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('a swipe stops at the strip, pressing Sil deletes with undo', (
+    t,
+  ) async {
     await pump(t);
-    await swipe(t, 'Kira');
+    final home = left(t, 'Kira');
+    await open(t, 'Kira');
+    expect(moves.calls, isEmpty);
+    expect(left(t, 'Kira'), closeTo(home - 88, 0.5));
+    expect(find.text('Sil'), findsOneWidget);
+
+    await pressSil(t);
     expect(moves.calls, ['remove move:a']);
     expect(find.text('Kira'), findsNothing);
     expect(find.text('Kira silindi'), findsOneWidget);
     expect(find.text('Geri al'), findsOneWidget);
   });
 
-  testWidgets('fast short flick deletes', (t) async {
-    await pump(t);
-    await t.fling(find.text('Kira'), const Offset(-70, 0), 1500);
-    await t.pumpAndSettle();
-    expect(moves.calls, ['remove move:a']);
-  });
-
-  testWidgets('short slow swipe returns', (t) async {
+  testWidgets('a fast short flick opens the strip and deletes nothing', (
+    t,
+  ) async {
     await pump(t);
     final home = left(t, 'Kira');
-    await swipe(t, 'Kira', -70);
+    await t.fling(find.text('Kira'), const Offset(-70, 0), 1500);
+    await t.pumpAndSettle();
+    expect(moves.calls, isEmpty);
+    expect(left(t, 'Kira'), closeTo(home - 88, 0.5));
+  });
+
+  testWidgets('a short slow swipe returns', (t) async {
+    await pump(t);
+    final home = left(t, 'Kira');
+    await swipe(t, 'Kira', -30);
     expect(moves.calls, isEmpty);
     expect(left(t, 'Kira'), home);
     expect(find.text('Sil'), findsNothing);
   });
 
-  testWidgets('pulled back under the threshold deletes nothing', (t) async {
+  testWidgets('a slow swipe past half the strip stays open', (t) async {
+    await pump(t);
+    final home = left(t, 'Kira');
+    await swipe(t, 'Kira', -75);
+    expect(left(t, 'Kira'), closeTo(home - 88, 0.5));
+  });
+
+  testWidgets('pulled back under half the strip closes', (t) async {
     await pump(t);
     final home = left(t, 'Kira');
     final finger = await t.startGesture(t.getCenter(find.text('Kira')));
@@ -137,9 +167,11 @@ void main() {
     await finger.moveBy(const Offset(-170, 0));
     await t.pump();
     expect(find.text('Sil'), findsOneWidget);
-    expect(left(t, 'Kira'), lessThan(home - 150));
+    // Past the strip the row follows the finger only a little.
+    expect(left(t, 'Kira'), greaterThan(home - 140));
+    expect(left(t, 'Kira'), lessThan(home - 88));
     await finger.moveBy(
-      const Offset(130, 0),
+      const Offset(190, 0),
       timeStamp: const Duration(seconds: 1),
     );
     await finger.up(timeStamp: const Duration(seconds: 2));
@@ -148,19 +180,49 @@ void main() {
     expect(left(t, 'Kira'), home);
   });
 
-  testWidgets('crossing the threshold bumps once per crossing', (t) async {
+  testWidgets('crossing half the strip bumps once per crossing', (t) async {
     await pump(t);
     final log = recordHaptics(t);
     final finger = await t.startGesture(t.getCenter(find.text('Kira')));
     await finger.moveBy(const Offset(-30, 0));
-    await finger.moveBy(const Offset(-120, 0));
     await finger.moveBy(const Offset(-20, 0));
+    await finger.moveBy(const Offset(-30, 0));
     expect(log, hasLength(1));
-    await finger.moveBy(const Offset(120, 0));
-    await finger.moveBy(const Offset(-120, 0));
+    await finger.moveBy(const Offset(50, 0));
     expect(log, hasLength(2));
+    await finger.moveBy(const Offset(-50, 0));
+    expect(log, hasLength(3));
     await finger.cancel();
     await t.pumpAndSettle();
+    expect(moves.calls, isEmpty);
+  });
+
+  testWidgets('tapping an open row closes it and opens nothing', (t) async {
+    await pump(t);
+    final home = left(t, 'Kira');
+    await open(t, 'Kira');
+    await t.tapAt(Offset(40, t.getCenter(find.text('Kira')).dy));
+    await t.pumpAndSettle();
+    expect(left(t, 'Kira'), home);
+    expect(find.text('Ayrıntı'), findsNothing);
+    expect(moves.calls, isEmpty);
+  });
+
+  testWidgets('touching another row closes the open one', (t) async {
+    await pump(t);
+    final home = left(t, 'Kira');
+    await open(t, 'Kira');
+    await open(t, 'Kahve');
+    expect(left(t, 'Kira'), home);
+    expect(strip, findsOneWidget);
+  });
+
+  testWidgets('swiping an open row further right closes it', (t) async {
+    await pump(t);
+    final home = left(t, 'Kira');
+    await open(t, 'Kira');
+    await swipe(t, 'Kira', 100);
+    expect(left(t, 'Kira'), home);
     expect(moves.calls, isEmpty);
   });
 
@@ -202,12 +264,13 @@ void main() {
     installmentNo: 1,
   );
 
-  testWidgets('installment swipe opens the confirm and deletes nothing', (
+  testWidgets('installment Sil opens the confirm and deletes nothing', (
     t,
   ) async {
     await pump(t, items: [installment()]);
     final home = left(t, 'Televizyon');
-    await swipe(t, 'Televizyon');
+    await open(t, 'Televizyon');
+    await pressSil(t);
     expect(moves.calls, isEmpty);
     expect(find.text('Hepsini sil'), findsOneWidget);
     expect(left(t, 'Televizyon'), home);
@@ -215,7 +278,8 @@ void main() {
 
   testWidgets('confirm there deletes the purchase', (t) async {
     await pump(t, items: [installment()]);
-    await swipe(t, 'Televizyon');
+    await open(t, 'Televizyon');
+    await pressSil(t);
     await t.tap(find.text('Hepsini sil'));
     await t.pumpAndSettle();
     expect(moves.calls, ['remove purchase:tv']);
@@ -250,18 +314,21 @@ void main() {
     await pump(t);
     moves.fail = true;
     final home = left(t, 'Kira');
-    await swipe(t, 'Kira');
+    await open(t, 'Kira');
+    await pressSil(t);
     expect(find.text('Kaydedilemedi.'), findsOneWidget);
     expect(left(t, 'Kira'), home);
     moves.fail = false;
-    await swipe(t, 'Kira');
+    await open(t, 'Kira');
+    await pressSil(t);
     expect(moves.calls, ['remove move:a']);
   });
 
   testWidgets('undo shows the row in place', (t) async {
     await pump(t);
     final home = t.getTopLeft(find.text('Kira'));
-    await swipe(t, 'Kira');
+    await open(t, 'Kira');
+    await pressSil(t);
     await t.tap(find.text('Geri al'));
     await t.pumpAndSettle();
     expect(moves.calls.last, 'restore move:a');
@@ -271,11 +338,8 @@ void main() {
   testWidgets('undo while the row is still closing shows it once', (t) async {
     await pump(t);
     final home = t.getTopLeft(find.text('Kira'));
-    await t.timedDrag(
-      find.text('Kira'),
-      const Offset(-200, 0),
-      const Duration(milliseconds: 600),
-    );
+    await open(t, 'Kira');
+    await t.tap(strip);
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     await t.tap(find.text('Geri al'));
@@ -285,18 +349,16 @@ void main() {
     expect(t.getTopLeft(find.text('Kira')), home);
   });
 
-  testWidgets('second swipe while the first closes deletes both once', (
+  testWidgets('a second delete while the first closes deletes both once', (
     t,
   ) async {
     await pump(t);
-    await t.timedDrag(
-      find.text('Kira'),
-      const Offset(-200, 0),
-      const Duration(milliseconds: 600),
-    );
+    await open(t, 'Kira');
+    await t.tap(strip);
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
-    await swipe(t, 'Kahve');
+    await open(t, 'Kahve');
+    await pressSil(t);
     expect(moves.calls, ['remove move:a', 'remove move:b']);
     expect(find.text('Kira'), findsNothing);
     expect(find.text('Kahve'), findsNothing);
@@ -335,16 +397,12 @@ void main() {
     expect(moves.calls, isEmpty);
   });
 
-  testWidgets('reduced motion deletes without travel', (t) async {
+  testWidgets('reduced motion moves the row without travel', (t) async {
     await pump(t, reduceMotion: true);
     final home = left(t, 'Kira');
     await swipe(t, 'Kira', -70);
-    expect(left(t, 'Kira'), home);
-    await t.timedDrag(
-      find.text('Kira'),
-      const Offset(-200, 0),
-      const Duration(milliseconds: 600),
-    );
+    expect(left(t, 'Kira'), closeTo(home - 88, 0.5));
+    await t.tap(strip);
     await t.pump();
     await t.pump();
     expect(find.text('Kira'), findsNothing);

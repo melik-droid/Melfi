@@ -26,6 +26,9 @@ class WalletViewNotifier extends Notifier<WalletView> {
   void select(String? id) =>
       state = WalletView(part: state.part, selectedCardId: id);
 
+  /// Back to all cards.
+  void reset() => state = const WalletView();
+
   void showAccounts() => state = const WalletView(part: WalletPart.accounts);
 
   void showCard(String id) => state = WalletView(selectedCardId: id);

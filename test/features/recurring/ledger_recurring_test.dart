@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/categories/category_style.dart';
+import 'package:melfi/features/recurring/upcoming.dart';
 import 'package:melfi/features/home/home_screen.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/entry_sheet.dart';
@@ -138,6 +140,15 @@ void main() {
     expect(find.text('Spotify'), findsOneWidget);
     expect(find.text('Spor'), findsNothing);
     expect(find.text('Tekrarlayan · Maximum'), findsNWidgets(2));
+    // Each carries its rule's category icon, not a letter.
+    expect(find.text('N'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(UpcomingGroup),
+        matching: find.byType(CategoryIcon),
+      ),
+      findsNWidgets(2),
+    );
 
     await tap(t, find.text('Gider'));
     expect(find.text('Netflix'), findsNothing);

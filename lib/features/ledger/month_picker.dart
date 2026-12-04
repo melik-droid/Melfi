@@ -239,6 +239,7 @@ class _YearArrow extends StatelessWidget {
         semanticLabel: label,
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
+        haptic: Haptic.select,
         child: SizedBox.square(
           dimension: 44,
           child: Center(

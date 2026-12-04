@@ -443,6 +443,7 @@ class _ColorDot extends StatelessWidget {
           semanticLabel: label,
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
+          haptic: selected ? null : Haptic.select,
           child: SizedBox.square(
             dimension: 44,
             child: Center(

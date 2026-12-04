@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 import 'dart:async';
@@ -55,6 +56,7 @@ void main() {
     double textScale = 1,
     bool reduceMotion = false,
     String? initial,
+    bool sideBySide = false,
     List<Movement> items = const [],
     List<InstallmentPurchase> purchases = const [],
   }) async {
@@ -80,6 +82,7 @@ void main() {
             children: [
               CardsSection(
                 selectedId: selected,
+                sideBySide: sideBySide,
                 onSelect: (id) => setState(() => selected = id),
               ),
             ],
@@ -149,6 +152,108 @@ void main() {
     expect(find.text('₺12.300 dolu'), findsOneWidget);
     expect(find.text('Limit ₺60.000'), findsOneWidget);
     expect(find.text('Ayrıntı için bir karta dokun'), findsNothing);
+  });
+
+  testWidgets('the panel opens over Motion.fold', (t) async {
+    await pump(t);
+    double height() => t
+        .getSize(
+          find
+              .ancestor(
+                of: find.byKey(const Key('cardPanel-max')),
+                matching: find.byType(ClipRect),
+              )
+              .first,
+        )
+        .height;
+    await t.tap(find.text('Maximum'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    final partial = height();
+    await t.pumpAndSettle();
+    expect(partial / height(), closeTo(Motion.ui.transform(100 / 450), 0.03));
+  });
+
+  group('moving a card', () {
+    Future<void> move(
+      WidgetTester t,
+      String id, {
+      double dy = 80,
+      PointerDeviceKind kind = PointerDeviceKind.touch,
+    }) async {
+      final g = await t.startGesture(
+        t.getTopLeft(find.byKey(Key('card-$id'))) + const Offset(100, 30),
+        kind: kind,
+      );
+      if (kind == PointerDeviceKind.mouse) {
+        await g.moveBy(const Offset(0, 20));
+      } else {
+        await t.pump(kLongPressTimeout + const Duration(milliseconds: 60));
+      }
+      await g.moveBy(Offset(0, dy));
+      await t.pump();
+      await g.up();
+      await t.pumpAndSettle();
+    }
+
+    String? toast(WidgetTester t) => container(t).read(toastProvider)?.message;
+
+    testWidgets('saves the order and offers undo', (t) async {
+      await pump(t);
+      await move(t, 'max');
+      expect(repo.calls, ['reorder bonus,max']);
+      expect(toast(t), 'Sıra değişti');
+      container(t).read(toastProvider.notifier).undo();
+      await t.pumpAndSettle();
+      expect(repo.calls.last, 'restoreOrder bonus:1,max:0 manual');
+    });
+
+    testWidgets('from a sorted order it says the order is manual', (t) async {
+      await pump(
+        t,
+        wallet: testWallet(
+          cards: sample.cards.map((v) => v.card).toList(),
+          settings: {cardSortKey: 'debt'},
+        ),
+      );
+      final first = container(t).read(walletProvider).value!.cards.first;
+      await move(t, first.card.id);
+      expect(repo.calls, hasLength(1));
+      expect(toast(t), 'Sıra elle ayarlandı');
+      container(t).read(toastProvider.notifier).undo();
+      await t.pumpAndSettle();
+      expect(repo.calls.last, 'restoreOrder bonus:1,max:0 debt');
+    });
+
+    testWidgets('dropping where it was saves nothing', (t) async {
+      await pump(t);
+      await move(t, 'max', dy: 10);
+      expect(repo.calls, isEmpty);
+      expect(toast(t), isNull);
+    });
+
+    testWidgets('a failed save says so', (t) async {
+      await pump(t);
+      repo.failReorder = true;
+      await move(t, 'max');
+      expect(toast(t), 'Kaydedilemedi.');
+    });
+
+    testWidgets('a slow save still offers undo', (t) async {
+      await pump(t);
+      repo.delay = () =>
+          Future<void>.delayed(const Duration(milliseconds: 200));
+      await move(t, 'max');
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
+      expect(toast(t), 'Sıra değişti');
+    });
+
+    testWidgets('next to the details a mouse drag reorders', (t) async {
+      await pump(t, sideBySide: true, size: const Size(900, 900));
+      await move(t, 'max', kind: PointerDeviceKind.mouse);
+      expect(repo.calls, ['reorder bonus,max']);
+    });
   });
 
   testWidgets('swatches switch the selected card', (t) async {

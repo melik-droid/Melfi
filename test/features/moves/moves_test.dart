@@ -124,6 +124,49 @@ void main() {
     );
   });
 
+  testWidgets('the month bar and day headers line up with the cards', (
+    t,
+  ) async {
+    await pumpMoves(
+      t,
+      moves: [
+        mv(
+          'e1',
+          amount: 45000,
+          date: DateTime(2026, 11, 28),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+
+    final card = t.getRect(find.byType(MCard));
+    // The left arrow's drawn square, inside its larger touch target.
+    final arrow = find.ancestor(
+      of: find.byIcon(Lu.chevronLeft),
+      matching: find.byWidgetPredicate(
+        (w) => w is Container && w.decoration != null,
+      ),
+    );
+    expect(t.getRect(arrow.first).left, card.left);
+    expect(
+      t.getSize(
+        find.ancestor(of: arrow.first, matching: find.byType(Pressable)).first,
+      ),
+      const Size(44, 44),
+    );
+
+    final header = find.text('28 Kasım');
+    expect(t.getRect(header).left, card.left);
+    // The day total ends where the card ends.
+    final dayTotal = find.descendant(
+      of: find.ancestor(of: header, matching: find.byType(Row)).first,
+      matching: find.byType(RollingFigure),
+    );
+    expect(t.getRect(dayTotal).right, card.right);
+  });
+
   testWidgets('arrows step months and stop at the ends', (t) async {
     await withSemantics(t, () async {
       await pumpMoves(
@@ -597,7 +640,7 @@ void main() {
     );
     expect(t.getTopRight(monthExpense).dx, closeTo(screenRight - 20, 1));
 
-    // Group header total (−₺5 in 12/normal) sits at cardRight - 2.
+    // Group header total (−₺5 in 12/normal) ends where the card ends.
     final groupTotal = find.byWidgetPredicate(
       (w) =>
           w is Text &&
@@ -605,7 +648,7 @@ void main() {
           w.style?.fontSize == 12 &&
           w.style?.fontWeight != FontWeight.w600,
     );
-    expect(t.getTopRight(groupTotal).dx, closeTo(cardRight - 2, 1));
+    expect(t.getTopRight(groupTotal).dx, closeTo(cardRight, 1));
   });
 
   testWidgets('hidden amounts', (t) async {

@@ -126,6 +126,40 @@ void main() {
     expect(t.getSemantics(tab('Özet')), isSemantics(isSelected: true));
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
+  testWidgets('tapping the open tab again returns to its first view', (
+    t,
+  ) async {
+    await pumpApp(
+      t,
+      location: '/cuzdan',
+      wallet: testWallet(cards: [cardRow('max', name: 'Maximum')]),
+    );
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(find.text('Tüm kartlar'), findsOneWidget);
+
+    await t.tap(tab('Cüzdan'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Tüm kartlar'), findsNothing);
+    expect(t.getSemantics(tab('Cüzdan')), isSemantics(isSelected: true));
+  });
+
+  testWidgets('tapping the open tab again scrolls it to the top', (t) async {
+    await pumpApp(t, size: const Size(390, 400));
+    final list = find.byType(Scrollable).first;
+    final state = t.state<ScrollableState>(list);
+    state.position.jumpTo(state.position.maxScrollExtent);
+    await t.pump();
+    final scrolled = state.position.pixels;
+
+    await t.tap(tab('Özet'));
+    await t.pumpAndSettle();
+
+    expect(scrolled, greaterThan(0), reason: 'page must be scrollable');
+    expect(state.position.pixels, 0);
+  });
+
   testWidgets('back closes a sheet and stays on its tab', (t) async {
     final flag = trackBackFlag(t);
     await pumpApp(t, location: '/hareketler');

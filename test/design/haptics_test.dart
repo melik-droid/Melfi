@@ -19,6 +19,7 @@ void main() {
       'errorNotification',
       'lightImpact',
       'mediumImpact',
+      'lightImpact',
     ]);
   });
 

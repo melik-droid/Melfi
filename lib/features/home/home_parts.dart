@@ -121,6 +121,7 @@ class PastMonthBanner extends StatelessWidget {
           Pressable(
             borderRadius: BorderRadius.circular(9),
             onTap: onBack,
+            haptic: Haptic.select,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
               child: Padding(
@@ -857,6 +858,7 @@ class MiniCard extends StatelessWidget {
       ].join(', '),
       borderRadius: radius,
       onTap: onTap,
+      haptic: Haptic.select,
       child: Container(
         width: width,
         height: height,

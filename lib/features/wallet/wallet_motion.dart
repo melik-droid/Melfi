@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
@@ -254,20 +256,33 @@ class WaveMember extends StatelessWidget {
       child: child,
       builder: (context, inner) {
         final closing = animation.status == AnimationStatus.reverse;
+        const fold = Motion.fold;
+        // Out: the content fades over the first stretch of the close, all
+        // members together. In: each member's own window, fading no earlier
+        // than the shared delay.
+        final goes = Interval(
+          0,
+          Motion.fadeOut.inMilliseconds / fold.inMilliseconds,
+          curve: Motion.ui,
+        );
+        final fadeStart = math.max(
+          start,
+          Motion.fadeDelay.inMilliseconds / fold.inMilliseconds,
+        );
+        final comes = Interval(
+          fadeStart,
+          math.min(
+            1.0,
+            fadeStart + Motion.fadeIn.inMilliseconds / fold.inMilliseconds,
+          ),
+          curve: Motion.ui,
+        );
         final t = closing
-            ? Curves.easeOut.transform(animation.value)
-            : Interval(
-                start,
-                end,
-                curve: Motion.curve,
-              ).transform(animation.value);
+            ? 1 - goes.transform(1 - animation.value)
+            : Interval(start, end, curve: Motion.ui).transform(animation.value);
         final fade = closing
-            ? Curves.easeOut.transform(animation.value)
-            : Interval(
-                start,
-                (start + (end - start) * 0.72).clamp(0.0, 1.0),
-                curve: Curves.easeOut,
-              ).transform(animation.value);
+            ? 1 - goes.transform(1 - animation.value)
+            : comes.transform(animation.value);
         return Opacity(
           opacity: fade.clamp(0.0, 1.0),
           child: Transform.translate(

@@ -25,6 +25,10 @@ enum Haptic {
 
   /// Something crossed a threshold or was picked up to drag.
   grab,
+
+  /// A sheet was sent away by the user: the close button, the backdrop, the
+  /// back button or a fling.
+  dismiss,
 }
 
 /// The one place that vibrates the phone.
@@ -35,7 +39,9 @@ abstract final class Haptics {
   static void play(Haptic haptic) {
     if (!enabled) return;
     unawaited(switch (haptic) {
-      Haptic.key || Haptic.undo => HapticFeedback.lightImpact(),
+      Haptic.key ||
+      Haptic.undo ||
+      Haptic.dismiss => HapticFeedback.lightImpact(),
       Haptic.select => HapticFeedback.selectionClick(),
       Haptic.success => HapticFeedback.successNotification(),
       Haptic.warning => HapticFeedback.warningNotification(),

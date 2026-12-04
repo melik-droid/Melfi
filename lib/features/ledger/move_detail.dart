@@ -12,6 +12,7 @@ import '../wallet/wallet_ui.dart';
 import 'entry_sheet.dart';
 import 'delete_move.dart';
 import 'ledger_model.dart';
+import 'move_mark.dart';
 import 'transfer_sheet.dart';
 
 /// What kind of income or expense [m] is.
@@ -165,7 +166,7 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _DetailTile(view.title),
+              MoveMark(category: view.category, kind: view.move.kind, size: 56),
               const SizedBox(height: 10),
               Text(
                 view.title,
@@ -255,43 +256,6 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _DetailTile extends StatelessWidget {
-  const _DetailTile(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final trimmed = title.trim();
-    final first = trimmed.isEmpty ? '?' : trimmed.characters.first;
-    final letter = switch (first) {
-      'i' => 'İ',
-      'ı' => 'I',
-      _ => first.toUpperCase(),
-    };
-    return ExcludeSemantics(
-      child: Container(
-        width: 56,
-        height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Text(
-          letter,
-          style: walletText(
-            context,
-            22,
-            weight: FontWeight.w600,
-            color: context.colors.ink2,
-          ),
-        ),
-      ),
     );
   }
 }

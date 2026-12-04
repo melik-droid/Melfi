@@ -43,3 +43,19 @@ Uygulamadaki yeni animasyonların kaynağı (2026-12-01, kullanıcı isteği). Y
 ## Sonraki aşama: birlik
 
 Karar (2026-12-01, kullanıcı): mevcut animasyonlar da sonraki aşamalarda bu değerlere taşınacak, uygulamada tek bir hareket dili olsun. Kapsama girenler: `Motion.curve`, `toastCurve`, `sheet`, `segment`, `toast`, `press` kullanan yerler ve widget içine elle yazılmış süreler ile eğriler (Cüzdan'ın kart ve panel hareketleri başta). Taşırken her değer için bu dosyada karşılık seçilir; karşılığı yoksa önce buraya eklenir.
+
+### Cüzdan kartları taşındı (2026-12-02)
+
+Cüzdan > Kartlar'ın hareketleri bu değerlere taşındı (`docs/superpowers/specs/2026-12-01-kart-hareketleri-design.md`):
+
+| Ne | Süre | Eğri |
+|---|---|---|
+| Yığın ile yan yana arası açılıp kapanma; ayrıntı paneli, toplam ve ipucu satırı, süren taksitler, bölüm seçicinin gizlenmesi | `fold` | `ui` (kapanış `ui.flipped`, açılışın aynası) |
+| Panelin içeriği | açılışta `fadeDelay` sonra `fadeIn`; kapanışta `fadeOut` | `ui` |
+| Komşu kartın yer açması, komşuya dokununca kayma | `fold` | `ui` |
+| Bırakıştan sonra yerine oturma: savurma, aralamanın iki durağından (üst üste, açık) birine oturma, yığına dönüşün yarıda kalması, sıralamada bırakma | `fly` | `fling` |
+| Basılı tutulan kartın kalkması (büyüme ve gölge, ölçek 1,03) ve inmesi | `press` | `ui` (inerken `ui.flipped`) |
+
+Kalkma için yeni bir süre eklenmedi: basılı tutma bir basma tepkisidir. Sürüklerken komşuların yer açması için `fold` 450 ms yavaş kalabilir; öyle hissettirirse değer burada değişir.
+
+Cüzdan'da hâlâ elle yazılı olanlar: Kartlar/Hesaplar/Borçlar geçişi, başlıktaki düğmelerin değişimi, `RollingSwap` (ayrıntı panelindeki değişen metin), renk örneklerinin ölçeği, hesap ve borç kısımları.

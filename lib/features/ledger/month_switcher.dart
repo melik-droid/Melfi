@@ -28,14 +28,20 @@ class MonthSwitcher extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _MonthArrow(icon: Lu.chevronLeft, label: 'Önceki ay', onTap: onPrev),
-          const SizedBox(width: 1),
+          // Each arrow draws at the outer side of its target, so the control
+          // lines up with whatever sits at the same edge.
+          _MonthArrow(
+            icon: Lu.chevronLeft,
+            label: 'Önceki ay',
+            onTap: onPrev,
+            alignment: AlignmentDirectional.centerStart,
+          ),
           _MonthButton(label: title, onTap: onPick),
-          const SizedBox(width: 1),
           _MonthArrow(
             icon: Lu.chevronRight,
             label: 'Sonraki ay',
             onTap: onNext,
+            alignment: AlignmentDirectional.centerEnd,
           ),
         ],
       ),
@@ -48,11 +54,13 @@ class _MonthArrow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.alignment,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
@@ -63,9 +71,11 @@ class _MonthArrow extends StatelessWidget {
         semanticLabel: label,
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
+        haptic: Haptic.select,
         child: SizedBox.square(
           dimension: 44,
-          child: Center(
+          child: Align(
+            alignment: alignment,
             child: Container(
               width: 34,
               height: 34,

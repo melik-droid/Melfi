@@ -22,6 +22,7 @@ import '../ledger/month_switcher.dart';
 import '../ledger/move_row.dart';
 import '../ledger/move_table.dart';
 import '../screen_frame.dart';
+import '../tab_reselect.dart';
 import '../wallet/wallet_ui.dart';
 import 'move_groups.dart';
 
@@ -77,6 +78,12 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Tapping the open tab again clears the search and the filter.
+    ref.listen(tabReselectProvider, (_, event) {
+      if (event?.tab != tabMoves) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      _clearQueryAndFilter();
+    });
     final prefs = ref.watch(prefsProvider);
     final today = ref.watch(todayProvider);
     final viewed = ref.watch(viewedMonthProvider);
@@ -504,7 +511,7 @@ class _GroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 16, 2, 7),
+      padding: const EdgeInsets.only(top: 16, bottom: 7),
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [

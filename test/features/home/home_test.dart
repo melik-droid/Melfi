@@ -20,6 +20,7 @@ import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_view.dart';
 
 import '../../support/db.dart';
+import '../../support/haptics.dart';
 import '../../support/ledger.dart';
 import '../../support/payments.dart';
 import '../../support/recurring.dart';
@@ -396,6 +397,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Tüm kartlar'), findsOneWidget);
     expect(find.text('Hesaplar'), findsNothing);
+  });
+
+  testWidgets('a card tap clicks once', (t) async {
+    await pumpHome(t, wallet: walletWith(cards: 2));
+    final log = recordHaptics(t);
+    await t.tap(find.byType(MiniCard).last);
+    await t.pumpAndSettle();
+    expect(log, ['selectionClick']);
   });
 
   testWidgets('Cüzdan · borç opens all cards', (t) async {

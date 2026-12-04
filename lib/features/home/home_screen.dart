@@ -19,6 +19,7 @@ import '../ledger/move_detail.dart';
 import '../ledger/move_row.dart';
 import '../payments/due_widgets.dart';
 import '../screen_frame.dart';
+import '../tab_reselect.dart';
 import '../settings/settings_page.dart';
 import '../summary/summary_sheet.dart';
 import '../wallet/wallet_model.dart';
@@ -49,6 +50,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Tapping the open tab again drops the picked day.
+    ref.listen(tabReselectProvider, (_, event) {
+      if (event?.tab == tabHome && _picked != null) {
+        setState(() => _picked = null);
+      }
+    });
     final c = context.colors;
     final prefs = ref.watch(prefsProvider);
     final today = ref.watch(todayProvider);

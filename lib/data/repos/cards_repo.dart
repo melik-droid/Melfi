@@ -127,6 +127,16 @@ class CardsRepo {
     await setCardSort(db, CardSort.manual);
   });
 
+  /// Puts back what [reorder] changed: each card's [sortOrders] position and
+  /// the sort kind [sort] it had.
+  Future<void> restoreOrder(Map<String, int> sortOrders, CardSort sort) =>
+      db.transaction(() async {
+        for (final MapEntry(:key, :value) in sortOrders.entries) {
+          await _write(key, CardsCompanion(sortOrder: Value(value)));
+        }
+        await setCardSort(db, sort);
+      });
+
   /// "Eklenme sırasına dön".
   Future<void> resetOrder() => db.transaction(() async {
     final rows =

@@ -88,8 +88,8 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     _panelController = AnimationController(
       vsync: this,
       value: widget.selectedId != null ? 1 : 0,
-      duration: const Duration(milliseconds: 400),
-      reverseDuration: const Duration(milliseconds: 220),
+      duration: Motion.fold,
+      reverseDuration: Motion.fold,
     )..addStatusListener(_onPanelStatus);
   }
 
@@ -135,6 +135,27 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     _panelController.removeStatusListener(_onPanelStatus);
     _panelController.dispose();
     super.dispose();
+  }
+
+  /// A card was held and moved: save the order, and offer to put it back. A
+  /// sort by debt or limit becomes the hand order, which the message says.
+  Future<void> _reordered(List<String> ids) async {
+    final wallet = ref.read(walletProvider).value;
+    if (wallet == null) return;
+    final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
+    final before = {for (final v in wallet.cards) v.card.id: v.card.sortOrder};
+    final sort = wallet.sort;
+    try {
+      await repo.reorder(ids);
+      undoToast(
+        toast,
+        sort == CardSort.manual ? 'Sıra değişti' : 'Sıra elle ayarlandı',
+        () => repo.restoreOrder(before, sort),
+      );
+    } catch (_) {
+      failedToast(toast);
+    }
   }
 
   @override
@@ -212,6 +233,7 @@ class _CardsSectionState extends ConsumerState<CardsSection>
                   cards: faces,
                   selectedId: null,
                   markedId: shown.card.id,
+                  onReorder: _reordered,
                   // A second click on the shown card keeps it.
                   onSelect: (id) => widget.onSelect(id ?? shown.card.id),
                 ),
@@ -236,18 +258,16 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WalletCollapse(open: selected == null, rise: -6, child: figures),
+        Unfold(open: selected == null, child: figures),
         CardStack(
           ids: ids,
           cards: faces,
           selectedId: selected?.card.id,
           onSelect: widget.onSelect,
+          onReorder: _reordered,
         ),
-        WalletCollapse(
+        Unfold(
           open: selected == null,
-          openDuration: const Duration(milliseconds: 300),
-          closeDuration: const Duration(milliseconds: 180),
-          rise: 6,
           child: Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Text(
@@ -265,7 +285,10 @@ class _CardsSectionState extends ConsumerState<CardsSection>
               if (v == 0 && selected == null) return const SizedBox.shrink();
               final heightT = context.reduceMotion
                   ? (selected != null ? 1.0 : 0.0)
-                  : Motion.curve.transform(v);
+                  : (_panelController.status == AnimationStatus.reverse
+                            ? Motion.ui.flipped
+                            : Motion.ui)
+                        .transform(v);
               return ClipRect(
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -666,9 +689,8 @@ class _CardPanel extends ConsumerWidget {
           start: 0.36,
           end: 0.90,
           rise: 8,
-          child: WalletCollapse(
+          child: Unfold(
             open: ongoing.isNotEmpty,
-            rise: 6,
             child: ongoing.isEmpty
                 ? null
                 : Padding(

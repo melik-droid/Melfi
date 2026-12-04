@@ -5,6 +5,7 @@ import '../../app/prefs.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'ledger_model.dart';
+import 'move_mark.dart';
 
 const double _markWidth = 38;
 const double _amountWidth = 110;
@@ -132,7 +133,7 @@ class _Row extends ConsumerWidget {
     final content = Padding(
       padding: _inset + const EdgeInsets.symmetric(vertical: 9),
       child: _Columns(
-        mark: LetterTile(view.title),
+        mark: MoveMark(category: view.category, kind: view.move.kind),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

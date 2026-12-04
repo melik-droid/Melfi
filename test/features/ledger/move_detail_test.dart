@@ -95,7 +95,8 @@ void main() {
     );
 
     expect(find.text('Ayrıntı'), findsOneWidget);
-    expect(find.text('M'), findsOneWidget);
+    expect(find.byIcon(Lu.shoppingCart), findsOneWidget);
+    expect(find.text('M'), findsNothing);
     expect(find.text('Migros'), findsOneWidget);
     final amountText = t.widget<Text>(find.text('−₺450'));
     expect(amountText.style!.fontSize, 40);

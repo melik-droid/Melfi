@@ -5,8 +5,9 @@ import '../../app/prefs.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'ledger_model.dart';
+import 'move_mark.dart';
 
-/// A single movement row: letter tile, title + meta/sub, and right-aligned
+/// A single movement row: category mark, title + meta/sub, and right-aligned
 /// amount.
 class MoveRow extends ConsumerWidget {
   const MoveRow({
@@ -42,7 +43,7 @@ class MoveRow extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
-            LetterTile(view.title),
+            MoveMark(category: view.category, kind: view.move.kind),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

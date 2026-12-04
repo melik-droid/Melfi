@@ -7,6 +7,7 @@ import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../debts/loan_form.dart';
 import '../ledger/ledger_model.dart';
+import '../ledger/move_mark.dart';
 import '../ledger/move_row.dart';
 import '../wallet/wallet_ui.dart';
 import 'pending_page.dart';
@@ -65,6 +66,7 @@ class UpcomingGroup extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider);
     final today = ref.watch(todayProvider);
     final c = context.colors;
+    final categories = ref.watch(lookupProvider).value?.categories;
     final day = rules.first.next!;
     final muted = walletText(
       context,
@@ -77,7 +79,7 @@ class UpcomingGroup extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 12, 2, 6),
+          padding: const EdgeInsets.only(top: 12, bottom: 6),
           child: Row(
             children: [
               Expanded(
@@ -110,7 +112,10 @@ class UpcomingGroup extends ConsumerWidget {
                       child: LayoutBuilder(
                         builder: (context, box) => Row(
                           children: [
-                            LetterTile(v.rule.name),
+                            MoveMark(
+                              category: categories?[v.rule.categoryId],
+                              kind: v.rule.kind,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(

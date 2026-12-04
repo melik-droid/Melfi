@@ -173,6 +173,7 @@ class DueStrip extends ConsumerWidget {
                 child: Pressable(
                   borderRadius: BorderRadius.circular(8),
                   onTap: onOpen,
+                  haptic: Haptic.select,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 44),
                     child: Column(

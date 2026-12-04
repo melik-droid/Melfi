@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/design.dart';
 import '../debts/debts_section.dart';
 import '../screen_frame.dart';
+import '../tab_reselect.dart';
 import 'accounts_section.dart';
 import 'cards_section.dart';
 import 'order_sheet.dart';
@@ -23,10 +24,18 @@ class WalletScreen extends ConsumerWidget {
   static const _columnWidth = 720.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
-    builder: (context, box) =>
-        _page(context, ref, ScreenFrame.contentWidth(context, box)),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Tapping the open tab again goes back to all cards.
+    ref.listen(tabReselectProvider, (_, event) {
+      if (event?.tab == tabWallet) {
+        ref.read(walletViewProvider.notifier).reset();
+      }
+    });
+    return LayoutBuilder(
+      builder: (context, box) =>
+          _page(context, ref, ScreenFrame.contentWidth(context, box)),
+    );
+  }
 
   Widget _page(BuildContext context, WidgetRef ref, double width) {
     final value = ref.watch(walletProvider);
@@ -149,9 +158,8 @@ class WalletScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         column(
-          WalletCollapse(
+          Unfold(
             open: !focused,
-            rise: -6,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: MSegmented<WalletPart>(
