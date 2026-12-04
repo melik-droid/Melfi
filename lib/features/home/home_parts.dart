@@ -687,39 +687,51 @@ class RecapCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return MergeSemantics(
       child: Pressable(
         borderRadius: BorderRadius.circular(Radii.card),
         onTap: onTap,
         child: MCard(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(
+          child: RecapRow(title: title),
+        ),
+      ),
+    );
+  }
+}
+
+/// The icon, the summary's name and what it offers, and a chevron.
+class RecapRow extends StatelessWidget {
+  const RecapRow({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Icon(Lu.fileText, size: 22, color: c.accent),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Lu.fileText, size: 22, color: c.accent),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: walletText(context, 14, weight: FontWeight.w600),
-                    ),
-                    Text(
-                      'Belge oluştur, bir yapay zekâ ile tartış',
-                      style: walletText(context, 12, color: c.muted),
-                    ),
-                  ],
-                ),
+              Text(
+                title,
+                style: walletText(context, 14, weight: FontWeight.w600),
               ),
-              const SizedBox(width: 8),
-              Icon(Lu.chevronRight, size: 18, color: c.muted),
+              Text(
+                'Belge oluştur, bir yapay zekâ ile tartış',
+                style: walletText(context, 12, color: c.muted),
+              ),
             ],
           ),
         ),
-      ),
+        const SizedBox(width: 8),
+        Icon(Lu.chevronRight, size: 18, color: c.muted),
+      ],
     );
   }
 }

@@ -39,6 +39,30 @@ String dueNote(CardDue due) => switch (due.status) {
   _ => due.warns ? 'Son ödeme yaklaşıyor' : '',
 };
 
+/// The headline of a card's reminder, as the strip and Özet's label say it.
+String dueTitle(CardView v, DateTime today) {
+  final due = v.due;
+  final name = v.card.name;
+  return switch (due.status) {
+    DueStatus.ask => '$name ekstresi kesildi',
+    DueStatus.late => '$name son ödemesi geçti',
+    _ => '$name son ödemesi ${dayDistance(due.due, today)}',
+  };
+}
+
+/// The line under [dueTitle]: the dates, and what is left to pay.
+String dueSub(CardView v, AppPrefs prefs, DateTime today) {
+  final due = v.due;
+  final payBy = shortDate(due.due, today: today);
+  final remaining = due.remainingKurus;
+  if (due.status == DueStatus.ask) {
+    return '${shortDate(due.cut, today: today)} kesimi · son ödeme $payBy';
+  }
+  return remaining != null
+      ? '$payBy · ekstreden ${prefs.money(remaining)} kaldı'
+      : '$payBy · borç ${prefs.money(v.debtKurus)}';
+}
+
 /// The amber label a warning card carries on its face.
 class DueChip extends StatelessWidget {
   const DueChip(this.label, {super.key});
@@ -134,19 +158,8 @@ class DueStrip extends ConsumerWidget {
     final card = view.card;
     final ask = due.status == DueStatus.ask;
     final late = due.status == DueStatus.late;
-    final payBy = shortDate(due.due, today: today);
-    final remaining = due.remainingKurus;
-
-    final title = ask
-        ? '${card.name} ekstresi kesildi'
-        : late
-        ? '${card.name} son ödemesi geçti'
-        : '${card.name} son ödemesi ${dayDistance(due.due, today)}';
-    final sub = ask
-        ? '${shortDate(due.cut, today: today)} kesimi · son ödeme $payBy'
-        : remaining != null
-        ? '$payBy · ekstreden ${prefs.money(remaining)} kaldı'
-        : '$payBy · borç ${prefs.money(view.debtKurus)}';
+    final title = dueTitle(view, today);
+    final sub = dueSub(view, prefs, today);
 
     return Container(
       key: Key('dueStrip-${card.id}'),

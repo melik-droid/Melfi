@@ -83,6 +83,26 @@ String dayDative(int day) {
   return '$day$suffix';
 }
 
+/// `25'i`, `2'si`, `40'ı`: [n] with the possessive ending, for 0 to 100.
+String numberPossessive(int n) {
+  const ones = ['', "'i", "'si", "'ü", "'ü", "'i", "'sı", "'si", "'i", "'u"];
+  const tens = [
+    "'ı",
+    "'u",
+    "'si",
+    "'u",
+    "'ı",
+    "'si",
+    "'ı",
+    "'i",
+    "'i",
+    "'ı",
+    "'ü",
+  ];
+  final suffix = n % 10 != 0 ? ones[n % 10] : tens[(n ~/ 10).clamp(0, 10)];
+  return '$n$suffix';
+}
+
 String monthShort(int month) => monthName(month).substring(0, 3);
 
 String monthTitle(int year, int month) => '${monthName(month)} $year';
