@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/features/wallet/card_stack.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
@@ -62,6 +63,52 @@ void main() {
     );
     await t.pumpAndSettle();
   }
+
+  /// The opacity the intro gives the widget under [f]; 1 at rest.
+  double introOpacity(WidgetTester t, Finder f) {
+    final intro = find.ancestor(
+      of: f,
+      matching: find.byWidgetPredicate(
+        // The intro: fade, rise, then scale; the part cross-fade has no
+        // scale.
+        (w) =>
+            w is Opacity &&
+            w.child is Transform &&
+            (w.child! as Transform).child is Transform,
+      ),
+    );
+    return intro.evaluate().isEmpty
+        ? 1
+        : t.widget<Opacity>(intro.first).opacity;
+  }
+
+  testWidgets('the stack enters first, then the open card', (t) async {
+    await pump(t);
+    final container = ProviderScope.containerOf(
+      t.element(find.byType(WalletScreen)),
+    );
+    container.read(walletViewProvider.notifier).select('max');
+    await t.pumpAndSettle();
+    final stack = t.widget<Enter>(
+      find.ancestor(of: find.byType(CardStack), matching: find.byType(Enter)),
+    );
+    final tray = t.widget<Enter>(
+      find.descendant(
+        of: find.byKey(const Key('cardTray')),
+        matching: find.byType(Enter),
+      ),
+    );
+    expect(stack.order, lessThan(tray.order));
+  });
+
+  testWidgets('switching parts does not replay the intro', (t) async {
+    await pump(t);
+    await t.tap(find.text('Hesaplar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(introOpacity(t, find.byKey(const Key('accountsTray'))), 1);
+    await t.pumpAndSettle();
+  });
 
   testWidgets('segments switch between cards and accounts', (t) async {
     await pump(t);

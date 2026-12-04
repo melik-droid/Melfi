@@ -78,10 +78,14 @@ class InnerCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
+    this.color,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+
+  /// Instead of the inner colour, for a card that warns.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +94,7 @@ class InnerCard extends StatelessWidget {
     final radius = BorderRadius.circular(Radii.inner);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: c.inner,
+        color: color ?? c.inner,
         borderRadius: radius,
         boxShadow: light ? _innerShadow : null,
         border: light ? null : Border.all(color: c.tileLine),

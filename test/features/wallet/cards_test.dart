@@ -455,13 +455,71 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  group('tray', () {
+    final tray = find.byKey(const Key('cardTray'));
+
+    testWidgets("the open card's panel sits in a tray", (t) async {
+      await pump(t, initial: 'max');
+      expect(t.widget<Tile>(tray).kind, TileKind.tray);
+      expect(
+        find.descendant(
+          of: tray,
+          matching: find.ancestor(
+            of: find.text('Hesap kesim'),
+            matching: find.byType(InnerCard),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(MCard), findsNothing);
+    });
+
+    testWidgets('no tray shows when no card is open', (t) async {
+      await pump(t);
+      expect(tray.evaluate().isEmpty || t.getSize(tray).height == 0, isTrue);
+    });
+
+    testWidgets('closing a card folds the tray with the panel', (t) async {
+      await pump(t, initial: 'max');
+      final open = t.getRect(tray).height;
+      final state = t.state<State<StatefulWidget>>(
+        find.byType(StatefulBuilder),
+      );
+      // ignore: invalid_use_of_protected_member
+      state.setState(() => selected = null);
+      await t.pump();
+      await t.pump(Motion.fold ~/ 2);
+      final clip = find
+          .ancestor(of: tray, matching: find.byType(ClipRect))
+          .first;
+      final mid = t.getSize(clip).height;
+      expect(mid, greaterThan(0));
+      expect(mid, lessThan(open));
+      await t.pumpAndSettle();
+      expect(tray.evaluate().isEmpty || t.getSize(tray).height == 0, isTrue);
+    });
+
+    testWidgets('no cards: the empty state sits in a tray', (t) async {
+      await pump(t, wallet: testWallet(cards: []));
+      expect(
+        find.ancestor(
+          of: find.text('Henüz kart eklemedin.'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Tile && w.kind == TileKind.tray,
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   testWidgets('panel figures sit at the right edge', (t) async {
     await pump(
       t,
       initial: 'z',
       wallet: testWallet(cards: [cardRow('z', name: 'Z', limit: 100)]),
     );
-    final panel = t.getTopRight(find.byType(MCard).first).dx;
+    final panel = t.getTopRight(find.byType(InnerCard).first).dx;
     expect(t.getTopRight(find.text('₺0 dolu')).dx, closeTo(panel - 15, 1));
   });
 
@@ -589,7 +647,7 @@ void main() {
     // Per-month amount sits flush at the right edge of its card.
     final instCard = find.ancestor(
       of: find.text('₺1.000 / ay'),
-      matching: find.byType(MCard),
+      matching: find.byType(InnerCard),
     );
     final cardRight = t.getTopRight(instCard).dx;
     expect(

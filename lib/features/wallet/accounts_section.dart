@@ -35,48 +35,54 @@ class AccountsSection extends ConsumerWidget {
     final total = wallet.totalBalance;
     final canTransfer = wallet.accounts.length >= 2;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Figure(
-                  label: 'Toplam bakiye',
-                  value: prefs.money(total),
-                  size: 32,
-                  color: total < 0 ? c.danger : null,
+    return Tile(
+      key: const Key('accountsTray'),
+      kind: TileKind.tray,
+      order: 0,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Figure(
+                    label: 'Toplam bakiye',
+                    value: prefs.money(total),
+                    size: 32,
+                    color: total < 0 ? c.danger : null,
+                  ),
                 ),
-              ),
-              if (canTransfer) ...[
-                const SizedBox(width: 12),
-                MButton(
-                  label: 'Aktar',
-                  icon: Lu.arrowLeftRight,
-                  kind: MButtonKind.outline,
-                  expand: false,
-                  onPressed: () => openTransfer(context),
-                ),
+                if (canTransfer) ...[
+                  const SizedBox(width: 12),
+                  MButton(
+                    label: 'Aktar',
+                    icon: Lu.arrowLeftRight,
+                    kind: MButtonKind.outline,
+                    expand: false,
+                    onPressed: () => openTransfer(context),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        MCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, v) in wallet.accounts.indexed) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-                _AccountRow(v),
+          const SizedBox(height: 12),
+          InnerCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (i, v) in wallet.accounts.indexed) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                  _AccountRow(v),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

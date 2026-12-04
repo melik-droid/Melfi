@@ -21,39 +21,50 @@ class DebtsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(debtsProvider);
     final debts = value.value;
+    Widget tray(Widget child) => Tile(
+      key: const Key('debtsTray'),
+      kind: TileKind.tray,
+      order: 0,
+      padding: const EdgeInsets.all(12),
+      child: child,
+    );
     if (debts == null) {
       return value.hasError
-          ? const EmptyState(message: 'Borçlar açılamadı.')
+          ? tray(const EmptyState(message: 'Borçlar açılamadı.'))
           : const SizedBox.shrink();
     }
     if (debts.isEmpty) {
-      return EmptyState(
-        message: 'Takip ettiğin borç yok.',
-        actionLabel: 'Borç ekle',
-        onAction: () => openNewDebt(context),
+      return tray(
+        EmptyState(
+          message: 'Takip ettiğin borç yok.',
+          actionLabel: 'Borç ekle',
+          onAction: () => openNewDebt(context),
+        ),
       );
     }
     final prefs = ref.watch(prefsProvider);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Figure(
-            label: 'Kalan borç',
-            value: prefs.money(debts.totalLeft),
+    return tray(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Figure(
+              label: 'Kalan borç',
+              value: prefs.money(debts.totalLeft),
+            ),
           ),
-        ),
-        for (final loan in debts.loans) ...[
-          const SizedBox(height: 12),
-          _LoanCard(loan, prefs),
+          for (final loan in debts.loans) ...[
+            const SizedBox(height: 10),
+            _LoanCard(loan, prefs),
+          ],
+          for (final debt in debts.debts) ...[
+            const SizedBox(height: 10),
+            _DebtCard(debt, prefs),
+          ],
         ],
-        for (final debt in debts.debts) ...[
-          const SizedBox(height: 12),
-          _DebtCard(debt, prefs),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -134,7 +145,7 @@ class _Entry extends StatelessWidget {
 
     return Opacity(
       opacity: closed ? 0.55 : 1,
-      child: MCard(
+      child: InnerCard(
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/data/db/seed.dart';
@@ -58,6 +59,15 @@ void main() {
     expect(detail.left, greaterThanOrEqualTo(stack.right + 16));
     expect(detail.top, lessThan(stack.bottom));
     expect(find.text('Toplam borç'), findsOneWidget);
+  });
+
+  testWidgets('web: the panel tray stands beside the stack', (t) async {
+    await open(t);
+    final stack = t.getRect(find.byType(CardStack));
+    final tray = find.byKey(const Key('cardTray'));
+    expect(t.widget<Tile>(tray).kind, TileKind.tray);
+    expect(t.getRect(tray).left, greaterThanOrEqualTo(stack.right + 16));
+    expect(find.descendant(of: tray, matching: panel('max')), findsOneWidget);
   });
 
   testWidgets('first card selected without a tap', (t) async {

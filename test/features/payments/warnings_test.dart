@@ -293,7 +293,8 @@ void main() {
       final rest = t.getTopRight(find.text('₺500 kaldı')).dx;
       final fix = t.getTopRight(find.text('Tutarı düzelt')).dx;
       expect(rest, closeTo(fix, 1));
-      expect(rest, closeTo(600 - 20 - 15, 1));
+      // The page's 20, the card tray's 12, the card's 15.
+      expect(rest, closeTo(600 - 20 - 12 - 15, 1));
     });
   });
 
