@@ -59,3 +59,30 @@ Cüzdan > Kartlar'ın hareketleri bu değerlere taşındı (`docs/superpowers/sp
 Kalkma için yeni bir süre eklenmedi: basılı tutma bir basma tepkisidir. Sürüklerken komşuların yer açması için `fold` 450 ms yavaş kalabilir; öyle hissettirirse değer burada değişir.
 
 Cüzdan'da hâlâ elle yazılı olanlar: Kartlar/Hesaplar/Borçlar geçişi, başlıktaki düğmelerin değişimi, `RollingSwap` (ayrıntı panelindeki değişen metin), renk örneklerinin ölçeği, hesap ve borç kısımları.
+
+## Canlılık (2026-12-04)
+
+Bento işinden gelen açılış hareketi (`docs/superpowers/specs/2026-12-04-bento-canlilik-design.md`, kullanıcı isteği: "telefon uygulaması çok cansız geliyordu"). Bir sayfa açılırken karolar sırayla ve yaylı gelir, grafikler ve halkalar dolar, tutarlar sıfırdan döner.
+
+| Ad | Değer | Ne için |
+|---|---|---|
+| `Motion.spring` | sönüm 0,55 yay, ~%12 taşar | Karonun yerine oturması |
+| `Motion.intro` | 950 ms | Bir karonun girişi: saydamlık, 16 px aşağıdan, %96,5 boydan |
+| `Motion.introStagger` | 70 ms | Karolar arası gecikme; yukarıdan aşağı, soldan sağa |
+| `Motion.introOffset` / `introScale` | 16 px / 0,965 | Karonun başladığı yer ve boy |
+| `Motion.introFigureDelay` | 160 ms | Tutarlar karodan bu kadar sonra sıfırdan dönmeye başlar (`roll`, `rollStagger`) |
+| `Motion.barGrow` | 800 ms, `spring` | Çubukların alttan büyümesi |
+| `Motion.barStagger` | 22 ms | Çubuklar arası gecikme |
+| `Motion.lineDraw` | 1100 ms, `travel` | Çizginin soldan sağa çizilmesi; uç noktası sonra `fadeIn` ile belirir |
+| `Motion.fillStagger` | 60 ms | Halkalar, oranlar ve limit çubukları arası; dolma süresi `roll`, eğri `travel` |
+
+Yay: `f(t) = 1 − e^(−6,5t)·(cos 9,86t + 0,659·sin 9,86t)`, `f(1)`'e bölünür. Duruştan başlar, t≈0,32'de 1,124'e çıkar, sonra oturur.
+
+**Ne zaman oynar:** uygulama açılınca ilk sayfada, bir sekmeye ya da web sayfasına geçince, açık sekmeye yeniden dokununca. **Oynamaz:** ay, filtre ya da arama değişince, bir modal kapanınca, sayfa yeniden çizilince; bunlarda mevcut hareketler (dönen rakam, açılan satır) çalışır. Yarıda sekme değişirse açılış hemen biter.
+
+**"Canlı açılış" ayarı** (Ayarlar > Görünüm, varsayılan açık) yalnız açılışı değiştirir: kapalıyken açılış tek bir `fadeIn` solmasıdır, tutarlar ve grafikler doğrudan değerinde görünür. Dokunuşa verilen hareketler ayardan etkilenmez. Sistem "hareketi azalt" derse açılış hiç oynamaz.
+
+Kurallar:
+- Çubuklar için 22 ms, "sıralı öğeler 40–80 ms" kuralının istisnasıdır: 30 çubuk 40 ms ile 1,2 sn'yi aşar.
+- Karonun kendisi hover'da hareket etmez (kalkmaz, gölgesi değişmez). Yalnız karonun içindeki gerçek etkileşimler tepki verir.
+- Sürekli dönen süs hareketi yoktur: nabız, dalga, parıltı yok ("çok genel ve AI duruyor").

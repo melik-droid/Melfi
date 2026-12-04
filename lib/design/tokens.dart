@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// The Melfi palette. Colour carries meaning only: [accent] for the main
@@ -177,6 +179,36 @@ abstract final class Motion {
 
   /// How far an arriving sheet page slides.
   static const double pageShift = 28;
+
+  // The intro: tiles arriving when a page opens (hareket.md, "Canlılık").
+
+  /// A tile settling into place, overshooting a little.
+  static const Curve spring = SpringCurve();
+
+  static const intro = Duration(milliseconds: 950);
+  static const introStagger = Duration(milliseconds: 70);
+  static const double introOffset = 16;
+  static const double introScale = 0.965;
+  static const introFigureDelay = Duration(milliseconds: 160);
+  static const barGrow = Duration(milliseconds: 800);
+  static const barStagger = Duration(milliseconds: 22);
+  static const lineDraw = Duration(milliseconds: 1100);
+  static const fillStagger = Duration(milliseconds: 60);
+}
+
+/// A damped spring (damping ratio 0.55) that starts at rest and overshoots
+/// about 12 % before settling.
+class SpringCurve extends Curve {
+  const SpringCurve();
+
+  static double _f(double t) =>
+      1 -
+      math.exp(-6.5 * t) * (math.cos(9.86 * t) + 0.659 * math.sin(9.86 * t));
+
+  static final double _end = _f(1);
+
+  @override
+  double transformInternal(double t) => _f(t) / _end;
 }
 
 extension MelfiContext on BuildContext {

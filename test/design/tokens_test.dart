@@ -93,4 +93,24 @@ void main() {
     expect(Motion.scrub, const Duration(milliseconds: 180));
     expect(Motion.pageShift, 28);
   });
+
+  test('intro values match the motion document', () {
+    expect(Motion.intro, const Duration(milliseconds: 950));
+    expect(Motion.introStagger, const Duration(milliseconds: 70));
+    expect(Motion.introOffset, 16);
+    expect(Motion.introScale, 0.965);
+    expect(Motion.introFigureDelay, const Duration(milliseconds: 160));
+    expect(Motion.barGrow, const Duration(milliseconds: 800));
+    expect(Motion.barStagger, const Duration(milliseconds: 22));
+    expect(Motion.lineDraw, const Duration(milliseconds: 1100));
+    expect(Motion.fillStagger, const Duration(milliseconds: 60));
+  });
+
+  test('the spring starts at rest and overshoots about 12 %', () {
+    expect(Motion.spring.transform(0), 0);
+    expect(Motion.spring.transform(1), 1);
+    expect(Motion.spring.transform(0.319), closeTo(1.124, 0.003));
+    expect(Motion.spring.transform(0.2), closeTo(0.939, 0.003));
+    expect(Motion.spring.transform(0.01), lessThan(0.01));
+  });
 }
