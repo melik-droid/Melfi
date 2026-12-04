@@ -205,15 +205,37 @@ class _RenderEqualRow extends RenderBox
     (h, c) => math.max(h, c.getMaxIntrinsicHeight(_cell(width))),
   );
 
+  // The cells are equal: each is as wide as the widest needs.
   @override
   double computeMinIntrinsicWidth(double height) =>
-      _children.fold(0.0, (w, c) => w + c.getMinIntrinsicWidth(height)) +
+      _children.fold(
+            0.0,
+            (w, c) => math.max(w, c.getMinIntrinsicWidth(height)),
+          ) *
+          childCount +
       _gap * math.max(0, childCount - 1);
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      _children.fold(0.0, (w, c) => w + c.getMaxIntrinsicWidth(height)) +
+      _children.fold(
+            0.0,
+            (w, c) => math.max(w, c.getMaxIntrinsicWidth(height)),
+          ) *
+          childCount +
       _gap * math.max(0, childCount - 1);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final cell = _cell(constraints.maxWidth);
+    final height = _children.fold(
+      0.0,
+      (h, c) => math.max(
+        h,
+        c.getDryLayout(BoxConstraints.tightFor(width: cell)).height,
+      ),
+    );
+    return constraints.constrain(Size(constraints.maxWidth, height));
+  }
 
   @override
   void performLayout() {
@@ -227,11 +249,12 @@ class _RenderEqualRow extends RenderBox
     }
     height = constraints.constrainHeight(height);
     for (final (i, c) in children.indexed) {
-      // The tallest keeps its first layout: laying it out again at its own
-      // height can overflow by a rounding error.
-      if (c.size.height != height) {
-        c.layout(BoxConstraints.tight(Size(cell, height)));
-      }
+      // At least the shared height, but not tight: a tight child would stop
+      // its own later growth from reaching the pair.
+      c.layout(
+        BoxConstraints(minWidth: cell, maxWidth: cell, minHeight: height),
+        parentUsesSize: true,
+      );
       final slot = _textDirection == TextDirection.ltr
           ? i
           : children.length - 1 - i;

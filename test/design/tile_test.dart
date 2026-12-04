@@ -218,4 +218,37 @@ void main() {
     expect(a.height, b.height);
     expect(a.width, b.width);
   });
+
+  testWidgets('a pair grows when its shorter side grows', (t) async {
+    late StateSetter grow;
+    var height = 40.0;
+    await t.pumpWidget(
+      host(
+        SizedBox(
+          width: 300,
+          child: TilePair(
+            start: Tile(
+              key: const Key('a'),
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  grow = setState;
+                  return SizedBox(height: height);
+                },
+              ),
+            ),
+            end: const Tile(key: Key('b'), child: SizedBox(height: 90)),
+          ),
+        ),
+      ),
+    );
+    final before = t.getSize(find.byKey(const Key('b'))).height;
+    grow(() => height = 140);
+    await t.pump();
+    expect(t.takeException(), isNull);
+    final a = t.getSize(find.byKey(const Key('a'))).height;
+    final b = t.getSize(find.byKey(const Key('b'))).height;
+    expect(a, b);
+    // The taller side now: 140 plus the tile's padding.
+    expect(b, before - 90 + 140);
+  });
 }

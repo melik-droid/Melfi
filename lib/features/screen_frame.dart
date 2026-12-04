@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -103,7 +104,7 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
       reduceMotion: context.reduceMotion,
     );
     final wide = context.isWide;
-    // The whole width scrolls; the padding centres the content.
+    // One column: the whole width scrolls; the padding centres the content.
     return EntranceHost(
       key: _entrance,
       mode: mode,
@@ -152,20 +153,42 @@ class _ScreenFrameState extends ConsumerState<ScreenFrame> {
         ),
         SizedBox(
           width: ScreenFrame.sideWidth(content) + inset,
-          child: ListView(
-            key: const Key('sidePane'),
-            controller: _sideScroll,
-            padding: EdgeInsets.fromLTRB(0, 16, inset, ScreenFrame._wideInset),
-            children: [
-              for (final (i, tile) in side.indexed) ...[
-                if (i > 0) SizedBox(height: gap),
-                tile,
+          // The wheel over the side column scrolls it when it can; when it
+          // cannot, the page under it scrolls.
+          child: Listener(
+            onPointerSignal: _passWheel,
+            child: ListView(
+              key: const Key('sidePane'),
+              controller: _sideScroll,
+              padding: EdgeInsets.fromLTRB(
+                0,
+                16,
+                inset,
+                ScreenFrame._wideInset,
+              ),
+              children: [
+                for (final (i, tile) in side.indexed) ...[
+                  if (i > 0) SizedBox(height: gap),
+                  tile,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],
     );
+  }
+
+  /// Hands a wheel event the side column did not take to the main area. The
+  /// side column's own scroll view claims it first when it can move.
+  void _passWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || !_scroll.hasClients) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      if (!_scroll.hasClients) return;
+      _scroll.position.pointerScroll(
+        (event as PointerScrollEvent).scrollDelta.dy,
+      );
+    });
   }
 }
 

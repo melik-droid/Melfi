@@ -1,3 +1,6 @@
+import 'package:melfi/features/wallet/cards_section.dart';
+import 'package:melfi/features/debts/debts_section.dart';
+import 'package:melfi/features/wallet/accounts_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:melfi/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +104,21 @@ void main() {
       await t.tap(find.text(part));
       await t.pumpAndSettle();
       widths.add(t.getSize(find.byKey(Key(key))).width);
+    }
+    expect(widths.toSet(), hasLength(1), reason: '$widths');
+  });
+
+  testWidgets('a narrow web page keeps its width between parts', (t) async {
+    await open(t, size: const Size(1050, 900));
+    expect(find.byKey(const Key('sidePane')), findsNothing);
+    final widths = <double>[t.getSize(find.byType(CardsSection)).width];
+    for (final (part, type) in [
+      ('Hesaplar', AccountsSection),
+      ('Borçlar', DebtsSection),
+    ]) {
+      await t.tap(find.text(part));
+      await t.pumpAndSettle();
+      widths.add(t.getSize(find.byType(type)).width);
     }
     expect(widths.toSet(), hasLength(1), reason: '$widths');
   });

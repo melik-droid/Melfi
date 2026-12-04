@@ -19,9 +19,6 @@ import 'wallet_view.dart';
 class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
 
-  /// The widest the accounts and debts get in the web layout.
-  static const _columnWidth = 720.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Tapping the open tab again goes back to all cards.
@@ -48,19 +45,8 @@ class WalletScreen extends ConsumerWidget {
         : null;
     final showCards = view.part == WalletPart.cards;
     final hasCards = wallet?.cards.isNotEmpty ?? false;
-    final wide = context.isWide;
     // On two panes, nothing hides the other cards.
     final focused = selected != null && !panes;
-    // Accounts and debts are one column, no wider than it reads well.
-    Widget column(Widget child) => wide && !showCards
-        ? Align(
-            alignment: AlignmentDirectional.topStart,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _columnWidth),
-              child: SizedBox(width: double.infinity, child: child),
-            ),
-          )
-        : child;
     final reduce = context.reduceMotion;
 
     final actions = <Widget>[
@@ -110,7 +96,7 @@ class WalletScreen extends ConsumerWidget {
       switchOutCurve: Curves.easeOut,
       layoutBuilder: (currentChild, previousChildren) => Stack(
         alignment: Alignment.topCenter,
-        // On the web panes a part takes its pane's whole width.
+        // A part takes its pane's whole width, empty or not.
         fit: StackFit.passthrough,
         children: [...previousChildren, ?currentChild],
       ),
@@ -190,112 +176,108 @@ class WalletScreen extends ConsumerWidget {
     return ScreenFrame(
       children: [
         // Actions drop under the title when the screen is too narrow.
-        column(
-          Wrap(
-            // The web layout's top bar has the title.
-            alignment: context.isWide
-                ? WrapAlignment.end
-                : WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 8,
-            children: [
-              if (!context.isWide) const ScreenTitle('Cüzdan'),
-              AnimatedSwitcher(
-                duration: reduce
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                reverseDuration: reduce
-                    ? Duration.zero
-                    : const Duration(milliseconds: 160),
-                switchInCurve: Motion.curve,
-                switchOutCurve: Curves.easeOut,
-                layoutBuilder: (currentChild, previousChildren) => Stack(
-                  alignment: AlignmentDirectional.centerEnd,
-                  children: [...previousChildren, ?currentChild],
-                ),
-                transitionBuilder: (child, animation) {
-                  if (reduce) return child;
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.08),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Wrap(
-                  key: ValueKey(actionsKey),
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: actions,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        column(
-          Unfold(
-            open: !focused,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: segment,
-            ),
-          ),
-        ),
-        if (value.hasError && wallet == null)
-          const EmptyState(message: 'Cüzdan açılamadı.')
-        else if (wallet != null)
-          column(
+        Wrap(
+          // The web layout's top bar has the title.
+          alignment: context.isWide
+              ? WrapAlignment.end
+              : WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 8,
+          children: [
+            if (!context.isWide) const ScreenTitle('Cüzdan'),
             AnimatedSwitcher(
               duration: reduce
                   ? Duration.zero
                   : const Duration(milliseconds: 220),
               reverseDuration: reduce
                   ? Duration.zero
-                  : const Duration(milliseconds: 150),
+                  : const Duration(milliseconds: 160),
               switchInCurve: Motion.curve,
               switchOutCurve: Curves.easeOut,
               layoutBuilder: (currentChild, previousChildren) => Stack(
-                alignment: Alignment.topCenter,
+                alignment: AlignmentDirectional.centerEnd,
                 children: [...previousChildren, ?currentChild],
               ),
               transitionBuilder: (child, animation) {
                 if (reduce) return child;
-                final isIncoming = child.key == ValueKey(view.part);
-                return AnimatedBuilder(
-                  animation: animation,
-                  child: child,
-                  builder: (context, inner) {
-                    final t = animation.value;
-                    final dy = isIncoming ? (1 - t) * 8.0 : -(1 - t) * 4.0;
-                    return Opacity(
-                      opacity: t.clamp(0.0, 1.0),
-                      child: Transform.translate(
-                        offset: Offset(0, dy),
-                        child: inner,
-                      ),
-                    );
-                  },
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.08),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
                 );
               },
-              child: switch (view.part) {
-                WalletPart.cards => CardsSection(
-                  key: const ValueKey(WalletPart.cards),
-                  selectedId: selected,
-                  onSelect: viewNotifier.select,
-                ),
-                WalletPart.accounts => const AccountsSection(
-                  key: ValueKey(WalletPart.accounts),
-                ),
-                WalletPart.debts => const DebtsSection(
-                  key: ValueKey(WalletPart.debts),
-                ),
-              },
+              child: Wrap(
+                key: ValueKey(actionsKey),
+                spacing: 6,
+                runSpacing: 6,
+                children: actions,
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Unfold(
+          open: !focused,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: segment,
+          ),
+        ),
+        if (value.hasError && wallet == null)
+          const EmptyState(message: 'Cüzdan açılamadı.')
+        else if (wallet != null)
+          AnimatedSwitcher(
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            reverseDuration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 150),
+            switchInCurve: Motion.curve,
+            switchOutCurve: Curves.easeOut,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.topCenter,
+              // A part takes the whole width, empty or not.
+              fit: StackFit.passthrough,
+              children: [...previousChildren, ?currentChild],
+            ),
+            transitionBuilder: (child, animation) {
+              if (reduce) return child;
+              final isIncoming = child.key == ValueKey(view.part);
+              return AnimatedBuilder(
+                animation: animation,
+                child: child,
+                builder: (context, inner) {
+                  final t = animation.value;
+                  final dy = isIncoming ? (1 - t) * 8.0 : -(1 - t) * 4.0;
+                  return Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(0, dy),
+                      child: inner,
+                    ),
+                  );
+                },
+              );
+            },
+            child: switch (view.part) {
+              WalletPart.cards => CardsSection(
+                key: const ValueKey(WalletPart.cards),
+                selectedId: selected,
+                onSelect: viewNotifier.select,
+              ),
+              WalletPart.accounts => const AccountsSection(
+                key: ValueKey(WalletPart.accounts),
+              ),
+              WalletPart.debts => const DebtsSection(
+                key: ValueKey(WalletPart.debts),
+              ),
+            },
           ),
       ],
     );

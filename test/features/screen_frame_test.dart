@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -238,6 +239,36 @@ void main() {
       final sideTop = top(t, 'side0');
       final mainTop = top(t, 'main0');
       await t.drag(side, const Offset(0, -400));
+      await t.pumpAndSettle();
+      expect(top(t, 'side0'), lessThan(sideTop));
+      expect(top(t, 'main0'), mainTop);
+    });
+
+    testWidgets('the wheel over a short side column scrolls the main area', (
+      t,
+    ) async {
+      await panes(t, mainHeight: 3000);
+      await t.pumpAndSettle();
+      final mainTop = top(t, 'main0');
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      final over = t.getCenter(find.byKey(const Key('side0')));
+      await t.sendEventToBinding(pointer.hover(over));
+      await t.sendEventToBinding(pointer.scroll(const Offset(0, 300)));
+      await t.pumpAndSettle();
+      expect(top(t, 'main0'), lessThan(mainTop));
+    });
+
+    testWidgets('the wheel over a tall side column scrolls the side', (
+      t,
+    ) async {
+      await panes(t, mainHeight: 3000, sideHeight: 2000);
+      await t.pumpAndSettle();
+      final mainTop = top(t, 'main0');
+      final sideTop = top(t, 'side0');
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      final over = t.getCenter(find.byKey(const Key('sidePane')));
+      await t.sendEventToBinding(pointer.hover(over));
+      await t.sendEventToBinding(pointer.scroll(const Offset(0, 300)));
       await t.pumpAndSettle();
       expect(top(t, 'side0'), lessThan(sideTop));
       expect(top(t, 'main0'), mainTop);
