@@ -94,7 +94,10 @@ void main() {
     expect(find.text('Ne zaman uyarsın'), findsNothing);
     expect(find.text('Ayarlar'), findsNothing);
     expect(find.byType(BudgetScreen), findsOneWidget);
-    expect(find.text('Harcamalara sınır koy, ilerlemesi burada görünsün.'), findsOneWidget);
+    expect(
+      find.text('Harcamalara sınır koy, ilerlemesi burada görünsün.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no overflow on a small screen with large text', (t) async {

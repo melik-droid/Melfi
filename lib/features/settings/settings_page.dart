@@ -17,6 +17,7 @@ import 'card_warnings_page.dart';
 import 'data_page.dart';
 import 'general_page.dart';
 import 'notices_page.dart';
+import '../tile_parts.dart';
 import 'setting_row.dart';
 
 /// The root Ayarlar sheet page.
@@ -27,9 +28,8 @@ SheetPage settingsPage() =>
 class SettingsBody extends ConsumerWidget {
   const SettingsBody({super.key});
 
-  /// The narrowest column of the web page, and the space between columns.
+  /// The narrowest column of the web page.
   static const _narrowest = 340.0;
-  static const _gap = 12.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,12 +86,36 @@ class SettingsBody extends ConsumerWidget {
       ),
     ];
 
+    final c = context.colors;
     final blocks = [
-      for (final (title, rows) in groups)
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [SettingTitle(title), SettingCard(rows)],
+      for (final (i, (title, rows)) in groups.indexed)
+        Tile(
+          key: Key('settingsGroup-$title'),
+          kind: TileKind.tray,
+          order: i,
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TileHead(title),
+              const SizedBox(height: 8),
+              InnerCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (j, row) in rows.indexed) ...[
+                      if (j > 0)
+                        Divider(height: 1, thickness: 1, color: c.line),
+                      row,
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
     ];
 
@@ -99,12 +123,17 @@ class SettingsBody extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final columns = context.isWide
-            ? math.max(1, (box.maxWidth + _gap) ~/ (_narrowest + _gap))
+            ? math.max(
+                1,
+                (box.maxWidth + Gaps.tile(context)) ~/
+                    (_narrowest + Gaps.tile(context)),
+              )
             : 1;
-        final width = (box.maxWidth - (columns - 1) * _gap) / columns;
+        final gap = Gaps.tile(context);
+        final width = (box.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(
-          spacing: _gap,
-          runSpacing: 18,
+          spacing: gap,
+          runSpacing: gap,
           children: [
             for (final block in blocks) SizedBox(width: width, child: block),
           ],

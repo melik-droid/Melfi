@@ -1,3 +1,4 @@
+import 'package:melfi/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,24 @@ void main() {
     expect(records.dx - app.dx, greaterThanOrEqualTo(340));
     expect(wallet.dx, app.dx);
     expect(wallet.dy, greaterThan(app.dy));
+  });
+
+  testWidgets('web: groups enter in reading order', (t) async {
+    await pumpWebApp(t, location: '/ayarlar');
+    int orderOf(String title) => t
+        .widget<Enter>(
+          find.descendant(
+            of: find.byKey(Key('settingsGroup-$title')),
+            matching: find.byType(Enter),
+          ),
+        )
+        .order;
+    expect(
+      [
+        for (final g in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri']) orderOf(g),
+      ],
+      [0, 1, 2, 3],
+    );
   });
 
   testWidgets('one column when 340 does not fit twice', (t) async {

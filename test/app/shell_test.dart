@@ -292,7 +292,7 @@ void main() {
     await pumpApp(t);
     await t.tap(find.bySemanticsLabel('Ayarlar'));
     await t.pumpAndSettle();
-    final cards = find.byType(MCard);
+    final cards = find.byType(InnerCard);
     final ring = find.byKey(const Key('focusRing'));
     for (var i = 0; i < 12; i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.tab);

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/features/settings/setting_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/app.dart';
@@ -43,6 +44,34 @@ void main() {
   }
 
   group('the settings root', () {
+    testWidgets('each group is a tray with its rows on an inner card', (
+      t,
+    ) async {
+      await open(t, settingsPage(), size: const Size(390, 1200));
+      for (final title in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri']) {
+        final tray = find.byKey(Key('settingsGroup-$title'));
+        expect(t.widget<Tile>(tray).kind, TileKind.tray, reason: title);
+      }
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: find.byKey(const Key('settingsGroup-Uygulama')),
+            matching: find.byType(InnerCard),
+          ),
+          matching: find.text('Görünüm'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(SettingCard), findsNothing);
+    });
+
+    testWidgets('sub-pages keep their look', (t) async {
+      await open(t, settingsPage(), size: const Size(390, 1200));
+      await t.tap(find.text('Genel'));
+      await t.pumpAndSettle();
+      expect(find.byType(SettingCard), findsWidgets);
+    });
+
     testWidgets('groups its rows', (t) async {
       await open(
         t,
