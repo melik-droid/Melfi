@@ -76,6 +76,7 @@ Bento işinden gelen açılış hareketi (`docs/superpowers/specs/2026-12-04-ben
 | `Motion.lineDraw` | 1100 ms, `travel` | Çizginin soldan sağa çizilmesi; uç noktası sonra `fadeIn` ile belirir |
 | `Motion.fillStagger` | 60 ms | Halkalar, oranlar ve limit çubukları arası; dolma süresi `roll`, eğri `travel` |
 | `Motion.introWindow` | 3000 ms | Açılışın ortak saati bu kadar işler; geç gelen karo (sonradan yüklenen veri) açılışa kaldığı yerden katılır |
+| `Motion.introMaxOrder` | 20 | En geç sıra: sonraki karolar onunla birlikte gelir, son karo 1400 ms'de başlar ve saat içinde oturur |
 
 Yay: `f(t) = 1 − e^(−6,5t)·(cos 9,86t + 0,659·sin 9,86t)`, `f(1)`'e bölünür. Duruştan başlar, t≈0,32'de 1,124'e çıkar, sonra oturur.
 

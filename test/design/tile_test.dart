@@ -150,4 +150,47 @@ void main() {
     expect(find.byType(Enter), findsOneWidget);
     expect(t.widget<Enter>(find.byType(Enter)).order, 3);
   });
+
+  testWidgets('an accent tile is accentSoft', (t) async {
+    await t.pumpWidget(
+      host(_sized(const Tile(kind: TileKind.accent, child: SizedBox.expand()))),
+    );
+    final d = _decoration(t, Tile);
+    expect(d.color, MelfiColors.light.accentSoft);
+    expect(d.boxShadow ?? const [], isEmpty);
+    expect(d.border, isNull);
+  });
+
+  testWidgets('a pair is as tall as its taller side', (t) async {
+    await t.pumpWidget(
+      host(
+        const SizedBox(
+          width: 300,
+          child: TilePair(
+            start: Tile(key: Key('a'), child: SizedBox(height: 40)),
+            end: Tile(key: Key('b'), child: SizedBox(height: 90)),
+          ),
+        ),
+      ),
+    );
+    final a = t.getRect(find.byKey(const Key('a')));
+    final b = t.getRect(find.byKey(const Key('b')));
+    expect(a.height, b.height);
+    expect(b.left - a.right, 10);
+  });
+
+  testWidgets('a pair with one side is full width', (t) async {
+    await t.pumpWidget(
+      host(
+        const SizedBox(
+          width: 300,
+          child: TilePair(
+            start: Tile(key: Key('a'), child: SizedBox(height: 40)),
+            end: null,
+          ),
+        ),
+      ),
+    );
+    expect(t.getSize(find.byKey(const Key('a'))).width, 300);
+  });
 }

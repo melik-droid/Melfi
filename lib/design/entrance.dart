@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
@@ -52,6 +54,9 @@ class EntranceHostState extends State<EntranceHost>
   );
   int _plays = 0;
 
+  /// The mode the running intro started in; a change waits for the next play.
+  EntranceMode? _playMode;
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +75,7 @@ class EntranceHostState extends State<EntranceHost>
   void _start() {
     if (widget.mode == EntranceMode.off) return;
     _plays++;
+    _playMode = widget.mode;
     _clock.forward(from: 0);
   }
 
@@ -87,7 +93,7 @@ class EntranceHostState extends State<EntranceHost>
   @override
   Widget build(BuildContext context) => _EntranceScope(
     plays: _plays,
-    mode: widget.mode,
+    mode: _clock.isAnimating ? _playMode ?? widget.mode : widget.mode,
     clock: _clock,
     child: widget.child,
   );
@@ -131,6 +137,19 @@ class EnterTiming {
 
   /// How long ago the running intro started; null when none runs.
   Duration? get elapsed => _scope.elapsed;
+
+  /// How far a part of this tile's intro is: it starts [after] the tile and
+  /// lasts [length]. 1 when no lively intro runs. A spring may pass 1.
+  double progress({
+    Duration after = Duration.zero,
+    required Duration length,
+    Curve curve = Curves.linear,
+  }) {
+    final elapsed = this.elapsed;
+    if (mode != EntranceMode.lively || elapsed == null) return 1;
+    final t = (elapsed - start - after).inMicroseconds / length.inMicroseconds;
+    return curve.transform(t.clamp(0.0, 1.0));
+  }
 }
 
 class _TimingScope extends InheritedWidget {
@@ -166,8 +185,9 @@ class _EnterState extends State<Enter> {
   // Keeps the child's state when the intro's wrappers come and go.
   final _childKey = GlobalKey();
 
-  Duration get _start =>
-      widget.order <= 0 ? Duration.zero : Motion.introStagger * widget.order;
+  Duration get _start => widget.order <= 0
+      ? Duration.zero
+      : Motion.introStagger * math.min(widget.order, Motion.introMaxOrder);
 
   /// Progress of this tile's own intro, 0 to 1, from the shared clock.
   double _progress(_EntranceScope scope) {

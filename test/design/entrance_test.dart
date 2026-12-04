@@ -227,4 +227,84 @@ void main() {
     await t.pumpAndSettle();
     expect(animating, findsNothing);
   });
+
+  testWidgets('a high order starts by the cap', (t) async {
+    await t.pumpWidget(
+      host(
+        EntranceHost(
+          key: hostKey,
+          mode: EntranceMode.lively,
+          child: const Enter(
+            order: 50,
+            child: SizedBox(key: Key('t'), height: 9),
+          ),
+        ),
+      ),
+    );
+    await play(t, 1400 + 100);
+    final o = t
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('t')),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    expect(o, greaterThan(0));
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('a mode change mid-intro does not make tiles jump', (t) async {
+    await rest(t, EntranceMode.lively);
+    await play(t, 100);
+    final before = t.getRect(find.byKey(const Key('t0')));
+    await t.pumpWidget(host(tiles(EntranceMode.fade)));
+    await t.pump(const Duration(milliseconds: 1));
+    final after = t.getRect(find.byKey(const Key('t0')));
+    expect((after.top - before.top).abs(), lessThan(1));
+    await t.pumpAndSettle();
+    await play(t, 100);
+    expect(
+      find.descendant(of: find.byType(Enter), matching: find.byType(Transform)),
+      findsNothing,
+    );
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('progress follows the clock and is 1 at rest', (t) async {
+    late EnterTiming timing;
+    Widget page(EntranceMode mode) => host(
+      EntranceHost(
+        key: hostKey,
+        mode: mode,
+        child: Enter(
+          order: 1,
+          child: Builder(
+            builder: (context) {
+              timing = Enter.timingOf(context)!;
+              return const SizedBox(height: 9);
+            },
+          ),
+        ),
+      ),
+    );
+    double p() => timing.progress(
+      after: const Duration(milliseconds: 160),
+      length: const Duration(milliseconds: 700),
+    );
+    await t.pumpWidget(page(EntranceMode.lively));
+    expect(p(), 1);
+    await play(t, 200);
+    expect(p(), 0);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(p(), inExclusiveRange(0, 1));
+    await t.pumpAndSettle();
+    expect(p(), 1);
+    await t.pumpWidget(page(EntranceMode.fade));
+    await play(t, 200);
+    expect(p(), 1);
+    await t.pumpAndSettle();
+  });
 }

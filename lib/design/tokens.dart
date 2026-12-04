@@ -227,6 +227,9 @@ abstract final class Motion {
   static const lineDraw = Duration(milliseconds: 1100);
   static const fillStagger = Duration(milliseconds: 60);
 
+  /// The last place in an intro; later tiles come in with it.
+  static const introMaxOrder = 20;
+
   /// How long the intro's shared clock runs: long enough for the last tile's
   /// figures and bars to settle.
   static const introWindow = Duration(milliseconds: 3000);

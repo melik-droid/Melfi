@@ -9,6 +9,9 @@ enum TileKind {
 
   /// A grey tile that holds [InnerCard]s.
   tray,
+
+  /// A soft accent strip: what waits for the user.
+  accent,
 }
 
 const _tileShadow = [
@@ -50,7 +53,11 @@ class Tile extends StatelessWidget {
     final plain = kind == TileKind.plain;
     final tile = DecoratedBox(
       decoration: BoxDecoration(
-        color: plain ? c.card : c.tray,
+        color: switch (kind) {
+          TileKind.plain => c.card,
+          TileKind.tray => c.tray,
+          TileKind.accent => c.accentSoft,
+        },
         borderRadius: radius,
         boxShadow: plain && light ? _tileShadow : null,
         border: plain && !light ? Border.all(color: c.tileLine) : null,
@@ -91,6 +98,32 @@ class InnerCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Two half tiles side by side, as tall as the taller. With one side missing,
+/// the other takes the row. Nothing inside may use a `LayoutBuilder`.
+class TilePair extends StatelessWidget {
+  const TilePair({super.key, required this.start, required this.end});
+
+  final Widget? start;
+  final Widget? end;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = this.start;
+    final end = this.end;
+    if (start == null || end == null) return start ?? end ?? const SizedBox();
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: start),
+          SizedBox(width: Gaps.tile(context)),
+          Expanded(child: end),
+        ],
       ),
     );
   }
