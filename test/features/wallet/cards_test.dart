@@ -316,6 +316,62 @@ void main() {
     expect(gradient.colors.first, const Color(0xFF2A6355));
   });
 
+  testWidgets('the form offers every colour and pattern, without names', (
+    t,
+  ) async {
+    await pump(t);
+    await openForm(t);
+    for (final label in [
+      ...cardSkins.map((s) => s.label),
+      ...cardPatternLabels,
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      expect(find.text(label), findsNothing, reason: label);
+    }
+    // A new card starts on the first pattern.
+    expect(
+      t
+          .getSemantics(find.bySemanticsLabel('Yaylar'))
+          .flagsCollection
+          .isSelected
+          .toBoolOrNull(),
+      isTrue,
+    );
+  });
+
+  testWidgets('the form saves the pattern picked', (t) async {
+    await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.bySemanticsLabel('Halkalar'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Halkalar'));
+    await t.pump();
+    final preview = find.byType(CardFace).last;
+    expect(t.widget<CardFace>(preview).data.art, 7);
+    await t.ensureVisible(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.lastPattern, 7);
+  });
+
+  testWidgets('editing shows the card\'s own pattern picked', (t) async {
+    await pump(t, initial: 'max');
+    final art = t.widget<CardFace>(find.byType(CardFace).first).data.art;
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    final picked = find.bySemanticsLabel(cardPatternLabels[art]);
+    expect(
+      t.getSemantics(picked).flagsCollection.isSelected.toBoolOrNull(),
+      isTrue,
+    );
+  });
+
   testWidgets('form errors', (t) async {
     await pump(t);
     await openForm(t);
@@ -349,6 +405,8 @@ void main() {
     await type(t, 'Son 4 hane', '7730');
     await type(t, 'Limit (₺)', '30.000');
     await type(t, 'Güncel borç (₺)', '1.250,50');
+    await t.ensureVisible(find.bySemanticsLabel('Orman'));
+    await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('Orman'));
     await t.ensureVisible(find.text('Hesap kesim günü'));
     await t.pumpAndSettle();

@@ -410,14 +410,12 @@ class _Swatches extends StatelessWidget {
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: cardSkins[v.card.theme].stops,
-                              stops: cardSkins[v.card.theme].positions,
+                              colors: skinOf(v.card.theme).stops,
+                              stops: skinOf(v.card.theme).positions,
                             ),
                             border: v.card.id == selectedId
                                 ? Border.all(color: c.accent, width: 2)
-                                : Border.all(
-                                    color: cardSkins[v.card.theme].edge,
-                                  ),
+                                : Border.all(color: skinOf(v.card.theme).edge),
                             boxShadow: v.card.id == selectedId
                                 ? const [
                                     BoxShadow(

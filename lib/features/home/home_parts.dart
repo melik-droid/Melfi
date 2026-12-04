@@ -248,7 +248,7 @@ class MiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skin = cardSkins[view.card.theme.clamp(0, cardSkins.length - 1)];
+    final skin = skinOf(view.card.theme);
     final debt = prefs.money(view.debtKurus);
     final last4 = view.card.last4;
     final base = Theme.of(context).textTheme.bodyMedium!.copyWith(
