@@ -269,6 +269,114 @@ void main() {
     });
   });
 
+  group('same-day comparison', () {
+    MonthLedger month(
+      YearMonth m, {
+      required DateTime today,
+      List<Movement> moves = const [],
+      List<Movement> previous = const [],
+    }) => buildMonth(
+      month: m,
+      moves: moves,
+      previousMoves: previous,
+      totals: const {},
+      lookup: lookup,
+      today: today,
+    );
+
+    final october = [
+      mv('o1', kind: 'income', amount: 4200000, date: DateTime(2026, 10, 1)),
+      mv('o2', amount: 300000, date: DateTime(2026, 10, 28)),
+      mv('o3', amount: 700000, date: DateTime(2026, 10, 29)),
+      mv('o4', amount: 100000, date: DateTime(2026, 10, 31)),
+    ];
+
+    test(
+      'the current month compares with the same day of the previous one',
+      () {
+        final nov = month(
+          YearMonth(2026, 11),
+          today: DateTime(2026, 11, 28),
+          previous: october,
+        );
+        expect(nov.compare!.day, 28);
+        expect(nov.compare!.month, YearMonth(2026, 10));
+        expect(nov.compare!.previous.income, 4200000);
+        expect(nov.compare!.previous.expense, 300000);
+        expect(compareLabel(nov.compare!), "Ekim'in 28'ine göre");
+      },
+    );
+
+    test('the 31st compares with the whole of a 30-day month', () {
+      final november = [mv('n1', amount: 1000, date: DateTime(2026, 11, 30))];
+      final dec = month(
+        YearMonth(2026, 12),
+        today: DateTime(2026, 12, 31),
+        previous: november,
+      );
+      expect(dec.compare!.day, 30);
+      expect(dec.compare!.previous.expense, 1000);
+      expect(dec.cumulative.length, 31);
+    });
+
+    test('the first day of the month', () {
+      final nov = month(
+        YearMonth(2026, 11),
+        today: DateTime(2026, 11, 1),
+        previous: october,
+      );
+      expect(nov.compare!.day, 1);
+      expect(nov.compare!.previous.income, 4200000);
+      expect(nov.cumulative.length, 1);
+      expect(nov.previousCumulative.length, 31);
+    });
+
+    test('a past month compares with the whole previous month', () {
+      final nov = month(
+        YearMonth(2026, 11),
+        today: DateTime(2026, 12, 5),
+        previous: october,
+      );
+      expect(nov.compare!.day, isNull);
+      expect(nov.compare!.previous.expense, 1100000);
+      expect(compareLabel(nov.compare!), "Ekim'e göre");
+      expect(nov.cumulative.length, 30);
+    });
+
+    test('no comparison without previous records', () {
+      final nov = month(YearMonth(2026, 11), today: DateTime(2026, 11, 28));
+      expect(nov.compare, isNull);
+      expect(nov.previousCumulative, everyElement(0));
+    });
+
+    test('previous records not shown yet do not count', () {
+      final nov = month(
+        YearMonth(2026, 11),
+        today: DateTime(2026, 11, 28),
+        previous: [
+          mv('p', amount: 5000, date: DateTime(2026, 10, 3), status: 'pending'),
+        ],
+      );
+      expect(nov.compare, isNull);
+    });
+
+    test('cumulative stops today in the current month', () {
+      final nov = month(
+        YearMonth(2026, 11),
+        today: DateTime(2026, 11, 3),
+        moves: [
+          mv('i', kind: 'income', amount: 10000, date: DateTime(2026, 11, 1)),
+          mv('e', amount: 3000, date: DateTime(2026, 11, 2)),
+        ],
+        previous: october,
+      );
+      expect(nov.cumulative, [10000, 7000, 7000]);
+      expect(nov.previousCumulative[0], 4200000);
+      expect(nov.previousCumulative[27], 3900000);
+      expect(nov.previousCumulative.last, 3100000);
+    });
+  });
+
   group('ongoingPurchases', () {
     List<Movement> sixFrom(String purchaseId, DateTime firstCut) => [
       for (var i = 0; i < 6; i++)

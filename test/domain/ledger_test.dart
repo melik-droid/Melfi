@@ -121,6 +121,34 @@ void main() {
     expect(days.reduce((a, b) => a + b), 3500);
   });
 
+  test('income by day', () {
+    final days = dailyIncome([
+      mv('income', 7000, date: DateTime(2026, 11, 3)),
+      mv('income', 1000, date: DateTime(2026, 11, 3)),
+      mv('expense', 500, date: DateTime(2026, 11, 3)),
+      mv('income', 9999, date: DateTime(2026, 10, 3)),
+    ], YearMonth(2026, 11));
+    expect(days.length, 30);
+    expect(days[2], 8000);
+    expect(days.reduce((a, b) => a + b), 8000);
+  });
+
+  test('cumulative net runs income minus expense and stops at days', () {
+    expect(cumulativeNet([100, 0, 50, 0], [0, 30, 0, 80]), [100, 70, 120, 40]);
+    expect(cumulativeNet([100, 0, 50, 0], [0, 30, 0, 80], days: 2), [100, 70]);
+    expect(cumulativeNet(const [], const []), isEmpty);
+  });
+
+  test('totals up to a day leave later days out', () {
+    final totals = totalsUpTo([
+      mv('income', 7000, date: DateTime(2026, 10, 1)),
+      mv('expense', 1000, date: DateTime(2026, 10, 28)),
+      mv('expense', 2000, date: DateTime(2026, 10, 29)),
+    ], 28);
+    expect(totals.income, 7000);
+    expect(totals.expense, 1000);
+  });
+
   test('moves sort newest first by date then entry time', () {
     final a = mv(
       'expense',

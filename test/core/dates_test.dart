@@ -87,4 +87,64 @@ void main() {
     expect(monthShort(8), 'Ağu');
     expect(monthShort(1), 'Oca');
   });
+
+  test('month genitives and datives', () {
+    expect(
+      [for (var m = 1; m <= 12; m++) monthGenitive(m)],
+      [
+        "Ocak'ın",
+        "Şubat'ın",
+        "Mart'ın",
+        "Nisan'ın",
+        "Mayıs'ın",
+        "Haziran'ın",
+        "Temmuz'un",
+        "Ağustos'un",
+        "Eylül'ün",
+        "Ekim'in",
+        "Kasım'ın",
+        "Aralık'ın",
+      ],
+    );
+    expect(
+      [for (var m = 1; m <= 12; m++) monthDative(m)],
+      [
+        "Ocak'a",
+        "Şubat'a",
+        "Mart'a",
+        "Nisan'a",
+        "Mayıs'a",
+        "Haziran'a",
+        "Temmuz'a",
+        "Ağustos'a",
+        "Eylül'e",
+        "Ekim'e",
+        "Kasım'a",
+        "Aralık'a",
+      ],
+    );
+  });
+
+  test('day datives follow the last spoken word', () {
+    const expected = {
+      1: "1'ine",
+      2: "2'sine",
+      3: "3'üne",
+      4: "4'üne",
+      5: "5'ine",
+      6: "6'sına",
+      7: "7'sine",
+      8: "8'ine",
+      9: "9'una",
+      10: "10'una",
+      16: "16'sına",
+      20: "20'sine",
+      28: "28'ine",
+      30: "30'una",
+      31: "31'ine",
+    };
+    for (final MapEntry(:key, :value) in expected.entries) {
+      expect(dayDative(key), value, reason: '$key');
+    }
+  });
 }

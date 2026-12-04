@@ -45,6 +45,33 @@ List<int> dailyExpense(Iterable<Movement> shown, YearMonth month) {
   return days;
 }
 
+/// Income per day of [month]; index 0 is day 1.
+List<int> dailyIncome(Iterable<Movement> shown, YearMonth month) {
+  final days = List.filled(month.days, 0);
+  for (final m in shown) {
+    if (m.kind == 'income' && month.contains(m.date)) {
+      days[m.date.day - 1] += m.amountKurus;
+    }
+  }
+  return days;
+}
+
+/// Income less expense so far, day by day, for the first [days] days.
+List<int> cumulativeNet(List<int> income, List<int> expense, {int? days}) {
+  final count = days ?? income.length;
+  final out = <int>[];
+  var sum = 0;
+  for (var i = 0; i < count; i++) {
+    sum += income[i] - expense[i];
+    out.add(sum);
+  }
+  return out;
+}
+
+/// The totals of [shown] dated on day 1 to [day] of their month.
+MonthTotals totalsUpTo(Iterable<Movement> shown, int day) =>
+    totalsOf(shown.where((m) => m.date.day <= day));
+
 /// Newest first: date, then entry time, then id.
 int compareMoves(Movement a, Movement b) {
   final byDate = b.date.compareTo(a.date);
