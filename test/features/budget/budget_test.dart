@@ -500,6 +500,8 @@ void main() {
             name: 'Çok uzun bir kategori adı burada',
             limit: 999999999,
           ),
+          // A second limit makes a pair of half tiles.
+          catRow('yemek', name: 'Yine çok uzun bir kategori adı', limit: 100),
           catRow('diger', name: 'Diğer', fallback: true),
         ],
         moves: [
@@ -511,6 +513,7 @@ void main() {
           ),
         ],
       );
+      expect(find.byType(TilePair), findsOneWidget);
       await t.drag(find.byType(ListView), const Offset(0, -600));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
