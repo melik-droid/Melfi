@@ -128,6 +128,7 @@ void main() {
     List<RecurringRule>? rules,
     List<Movement> pending = const [],
     FakeMoves? fakeMoves,
+    FakeRecurring? recurring,
     bool settle = true,
   }) async {
     t.view.physicalSize = size;
@@ -149,10 +150,9 @@ void main() {
             wallet: wallet ?? walletWith(),
             moves: fakeMoves ?? FakeMoves(moves: moves),
             categories: FakeCategories(categories: categories),
-            recurring: FakeRecurring(
-              rules: rules ?? const [],
-              pending: pending,
-            ),
+            recurring:
+                recurring ??
+                FakeRecurring(rules: rules ?? const [], pending: pending),
           ),
         ],
         child: MelfiApp(router: router),
@@ -1009,6 +1009,71 @@ void main() {
       );
     });
 
+    testWidgets('confirming the last pending row folds its tile away', (
+      t,
+    ) async {
+      final live = _LivePending([
+        mv(
+          'p1',
+          amount: 2500000,
+          note: 'Kira',
+          status: 'pending',
+          account: 'is',
+        ),
+      ]);
+      await pumpHome(t, recurring: live);
+      final add = find.byType(AddButtons);
+      double below() =>
+          t.getTopLeft(find.byType(AccountsTile)).dy - t.getBottomLeft(add).dy;
+      final open = below();
+      await t.tap(find.byKey(const Key('confirm-p1')));
+      await t.pump();
+      await t.pump(Motion.fold ~/ 3);
+      expect(find.text('Onay bekleyenler'), findsOneWidget);
+      expect(below(), lessThan(open));
+      expect(below(), greaterThan(12));
+      await t.pumpAndSettle();
+      expect(find.text('Onay bekleyenler'), findsNothing);
+      expect(below(), 12);
+    });
+
+    testWidgets('rows swap at once between two past months', (t) async {
+      final container = await pumpHome(
+        t,
+        size: const Size(390, 2400),
+        moves: [
+          ...novemberMoves(),
+          ...octoberMoves(),
+          mv(
+            'sep',
+            amount: 1000,
+            date: DateTime(2026, 9, 3),
+            note: 'Eylül gideri',
+            category: 'market',
+            account: 'is',
+          ),
+        ],
+      );
+      final month = container.read(selectedMonthProvider.notifier);
+      month.show(YearMonth(2026, 10));
+      await t.pumpAndSettle();
+      month.show(YearMonth(2026, 9));
+      await t.pumpAndSettle();
+      month.show(YearMonth(2026, 10));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      // Every row rests: none opens or closes.
+      final rows = t.widgetList<SizeTransition>(
+        find.descendant(
+          of: find.byType(TodayTile),
+          matching: find.byType(SizeTransition),
+        ),
+      );
+      expect(rows.map((r) => r.sizeFactor.value), everyElement(1.0));
+      expect(find.text('Ekim gideri'), findsOneWidget);
+      expect(find.text('Eylül gideri'), findsNothing);
+    });
+
     testWidgets('the intro plays when Özet opens', (t) async {
       await pumpHome(t, moves: novemberMoves(), settle: false);
       await t.pump();
@@ -1045,5 +1110,26 @@ class _LateMoves extends FakeMoves {
   Stream<List<Movement>> watchMonth(YearMonth m) async* {
     await gate.future;
     yield* super.watchMonth(m);
+  }
+}
+
+/// Pending records that leave the list once confirmed, as the database does.
+class _LivePending extends FakeRecurring {
+  _LivePending(List<Movement> pending) : _waiting = [...pending];
+
+  final List<Movement> _waiting;
+  final _changes = StreamController<List<Movement>>.broadcast();
+
+  @override
+  Stream<List<Movement>> watchPending() async* {
+    yield [..._waiting];
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> approve(String movementId, int amountKurus) async {
+    await super.approve(movementId, amountKurus);
+    _waiting.removeWhere((m) => m.id == movementId);
+    _changes.add([..._waiting]);
   }
 }

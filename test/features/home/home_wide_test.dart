@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/data/db/database.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_tiles.dart';
@@ -13,8 +14,9 @@ import '../../support/web.dart';
 
 const _long = 'Çok uzun bir açıklama metni burada durmadan devam ediyor';
 
-FakeMoves tenMoves({String? note}) => FakeMoves(
+FakeMoves tenMoves({String? note, List<Movement> more = const []}) => FakeMoves(
   moves: [
+    ...more,
     for (var i = 1; i <= 10; i++)
       mv(
         'm$i',
@@ -79,7 +81,13 @@ void main() {
     );
     final month = rect(t, MonthTile);
     final where = rect(t, WhereTile);
-    final pending = rect(t, PendingTile);
+    // The tile itself; the space under it belongs to the pending slot.
+    final pending = t.getRect(
+      find.descendant(
+        of: find.byType(PendingTile),
+        matching: find.byType(Tile),
+      ),
+    );
     final next = rect(t, NextTile);
     final bottom = [
       rect(t, CardsTile).bottom,
@@ -130,6 +138,21 @@ void main() {
       find.text('Geçen ayın aynı günüyle kıyaslanır, ayın tamamıyla değil.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('no footnote when the whole month is compared', (t) async {
+    await pumpWebApp(
+      t,
+      moves: tenMoves(
+        more: [
+          mv('s', amount: 700, date: DateTime(2026, 9, 5), category: 'market'),
+        ],
+      ),
+    );
+    await t.tap(find.bySemanticsLabel('Önceki ay'));
+    await t.pumpAndSettle();
+    expect(find.textContaining("Eylül'e göre"), findsOneWidget);
+    expect(find.textContaining('aynı günüyle'), findsNothing);
   });
 
   testWidgets('a past month fills row two with Nereye gitti', (t) async {

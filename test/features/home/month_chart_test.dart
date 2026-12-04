@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
@@ -47,6 +48,25 @@ void main() {
     await t.tapAt(Offset.zero);
     await t.pumpAndSettle();
     expect(tip, findsNothing);
+  });
+
+  testWidgets('keyboard focus shows the line and the tip', (t) async {
+    await pump(t);
+    final tip = find.byKey(const Key('chartTip'));
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('barsRing')), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await t.pumpAndSettle();
+    expect(picked, 2);
+    expect(find.byKey(line), findsOneWidget);
+    expect(find.descendant(of: tip, matching: find.text('2')), findsOneWidget);
   });
 
   testWidgets('no line at rest or after a tap', (t) async {

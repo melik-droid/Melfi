@@ -185,7 +185,8 @@ class _ScrubAreaState extends State<_ScrubArea> {
     final reduce = context.reduceMotion;
     final n = widget.count;
     final selected = widget.selected;
-    final showLine = _scrubbing || _hovering;
+    // Keyboard focus shows the picked day too: the arrows step it.
+    final showLine = _scrubbing || _hovering || _focused;
     final showTip = showLine || _pinned;
 
     return LayoutBuilder(

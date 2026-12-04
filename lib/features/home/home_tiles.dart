@@ -9,6 +9,7 @@ import '../../data/repos/recurring_repo.dart';
 import '../../design/design.dart';
 import '../../domain/budget.dart';
 import '../../domain/card_due.dart';
+import '../../domain/year_month.dart';
 import '../budget/budget_model.dart';
 import '../categories/category_style.dart';
 import '../ledger/ledger_model.dart';
@@ -24,6 +25,7 @@ import '../wallet/card_face.dart';
 import '../wallet/cards_section.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
+import '../wallet/wallet_motion.dart';
 import 'home_parts.dart';
 
 /// A tile's title in 13 px muted at the top-left, with [trailing] at the
@@ -50,15 +52,20 @@ class _Head extends StatelessWidget {
     if (trailing == null) {
       return Align(alignment: AlignmentDirectional.centerStart, child: head);
     }
-    // Each side may take up to half the row; the trailing part sits at the
-    // right edge.
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(child: head),
-        const SizedBox(width: 8),
-        Flexible(child: trailing),
-      ],
+    // The trailing part, often an amount, keeps what it needs up to three
+    // quarters of the row and sits at the right edge; the title takes the
+    // rest. Its LayoutBuilder keeps a head with [trailing] out of a TilePair.
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          Expanded(child: head),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.75),
+            child: trailing,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -706,11 +713,15 @@ class _Fact extends StatelessWidget {
 class TodayTile extends StatelessWidget {
   const TodayTile({
     super.key,
+    required this.month,
     required this.moves,
     required this.current,
     required this.onAll,
     this.order,
   });
+
+  /// The month shown: another one swaps the rows at once.
+  final YearMonth month;
 
   /// Today's movements in the current month; the month's, newest first,
   /// otherwise.
@@ -750,7 +761,7 @@ class TodayTile extends StatelessWidget {
               child: AnimatedRows<MoveView>(
                 items: shown,
                 keyOf: (v) => v.move.id,
-                identity: current,
+                identity: month,
                 builder: (context, v, first) => Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -901,9 +912,12 @@ class RecapTile extends StatelessWidget {
 
 /// What waits for a confirmation, each with its own Onayla.
 class PendingTile extends ConsumerStatefulWidget {
-  const PendingTile({super.key, required this.views, this.order});
+  const PendingTile({super.key, required this.views, this.gap = 0, this.order});
 
   final List<MoveView> views;
+
+  /// The space under the tile, which folds away with it.
+  final double gap;
   final int? order;
 
   @override
@@ -916,6 +930,9 @@ class _PendingTileState extends ConsumerState<PendingTile> {
 
   /// Rows confirmed here, gone before the list says so.
   final _done = <String>{};
+
+  /// The last rows there were, shown while the tile folds closed.
+  List<MoveView>? _kept;
 
   Future<void> _confirm(MoveView v) async {
     final m = v.move;
@@ -944,14 +961,41 @@ class _PendingTileState extends ConsumerState<PendingTile> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.views.isEmpty) return const SizedBox.shrink();
-    final prefs = ref.watch(prefsProvider);
-    final today = ref.watch(todayProvider);
-    final c = context.colors;
+    if (widget.views.isNotEmpty) _kept = widget.views;
     final shown = [
       for (final v in widget.views)
         if (!_done.contains(v.move.id)) v,
     ];
+    // The last row leaving folds the whole tile closed, the space under it
+    // too; while it closes it shows the rows as they were.
+    final kept = _kept;
+    return Unfold(
+      open: shown.isNotEmpty,
+      child: kept == null
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _tile(
+                  context,
+                  shown.isNotEmpty
+                      ? shown
+                      : [
+                          for (final v in kept)
+                            if (!_done.contains(v.move.id)) v,
+                        ],
+                ),
+                SizedBox(height: widget.gap),
+              ],
+            ),
+    );
+  }
+
+  Widget _tile(BuildContext context, List<MoveView> shown) {
+    final prefs = ref.watch(prefsProvider);
+    final today = ref.watch(todayProvider);
+    final c = context.colors;
     return Tile(
       kind: TileKind.accent,
       order: widget.order,

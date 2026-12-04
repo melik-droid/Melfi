@@ -44,6 +44,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Günlük or Birikimli; kept across months, not saved.
   ChartMode _chart = ChartMode.daily;
 
+  /// Whether the pending tile has a place: once something waited, it keeps
+  /// it, so the last row leaving folds the tile closed instead of dropping
+  /// it.
+  bool _pendingSlot = false;
+
   void _openWallet(void Function(WalletViewNotifier view) show) {
     show(ref.read(walletViewProvider.notifier));
     context.go('/cuzdan');
@@ -84,6 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (lookup != null)
         for (final m in waiting) moveView(m, lookup),
     ];
+    if (pending.isNotEmpty) _pendingSlot = true;
     final todays = ledger == null
         ? const <MoveView>[]
         : isCurrent
@@ -104,7 +110,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               prefs: prefs,
               chart: _chart,
               onChart: (mode) => setState(() => _chart = mode),
-              footnote: wide,
+              // Only a same-day comparison needs the explanation.
+              footnote: wide && ledger.compare?.day != null,
               selectedDay: day,
               onPickDay: (d) => setState(() => _picked = d),
               onToggleHide: wide
@@ -116,9 +123,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : ledgerValue.hasError
           ? const EmptyState(message: 'Özet açılamadı.')
           : null,
-      pending: pending.isEmpty || (wide && !isCurrent)
+      pending: !_pendingSlot || (wide && !isCurrent)
           ? null
-          : PendingTile(order: wide ? 5 : 1, views: pending),
+          : (gap) => PendingTile(order: wide ? 5 : 1, views: pending, gap: gap),
       accounts: wallet == null
           ? null
           : AccountsTile(
@@ -157,6 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? null
           : TodayTile(
               order: wide ? 3 : 5,
+              month: viewed,
               moves: todays,
               current: isCurrent,
               onAll: () => context.go('/hareketler'),
@@ -238,7 +246,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<Widget> _stacked(BuildContext context, _Tiles t, {Widget? add}) {
     final gap = SizedBox(height: Gaps.tile(context));
     final rows = <Widget>[
-      ?t.pending,
       if (t.accounts != null || t.budget != null)
         TilePair(start: t.accounts, end: t.budget),
       ?t.cards,
@@ -255,6 +262,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const SizedBox(height: 12),
       ] else if (t.month != null)
         gap,
+      // The pending tile carries the space under it, to fold it away too.
+      if (t.pending case final pending?) pending(Gaps.tile(context)),
       for (final (i, row) in rows.indexed) ...[if (i > 0) gap, row],
     ];
   }
@@ -307,7 +316,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             (4, column([t.accounts, t.cards])),
           ]),
           row([
-            (4, column([t.pending, t.next])),
+            (
+              4,
+              t.pending == null
+                  ? t.next
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [t.pending!(t.next == null ? 0 : gap), ?t.next],
+                    ),
+            ),
             (8, t.where),
           ]),
         ]) ??
@@ -330,7 +347,9 @@ class _Tiles {
   });
 
   final Widget? month;
-  final Widget? pending;
+
+  /// Given the space to keep under it.
+  final Widget Function(double gap)? pending;
   final Widget? accounts;
   final Widget? budget;
   final Widget? cards;

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/domain/budget.dart';
+import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_tiles.dart';
 import 'package:melfi/features/wallet/card_face.dart';
@@ -306,6 +308,32 @@ void main() {
       expect(opened, 'max');
     });
 
+    testWidgets('a short title leaves the debt its room', (t) async {
+      final w = testWallet(
+        cards: [cardRow('max', name: 'Maximum', debt: 1234567, limit: 2400000)],
+        statements: [statementRow(0, cardId: 'max')],
+      );
+      await pump(
+        t,
+        CardsTile(
+          wallet: w,
+          prefs: const AppPrefs(),
+          today: walletToday,
+          onOpen: (_) {},
+          onAll: () {},
+          stack: false,
+        ),
+        wallet: w,
+        size: const Size(520, 844),
+        textScale: 1.6,
+      );
+      // ₺12.345,67 comes from the statement.
+      final debt = t.renderObject<RenderParagraph>(
+        find.text('Borç ₺12.345,67'),
+      );
+      expect(debt.didExceedMaxLines, isFalse);
+    });
+
     testWidgets('a back card comes to the front', (t) async {
       await pump(t, tile(twoCards(), stack: true), size: const Size(1280, 900));
       expect(find.byType(CardsStrip), findsNothing);
@@ -418,6 +446,7 @@ void main() {
       await pump(
         t,
         TodayTile(
+          month: YearMonth(2026, 11),
           moves: [view('a', 'Migros'), view('b', 'Kahve')],
           current: true,
           onAll: () => all++,
@@ -435,6 +464,7 @@ void main() {
       await pump(
         t,
         TodayTile(
+          month: YearMonth(2026, 11),
           moves: [for (var i = 0; i < 7; i++) view('m$i', 'Kayıt $i')],
           current: false,
           onAll: () {},
@@ -445,9 +475,25 @@ void main() {
     });
 
     testWidgets('empty states', (t) async {
-      await pump(t, TodayTile(moves: const [], current: true, onAll: () {}));
+      await pump(
+        t,
+        TodayTile(
+          month: YearMonth(2026, 11),
+          moves: const [],
+          current: true,
+          onAll: () {},
+        ),
+      );
       expect(find.text('Bugün kayıt yok.'), findsOneWidget);
-      await pump(t, TodayTile(moves: const [], current: false, onAll: () {}));
+      await pump(
+        t,
+        TodayTile(
+          month: YearMonth(2026, 11),
+          moves: const [],
+          current: false,
+          onAll: () {},
+        ),
+      );
       expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
     });
   });
@@ -588,6 +634,41 @@ void main() {
       expect(fake.calls, ['approve p1 2500000', 'approve p1 2500000']);
     });
 
+    testWidgets('the last row leaving folds the tile closed', (t) async {
+      var views = [pendingView('p1')];
+      late StateSetter set;
+      await pump(
+        t,
+        StatefulBuilder(
+          builder: (context, setter) {
+            set = setter;
+            return Column(
+              children: [
+                const SizedBox(key: Key('above'), height: 1),
+                PendingTile(views: views, gap: 10),
+                const SizedBox(key: Key('below'), height: 20),
+              ],
+            );
+          },
+        ),
+      );
+      double space() =>
+          t.getTopLeft(find.byKey(const Key('below'))).dy -
+          t.getBottomLeft(find.byKey(const Key('above'))).dy;
+      final open = space();
+      expect(open, greaterThan(60));
+      // Confirmed elsewhere: the list no longer has it.
+      set(() => views = []);
+      await t.pump();
+      await t.pump(Motion.fold ~/ 3);
+      expect(find.text('Onay bekleyenler'), findsOneWidget);
+      expect(space(), lessThan(open));
+      expect(space(), greaterThan(10));
+      await t.pumpAndSettle();
+      expect(find.text('Onay bekleyenler'), findsNothing);
+      expect(space(), 0);
+    });
+
     testWidgets('nothing when nothing waits', (t) async {
       await pump(t, const PendingTile(views: []));
       expect(find.byType(Tile), findsNothing);
@@ -679,7 +760,12 @@ void main() {
             onOpen: (_) {},
             stack: false,
           ),
-          TodayTile(moves: const [], current: true, onAll: () {}),
+          TodayTile(
+            month: YearMonth(2026, 11),
+            moves: const [],
+            current: true,
+            onAll: () {},
+          ),
           NextTile(
             rules: [ruleView('a', 'Kira', DateTime(2026, 12, 1), 2500000)],
             prefs: const AppPrefs(),
