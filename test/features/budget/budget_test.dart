@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/budget/budget_model.dart';
+import 'package:melfi/domain/budget.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/budget/budget_screen.dart';
 import 'package:melfi/features/budget/limit_sheet.dart';
@@ -97,6 +99,7 @@ void main() {
     DateTime? now,
     Size size = const Size(390, 844),
     double textScale = 1,
+    bool broken = false,
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -105,6 +108,10 @@ void main() {
       ProviderScope(
         overrides: [
           ...overrides(moves: moves, cats: cats, prefs: prefs, now: now).cast(),
+          if (broken)
+            budgetProvider.overrideWith(
+              (ref, month) => AsyncError<Budget>('kırık', StackTrace.empty),
+            ),
         ],
         child: MaterialApp(
           theme: buildTheme(Brightness.light),
@@ -390,6 +397,32 @@ void main() {
       // Market, Yemek, Ulaşım and Diğer.
       expect(inUnbudgeted(find.text('Bütçe koy')), findsNWidgets(4));
       expect(find.text('Kasım 2026'), findsOneWidget);
+    });
+
+    testWidgets('no limits: Bütçesiz enters first', (t) async {
+      await pumpBudget(t, cats: limited(market: null, yemek: null));
+      expect(
+        t
+            .widget<Enter>(
+              find.descendant(of: unbudgeted, matching: find.byType(Enter)),
+            )
+            .order,
+        0,
+      );
+    });
+
+    testWidgets('a budget that cannot open says so in a tray', (t) async {
+      await pumpBudget(t, broken: true);
+      final message = find.text('Bütçe açılamadı.');
+      expect(message, findsOneWidget);
+      expect(
+        t
+            .widget<Tile>(
+              find.ancestor(of: message, matching: find.byType(Tile)),
+            )
+            .kind,
+        TileKind.tray,
+      );
     });
 
     testWidgets('each category is a tray tile with a ring', (t) async {

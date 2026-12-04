@@ -43,11 +43,13 @@ class BudgetScreen extends ConsumerWidget {
         for (final c in categories)
           if (lacksLimit(c)) c,
       ];
-      // Reading order: on the grid Bütçesiz sits beside the total.
-      final firstLine = grid ? 2 : 1;
       final total = budget == null || budget.isEmpty
           ? null
           : _TotalTile(budget: budget, prefs: prefs);
+      // Reading order, counted from the tiles shown: on the grid Bütçesiz
+      // sits beside the total, so it comes before the categories.
+      final sideFirst = grid && unbudgeted.isNotEmpty;
+      final firstLine = (total == null ? 0 : 1) + (sideFirst ? 1 : 0);
       final side = budget == null || unbudgeted.isEmpty
           ? null
           : _Unbudgeted(
@@ -55,7 +57,9 @@ class BudgetScreen extends ConsumerWidget {
               spent: spent,
               prefs: prefs,
               noLimits: budget.isEmpty,
-              order: grid ? 1 : firstLine + lines.length,
+              order: sideFirst
+                  ? (total == null ? 0 : 1)
+                  : firstLine + lines.length,
               onSet: openLimit,
             );
       Widget tile(int i, {bool half = false}) => BudgetCategoryTile(
@@ -105,7 +109,15 @@ class BudgetScreen extends ConsumerWidget {
                 ),
               if (main.isNotEmpty && side != null) SizedBox(width: gap),
               if (side != null)
-                Expanded(flex: main.isEmpty ? 12 : 3, child: side),
+                main.isEmpty
+                    // Alone, it keeps a list's width: names near their links.
+                    ? Flexible(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: side,
+                        ),
+                      )
+                    : Expanded(flex: 3, child: side),
             ],
           ),
         ];
@@ -148,7 +160,13 @@ class BudgetScreen extends ConsumerWidget {
             const SizedBox(height: 14),
           ],
           if (budget == null) ...[
-            if (value.hasError) const EmptyState(message: 'Bütçe açılamadı.'),
+            if (value.hasError)
+              const Tile(
+                kind: TileKind.tray,
+                order: 0,
+                padding: EdgeInsets.all(12),
+                child: EmptyState(message: 'Bütçe açılamadı.'),
+              ),
           ] else
             ...body,
         ],

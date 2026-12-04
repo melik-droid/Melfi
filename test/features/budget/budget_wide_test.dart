@@ -56,6 +56,32 @@ void main() {
     expect(side.top, total.top);
   });
 
+  testWidgets('no limits: Bütçesiz keeps a readable width', (t) async {
+    await pumpWebApp(
+      t,
+      location: '/butce',
+      size: const Size(1280, 900),
+      categories: FakeCategories(
+        categories: [
+          catRow('market', name: 'Market', order: 0),
+          catRow('diger', name: 'Diğer', fallback: true, order: 1),
+        ],
+      ),
+      moves: moves(),
+    );
+    final side = t.getRect(find.byKey(const Key('unbudgetedTray')));
+    expect(side.width, lessThanOrEqualTo(560));
+    // The name and its link stay close.
+    final name = t.getRect(find.text('Market'));
+    final link = t.getRect(
+      find.descendant(
+        of: find.byKey(const Key('setLimit-market')),
+        matching: find.text('Bütçe koy'),
+      ),
+    );
+    expect(link.left - name.right, lessThan(500));
+  });
+
   testWidgets('a narrow web page stacks like the phone', (t) async {
     await open(t, size: const Size(800, 1400));
     final a = t.getRect(card('market'));
