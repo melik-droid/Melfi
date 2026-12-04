@@ -5,7 +5,6 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../core/format/dates.dart';
 import '../../data/db/database.dart';
-import '../../data/repos/recurring_repo.dart';
 import '../../design/design.dart';
 import '../../domain/budget.dart';
 import '../../domain/card_due.dart';
@@ -18,120 +17,14 @@ import '../ledger/move_row.dart';
 import '../payments/due_widgets.dart';
 import '../payments/payment_sheet.dart';
 import '../payments/statement_sheet.dart';
-import '../recurring/pending_page.dart';
 import '../recurring/recurring_model.dart';
 import '../recurring/rules_page.dart';
 import '../wallet/card_face.dart';
 import '../wallet/cards_section.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
-import '../wallet/wallet_motion.dart';
+import '../tile_parts.dart';
 import 'home_parts.dart';
-
-/// A tile's title in 13 px muted at the top-left, with [trailing] at the
-/// right.
-class _Head extends StatelessWidget {
-  const _Head(this.title, {this.trailing});
-
-  final String title;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final trailing = this.trailing;
-    final head = Semantics(
-      header: true,
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: walletText(context, 13, color: c.muted),
-      ),
-    );
-    if (trailing == null) {
-      return Align(alignment: AlignmentDirectional.centerStart, child: head);
-    }
-    // The trailing part, often an amount, keeps what it needs up to three
-    // quarters of the row and sits at the right edge; the title takes the
-    // rest. Its LayoutBuilder keeps a head with [trailing] out of a TilePair.
-    return LayoutBuilder(
-      builder: (context, box) => Row(
-        children: [
-          Expanded(child: head),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.75),
-            child: trailing,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A short accent link, 44 px tall to tap.
-class _Link extends StatelessWidget {
-  const _Link(this.label, {required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    borderRadius: BorderRadius.circular(8),
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-      child: Center(
-        widthFactor: 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: walletText(
-              context,
-              13,
-              weight: FontWeight.w600,
-              color: context.colors.accent,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// A full-width button at the bottom of a tile.
-class _TileButton extends StatelessWidget {
-  const _TileButton(this.label, {required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    const radius = BorderRadius.all(Radius.circular(12));
-    return Pressable(
-      borderRadius: radius,
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: c.surface, borderRadius: radius),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: walletText(context, 14, weight: FontWeight.w600),
-        ),
-      ),
-    );
-  }
-}
 
 /// A whole tile that opens one place.
 Widget _pressableTile({
@@ -194,7 +87,7 @@ class AccountsTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Head('Hesaplarda'),
+            const TileHead('Hesaplarda'),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -303,14 +196,14 @@ class BudgetTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Head('Bütçe'),
+            const TileHead('Bütçe'),
             const SizedBox(height: 8),
             Text(
               'Harcamalara sınır koy, burada görünsün.',
               style: walletText(context, 13, color: c.muted),
             ),
             const SizedBox(height: 12),
-            _TileButton('Bütçe koy', onTap: onOpen),
+            TileButton('Bütçe koy', onTap: onOpen),
           ],
         ),
       );
@@ -337,7 +230,7 @@ class BudgetTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Head('Bütçe'),
+            const TileHead('Bütçe'),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -467,12 +360,12 @@ class _CardsTileState extends State<CardsTile> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Head(
+          TileHead(
             'Kartlar',
             trailing: cards.isEmpty
                 ? null
                 : widget.onAll != null
-                ? _Link(
+                ? TileLink(
                     'Borç ${prefs.money(wallet.totalDebt)}',
                     onTap: widget.onAll!,
                   )
@@ -490,7 +383,7 @@ class _CardsTileState extends State<CardsTile> {
               style: walletText(context, 13, color: c.muted),
             ),
             const SizedBox(height: 12),
-            _TileButton('Kart ekle', onTap: () => openNewCard(context)),
+            TileButton('Kart ekle', onTap: () => openNewCard(context)),
           ] else ...[
             if (widget.stack)
               _stack(context)
@@ -502,7 +395,7 @@ class _CardsTileState extends State<CardsTile> {
               _warning(context, v),
             ],
             const SizedBox(height: 12),
-            _TileButton('Ödeme gir', onTap: () => _pay(context)),
+            TileButton('Ödeme gir', onTap: () => _pay(context)),
           ],
         ],
       ),
@@ -742,9 +635,9 @@ class TodayTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Head(
+          TileHead(
             current ? 'Bugün' : 'Son hareketler',
-            trailing: _Link('Tümü', onTap: onAll),
+            trailing: TileLink('Tümü', onTap: onAll),
           ),
           const SizedBox(height: 4),
           if (shown.isEmpty)
@@ -807,7 +700,7 @@ class NextTile extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _Head('Sıradaki'),
+          const TileHead('Sıradaki'),
           const SizedBox(height: 6),
           for (final v in rules.take(count))
             MergeSemantics(
@@ -910,250 +803,6 @@ class RecapTile extends StatelessWidget {
   );
 }
 
-/// What waits for a confirmation, each with its own Onayla.
-class PendingTile extends ConsumerStatefulWidget {
-  const PendingTile({super.key, required this.views, this.gap = 0, this.order});
-
-  final List<MoveView> views;
-
-  /// The space under the tile, which folds away with it.
-  final double gap;
-  final int? order;
-
-  @override
-  ConsumerState<PendingTile> createState() => _PendingTileState();
-}
-
-class _PendingTileState extends ConsumerState<PendingTile> {
-  /// Rows whose confirmation is on its way.
-  final _saving = <String>{};
-
-  /// Rows confirmed here, gone before the list says so.
-  final _done = <String>{};
-
-  /// The last rows there were, shown while the tile folds closed.
-  List<MoveView>? _kept;
-
-  Future<void> _confirm(MoveView v) async {
-    final m = v.move;
-    if (_saving.contains(m.id) || _done.contains(m.id)) return;
-    setState(() => _saving.add(m.id));
-    final repo = ref.read(recurringRepoProvider);
-    final toast = ref.read(toastProvider.notifier);
-    try {
-      await repo.approve(m.id, m.amountKurus);
-    } catch (_) {
-      if (mounted) setState(() => _saving.remove(m.id));
-      failedToast(toast);
-      return;
-    }
-    if (mounted) {
-      setState(() {
-        _saving.remove(m.id);
-        _done.add(m.id);
-      });
-    }
-    undoToast(toast, '${m.note ?? '—'} yazıldı', () async {
-      await repo.reopen(m.id, m.amountKurus);
-      if (mounted) setState(() => _done.remove(m.id));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.views.isNotEmpty) _kept = widget.views;
-    final shown = [
-      for (final v in widget.views)
-        if (!_done.contains(v.move.id)) v,
-    ];
-    // The last row leaving folds the whole tile closed, the space under it
-    // too; while it closes it shows the rows as they were.
-    final kept = _kept;
-    return Unfold(
-      open: shown.isNotEmpty,
-      child: kept == null
-          ? null
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _tile(
-                  context,
-                  shown.isNotEmpty
-                      ? shown
-                      : [
-                          for (final v in kept)
-                            if (!_done.contains(v.move.id)) v,
-                        ],
-                ),
-                SizedBox(height: widget.gap),
-              ],
-            ),
-    );
-  }
-
-  Widget _tile(BuildContext context, List<MoveView> shown) {
-    final prefs = ref.watch(prefsProvider);
-    final today = ref.watch(todayProvider);
-    final c = context.colors;
-    return Tile(
-      kind: TileKind.accent,
-      order: widget.order,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Head('Onay bekleyenler'),
-          const SizedBox(height: 4),
-          AnimatedRows<MoveView>(
-            items: shown,
-            keyOf: (v) => v.move.id,
-            builder: (context, v, first) {
-              final m = v.move;
-              return Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: MergeSemantics(
-                        child: Pressable(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => openPending(context, m.id),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 44),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        v.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: walletText(
-                                          context,
-                                          14,
-                                          weight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${shortDate(m.date, today: today)} · ${v.meta}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: walletText(
-                                          context,
-                                          12,
-                                          color: c.muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: AlignmentDirectional.centerEnd,
-                                    child: Text(
-                                      prefs.money(
-                                        m.amountKurus,
-                                        plusSign: m.kind == 'income',
-                                      ),
-                                      maxLines: 1,
-                                      style: walletText(
-                                        context,
-                                        14,
-                                        weight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _ConfirmButton(
-                      key: Key('confirm-${m.id}'),
-                      busy: _saving.contains(m.id) || _done.contains(m.id),
-                      onTap: () => _confirm(v),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// `Onayla`; it fills and shows a check while the confirmation saves.
-class _ConfirmButton extends StatelessWidget {
-  const _ConfirmButton({super.key, required this.busy, required this.onTap});
-
-  final bool busy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final reduce = context.reduceMotion;
-    const radius = BorderRadius.all(Radius.circular(10));
-    return Pressable(
-      borderRadius: radius,
-      semanticLabel: 'Onayla',
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: AnimatedContainer(
-            duration: reduce ? Duration.zero : Motion.press,
-            curve: Motion.ui,
-            constraints: const BoxConstraints(minHeight: 34, minWidth: 76),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: busy ? c.accent : c.card,
-              borderRadius: radius,
-            ),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: AnimatedSwitcher(
-                duration: reduce ? Duration.zero : Motion.fadeIn,
-                child: busy
-                    ? Icon(
-                        Lu.check,
-                        key: const ValueKey(true),
-                        size: 16,
-                        color: c.onAccent,
-                      )
-                    : Text(
-                        'Onayla',
-                        key: const ValueKey(false),
-                        style: walletText(
-                          context,
-                          13,
-                          weight: FontWeight.w600,
-                          color: c.accent,
-                        ),
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Where the month's spending went, by category.
 class WhereTile extends StatelessWidget {
   const WhereTile({
@@ -1241,7 +890,10 @@ class WhereTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Head('Nereye gitti', trailing: _Link('Ay özeti', onTap: onRecap)),
+          TileHead(
+            'Nereye gitti',
+            trailing: TileLink('Ay özeti', onTap: onRecap),
+          ),
           const SizedBox(height: 6),
           if (rows.isEmpty)
             Padding(

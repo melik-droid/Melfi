@@ -15,6 +15,7 @@ import 'package:melfi/features/budget/budget_screen.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_tiles.dart';
+import 'package:melfi/features/recurring/pending_tile.dart';
 import 'package:melfi/features/payments/due_widgets.dart';
 import 'package:melfi/features/home/month_chart.dart';
 import 'package:melfi/features/home/month_tile.dart';

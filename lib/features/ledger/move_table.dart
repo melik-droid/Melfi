@@ -77,30 +77,38 @@ class MoveTableHeader extends StatelessWidget {
 
 /// Movements as table rows in a card: the web layout's list.
 class MoveTable extends StatelessWidget {
-  const MoveTable(this.rows, {super.key, required this.onOpen});
+  const MoveTable(
+    this.rows, {
+    super.key,
+    required this.onOpen,
+    this.inner = false,
+  });
 
   final List<MoveView> rows;
   final ValueChanged<MoveView> onOpen;
 
+  /// On an [InnerCard] inside a tray instead of its own card.
+  final bool inner;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return MCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, view) in rows.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-            _Row(
-              key: Key('moveRow-${view.move.id}'),
-              view: view,
-              onTap: () => onOpen(view),
-            ),
-          ],
+    final table = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, view) in rows.indexed) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+          _Row(
+            key: Key('moveRow-${view.move.id}'),
+            view: view,
+            onTap: () => onOpen(view),
+          ),
         ],
-      ),
+      ],
     );
+    return inner
+        ? InnerCard(padding: EdgeInsets.zero, child: table)
+        : MCard(padding: EdgeInsets.zero, child: table);
   }
 }
 

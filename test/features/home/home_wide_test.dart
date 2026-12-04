@@ -4,6 +4,7 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/home/home_tiles.dart';
+import 'package:melfi/features/recurring/pending_tile.dart';
 import 'package:melfi/features/home/month_tile.dart';
 import 'package:melfi/features/ledger/move_row.dart';
 

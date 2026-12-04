@@ -119,10 +119,13 @@ class MoveRow extends ConsumerWidget {
 /// With an [identity], rows carrying a key open and close as they arrive and
 /// leave; a changed identity swaps the list at once.
 class MoveList extends StatelessWidget {
-  const MoveList(this.rows, {super.key, this.identity});
+  const MoveList(this.rows, {super.key, this.identity, this.inner = false});
 
   final List<Widget> rows;
   final Object? identity;
+
+  /// On an [InnerCard] inside a tray instead of its own card.
+  final bool inner;
 
   @override
   Widget build(BuildContext context) {
@@ -135,21 +138,19 @@ class MoveList extends StatelessWidget {
         row,
       ],
     );
-    return MCard(
-      padding: EdgeInsets.zero,
-      child: identity == null
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, row) in rows.indexed) line(row, i == 0),
-              ],
-            )
-          : AnimatedRows<Widget>(
-              items: rows,
-              keyOf: (row) => row.key!,
-              identity: identity,
-              builder: (context, row, first) => line(row, first),
-            ),
-    );
+    final list = identity == null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [for (final (i, row) in rows.indexed) line(row, i == 0)],
+          )
+        : AnimatedRows<Widget>(
+            items: rows,
+            keyOf: (row) => row.key!,
+            identity: identity,
+            builder: (context, row, first) => line(row, first),
+          );
+    return inner
+        ? InnerCard(padding: EdgeInsets.zero, child: list)
+        : MCard(padding: EdgeInsets.zero, child: list);
   }
 }

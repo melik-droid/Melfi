@@ -6,6 +6,7 @@ import 'package:melfi/design/design.dart';
 import 'package:melfi/features/categories/category_style.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/ledger/move_row.dart';
+import 'package:melfi/features/ledger/move_table.dart';
 
 import '../../support/host.dart';
 import '../../support/ledger.dart';
@@ -35,6 +36,27 @@ void main() {
       ),
     );
   }
+
+  group('inner', () {
+    final view = moveView(mv('m1', amount: 500, note: 'A'), lookup);
+
+    testWidgets('an inner list sits on an InnerCard', (t) async {
+      await pump(
+        t,
+        MoveList([MoveRow(key: const Key('r'), view: view)], inner: true),
+      );
+      expect(find.byType(InnerCard), findsOneWidget);
+      expect(find.byType(MCard), findsNothing);
+      expect(find.text('A'), findsOneWidget);
+    });
+
+    testWidgets('an inner table sits on an InnerCard', (t) async {
+      await pump(t, MoveTable([view], onOpen: (_) {}, inner: true));
+      expect(find.byType(InnerCard), findsOneWidget);
+      expect(find.byType(MCard), findsNothing);
+      expect(find.text('A'), findsOneWidget);
+    });
+  });
 
   testWidgets('amount sits at the right edge with short text', (t) async {
     final view = moveView(
