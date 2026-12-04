@@ -89,3 +89,9 @@ Kurallar:
 - Karonun kendisi hover'da hareket etmez (kalkmaz, gölgesi değişmez). Yalnız karonun içindeki gerçek etkileşimler tepki verir.
 - Sürekli dönen süs hareketi yoktur: nabız, dalga, parıltı yok ("çok genel ve AI duruyor").
 - Sayfa olarak açılan sayfalar (telefonda Tekrarlayanlar ve Ayarlar) açılış oynatmaz: sayfanın kendi kayarak açılması yeter, karolar yerinde durur.
+
+### Web iskeleti (2026-12-04)
+
+Web sayfaları iki bölmedir: solda ana alan, sağda yan sütun (`docs/superpowers/specs/2026-12-04-web-iskelet-design.md`).
+- Açılış sırası bölmeler arasında gidip gelir: ana alanın ilk karosu, yan sütunun ilk karosu, ana alanın ikincisi, böyle sürer. Bir bölmede yan yana duran karolar soldan sağa sırayla gelir.
+- Yan sütun yerinde kalır: sayfa kayarken yalnız ana alan kayar; yan sütun pencereden uzunsa kendi başına kayar. Açık sekmeye yeniden dokununca iki bölme de başa döner.
