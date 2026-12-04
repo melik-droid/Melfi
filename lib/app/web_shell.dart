@@ -166,6 +166,19 @@ class _SidePagesState extends State<_SidePages> {
   /// Each item's place in the list, measured after layout.
   List<Rect> _rects = const [];
 
+  /// The text size the items were last laid out at. When it changes the
+  /// pill jumps to the new measure instead of sliding from the old one.
+  TextScaler? _scale;
+  bool _jump = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scale = MediaQuery.textScalerOf(context);
+    if (_scale != null && scale != _scale) _jump = true;
+    _scale = scale;
+  }
+
   void _measure(Duration _) {
     if (!mounted) return;
     final stack = _stack.currentContext?.findRenderObject() as RenderBox?;
@@ -175,7 +188,12 @@ class _SidePagesState extends State<_SidePages> {
         if (key.currentContext?.findRenderObject() case final RenderBox box)
           box.localToGlobal(Offset.zero, ancestor: stack) & box.size,
     ];
-    if (!listEquals(rects, _rects)) setState(() => _rects = rects);
+    if (!listEquals(rects, _rects)) {
+      setState(() => _rects = rects);
+    } else {
+      // The jump has landed: later moves slide again.
+      _jump = false;
+    }
   }
 
   @override
@@ -195,7 +213,9 @@ class _SidePagesState extends State<_SidePages> {
         if (rect != null)
           AnimatedPositioned(
             key: const Key('sidePill'),
-            duration: context.reduceMotion ? Duration.zero : Motion.segment,
+            duration: context.reduceMotion || _jump
+                ? Duration.zero
+                : Motion.segment,
             curve: Motion.curve,
             left: rect.left,
             top: rect.top,

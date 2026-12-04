@@ -267,6 +267,32 @@ void main() {
       );
     });
 
+    testWidgets('the pill follows a text size change', (t) async {
+      await pumpWebApp(t);
+      await t.pumpAndSettle();
+      await t.tap(side('Hareketler'));
+      await t.pumpAndSettle();
+      // Large enough that the items grow, not only move.
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      await t.pump();
+      final press = find.descendant(
+        of: item(1),
+        matching: find.byType(Pressable),
+      );
+      // The next frame already matches: no slide from the old size.
+      await t.pump();
+      final want = t.getRect(press);
+      final got = t.getRect(pill);
+      expect(got.top, moreOrLessEquals(want.top, epsilon: 1));
+      expect(got.height, moreOrLessEquals(want.height, epsilon: 1));
+      await t.pumpAndSettle();
+      expect(t.getRect(pill).top, moreOrLessEquals(want.top, epsilon: 1));
+      expect(
+        t.getRect(pill).height,
+        moreOrLessEquals(t.getRect(press).height, epsilon: 1),
+      );
+    });
+
     testWidgets('the pill jumps with reduced motion', (t) async {
       t.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
