@@ -163,4 +163,30 @@ void main() {
       same(before),
     );
   });
+
+  testWidgets('a trigger plays from the very first frame', (t) async {
+    Widget at(int trigger) => host(
+      EntranceHost(
+        mode: EntranceMode.lively,
+        trigger: trigger,
+        child: const Enter(order: 2, child: SizedBox(key: Key('t'), height: 9)),
+      ),
+    );
+    double shown() => t
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('t')),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    await t.pumpWidget(at(1));
+    expect(shown(), 0);
+    await t.pumpAndSettle();
+    await t.pumpWidget(at(2));
+    expect(shown(), 0);
+    await t.pumpAndSettle();
+  });
 }

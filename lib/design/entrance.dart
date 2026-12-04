@@ -26,9 +26,18 @@ EntranceMode entranceModeOf({
 /// Plays the intro of the [Enter]s below it. One clock drives them all, so a
 /// tile built while the intro runs (data arriving late) joins it in step.
 class EntranceHost extends StatefulWidget {
-  const EntranceHost({super.key, required this.mode, required this.child});
+  const EntranceHost({
+    super.key,
+    required this.mode,
+    this.trigger = 0,
+    required this.child,
+  });
 
   final EntranceMode mode;
+
+  /// Plays the intro whenever it changes, and on the first build when above
+  /// zero. The intro starts in the same frame, so nothing shows at rest first.
+  final int trigger;
   final Widget child;
 
   @override
@@ -43,10 +52,24 @@ class EntranceHostState extends State<EntranceHost>
   );
   int _plays = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.trigger > 0) _start();
+  }
+
+  @override
+  void didUpdateWidget(EntranceHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.trigger != oldWidget.trigger) _start();
+  }
+
   /// Starts the intro from the beginning.
-  void play() {
+  void play() => setState(_start);
+
+  void _start() {
     if (widget.mode == EntranceMode.off) return;
-    setState(() => _plays++);
+    _plays++;
     _clock.forward(from: 0);
   }
 
