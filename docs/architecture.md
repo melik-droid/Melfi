@@ -9,7 +9,7 @@ Melfi is a single Flutter app. State is held with Riverpod, navigation with go_r
 | `app/` | The root widget, router, phone and web shells, keyboard shortcuts, preferences |
 | `core/` | Formatting of money, dates and text, and the amount keypad's input rules |
 | `data/db/` | Drift tables, the database, migrations and first-launch rows |
-| `data/repos/` | Every write to the database, and the queries the screens watch |
+| `data/repos/` | Writes to records and the queries the screens watch. Settings are also written by `app/prefs.dart` and `features/notices/` |
 | `data/platform/` | Gateways to files and notifications, so tests can replace them |
 | `design/` | Tokens, theme, layout breakpoints and shared components |
 | `domain/` | Calculations without widgets: card cycles, recurrence, budgets, installments and so on. Some take the database row types |

@@ -27,7 +27,7 @@ Never use `flutter install`: it uninstalls the app first, which deletes its data
 
 ## Generated code
 
-CI fails if these are out of date.
+CI fails if the output of the first two is out of date. App icons are not checked.
 
 ```bash
 dart run build_runner build   # after changing tables or queries

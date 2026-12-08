@@ -26,7 +26,7 @@ Versions follow semantic versioning, written in `pubspec.yaml` as `X.Y.Z+N`. `N`
 2. Runs the same checks as CI.
 3. Builds the APK, checks that it is signed with the release key, builds the web app.
 4. Publishes a GitHub Release with the APK, the web app as a zip and their checksums. The notes are the changelog entries.
-5. Deploys the web app to Cloudflare Workers.
+5. Deploys the web app to Cloudflare Workers, in a separate job that cannot reach the signing key.
 
 If a run fails, fix the cause and re-run it from the Actions page; an existing release has its files replaced. If the fix needs a commit, release a new patch version instead of moving the tag.
 

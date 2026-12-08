@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openApp, reload, restoreDemo } from './app';
+import { demoCard, openApp, reload, restoreDemo } from './app';
 
 test('loads with no errors', async ({ page }) => {
   const errors: string[] = [];
@@ -18,7 +18,6 @@ test('loads with no errors', async ({ page }) => {
 test('saves data across a reload', async ({ page }) => {
   await restoreDemo(page);
   await reload(page);
-  await page.goto('/#/cuzdan');
 
-  await expect(page.getByText('Demo Kart').or(page.getByLabel(/Demo Kart/)).first()).toBeVisible();
+  await expect(demoCard(page)).toBeVisible();
 });

@@ -40,5 +40,15 @@ export async function restoreDemo(page: Page) {
   await row(page, 'Yedekten geri yükle').click();
   await (await chooser).setFiles(demoBackup);
   await row(page, 'Geri yükle').click();
-  await expect(page.getByText('Yedek geri yüklendi').first()).toBeVisible();
+  // The toast is not reliably in the semantics tree; the restored card is.
+  // The first "Kapat" is the sheet's button, the second the barrier behind it.
+  await page.getByRole('button', { name: 'Kapat' }).first().click();
+  await page.goto('/#/cuzdan');
+  await expect(demoCard(page)).toBeVisible();
+  // The browser saves to disk after the screen has already changed.
+  await page.waitForTimeout(2_000);
+}
+
+export function demoCard(page: Page) {
+  return page.getByText('Demo Kart').or(page.getByLabel(/Demo Kart/)).first();
 }

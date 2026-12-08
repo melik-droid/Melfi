@@ -15,8 +15,6 @@ async function shoot(page: Page, path: string, name: string) {
 test('screenshots', async ({ page }) => {
   test.setTimeout(180_000);
   await restoreDemo(page);
-  // The restore is written in the background; give it time before reloading.
-  await page.waitForTimeout(2_000);
 
   await shoot(page, '/', 'home');
   await shoot(page, '/hareketler', 'movements');

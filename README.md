@@ -1,6 +1,6 @@
 # Melfi
 
-Income and expense tracking. One Flutter code base: an app on the phone and a web app on the computer. Data lives on the device (SQLite) and everything works offline. The interface is in Turkish.
+Income and expense tracking. One Flutter code base: an app on the phone and a web app on the computer. Data lives on the device (SQLite). The phone app works offline; the web app keeps its data in the browser but needs a connection to load. The interface is in Turkish.
 
 ![Özet, the home page](docs/screenshots/home.png)
 
