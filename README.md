@@ -4,6 +4,8 @@ Income and expense tracking. One Flutter code base: an app on the phone and a we
 
 ![Özet, the home page](docs/screenshots/home.png)
 
+The web app is at [app.melfi.melik.dev](https://app.melfi.melik.dev). The Android APK is attached to each [release](https://github.com/melik-droid/Melfi/releases).
+
 ## Status
 
 Before 1.0. The app is usable but not complete:
