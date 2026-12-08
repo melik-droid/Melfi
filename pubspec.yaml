@@ -39,6 +39,8 @@ flutter:
   assets:
     - assets/brand/mark-light.png
     - assets/brand/mark-dark.png
+    - assets/brand/lockup-light.png
+    - assets/brand/lockup-dark.png
 
   fonts:
     - family: Geist

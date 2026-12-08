@@ -1,17 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The crowned m in one colour (docs/design/logo, small cut), for the status bar. -->
+<!-- The small cut of the Melfi mark, for the status bar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="256"
-    android:viewportHeight="256">
-    <group android:translateY="14">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M52.3,63.6L79.2,72.7L101,38.9L136.7,57.3L155.5,36L158.9,48.8L55.8,76.4ZM20.4,29.6L70,46.4L93.3,10.2L131.5,29.9L166.1,-9.4L185.9,64.3L40.2,103.3Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M24,232V156A44,44 0,0 1,68 112H100A28,28 0,0 1,128 140A28,28 0,0 1,156 112H188A44,44 0,0 1,232 156V232H188V172A20,20 0,0 0,148 172V232H108V172A20,20 0,0 0,68 172V232Z" />
-    </group>
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M80 224L80 153.37L201.37 32L224 32L224 224L192 224L192 86.63L112 166.63L112 224ZM32 224L32 32L54.63 32L118.1 95.47L95.47 118.1L64 86.63L64 224ZM160.53 137.9L176 153.37L176 224L144 224L144 166.63L137.9 160.53Z"/>
 </vector>

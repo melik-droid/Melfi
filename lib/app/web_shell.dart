@@ -85,23 +85,13 @@ class WebSidebar extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 18),
-              child: Row(
-                children: [
-                  Image.asset(
-                    'assets/brand/mark-${dark ? 'dark' : 'light'}.png',
-                    width: 28,
-                    height: 28,
-                    excludeFromSemantics: true,
-                  ),
-                  const SizedBox(width: 9),
-                  Flexible(
-                    child: Text(
-                      'Melfi',
-                      maxLines: 1,
-                      style: walletText(context, 18, weight: FontWeight.w600),
-                    ),
-                  ),
-                ],
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  'assets/brand/lockup-${dark ? 'dark' : 'light'}.png',
+                  height: 24,
+                  semanticLabel: 'Melfi',
+                ),
               ),
             ),
             Expanded(
