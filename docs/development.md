@@ -31,7 +31,7 @@ CI fails if these are out of date.
 
 ```bash
 dart run build_runner build   # after changing tables or queries
-dart run tool/gen_icons.dart  # after changing tool/lucide/icons.txt
+dart run tool/gen_icons.dart && dart format lib/design/icons.g.dart  # after changing tool/lucide/icons.txt
 ./tool/gen_app_icons.sh       # after changing the logo; needs rsvg-convert and sips
 ```
 

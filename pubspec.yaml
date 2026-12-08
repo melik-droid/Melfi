@@ -5,6 +5,8 @@ version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
+  # CI builds with exactly this version.
+  flutter: 3.50.1
 
 dependencies:
   flutter:
