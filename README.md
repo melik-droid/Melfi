@@ -54,4 +54,6 @@ flutter run -d chrome      # or: flutter run -d android
 - [Motion values](docs/design/motion.md) and [design files](docs/design/)
 - [Archive](docs/archive/README.md): specs and plans from the rewrite, in Turkish
 
-The previous app is kept on the `berrak-temel` branch.
+## License
+
+[MIT](LICENSE). The Melfi name and logo are not included, and the bundled fonts and icons keep their own licences; see [NOTICE](NOTICE).

@@ -1,0 +1,8 @@
+The source code and documentation in this repository are released under the
+MIT License (see LICENSE), with these exceptions:
+
+- The Melfi name and logo, including the files in docs/design/logo/ and the app
+  icons made from them, are not covered by the MIT License. All rights are
+  reserved. A fork must use its own name and icon.
+- The fonts and icons in assets/fonts/ belong to their authors and keep their
+  own licences, which are included next to them.
