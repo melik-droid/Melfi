@@ -48,6 +48,11 @@ void main() {
     for (final name in ['mark-light', 'mark-dark']) {
       expect(png('assets/brand/$name.png'), (96, 96, true), reason: name);
     }
+    for (final name in ['lockup-light', 'lockup-dark']) {
+      final (width, height, alpha) = png('assets/brand/$name.png');
+      expect((height, alpha), (96, true), reason: name);
+      expect(width, greaterThan(height * 3), reason: name);
+    }
   });
 
   test('iOS icons have the listed pixel size and no alpha', () {
@@ -68,21 +73,31 @@ void main() {
     }
   });
 
-  testWidgets('app icons are the dark crowned m', (t) async {
+  testWidgets('app icons are the white mark on cobalt', (t) async {
     await t.runAsync(() async {
-      for (final path in [
-        'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png',
-        'web/icons/Icon-maskable-512.png',
+      // (file, x of the left stave), both measured at mid height.
+      for (final (path, stave) in [
+        (
+          'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png',
+          281,
+        ),
+        ('web/icons/Icon-maskable-512.png', 148),
       ]) {
         final codec = await ui.instantiateImageCodec(
           File(path).readAsBytesSync(),
         );
         final image = (await codec.getNextFrame()).image;
         final data = (await image.toByteData())!;
-        final corner = [data.getUint8(0), data.getUint8(1), data.getUint8(2)];
-        // #0E0F12, allowing for the lossy alpha-removal round trip.
-        for (final (i, expected) in [0x0E, 0x0F, 0x12].indexed) {
-          expect(corner[i], closeTo(expected, 3), reason: path);
+        List<int> pixel(int x, int y) => [
+          for (var i = 0; i < 3; i++)
+            data.getUint8((y * image.width + x) * 4 + i),
+        ];
+        // #2D5BE3, allowing for the lossy alpha-removal round trip.
+        for (final (i, expected) in [0x2D, 0x5B, 0xE3].indexed) {
+          expect(pixel(0, 0)[i], closeTo(expected, 4), reason: path);
+        }
+        for (final channel in pixel(stave, image.height ~/ 2)) {
+          expect(channel, greaterThan(250), reason: path);
         }
       }
     });
@@ -125,58 +140,60 @@ void main() {
     expect(components(true)['blue'], '0x12');
   });
 
-  test('Android 8+ gets an adaptive icon on the dark brand colour', () {
+  test('Android 8+ gets an adaptive icon on cobalt, with a themed layer', () {
     const res = 'android/app/src/main/res';
     final icon = File('$res/mipmap-anydpi-v26/ic_launcher.xml')
         .readAsStringSync();
     expect(icon, contains('<adaptive-icon'));
     expect(icon, contains('@color/ic_launcher_background'));
-    expect(icon, contains('@mipmap/ic_launcher_foreground'));
+    expect(icon, contains('@drawable/ic_launcher_foreground'));
+    expect(icon, contains('@drawable/ic_launcher_monochrome'));
     expect(
       File('$res/values/colors.xml').readAsStringSync(),
-      contains('<color name="ic_launcher_background">#0E0F12</color>'),
+      contains('<color name="ic_launcher_background">#2D5BE3</color>'),
     );
-    const sizes = {
-      'mdpi': 108,
-      'hdpi': 162,
-      'xhdpi': 216,
-      'xxhdpi': 324,
-      'xxxhdpi': 432,
-    };
-    sizes.forEach((density, size) {
-      expect(png('$res/mipmap-$density/ic_launcher_foreground.png'), (
-        size,
-        size,
-        true,
-      ), reason: density);
-    });
   });
 
-  testWidgets('the adaptive foreground stays inside the safe circle', (
-    t,
-  ) async {
-    await t.runAsync(() async {
-      final codec = await ui.instantiateImageCodec(
-        File(
-          'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png',
-        ).readAsBytesSync(),
+  test('the adaptive layers stay inside the safe circle', () {
+    for (final name in ['foreground', 'monochrome']) {
+      final xml = File(
+        'android/app/src/main/res/drawable/ic_launcher_$name.xml',
+      ).readAsStringSync();
+      double value(String key) => double.parse(
+        RegExp('android:$key="([^"]+)"').firstMatch(xml)!.group(1)!,
       );
-      final image = (await codec.getNextFrame()).image;
-      final data = (await image.toByteData())!;
-      // Android guarantees the middle 66 of 108 dp.
-      final radius = image.width * 33 / 108;
-      var painted = 0, outside = 0;
-      for (var y = 0; y < image.height; y++) {
-        for (var x = 0; x < image.width; x++) {
-          if (data.getUint8((y * image.width + x) * 4 + 3) == 0) continue;
-          painted++;
-          final dx = x - image.width / 2, dy = y - image.height / 2;
-          if (dx * dx + dy * dy > radius * radius) outside++;
-        }
+      final path = RegExp('android:pathData="([^"]+)"')
+          .firstMatch(xml)!
+          .group(1)!;
+      final points = RegExp(r'([\d.]+) ([\d.]+)').allMatches(path);
+      expect(points.length, greaterThan(20), reason: name);
+      for (final point in points) {
+        final dx =
+            double.parse(point.group(1)!) * value('scaleX') +
+            value('translateX') -
+            54;
+        final dy =
+            double.parse(point.group(2)!) * value('scaleY') +
+            value('translateY') -
+            54;
+        // Android guarantees the middle 66 of 108 dp.
+        expect(dx * dx + dy * dy, lessThanOrEqualTo(33 * 33), reason: name);
       }
-      expect(painted, greaterThan(1000));
-      expect(outside, 0);
-    });
+    }
+  });
+
+  test('the status bar icon is the small cut of the mark', () {
+    final small = RegExp(r' d="([^"]+)"')
+        .firstMatch(
+          File('docs/design/logo/melfi/symbol/melfi-symbol-small-color.svg')
+              .readAsStringSync(),
+        )!
+        .group(1)!;
+    expect(
+      File('android/app/src/main/res/drawable/ic_stat_melfi.xml')
+          .readAsStringSync(),
+      contains('android:pathData="$small"'),
+    );
   });
 
   test('Android launcher icons exist at every density', () {
@@ -187,8 +204,9 @@ void main() {
       'xxhdpi': 144,
       'xxxhdpi': 192,
     };
-    final source = File('assets/brand/app-icon.svg').readAsStringSync();
-    expect(source, contains('fill="#7D9BFF"'));
+    final source = File('docs/design/logo/melfi/icons/app-icon.svg')
+        .readAsStringSync();
+    expect(source, contains('fill="#2D5BE3"'));
     sizes.forEach((density, size) {
       final path = 'android/app/src/main/res/mipmap-$density/ic_launcher.png';
       expect(png(path).$1, size, reason: density);

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small cut of the Melfi mark, for the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M80 224L80 153.37L201.37 32L224 32L224 224L192 224L192 86.63L112 166.63L112 224ZM32 224L32 32L54.63 32L118.1 95.47L95.47 118.1L64 86.63L64 224ZM160.53 137.9L176 153.37L176 224L144 224L144 166.63L137.9 160.53Z"/>
+</vector>
