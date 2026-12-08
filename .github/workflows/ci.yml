@@ -86,4 +86,14 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
       - run: flutter pub get
+      # android/gradle.properties asks for more memory than the runner has; the
+      # copy in the user's Gradle folder wins over it.
+      - name: Fit Gradle into the runner
+        run: |
+          free -h
+          mkdir -p ~/.gradle
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m' \
+            'org.gradle.daemon=false' > ~/.gradle/gradle.properties
       - run: flutter build apk --debug
+        timeout-minutes: 25

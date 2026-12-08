@@ -86,7 +86,17 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/release.jks" "$PASSWORD" "$ALIAS" "$PASSWORD" > android/key.properties
 
+      # android/gradle.properties asks for more memory than the runner has; the
+      # copy in the user's Gradle folder wins over it.
+      - name: Fit Gradle into the runner
+        run: |
+          free -h
+          mkdir -p ~/.gradle
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m' \
+            'org.gradle.daemon=false' > ~/.gradle/gradle.properties
       - run: flutter build apk --release
+        timeout-minutes: 25
       - run: bash tool/verify_apk.sh build/app/outputs/flutter-apk/app-release.apk
       - name: Remove the signing key
         if: always()
