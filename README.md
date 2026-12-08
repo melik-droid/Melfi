@@ -1,54 +1,55 @@
 # Melfi
 
-Gelir ve gider takibi. Tek Flutter kod tabanı: telefonda Android ve iOS uygulaması, bilgisayarda web uygulaması. Veriler önce cihazda tutulur (Drift / SQLite) ve internet olmadan çalışır.
+Income and expense tracking. One Flutter code base: an app on the phone and a web app on the computer. Data lives on the device (SQLite). The phone app works offline; the web app keeps its data in the browser but needs a connection to load. The interface is in Turkish.
 
-Uygulama sıfırdan yeniden yazılıyor. **Şu an hazır:** açık ve koyu tema, dört sekme, görünüm ayarları, yeni veritabanı, Cüzdan (banka hesapları ve nakit, kartlar, bakiye, borç, limit, kart sırası, varsayılan ödeme), gelir-gider girişi, taksit, kategoriler, Hareketler, ay seçici, hesaplar arası aktarım, Özet, tekrarlayan kayıtlar (onay bekleyenler dahil), kart ekstresi, kart ödemesi ve ödeme uyarıları, krediler ve şahsi borçlar, kategori bütçeleri, ay sonu özet belgesi, CSV dışa aktarma, yedek alma ve geri yükleme, telefon bildirimleri, telefonda hareket (kaydırıp silme, açılıp kapanan satırlar, dönen tutarlar, modal geçişleri; değerler `docs/design/hareket.md`), geniş ekran web yerleşimi (sol menü, yan panel, komut paleti ve klavye kısayolları: `N`, `⌘K` / `Ctrl+K`, `G` ve sayfa harfi).
+![Özet, the home page](docs/screenshots/home.png)
 
-## Kapsam
+## Status
 
-- Gelir ve gider girişi, taksit, tekrarlayan kayıtlar.
-- Hareket listesi, geçmiş aylar ve yıllar, arama.
-- Banka hesapları ve nakit: bakiye, ek hesap, aktarım.
-- Kartlar: borç, kalan limit, hesap kesim ve son ödeme tarihi, ekstre, uyarılar.
-- Krediler ve şahsi borçlar.
-- Kategoriler ve bütçeler.
-- Yapay zekâ ile tartışmak için ay sonu özet belgesi.
-- Telefon ve web arasında eşitleme.
+Before 1.0. The app is usable but not complete:
 
-Birikim ve varlıklar ileride eklenecek.
+- There is no sync yet: the phone and each browser keep their own data. Backup and restore move it between them.
+- Releases are built for Android and the web. iOS has not been built.
+- English as an interface language is planned.
 
-## Geliştirme
+What each version added is in the [changelog](CHANGELOG.md).
+
+## What it does
+
+- Income, expenses, installments and recurring records.
+- Bank accounts and cash, with transfers and overdraft.
+- Cards: debt, remaining limit, statement and due dates, reminders.
+- Loans and personal debts.
+- Category budgets.
+- Month-end summary document, CSV export, backup and restore.
+- On the web: a two-pane layout, a command palette (`⌘K` / `Ctrl+K`), `N` for a new expense and `1`–`6` for the pages.
+
+| Movements | Wallet |
+|---|---|
+| ![Hareketler](docs/screenshots/movements.png) | ![Cüzdan](docs/screenshots/wallet.png) |
+
+| Budget | Dark theme |
+|---|---|
+| ![Bütçe](docs/screenshots/budget.png) | ![Özet in the dark theme](docs/screenshots/home-dark.png) |
+
+The screenshots show invented data.
+
+## Quick start
+
+Needs [Flutter](https://docs.flutter.dev/get-started/install) 3.50.1.
 
 ```bash
 flutter pub get
-
-# Testler ve statik analiz
-flutter test
-flutter analyze
-
-# Web için ilk kurulum: sqlite3.wasm ve drift_worker.js indirilir
-./tool/setup_web.sh
-
-# Çalıştırma
-flutter run -d chrome
-flutter run -d android
-flutter run -d ios
-
-# Veritabanı tabloları değişince
-dart run build_runner build
-dart run drift_dev schema dump lib/data/db/database.dart drift_schemas/
-
-# tool/lucide/icons.txt değişince
-dart run tool/gen_icons.dart
-
-# Logo değişince (rsvg-convert ve sips gerekir)
-./tool/gen_app_icons.sh
+./tool/setup_web.sh        # once, for the web
+flutter run -d chrome      # or: flutter run -d android
 ```
 
-## Belgeler
+## Documentation
 
-- Ürün ve tasarım: [`docs/superpowers/specs/2026-11-30-melfi-yeniden-tasarim-design.md`](docs/superpowers/specs/2026-11-30-melfi-yeniden-tasarim-design.md)
-- Aşama planları: [`docs/superpowers/plans/`](docs/superpowers/plans/)
-- Tasarım prototipi ve logo: [`docs/design/`](docs/design/)
+- [Architecture](docs/architecture.md)
+- [Development](docs/development.md)
+- [Releasing](docs/releasing.md)
+- [Motion values](docs/design/motion.md) and [design files](docs/design/)
+- [Archive](docs/archive/README.md): specs and plans from the rewrite, in Turkish
 
-Eski uygulama `berrak-temel` dalında duruyor.
+The previous app is kept on the `berrak-temel` branch.

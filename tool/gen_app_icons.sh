@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Renders every app icon and in-app mark from the SVGs. Needs rsvg-convert and sips.
-# Run: ./tool/gen_app_icons.sh
+# Renders every app icon and in-app mark from the logo kit. Needs rsvg-convert and sips.
+# Run: ./tool/gen_app_icons.sh (after docs/design/logo/melfi/build.py if the logo changed)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,20 +16,18 @@ opaque() {
   rm "$tmp"
 }
 
-rounded=assets/brand/app-icon.svg
-square=assets/brand/app-icon-square.svg
-maskable=assets/brand/maskable.svg
-foreground=assets/brand/foreground.svg
-symbols=docs/design/logo/symbol
+kit=docs/design/logo/melfi
+rounded=$kit/icons/app-icon.svg
+square=$kit/icons/app-icon-square.svg
+maskable=$kit/icons/maskable.svg
 
+# Android before 8 shows these; newer versions use the vector layers below.
 for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   render "$rounded" "${pair#*:}" "android/app/src/main/res/mipmap-${pair%:*}/ic_launcher.png"
 done
 
-# Android 8+ adaptive icon: a 108 dp layer over the background colour.
-for pair in mdpi:108 hdpi:162 xhdpi:216 xxhdpi:324 xxxhdpi:432; do
-  render "$foreground" "${pair#*:}" "android/app/src/main/res/mipmap-${pair%:*}/ic_launcher_foreground.png"
-done
+cp "$kit"/android/drawable/*.xml android/app/src/main/res/drawable/
+cp "$kit/android/mipmap-anydpi-v26/ic_launcher.xml" android/app/src/main/res/mipmap-anydpi-v26/
 
 ios=ios/Runner/Assets.xcassets/AppIcon.appiconset
 # "file pixels" for every image listed in Contents.json
@@ -43,13 +41,15 @@ for i in json.load(open(sys.argv[1]))["images"]:
   opaque "$ios/$file"
 done
 
-render docs/design/logo/icons/favicon.svg 48 web/favicon.png
+render "$kit/icons/favicon.svg" 48 web/favicon.png
 for size in 192 512; do
   render "$rounded" "$size" "web/icons/Icon-$size.png"
   render "$maskable" "$size" "web/icons/Icon-maskable-$size.png"
 done
 
-render "$symbols/melik-symbol-small-color.svg" 96 assets/brand/mark-light.png
-render "$symbols/melik-symbol-small-dark.svg" 96 assets/brand/mark-dark.png
+for theme in light dark; do
+  render "$kit/app/mark-$theme.svg" 96 "assets/brand/mark-$theme.png"
+  rsvg-convert -h 96 "$kit/app/lockup-$theme.svg" -o "assets/brand/lockup-$theme.png"
+done
 
 echo "Icons rendered."

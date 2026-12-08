@@ -186,7 +186,7 @@ abstract final class Motion {
   static const Curve curve = Cubic(0.32, 0.72, 0, 1);
   static const Curve toastCurve = Cubic(0.23, 1, 0.32, 1);
 
-  // New motion takes its values from docs/design/hareket.md.
+  // New motion takes its values from docs/design/motion.md.
 
   /// A touch's answer: opening, closing, making room, changing pages.
   static const Curve ui = Cubic(0.3, 0.75, 0.1, 1);
@@ -212,7 +212,7 @@ abstract final class Motion {
   /// How far an arriving sheet page slides.
   static const double pageShift = 28;
 
-  // The intro: tiles arriving when a page opens (hareket.md, "Canlılık").
+  // The intro: tiles arriving when a page opens (motion.md, "Liveliness").
 
   /// A tile settling into place, overshooting a little.
   static const Curve spring = SpringCurve();

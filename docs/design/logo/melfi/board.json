@@ -1,0 +1,30 @@
+{
+  "brand": "melfi",
+  "tagline": "Your own money, in one calm view",
+  "brief": "A personal finance app for one person: what is left this month, where the money is, what is due. Android and web, data stays on the device.",
+  "adjectives": ["calm", "clear", "disciplined"],
+  "industry": "consumer-app",
+  "mockups": ["app-icon", "favicon-tab", "website", "social", "payment-card", "sticker"],
+  "nav": ["Özet", "Hareketler", "Cüzdan", "Bütçe"],
+  "brand_color": "#2D5BE3",
+  "tile_color": "#2D5BE3",
+  "greyscale": false,
+  "final": true,
+  "concepts": [
+    {
+      "name": "Mannaz",
+      "symbol": "symbol/melfi-symbol-color.svg",
+      "symbol_on_tile": "symbol/melfi-symbol-white.svg",
+      "lockup": "lockup/melfi-horizontal-color.svg",
+      "lockup_on_dark": "lockup/melfi-horizontal-dark.svg",
+      "stacked": "lockup/melfi-stacked-color.svg",
+      "idea": "The runic letter for m, woven: two staves and two strands that cross once and stand on four legs.",
+      "rationale": [
+        "An m for Melfi that is drawn, not typed; in the rune alphabet Mannaz means a person",
+        "One crossing, one stroke weight, 45 degree geometry: calm and disciplined",
+        "A heavier small-size cut keeps the four legs apart in a browser tab"
+      ]
+    }
+  ],
+  "recommendation": "Use the symbol alone as the app icon and the horizontal lockup in the web header."
+}

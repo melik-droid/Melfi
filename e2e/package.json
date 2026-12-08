@@ -1,0 +1,12 @@
+{
+  "name": "melfi-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "screenshots": "SCREENSHOTS=1 playwright test screenshots.spec.ts"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

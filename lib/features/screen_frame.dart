@@ -10,7 +10,7 @@ import 'tab_reselect.dart';
 
 /// A tab's scrolling page. It scrolls back to the top when its tab is tapped
 /// again. Its tiles play the intro when the page is shown and when its tab
-/// is tapped again (docs/design/hareket.md, "Canlılık").
+/// is tapped again (docs/design/motion.md, "Liveliness").
 class ScreenFrame extends ConsumerStatefulWidget {
   const ScreenFrame({
     super.key,

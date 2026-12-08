@@ -1,0 +1,61 @@
+/* Temporary in-browser self-test; loaded only with ?selftest. */
+(async () => {
+  const out = [], ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const click = (el) => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+  const key = (k, o = {}, t = document.activeElement || document.body) => t.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...o }));
+  const go = async (h) => { location.hash = h; await wait(400); };
+  const small = () => $$('a[href], button, input, [role=switch], [tabindex="0"]').filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).map((e) => (e.className || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
+  try {
+    await document.fonts.ready; await wait(300);
+    ok([400, 500, 600].every((w) => document.fonts.check(w + ' 14px Geist')), 'Geist 400/500/600: ' + [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family + f.weight).join(','));
+    const sp = document.createElement('span'); sp.style.cssText = 'font:600 24px Geist;position:absolute'; sp.textContent = '111111'; document.body.append(sp); const a = sp.offsetWidth; sp.style.fontVariantNumeric = 'tabular-nums'; const b = sp.offsetWidth; sp.parentNode.removeChild(sp);
+    ok(a !== b, `tabular-nums changes width ${a} to ${b}`);
+    for (const v of ['ozet', 'hareketler', 'cuzdan', 'butce', 'tekrarlayanlar', 'ayarlar']) { await go('#/' + v); ok($$('h1').length === 1, v + ' one h1: ' + $('h1').textContent); const sm = small(); ok(!sm.length, v + ' hit areas >=44 ' + sm.slice(0, 6).join(' | ')); ok(document.documentElement.scrollWidth <= innerWidth, v + ' no sideways scroll'); }
+    await go('#/ozet');
+    click($('[data-k="gelen"]')); await wait(300); ok($('[data-k="gelen"]').getAttribute('aria-selected') === 'true' && $('#ay-chart svg'), 'KPI tab Gelen selected, chart drawn');
+    click($('[data-act="month"][data-dir="1"]')); await wait(300); ok(/Aralık/.test($('#h-ay').textContent) && /henüz hareket yok/.test(document.body.textContent), 'Özet Aralık zero state');
+    click($('[data-act="month"][data-dir="-1"]')); click($('[data-act="month"][data-dir="-1"]')); await wait(300); ok(/Ekim/.test($('#h-ay').textContent), 'rapid prev twice lands on Ekim');
+    click($('[data-act="month"][data-dir="1"]')); await wait(300); ok(/Kasım/.test($('#h-ay').textContent), 'back to Kasım');
+    const giden0 = +$('[data-roll="k-giden"]').dataset.v;
+    const trig = $('[data-act="quick"]:not([data-mode])'); trig.focus(); click(trig); await wait(300);
+    ok(!!$('#quick') && $('#quick').getAttribute('aria-modal') === 'true', 'quick-entry dialog opens');
+    ok($('#quick [data-q="save"]').disabled, 'Kaydet disabled before amount and category');
+    click($('#quick [data-q="cat"][data-id="market"]')); await wait(50);
+    ['5', '0', '0'].forEach((k) => key(k, {}, document.body)); await wait(50);
+    ok($('#quick .amount').textContent === '₺500', 'keyboard digits: ' + $('#quick .amount').textContent);
+    click($('#quick [data-q="save"]')); await wait(200);
+    ok(/kaydedildi/.test($('#quick .confirm').textContent), 'confirmation: ' + $('#quick .save-row').textContent.replace(/\s+/g, ' '));
+    await wait(1900); ok(!$('#quick'), 'sheet closes after confirmation');
+    ok(+$('[data-roll="k-giden"]').dataset.v === giden0 + 500, `Giden ${giden0} to ${$('[data-roll="k-giden"]').dataset.v}`);
+    ok($$('#bugun-list .mrow').length === 3, 'Bugün shows the new row');
+    ok(+$('[data-roll="b-market"]').dataset.v === 4880, 'Market budget 4.880');
+    click($('[data-act="quick"]:not([data-mode])')); await wait(200); key('Escape'); await wait(400); ok(!$('#quick') && document.activeElement === $('[data-act="quick"]:not([data-mode])'), 'Escape closes sheet and returns focus');
+    await go('#/hareketler');
+    const cnt = () => $$('#h-rows .rowwrap').length;
+    ok(cnt() === 16, 'Hareketler rows after add: ' + cnt());
+    click($('[data-seg="type"][data-v="gider"]')); await wait(100); ok(cnt() === 14 && +$('[data-roll="hs-count"]').dataset.v === 14, 'type Gider: ' + cnt());
+    click($('#chips [data-id="yemek"]')); await wait(100); ok(cnt() === 2, 'chip Dışarıda yemek: ' + cnt());
+    const q = $('#q'); q.value = 'kahve'; q.dispatchEvent(new Event('input', { bubbles: true })); await wait(300); ok(cnt() === 1, 'search kahve: ' + cnt());
+    click($('#clear-slot button')); await wait(300); ok(cnt() === 16 && !$('#clear-slot button'), 'clear filters: ' + cnt());
+    const first = $('#h-rows .mrow'); click(first); await wait(300); ok(first.getAttribute('aria-expanded') === 'true' && $('.expand.open .acts'), 'row expands with actions');
+    const id = first.dataset.id; click($(`.acts [data-act="delete"][data-id="${id}"]`)); await wait(400); ok(cnt() === 15 && /Silindi/.test($('.toast').textContent), 'delete + undo toast');
+    click($('.toast button')); await wait(400); ok(cnt() === 16, 'undo restores row');
+    click($('[data-act="month"][data-which="h"][data-dir="-1"]')); await wait(300); ok(cnt() === 13 && /Ekim/.test($('.monthsw .mlabel').textContent), 'Ekim rows: ' + cnt());
+    for (let i = 0; i < 3; i++) click($('[data-act="month"][data-which="h"][data-dir="1"]')); await wait(300); ok(/Ocak 2027/.test($('.monthsw .mlabel').textContent) && /henüz hareket yok/.test($('#h-rows').textContent), 'rapid next x3: ' + $('.monthsw .mlabel').textContent);
+    await go('#/cuzdan');
+    click($('.cface[data-id="world"]')); await wait(300); ok($('.cface[data-id="world"]').getAttribute('aria-selected') === 'true' && /World/.test($('#h-sh').textContent), 'select World card');
+    click($('[data-act="wtab"][data-id="krediler"]')); await wait(200); ok(/İhtiyaç kredisi/.test($('#w-panel').textContent), 'Krediler tab');
+    click($('[data-act="sort"]')); await wait(200); const c0 = $$('.cface').map((e) => e.dataset.id).join(); $('.cface[data-id="bonus"]').focus(); key('ArrowRight', { altKey: true }); await wait(300); const c1 = $$('.cface').map((e) => e.dataset.id).join(); ok(c0 !== c1 && /Varsayılan/.test($('.cface[data-id="bonus"]').textContent), `reorder ${c0} to ${c1}`);
+    click($('[data-act="sort"]')); await wait(100);
+    await go('#/tekrarlayanlar'); click($('[data-act="rule"][data-id="r-kira"]')); await wait(300); ok($('#rb-r-kira .rbody') && $('[data-act="rule"][data-id="r-kira"]').getAttribute('aria-expanded') === 'true', 'rule expands');
+    const inp = $('[data-act="override"][data-id="r-kira"]'); inp.value = '15500'; inp.focus(); key('Enter', {}, inp); await wait(300); ok(/Aralık: ₺15.500/.test(document.body.textContent), 'override amount saved');
+    await go('#/ayarlar'); click($('[data-seg="theme"][data-v="acik"]')); await wait(300); ok(document.documentElement.dataset.theme === 'light' && /cobalt/.test($('.brand img').src), 'theme Açık with cobalt logo');
+    click($('[data-seg="theme"][data-v="koyu"]')); await wait(300); ok(!document.documentElement.dataset.theme, 'theme Koyu');
+    key('k', { ctrlKey: true }, document.body); await wait(200); ok($('.palette') && document.activeElement.id === 'pq', 'palette opens with focus');
+    key('Escape'); await wait(300); ok(!$('.palette'), 'Escape closes palette');
+    await go('#/butce'); click($('[data-act="limit"][data-id="market"]')); await wait(200); const li = $('#lim-in'); li.value = '6000'; key('Enter', {}, li); await wait(300); ok(/₺6.000/.test($('.list').textContent), 'budget limit edit saved');
+  } catch (e) { out.push('ERROR ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+  const p = document.createElement('pre'); p.id = 'selftest'; p.textContent = out.join('\n'); document.body.append(p); if (parent !== window) parent.postMessage(out.join('\n'), '*');
+})();

@@ -1,0 +1,14 @@
+// The web app, served as static files by Cloudflare Workers.
+// The release workflow deploys it (docs/releasing.md).
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "melfi",
+  "compatibility_date": "2026-12-08",
+  // Cloudflare creates the DNS record and certificate on deploy. Browser data is
+  // tied to this address, and with a route set there is no workers.dev copy.
+  "routes": [{ "pattern": "app.melfi.melik.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "build/web",
+    "not_found_handling": "single-page-application"
+  }
+}

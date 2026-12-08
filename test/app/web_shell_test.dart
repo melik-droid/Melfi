@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/prefs.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
 import 'package:melfi/features/settings/setting_row.dart';
@@ -44,6 +45,27 @@ void main() {
       await go(t, label);
       expect(titleText(t), label);
     }
+  });
+
+  testWidgets('the sidebar heads with the Melfi lockup', (t) async {
+    final handle = t.ensureSemantics();
+    for (final (mode, name) in [
+      (ThemeMode.light, 'light'),
+      (ThemeMode.dark, 'dark'),
+    ]) {
+      await pumpWebApp(t, prefs: AppPrefs(themeMode: mode));
+      final image = t.widget<Image>(
+        find.descendant(of: find.byKey(sidebar), matching: find.byType(Image)),
+      );
+      expect(
+        (image.image as AssetImage).assetName,
+        'assets/brand/lockup-$name.png',
+      );
+      expect(image.semanticLabel, 'Melfi');
+    }
+    // The name is part of the artwork, so it is not typed beside it.
+    expect(side('Melfi'), findsNothing);
+    handle.dispose();
   });
 
   testWidgets('no bottom bar when wide', (t) async {

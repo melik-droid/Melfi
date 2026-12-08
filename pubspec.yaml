@@ -1,10 +1,12 @@
 name: melfi
-description: "Melfi — gelir ve gider takibi."
+description: "Melfi — income and expense tracking."
 publish_to: 'none'
-version: 1.0.0+1
+version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
+  # CI builds with exactly this version.
+  flutter: 3.50.1
 
 dependencies:
   flutter:
@@ -37,6 +39,8 @@ flutter:
   assets:
     - assets/brand/mark-light.png
     - assets/brand/mark-dark.png
+    - assets/brand/lockup-light.png
+    - assets/brand/lockup-dark.png
 
   fonts:
     - family: Geist
