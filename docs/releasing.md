@@ -67,4 +67,6 @@ An installed copy signed with another key has to be uninstalled first. Take a ba
 
 ## The web app
 
+It is served at `app.melfi.melik.dev`, set in `wrangler.jsonc`. The `melik.dev` zone must be in the same Cloudflare account as the Worker.
+
 Browser data is tied to the site's address. If the app moves to another address, such as a custom domain, take a backup at the old one and restore it at the new one.
