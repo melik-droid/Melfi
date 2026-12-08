@@ -95,7 +95,8 @@ void main() {
     );
 
     expect(find.text('Ayrıntı'), findsOneWidget);
-    expect(find.text('M'), findsOneWidget);
+    expect(find.byIcon(Lu.shoppingCart), findsOneWidget);
+    expect(find.text('M'), findsNothing);
     expect(find.text('Migros'), findsOneWidget);
     final amountText = t.widget<Text>(find.text('−₺450'));
     expect(amountText.style!.fontSize, 40);
@@ -546,8 +547,8 @@ void main() {
       ],
     );
 
-    expect(find.text('−₺•••'), findsOneWidget);
-    expect(find.text('Toplam ₺•••'), findsOneWidget);
+    expect(find.text('−₺***'), findsOneWidget);
+    expect(find.text('Toplam ₺***'), findsOneWidget);
     final digits = RegExp(r'₺\d|\d.*₺');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);

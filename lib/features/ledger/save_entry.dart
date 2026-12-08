@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/prefs.dart';
@@ -5,8 +7,10 @@ import '../../app/today.dart';
 import '../../core/format/dates.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
+import '../../domain/budget.dart';
 import '../../domain/installments.dart';
 import '../../domain/year_month.dart';
+import '../budget/budget_model.dart';
 import '../wallet/wallet_ui.dart';
 
 /// What to say when a purchase's first installment falls on a later month's
@@ -28,6 +32,66 @@ String? firstInstallmentNote(
   return 'İlk taksit ${monthName(cut.month)} ekstresine yansıyacak';
 }
 
+/// What an expense adds to a month's budget: the whole amount on its date,
+/// or a card purchase's first installment on its first cut. Null for an
+/// installment purchase without a cut day.
+(int, YearMonth)? budgetCharge(EntryDraft draft, {required int? statementDay}) {
+  if (draft.installments <= 1) {
+    return (draft.amountKurus, YearMonth.of(draft.date));
+  }
+  if (statementDay == null) return null;
+  return (
+    splitInstallments(draft.amountKurus, draft.installments).first,
+    YearMonth.of(
+      installmentCuts(statementDay, draft.date, draft.installments).first,
+    ),
+  );
+}
+
+/// What an expense leaves of its category's limit, else null: for income, a
+/// category without a limit, or a budget not loaded. [budget] is read before
+/// the write, so [amountKurus], what the expense adds to it, is added to it.
+String? budgetNote(
+  EntryDraft draft,
+  int amountKurus,
+  Budget? budget,
+  AppPrefs prefs,
+) {
+  if (draft.kind != EntryKind.expense || budget == null) return null;
+  final line = budget.lines
+      .where((l) => l.category.id == draft.categoryId)
+      .firstOrNull;
+  if (line == null) return null;
+  final cat = line.category.name;
+  final note = draft.note?.trim() ?? '';
+  final title = note.isEmpty ? cat : note;
+  final left = line.limitKurus - line.spentKurus - amountKurus;
+  return left < 0
+      ? '$title eklendi · $cat bütçesi ${prefs.money(-left)} aştı'
+      : '$title eklendi · $cat bütçesinde ${prefs.money(left)} kaldı';
+}
+
+/// [month]'s budget, waiting briefly when no screen has it loaded; null if
+/// it fails or takes too long, so saving never waits on it for long.
+Future<Budget?> _budgetOf(WidgetRef ref, YearMonth month) async {
+  final done = Completer<Budget?>();
+  final sub = ref.listenManual<AsyncValue<Budget>>(budgetProvider(month), (
+    _,
+    next,
+  ) {
+    if (done.isCompleted || next.isLoading) return;
+    done.complete(next.value);
+  }, fireImmediately: true);
+  try {
+    return await done.future.timeout(
+      const Duration(milliseconds: 300),
+      onTimeout: () => null,
+    );
+  } finally {
+    sub.close();
+  }
+}
+
 /// Writes a new income or expense and offers undo. Throws if the write fails.
 Future<void> saveEntry(
   WidgetRef ref,
@@ -38,11 +102,14 @@ Future<void> saveEntry(
   final toast = ref.read(toastProvider.notifier);
   final prefs = ref.read(prefsProvider);
   final today = ref.read(todayProvider);
+  final charge = budgetCharge(draft, statementDay: statementDay);
+  final budget = charge == null ? null : await _budgetOf(ref, charge.$2);
   final added = await repo.add(draft);
   final prefix = draft.kind == EntryKind.expense ? 'Gider' : 'Gelir';
   undoToast(
     toast,
     firstInstallmentNote(draft, statementDay: statementDay, today: today) ??
+        (charge == null ? null : budgetNote(draft, charge.$1, budget, prefs)) ??
         '$prefix kaydedildi · ${prefs.money(draft.amountKurus)}',
     () => repo.remove(added),
   );

@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
+import 'layout.dart';
 
 /// The Melfi palette. Colour carries meaning only: [accent] for the main
 /// action and selection, [income] green, [danger] red, [warn] amber.
@@ -25,6 +29,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
     required this.warnSoft,
     required this.hero,
     required this.segmentThumb,
+    required this.tray,
+    required this.inner,
+    required this.tileLine,
   });
 
   final Color bg;
@@ -49,6 +56,16 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
   final Color hero;
   final Color segmentThumb;
 
+  /// The grey tile that holds inner cards, and the web sidebar.
+  final Color tray;
+
+  /// A card inside a tray, and the sidebar's selected pill.
+  final Color inner;
+
+  /// The edge of a plain tile or inner card in the dark theme, where shadows
+  /// do not show.
+  final Color tileLine;
+
   static const light = MelfiColors(
     bg: Color(0xFFFCFCFD),
     card: Color(0xFFFFFFFF),
@@ -71,6 +88,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
     warnSoft: Color(0xFFFFF3D6),
     hero: Color(0xFF16171B),
     segmentThumb: Color(0xFFFFFFFF),
+    tray: Color(0xFFF3F4F6),
+    inner: Color(0xFFFFFFFF),
+    tileLine: Color(0x00000000),
   );
 
   static const dark = MelfiColors(
@@ -95,6 +115,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
     warnSoft: Color(0xFF33260A),
     hero: Color(0xFF22242B),
     segmentThumb: Color(0xFF35373F),
+    tray: Color(0xFF141519),
+    inner: Color(0xFF1E2025),
+    tileLine: Color(0xFF24262C),
   );
 
   @override
@@ -128,6 +151,9 @@ class MelfiColors extends ThemeExtension<MelfiColors> {
       warnSoft: mix(warnSoft, other.warnSoft),
       hero: mix(hero, other.hero),
       segmentThumb: mix(segmentThumb, other.segmentThumb),
+      tray: mix(tray, other.tray),
+      inner: mix(inner, other.inner),
+      tileLine: mix(tileLine, other.tileLine),
     );
   }
 }
@@ -140,6 +166,14 @@ abstract final class Radii {
   static const double sheet = 26;
   static const double segment = 12;
   static const double segmentThumb = 9;
+  static const double tile = 22;
+  static const double tileHalf = 20;
+  static const double inner = 14;
+}
+
+abstract final class Gaps {
+  /// The space between tiles.
+  static double tile(BuildContext context) => context.isWide ? 12 : 10;
 }
 
 abstract final class Motion {
@@ -151,6 +185,69 @@ abstract final class Motion {
   /// Sheets, segmented controls and cards.
   static const Curve curve = Cubic(0.32, 0.72, 0, 1);
   static const Curve toastCurve = Cubic(0.23, 1, 0.32, 1);
+
+  // New motion takes its values from docs/design/hareket.md.
+
+  /// A touch's answer: opening, closing, making room, changing pages.
+  static const Curve ui = Cubic(0.3, 0.75, 0.1, 1);
+
+  /// What leaves the finger: a flung row, or one going back.
+  static const Curve fling = Cubic(0.25, 1, 0.5, 1);
+
+  /// What goes from one place to another: a rolling digit.
+  static const Curve travel = Cubic(0.45, 0, 0.1, 1);
+
+  /// Something large arriving from nowhere.
+  static const Curve arrive = Cubic(0.25, 0.8, 0.25, 1);
+
+  static const fold = Duration(milliseconds: 450);
+  static const fadeIn = Duration(milliseconds: 350);
+  static const fadeOut = Duration(milliseconds: 250);
+  static const fadeDelay = Duration(milliseconds: 80);
+  static const fly = Duration(milliseconds: 500);
+  static const roll = Duration(milliseconds: 700);
+  static const rollStagger = Duration(milliseconds: 35);
+  static const scrub = Duration(milliseconds: 180);
+
+  /// How far an arriving sheet page slides.
+  static const double pageShift = 28;
+
+  // The intro: tiles arriving when a page opens (hareket.md, "Canlılık").
+
+  /// A tile settling into place, overshooting a little.
+  static const Curve spring = SpringCurve();
+
+  static const intro = Duration(milliseconds: 950);
+  static const introStagger = Duration(milliseconds: 70);
+  static const double introOffset = 16;
+  static const double introScale = 0.965;
+  static const introFigureDelay = Duration(milliseconds: 160);
+  static const barGrow = Duration(milliseconds: 800);
+  static const barStagger = Duration(milliseconds: 22);
+  static const lineDraw = Duration(milliseconds: 1100);
+  static const fillStagger = Duration(milliseconds: 60);
+
+  /// The last place in an intro; later tiles come in with it.
+  static const introMaxOrder = 20;
+
+  /// How long the intro's shared clock runs: long enough for the last tile's
+  /// figures and bars to settle.
+  static const introWindow = Duration(milliseconds: 3000);
+}
+
+/// A damped spring (damping ratio 0.55) that starts at rest and overshoots
+/// about 12 % before settling.
+class SpringCurve extends Curve {
+  const SpringCurve();
+
+  static double _f(double t) =>
+      1 -
+      math.exp(-6.5 * t) * (math.cos(9.86 * t) + 0.659 * math.sin(9.86 * t));
+
+  static final double _end = _f(1);
+
+  @override
+  double transformInternal(double t) => _f(t) / _end;
 }
 
 extension MelfiContext on BuildContext {

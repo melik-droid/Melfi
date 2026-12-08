@@ -126,6 +126,40 @@ void main() {
     expect(t.getSemantics(tab('Özet')), isSemantics(isSelected: true));
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
+  testWidgets('tapping the open tab again returns to its first view', (
+    t,
+  ) async {
+    await pumpApp(
+      t,
+      location: '/cuzdan',
+      wallet: testWallet(cards: [cardRow('max', name: 'Maximum')]),
+    );
+    await t.tap(find.text('Maximum'));
+    await t.pumpAndSettle();
+    expect(find.text('Tüm kartlar'), findsOneWidget);
+
+    await t.tap(tab('Cüzdan'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Tüm kartlar'), findsNothing);
+    expect(t.getSemantics(tab('Cüzdan')), isSemantics(isSelected: true));
+  });
+
+  testWidgets('tapping the open tab again scrolls it to the top', (t) async {
+    await pumpApp(t, size: const Size(390, 400));
+    final list = find.byType(Scrollable).first;
+    final state = t.state<ScrollableState>(list);
+    state.position.jumpTo(state.position.maxScrollExtent);
+    await t.pump();
+    final scrolled = state.position.pixels;
+
+    await t.tap(tab('Özet'));
+    await t.pumpAndSettle();
+
+    expect(scrolled, greaterThan(0), reason: 'page must be scrollable');
+    expect(state.position.pixels, 0);
+  });
+
   testWidgets('back closes a sheet and stays on its tab', (t) async {
     final flag = trackBackFlag(t);
     await pumpApp(t, location: '/hareketler');
@@ -174,12 +208,12 @@ void main() {
 
   testWidgets('four tabs switch screens', (t) async {
     await pumpApp(t);
-    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+    expect(find.text('Bu ay kalan'), findsOneWidget);
     for (final (label, sentence) in [
       ('Hareketler', 'Bu ayda kayıt yok.'),
       ('Cüzdan', 'Henüz kart eklemedin.'),
-      ('Bütçe', 'Henüz bütçe sınırı yok.'),
-      ('Özet', 'Bu ayda kayıt yok.'),
+      ('Bütçe', 'Harcamalara sınır koy, ilerlemesi burada görünsün.'),
+      ('Özet', 'Bu ay kalan'),
     ]) {
       await t.tap(tab(label));
       await t.pumpAndSettle();
@@ -198,8 +232,8 @@ void main() {
 
   testWidgets('an unknown address opens Özet', (t) async {
     await pumpApp(t, location: '/yok');
-    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
     expect(find.text('Bu ay kalan'), findsOneWidget);
+    expect(find.text('Gider ekle'), findsOneWidget);
   });
 
   testWidgets('the logo follows the theme', (t) async {
@@ -258,7 +292,7 @@ void main() {
     await pumpApp(t);
     await t.tap(find.bySemanticsLabel('Ayarlar'));
     await t.pumpAndSettle();
-    final cards = find.byType(MCard);
+    final cards = find.byType(InnerCard);
     final ring = find.byKey(const Key('focusRing'));
     for (var i = 0; i < 12; i++) {
       await t.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -290,7 +324,7 @@ void main() {
 
   testWidgets('content is at most 560 wide on a wide screen', (t) async {
     await pumpApp(t, size: const Size(1200, 900));
-    final text = find.text('Bu ayda kayıt yok.');
+    final text = find.text('Bu ay kalan');
     final screen = find.ancestor(of: text, matching: find.byType(ListView));
     expect(t.getSize(screen).width, 560);
     expect(t.getCenter(screen).dx, 600);

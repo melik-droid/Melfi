@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 import 'dart:async';
@@ -16,6 +17,7 @@ import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/card_face.dart';
 import 'package:melfi/features/wallet/cards_section.dart';
+import 'package:melfi/features/wallet/wallet_ui.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_motion.dart';
 
@@ -55,6 +57,7 @@ void main() {
     double textScale = 1,
     bool reduceMotion = false,
     String? initial,
+    WalletPane? pane,
     List<Movement> items = const [],
     List<InstallmentPurchase> purchases = const [],
   }) async {
@@ -80,6 +83,7 @@ void main() {
             children: [
               CardsSection(
                 selectedId: selected,
+                pane: pane,
                 onSelect: (id) => setState(() => selected = id),
               ),
             ],
@@ -151,6 +155,108 @@ void main() {
     expect(find.text('Ayrıntı için bir karta dokun'), findsNothing);
   });
 
+  testWidgets('the panel opens over Motion.fold', (t) async {
+    await pump(t);
+    double height() => t
+        .getSize(
+          find
+              .ancestor(
+                of: find.byKey(const Key('cardPanel-max')),
+                matching: find.byType(ClipRect),
+              )
+              .first,
+        )
+        .height;
+    await t.tap(find.text('Maximum'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    final partial = height();
+    await t.pumpAndSettle();
+    expect(partial / height(), closeTo(Motion.ui.transform(100 / 450), 0.03));
+  });
+
+  group('moving a card', () {
+    Future<void> move(
+      WidgetTester t,
+      String id, {
+      double dy = 80,
+      PointerDeviceKind kind = PointerDeviceKind.touch,
+    }) async {
+      final g = await t.startGesture(
+        t.getTopLeft(find.byKey(Key('card-$id'))) + const Offset(100, 30),
+        kind: kind,
+      );
+      if (kind == PointerDeviceKind.mouse) {
+        await g.moveBy(const Offset(0, 20));
+      } else {
+        await t.pump(kLongPressTimeout + const Duration(milliseconds: 60));
+      }
+      await g.moveBy(Offset(0, dy));
+      await t.pump();
+      await g.up();
+      await t.pumpAndSettle();
+    }
+
+    String? toast(WidgetTester t) => container(t).read(toastProvider)?.message;
+
+    testWidgets('saves the order and offers undo', (t) async {
+      await pump(t);
+      await move(t, 'max');
+      expect(repo.calls, ['reorder bonus,max']);
+      expect(toast(t), 'Sıra değişti');
+      container(t).read(toastProvider.notifier).undo();
+      await t.pumpAndSettle();
+      expect(repo.calls.last, 'restoreOrder bonus:1,max:0 manual');
+    });
+
+    testWidgets('from a sorted order it says the order is manual', (t) async {
+      await pump(
+        t,
+        wallet: testWallet(
+          cards: sample.cards.map((v) => v.card).toList(),
+          settings: {cardSortKey: 'debt'},
+        ),
+      );
+      final first = container(t).read(walletProvider).value!.cards.first;
+      await move(t, first.card.id);
+      expect(repo.calls, hasLength(1));
+      expect(toast(t), 'Sıra elle ayarlandı');
+      container(t).read(toastProvider.notifier).undo();
+      await t.pumpAndSettle();
+      expect(repo.calls.last, 'restoreOrder bonus:1,max:0 debt');
+    });
+
+    testWidgets('dropping where it was saves nothing', (t) async {
+      await pump(t);
+      await move(t, 'max', dy: 10);
+      expect(repo.calls, isEmpty);
+      expect(toast(t), isNull);
+    });
+
+    testWidgets('a failed save says so', (t) async {
+      await pump(t);
+      repo.failReorder = true;
+      await move(t, 'max');
+      expect(toast(t), 'Kaydedilemedi.');
+    });
+
+    testWidgets('a slow save still offers undo', (t) async {
+      await pump(t);
+      repo.delay = () =>
+          Future<void>.delayed(const Duration(milliseconds: 200));
+      await move(t, 'max');
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
+      expect(toast(t), 'Sıra değişti');
+    });
+
+    testWidgets('next to the details a mouse drag reorders', (t) async {
+      await pump(t, pane: WalletPane.side, size: const Size(900, 900));
+      await move(t, 'max', kind: PointerDeviceKind.mouse);
+      expect(repo.calls, ['reorder bonus,max']);
+    });
+  });
+
   testWidgets('swatches switch the selected card', (t) async {
     await pump(t, initial: 'max');
     await t.tap(find.bySemanticsLabel('Bonus kartı'));
@@ -188,7 +294,7 @@ void main() {
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
     }
-    expect(find.textContaining('₺•••'), findsWidgets);
+    expect(find.textContaining('₺***'), findsWidgets);
   });
 
   testWidgets('the preview follows the form', (t) async {
@@ -208,6 +314,62 @@ void main() {
     );
     final gradient = (face.decoration! as BoxDecoration).gradient!;
     expect(gradient.colors.first, const Color(0xFF2A6355));
+  });
+
+  testWidgets('the form offers every colour and pattern, without names', (
+    t,
+  ) async {
+    await pump(t);
+    await openForm(t);
+    for (final label in [
+      ...cardSkins.map((s) => s.label),
+      ...cardPatternLabels,
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      expect(find.text(label), findsNothing, reason: label);
+    }
+    // A new card starts on the first pattern.
+    expect(
+      t
+          .getSemantics(find.bySemanticsLabel('Yaylar'))
+          .flagsCollection
+          .isSelected
+          .toBoolOrNull(),
+      isTrue,
+    );
+  });
+
+  testWidgets('the form saves the pattern picked', (t) async {
+    await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.bySemanticsLabel('Halkalar'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Halkalar'));
+    await t.pump();
+    final preview = find.byType(CardFace).last;
+    expect(t.widget<CardFace>(preview).data.art, 7);
+    await t.ensureVisible(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.lastPattern, 7);
+  });
+
+  testWidgets('editing shows the card\'s own pattern picked', (t) async {
+    await pump(t, initial: 'max');
+    final art = t.widget<CardFace>(find.byType(CardFace).first).data.art;
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
+    final picked = find.bySemanticsLabel(cardPatternLabels[art]);
+    expect(
+      t.getSemantics(picked).flagsCollection.isSelected.toBoolOrNull(),
+      isTrue,
+    );
   });
 
   testWidgets('form errors', (t) async {
@@ -243,6 +405,8 @@ void main() {
     await type(t, 'Son 4 hane', '7730');
     await type(t, 'Limit (₺)', '30.000');
     await type(t, 'Güncel borç (₺)', '1.250,50');
+    await t.ensureVisible(find.bySemanticsLabel('Orman'));
+    await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('Orman'));
     await t.ensureVisible(find.text('Hesap kesim günü'));
     await t.pumpAndSettle();
@@ -272,8 +436,20 @@ void main() {
     expect(repo.calls.last, 'remove new');
   });
 
+  testWidgets('Kartı düzenle is a button beside Borcu düzelt', (t) async {
+    await pump(t, initial: 'max');
+    final edit = find.widgetWithText(MButton, 'Kartı düzenle');
+    final debt = find.widgetWithText(MButton, 'Borcu düzelt');
+    expect(edit, findsOneWidget);
+    expect(find.text('Kartı düzenle'), findsOneWidget);
+    expect(t.getRect(edit).top, t.getRect(debt).top);
+    expect(t.getRect(edit).right, lessThan(t.getRect(debt).left));
+  });
+
   testWidgets('edit has no debt field', (t) async {
     await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('Kartı düzenle'), findsWidgets);
@@ -350,13 +526,71 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  group('tray', () {
+    final tray = find.byKey(const Key('cardTray'));
+
+    testWidgets("the open card's panel sits in a tray", (t) async {
+      await pump(t, initial: 'max');
+      expect(t.widget<Tile>(tray).kind, TileKind.tray);
+      expect(
+        find.descendant(
+          of: tray,
+          matching: find.ancestor(
+            of: find.text('Hesap kesim'),
+            matching: find.byType(InnerCard),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(MCard), findsNothing);
+    });
+
+    testWidgets('no tray shows when no card is open', (t) async {
+      await pump(t);
+      expect(tray.evaluate().isEmpty || t.getSize(tray).height == 0, isTrue);
+    });
+
+    testWidgets('closing a card folds the tray with the panel', (t) async {
+      await pump(t, initial: 'max');
+      final open = t.getRect(tray).height;
+      final state = t.state<State<StatefulWidget>>(
+        find.byType(StatefulBuilder),
+      );
+      // ignore: invalid_use_of_protected_member
+      state.setState(() => selected = null);
+      await t.pump();
+      await t.pump(Motion.fold ~/ 2);
+      final clip = find
+          .ancestor(of: tray, matching: find.byType(ClipRect))
+          .first;
+      final mid = t.getSize(clip).height;
+      expect(mid, greaterThan(0));
+      expect(mid, lessThan(open));
+      await t.pumpAndSettle();
+      expect(tray.evaluate().isEmpty || t.getSize(tray).height == 0, isTrue);
+    });
+
+    testWidgets('no cards: the empty state sits in a tray', (t) async {
+      await pump(t, wallet: testWallet(cards: []));
+      expect(
+        find.ancestor(
+          of: find.text('Henüz kart eklemedin.'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Tile && w.kind == TileKind.tray,
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   testWidgets('panel figures sit at the right edge', (t) async {
     await pump(
       t,
       initial: 'z',
       wallet: testWallet(cards: [cardRow('z', name: 'Z', limit: 100)]),
     );
-    final panel = t.getTopRight(find.byType(MCard).first).dx;
+    final panel = t.getTopRight(find.byType(InnerCard).first).dx;
     expect(t.getTopRight(find.text('₺0 dolu')).dx, closeTo(panel - 15, 1));
   });
 
@@ -404,6 +638,8 @@ void main() {
 
   testWidgets('hidden amounts do not leak into the card edit form', (t) async {
     await pump(t, initial: 'max', prefs: const AppPrefs(hideAmounts: true));
+    await t.ensureVisible(find.text('Kartı düzenle'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kartı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('60.000'), findsNothing);
@@ -484,7 +720,7 @@ void main() {
     // Per-month amount sits flush at the right edge of its card.
     final instCard = find.ancestor(
       of: find.text('₺1.000 / ay'),
-      matching: find.byType(MCard),
+      matching: find.byType(InnerCard),
     );
     final cardRight = t.getTopRight(instCard).dx;
     expect(
@@ -632,8 +868,8 @@ void main() {
       ],
     );
 
-    expect(find.text('₺••• / ay'), findsOneWidget);
-    expect(find.text('1/6 · kalan 5 taksit, ₺•••'), findsOneWidget);
+    expect(find.text('₺*** / ay'), findsOneWidget);
+    expect(find.text('1/6 · kalan 5 taksit, ₺***'), findsOneWidget);
     final digits = RegExp(r'₺\d');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);

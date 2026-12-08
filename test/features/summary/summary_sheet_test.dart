@@ -258,7 +258,7 @@ void main() {
   testWidgets('hidden amounts cover the figures, not the document', (t) async {
     await open(t, prefs: const AppPrefs(hideAmounts: true));
     expect(find.text('₺42.000'), findsNothing);
-    expect(find.text('₺•••'), findsWidgets);
+    expect(find.text('₺***'), findsWidgets);
     expect(find.text('%85'), findsNothing);
     expect(preview(t), contains('₺42.000'));
   });

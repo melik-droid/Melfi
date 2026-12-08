@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
@@ -9,6 +10,7 @@ import 'package:melfi/domain/ledger.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/moves/moves_screen.dart';
+import 'package:melfi/features/tab_reselect.dart';
 
 import '../../support/ledger.dart';
 
@@ -121,6 +123,135 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  group('trays', () {
+    final two = [
+      mv(
+        'e1',
+        amount: 45000,
+        date: DateTime(2026, 11, 28),
+        note: 'Migros',
+        category: 'market',
+        card: 'max',
+      ),
+      mv(
+        'e2',
+        amount: 9000,
+        date: DateTime(2026, 11, 27),
+        note: 'Kahve',
+        category: 'yemek',
+        card: 'max',
+      ),
+    ];
+    TileKind kindAt(WidgetTester t, String key) =>
+        t.widget<Tile>(find.byKey(Key(key))).kind;
+    Finder inDays(Finder f) =>
+        find.descendant(of: find.byKey(const Key('movesDays')), matching: f);
+
+    testWidgets('controls and days sit in trays', (t) async {
+      await pumpMoves(t, moves: two);
+      expect(kindAt(t, 'movesControls'), TileKind.tray);
+      expect(kindAt(t, 'movesDays'), TileKind.tray);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('movesControls')),
+          matching: find.byType(TextField),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("each day's rows sit on an inner card", (t) async {
+      await pumpMoves(t, moves: two);
+      expect(inDays(find.byType(InnerCard)), findsNWidgets(2));
+      expect(find.byType(MCard), findsNothing);
+    });
+
+    testWidgets('the empty state sits in the days tray', (t) async {
+      await pumpMoves(t, moves: [two.first.copyWith(kind: 'income')]);
+      await t.tap(find.text('Gider'));
+      await t.pumpAndSettle();
+      expect(inDays(find.text('Bu ayda gider yok.')), findsOneWidget);
+    });
+
+    /// The opacity the intro gives the tile under [key]; 1 at rest.
+    double opacityOf(WidgetTester t, String key) {
+      final intro = find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byWidgetPredicate(
+          (w) => w is Opacity && w.child is Transform,
+        ),
+      );
+      return intro.evaluate().isEmpty
+          ? 1
+          : t.widget<Opacity>(intro.first).opacity;
+    }
+
+    testWidgets('tiles enter in reading order', (t) async {
+      final container = await pumpMoves(t, moves: two);
+      container.read(tabReselectProvider.notifier).tap(tabMoves);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(
+        opacityOf(t, 'movesControls'),
+        greaterThan(opacityOf(t, 'movesDays')),
+      );
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('a filter change does not replay the intro', (t) async {
+      await pumpMoves(t, moves: two);
+      await t.tap(find.text('Gider'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      expect(opacityOf(t, 'movesDays'), 1);
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('the month bar and day headers line up with the cards', (
+    t,
+  ) async {
+    await pumpMoves(
+      t,
+      moves: [
+        mv(
+          'e1',
+          amount: 45000,
+          date: DateTime(2026, 11, 28),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+
+    final tray = t.getRect(find.byKey(const Key('movesDays')));
+    final card = t.getRect(find.byType(InnerCard));
+    // The left arrow's drawn square, inside its larger touch target.
+    final arrow = find.ancestor(
+      of: find.byIcon(Lu.chevronLeft),
+      matching: find.byWidgetPredicate(
+        (w) => w is Container && w.decoration != null,
+      ),
+    );
+    expect(t.getRect(arrow.first).left, tray.left);
+    expect(
+      t.getSize(
+        find.ancestor(of: arrow.first, matching: find.byType(Pressable)).first,
+      ),
+      const Size(44, 44),
+    );
+
+    final header = find.text('28 Kasım');
+    expect(t.getRect(header).left, card.left);
+    // The day total ends where the card ends.
+    final dayTotal = find.descendant(
+      of: find.ancestor(of: header, matching: find.byType(Row)).first,
+      matching: find.byType(RollingFigure),
+    );
+    expect(t.getRect(dayTotal).right, card.right);
   });
 
   testWidgets('arrows step months and stop at the ends', (t) async {
@@ -438,6 +569,38 @@ void main() {
     },
   );
 
+  testWidgets('no match in all time says so in a tray', (t) async {
+    await pumpMoves(
+      t,
+      moves: [
+        mv(
+          'e1',
+          amount: 45000,
+          date: DateTime(2026, 11, 30),
+          note: 'Migros',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+    );
+    await t.enterText(searchField(), 'migros');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tüm zamanlar'));
+    await t.pumpAndSettle();
+    await t.enterText(searchField(), 'olmayan');
+    await t.pumpAndSettle();
+
+    final empty = find.text('Eşleşen hareket yok.');
+    expect(empty, findsOneWidget);
+    expect(
+      t
+          .widget<Tile>(find.ancestor(of: empty, matching: find.byType(Tile)))
+          .kind,
+      TileKind.tray,
+    );
+    expect(find.text('Aramayı temizle'), findsOneWidget);
+  });
+
   testWidgets('no match offers Aramayı temizle', (t) async {
     await pumpMoves(
       t,
@@ -578,7 +741,7 @@ void main() {
     );
 
     final screenRight = t.getTopRight(find.byType(MovesScreen)).dx;
-    final cardRight = t.getTopRight(find.byType(MCard).first).dx;
+    final cardRight = t.getTopRight(find.byType(InnerCard).first).dx;
 
     // Month income total (+₺7 in 12 px) sits at screenRight - 20.
     final monthIncome = find.byWidgetPredicate(
@@ -596,7 +759,7 @@ void main() {
     );
     expect(t.getTopRight(monthExpense).dx, closeTo(screenRight - 20, 1));
 
-    // Group header total (−₺5 in 12/normal) sits at cardRight - 2.
+    // Group header total (−₺5 in 12/normal) ends where the card ends.
     final groupTotal = find.byWidgetPredicate(
       (w) =>
           w is Text &&
@@ -604,7 +767,7 @@ void main() {
           w.style?.fontSize == 12 &&
           w.style?.fontWeight != FontWeight.w600,
     );
-    expect(t.getTopRight(groupTotal).dx, closeTo(cardRight - 2, 1));
+    expect(t.getTopRight(groupTotal).dx, closeTo(cardRight, 1));
   });
 
   testWidgets('hidden amounts', (t) async {
@@ -631,8 +794,8 @@ void main() {
       ],
     );
 
-    expect(find.text('−₺•••'), findsNWidgets(3));
-    expect(find.text('+₺•••'), findsNWidgets(2));
+    expect(find.text('−₺***'), findsNWidgets(3));
+    expect(find.text('+₺***'), findsNWidgets(2));
     final amountDigits = RegExp(r'₺\d|\d.*₺');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(amountDigits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
@@ -670,5 +833,47 @@ void main() {
     await t.enterText(searchField(), 'uzun');
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('deleting the only row of a day closes the day', (t) async {
+    final a = mv('a', note: 'Kira', date: DateTime(2026, 11, 20));
+    final b = mv('b', note: 'Kahve', date: DateTime(2026, 11, 18));
+    final container = await pumpMoves(t, moves: [a, b]);
+    final fake = container.read(movesRepoProvider) as FakeMoves;
+    fake.setMoves([b]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Kira'), findsOneWidget);
+    expect(find.textContaining('20 Kasım'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Kira'), findsNothing);
+    expect(find.textContaining('20 Kasım'), findsNothing);
+    expect(find.text('Kahve'), findsOneWidget);
+  });
+
+  testWidgets('deleting the last row of the month closes it too', (t) async {
+    final a = mv('a', note: 'Kira', date: DateTime(2026, 11, 20));
+    final container = await pumpMoves(t, moves: [a]);
+    (container.read(movesRepoProvider) as FakeMoves).setMoves([]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Kira'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Kira'), findsNothing);
+    expect(find.text('Bu ayda kayıt yok.'), findsOneWidget);
+  });
+
+  testWidgets('changing the filter animates nothing', (t) async {
+    await pumpMoves(
+      t,
+      moves: [
+        mv('a', note: 'Kira', date: DateTime(2026, 11, 20)),
+        mv('i', kind: 'income', note: 'Maaş', date: DateTime(2026, 11, 18)),
+      ],
+    );
+    await t.tap(find.text('Gelir'));
+    await t.pump();
+    expect(find.text('Kira'), findsNothing);
+    expect(find.text('Maaş'), findsOneWidget);
   });
 }

@@ -4,14 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../core/format/dates.dart';
 import '../../data/db/database.dart';
-import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../debts/debts_model.dart';
 import '../payments/payment_sheet.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'entry_sheet.dart';
+import 'delete_move.dart';
 import 'ledger_model.dart';
+import 'move_mark.dart';
 import 'transfer_sheet.dart';
 
 /// What kind of income or expense [m] is.
@@ -23,27 +24,32 @@ String _repeatKind(Movement m) => m.loanId != null
 
 /// A movement's details: amount, metadata, installment progress, edit and
 /// delete.
-SheetPage moveDetailPage(String movementId) => SheetPage(
-  title: 'Ayrıntı',
-  placement: SheetPlacement.panel,
-  builder: (_) => _MoveDetail(movementId),
-);
+///
+/// [confirmDelete] opens an installment with the delete already asked for, so
+/// one more press removes the whole purchase.
+SheetPage moveDetailPage(String movementId, {bool confirmDelete = false}) =>
+    SheetPage(
+      title: 'Ayrıntı',
+      placement: SheetPlacement.panel,
+      builder: (_) => _MoveDetail(movementId, confirmDelete),
+    );
 
 /// Opens [moveDetailPage] inside a bottom sheet.
 void openMove(BuildContext context, String movementId) =>
     showMelfiSheet<void>(context, moveDetailPage(movementId));
 
 class _MoveDetail extends ConsumerStatefulWidget {
-  const _MoveDetail(this.movementId);
+  const _MoveDetail(this.movementId, this.confirmDelete);
 
   final String movementId;
+  final bool confirmDelete;
 
   @override
   ConsumerState<_MoveDetail> createState() => _MoveDetailState();
 }
 
 class _MoveDetailState extends ConsumerState<_MoveDetail> {
-  bool _confirmDelete = false;
+  late bool _confirmDelete = widget.confirmDelete;
   bool _deleting = false;
 
   void _edit(BuildContext context, MoveView view) {
@@ -67,24 +73,10 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
     }
 
     setState(() => _deleting = true);
-    final repo = ref.read(movesRepoProvider);
-    final toast = ref.read(toastProvider.notifier);
-    final entryRef = purchaseId != null
-        ? PurchaseRef(purchaseId)
-        : MoveRef(m.id);
-    final title = view.title;
+    // Reads what it needs before the sheet goes.
+    final done = deleteMovement(ref, view);
     SheetController.of(context).close();
-    try {
-      await repo.remove(entryRef);
-      undoToast(
-        toast,
-        '$title silindi',
-        () => repo.restore(entryRef),
-        haptic: Haptic.warning,
-      );
-    } catch (_) {
-      failedToast(toast);
-    }
+    await done;
   }
 
   @override
@@ -174,7 +166,7 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _DetailTile(view.title),
+              MoveMark(category: view.category, kind: view.move.kind, size: 56),
               const SizedBox(height: 10),
               Text(
                 view.title,
@@ -264,43 +256,6 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _DetailTile extends StatelessWidget {
-  const _DetailTile(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final trimmed = title.trim();
-    final first = trimmed.isEmpty ? '?' : trimmed.characters.first;
-    final letter = switch (first) {
-      'i' => 'İ',
-      'ı' => 'I',
-      _ => first.toUpperCase(),
-    };
-    return ExcludeSemantics(
-      child: Container(
-        width: 56,
-        height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Text(
-          letter,
-          style: walletText(
-            context,
-            22,
-            weight: FontWeight.w600,
-            color: context.colors.ink2,
-          ),
-        ),
-      ),
     );
   }
 }

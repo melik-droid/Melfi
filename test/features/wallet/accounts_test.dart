@@ -104,7 +104,7 @@ void main() {
     expect(text.style!.color, MelfiColors.light.danger);
   });
 
-  testWidgets('hidden amounts show ₺•••', (t) async {
+  testWidgets('hidden amounts show ₺***', (t) async {
     await pump(t, wallet: sample, prefs: const AppPrefs(hideAmounts: true));
     await t.tap(find.text('Ek hesap'));
     await t.pumpAndSettle();
@@ -112,7 +112,7 @@ void main() {
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
     }
-    expect(find.textContaining('₺•••'), findsWidgets);
+    expect(find.textContaining('₺***'), findsWidgets);
   });
 
   testWidgets('new account saves parsed values and shows the undo toast', (
@@ -280,9 +280,28 @@ void main() {
     expect(cashAccountId, isNotEmpty);
   });
 
+  testWidgets('accounts sit in a tray with an inner list', (t) async {
+    await pump(t, wallet: sample);
+    final tray = find.byKey(const Key('accountsTray'));
+    expect(t.widget<Tile>(tray).kind, TileKind.tray);
+    expect(
+      find.descendant(of: tray, matching: find.text('Toplam bakiye')),
+      findsOneWidget,
+    );
+    final inner = find.descendant(of: tray, matching: find.byType(InnerCard));
+    expect(inner, findsOneWidget);
+    for (final v in sample.accounts) {
+      expect(
+        find.descendant(of: inner, matching: find.text(v.account.name)),
+        findsOneWidget,
+        reason: v.account.name,
+      );
+    }
+  });
+
   testWidgets('balances sit at the right edge', (t) async {
     await pump(t);
-    final card = t.getTopRight(find.byType(MCard)).dx;
+    final card = t.getTopRight(find.byType(InnerCard)).dx;
     expect(t.getTopRight(find.text('₺0').last).dx, closeTo(card - 15, 1));
   });
 
@@ -371,7 +390,8 @@ void main() {
     expect(btn.kind, MButtonKind.outline);
     expect(btn.icon, Lu.arrowLeftRight);
     expect(btn.expand, isFalse);
-    expect(t.getTopRight(aktar).dx, closeTo(sectionRight - 2, 1));
+    // Inside the tray's 12 and the row's 2.
+    expect(t.getTopRight(aktar).dx, closeTo(sectionRight - 12 - 2, 1));
 
     await t.tap(aktar);
     await t.pumpAndSettle();

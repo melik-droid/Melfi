@@ -6,6 +6,10 @@ import '../../app/prefs.dart';
 import '../../core/format/money.dart';
 import '../../design/design.dart';
 
+/// Which of the web's two panes a Cüzdan part draws: the main area holds the
+/// list or the open card, the side column the figures (and the deck).
+enum WalletPane { main, side }
+
 /// A text style from the theme's body text.
 TextStyle walletText(
   BuildContext context,
@@ -49,9 +53,8 @@ class Figure extends StatelessWidget {
         alignment: end
             ? AlignmentDirectional.centerEnd
             : AlignmentDirectional.centerStart,
-        child: Text(
+        child: RollingFigure(
           value,
-          maxLines: 1,
           style: walletText(
             context,
             size,
@@ -195,9 +198,9 @@ void failedToast(ToastNotifier toast) =>
 String amountPrefill(int? kurus, AppPrefs prefs) =>
     kurus == null || prefs.hideAmounts ? '' : moneyInput(kurus);
 
-/// The hint for an amount field holding [kurus]: `₺•••` while it is hidden.
+/// The hint for an amount field holding [kurus]: `₺***` while it is hidden.
 String? amountHint(int? kurus, AppPrefs prefs, String? otherwise) =>
-    kurus != null && prefs.hideAmounts ? '₺•••' : otherwise;
+    kurus != null && prefs.hideAmounts ? '₺***' : otherwise;
 
 /// What a blank amount field means: the hidden current value, else [blank].
 int? blankMeans(int? current, AppPrefs prefs, int? blank) =>

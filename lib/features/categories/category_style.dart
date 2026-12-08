@@ -55,6 +55,10 @@ const Map<String, IconData> _iconMap = {
   'smartphone': Lu.smartphone,
   'graduation-cap': Lu.graduationCap,
   'plane': Lu.plane,
+  // For movements without a category; not offered to categories.
+  'arrow-left-right': Lu.arrowLeftRight,
+  'credit-card': Lu.creditCard,
+  'hand-coins': Lu.handCoins,
 };
 
 /// Resolves a stored Lucide icon [name] to its [IconData]; unknown names fall

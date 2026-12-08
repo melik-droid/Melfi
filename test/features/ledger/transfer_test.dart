@@ -354,7 +354,7 @@ void main() {
       prefs: const AppPrefs(hideAmounts: true),
     );
 
-    expect(find.text('₺•••'), findsNWidgets(2));
+    expect(find.text('₺***'), findsNWidgets(2));
     expect(find.text('₺12.500'), findsNothing);
     expect(find.text('₺450'), findsNothing);
 
@@ -363,7 +363,7 @@ void main() {
     await t.tap(aktarButton());
     await t.pumpAndSettle();
 
-    expect(container(t).read(toastProvider)?.message, '₺••• aktarıldı');
+    expect(container(t).read(toastProvider)?.message, '₺*** aktarıldı');
   });
 
   testWidgets('hidden amounts when editing hide digits until typed', (t) async {
@@ -386,8 +386,8 @@ void main() {
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);
     }
-    // Display + 2 rows all show ₺•••.
-    expect(find.text('₺•••'), findsNWidgets(3));
+    // Display + 2 rows all show ₺***.
+    expect(find.text('₺***'), findsNWidgets(3));
 
     // Saving untouched keeps the original amount.
     await t.ensureVisible(aktarButton());
@@ -417,7 +417,7 @@ void main() {
     await tapKeys(t, ['7', '5']);
     expect(find.text('₺75'), findsOneWidget);
     // Rows stay hidden even after typing.
-    expect(find.text('₺•••'), findsNWidgets(2));
+    expect(find.text('₺***'), findsNWidgets(2));
 
     await t.ensureVisible(aktarButton());
     await t.tap(aktarButton());

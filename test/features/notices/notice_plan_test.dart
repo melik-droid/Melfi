@@ -321,7 +321,7 @@ void main() {
         statements: [statementRow(80000)],
         hidden: true,
       ).first.body;
-      expect(body, 'Ekstreden ₺••• kaldı.');
+      expect(body, 'Ekstreden ₺*** kaldı.');
     });
 
     test('the switch', () {
@@ -511,7 +511,7 @@ void main() {
           const {},
           only(budget: true, hidden: true),
         ).first.body,
-        '₺••• / ₺•••',
+        '₺*** / ₺***',
       );
     });
   });

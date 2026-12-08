@@ -200,10 +200,10 @@ void main() {
         cardPaymentPage('max'),
         prefs: const AppPrefs(hideAmounts: true),
       );
-      expect(amount(t), '₺•••');
+      expect(amount(t), '₺***');
       expect(find.textContaining(RegExp(r'₺[0-9]')), findsNothing);
       await tapOn(t, find.text('Tüm borç'));
-      expect(amount(t), '₺•••');
+      expect(amount(t), '₺***');
       await tapOn(t, find.text('Ödedim'));
       expect(moves.calls.single, contains(' 70000 '));
       expect(find.textContaining(RegExp(r'₺[0-9]')), findsNothing);

@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/features/ledger/ledger_model.dart';
+
+import 'ledger.dart';
 
 /// A saved rule, created and running since 1 November 2026.
 RecurringRule rec(
@@ -42,3 +47,40 @@ RecurringRule rec(
   cardId: account == null ? (card ?? 'max') : null,
   categoryId: category,
 );
+
+/// A record waiting for confirmation, as Özet and Tekrarlayanlar list it.
+MoveView pendingView(String id, {String note = 'Kira', int amount = 2500000}) =>
+    MoveView(
+      move: mv(
+        id,
+        amount: amount,
+        note: note,
+        status: 'pending',
+        date: DateTime(2026, 11, 28),
+        account: 'is',
+      ),
+      title: note,
+      meta: 'Maaş hesabı',
+      tone: MoveTone.expense,
+    );
+
+/// Pending records that leave the list once confirmed, as the database does.
+class LivePending extends FakeRecurring {
+  LivePending(List<Movement> pending, {super.rules}) : _waiting = [...pending];
+
+  final List<Movement> _waiting;
+  final _changes = StreamController<List<Movement>>.broadcast();
+
+  @override
+  Stream<List<Movement>> watchPending() async* {
+    yield [..._waiting];
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> approve(String movementId, int amountKurus) async {
+    await super.approve(movementId, amountKurus);
+    _waiting.removeWhere((m) => m.id == movementId);
+    _changes.add([..._waiting]);
+  }
+}

@@ -81,7 +81,7 @@ class _Command {
 
   /// Runs once the palette is gone, over the context it is given.
   final void Function(BuildContext) run;
-  final String? keys;
+  final List<String>? keys;
 }
 
 /// A typed line that can be saved.
@@ -178,13 +178,13 @@ class _PaletteState extends ConsumerState<_Palette> {
   List<_Command> _commands({required bool dark, required bool hidden}) {
     final prefs = ref.read(prefsProvider.notifier);
     return [
-      for (final (path, label, _, key) in webPages)
+      for (final (i, (path, label, _)) in webPages.indexed)
         _Command(
           '$label sayfasına git',
           (context) => GoRouter.of(context).go(path),
-          'G $key',
+          ['${i + 1}'],
         ),
-      _Command('Gider ekle', openEntry, 'N'),
+      _Command('Gider ekle', openEntry, const ['N']),
       _Command(
         dark ? 'Açık temaya geç' : 'Koyu temaya geç',
         (_) => prefs.setThemeMode(dark ? ThemeMode.light : ThemeMode.dark),
@@ -469,8 +469,7 @@ class _CommandRow extends StatelessWidget {
                 Expanded(
                   child: Text(command.label, style: walletText(context, 14)),
                 ),
-                if (command.keys case final keys?)
-                  Text(keys, style: walletText(context, 11, color: c.muted)),
+                if (command.keys case final keys?) KeyCaps(keys),
               ],
             ),
           ),

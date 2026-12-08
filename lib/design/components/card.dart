@@ -21,14 +21,17 @@ class MCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      padding: padding,
-      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: color ?? c.card,
         borderRadius: BorderRadius.circular(Radii.card),
         border: Border.all(color: c.line),
       ),
-      child: child,
+      // Clipped inside the border: a row that paints its own background must
+      // not cover the rounded corners.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.card - 1),
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }

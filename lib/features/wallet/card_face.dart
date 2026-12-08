@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../payments/due_widgets.dart';
 
-/// One of the six card colours the user can pick.
+/// One of the card colours the user can pick. The label is for screen
+/// readers only: the form shows the colour.
 class CardSkin {
   const CardSkin({
     required this.label,
@@ -71,6 +74,147 @@ const List<CardSkin> cardSkins = [
     line: Color(0x24231D12),
     edge: Color(0xFFCBB995),
   ),
+  // Added 2026-12-05. The first four are general; the rest borrow the
+  // colours Turkish banks are known for, without names or logos.
+  CardSkin(
+    label: 'Bordo',
+    stops: [Color(0xFF8A2234), Color(0xFF6B1422), Color(0xFF7D1C2C)],
+    positions: [0, 0.6, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x2BFFFFFF),
+    edge: Color(0xFF7A1D2D),
+  ),
+  CardSkin(
+    label: 'Gül',
+    stops: [Color(0xFFF6CBD5), Color(0xFFE79AAE), Color(0xFFF0B6C4)],
+    positions: [0, 0.55, 1],
+    fg: Color(0xFF2B1018),
+    line: Color(0x262B1018),
+    edge: Color(0xFFDC8DA2),
+  ),
+  CardSkin(
+    label: 'Grafit',
+    stops: [Color(0xFF4A5160), Color(0xFF353B47), Color(0xFF424855)],
+    positions: [0, 0.58, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x29FFFFFF),
+    edge: Color(0xFF4A505D),
+  ),
+  CardSkin(
+    label: 'Altın',
+    stops: [Color(0xFFEBDBA6), Color(0xFFCDB06A), Color(0xFFE0C987)],
+    positions: [0, 0.55, 1],
+    fg: Color(0xFF2A2310),
+    line: Color(0x262A2310),
+    edge: Color(0xFFC2A45C),
+  ),
+  CardSkin(
+    label: 'Kırmızı',
+    stops: [Color(0xFFE41C27), Color(0xFFC8101C), Color(0xFFA30C16)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x33FFFFFF),
+    edge: Color(0xFFB80E1A),
+  ),
+  CardSkin(
+    label: 'Mavi',
+    stops: [Color(0xFF1A5BB0), Color(0xFF0A4594), Color(0xFF06336F)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x33FFFFFF),
+    edge: Color(0xFF0B3F86),
+  ),
+  CardSkin(
+    label: 'Lacivert',
+    stops: [Color(0xFF1C3F78), Color(0xFF0D2B5C), Color(0xFF081E45)],
+    positions: [0, 0.55, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x2BFFFFFF),
+    edge: Color(0xFF16346A),
+  ),
+  CardSkin(
+    label: 'Açık mavi',
+    stops: [Color(0xFF1F76C4), Color(0xFF1468AE), Color(0xFF0E5A9C)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x33FFFFFF),
+    edge: Color(0xFF1468AE),
+  ),
+  CardSkin(
+    label: 'Yeşil',
+    stops: [Color(0xFF0A8450), Color(0xFF00703F), Color(0xFF005A32)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x33FFFFFF),
+    edge: Color(0xFF007942),
+  ),
+  CardSkin(
+    label: 'Açık yeşil',
+    stops: [Color(0xFF8ED084), Color(0xFF5AAE4F), Color(0xFF7CC271)],
+    positions: [0, 0.55, 1],
+    fg: Color(0xFF10240E),
+    line: Color(0x2610240E),
+    edge: Color(0xFF52A047),
+  ),
+  CardSkin(
+    label: 'Sarı',
+    stops: [Color(0xFFFFD84F), Color(0xFFF9B800), Color(0xFFFFCB2E)],
+    positions: [0, 0.55, 1],
+    fg: Color(0xFF1C1600),
+    line: Color(0x291C1600),
+    edge: Color(0xFFE5A800),
+  ),
+  CardSkin(
+    label: 'Turuncu',
+    stops: [Color(0xFFFF8A3D), Color(0xFFFF6200), Color(0xFFFF7A22)],
+    positions: [0, 0.55, 1],
+    fg: Color(0xFF2A1100),
+    line: Color(0x292A1100),
+    edge: Color(0xFFEB5A00),
+  ),
+  CardSkin(
+    label: 'Erik',
+    stops: [Color(0xFF7A1F5C), Color(0xFF5E1048), Color(0xFF470A36)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x2BFFFFFF),
+    edge: Color(0xFF661552),
+  ),
+  CardSkin(
+    label: 'Mor',
+    stops: [Color(0xFF7A4BC4), Color(0xFF5F33A8), Color(0xFF4A2687)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x33FFFFFF),
+    edge: Color(0xFF5730A0),
+  ),
+  CardSkin(
+    label: 'Turkuaz',
+    stops: [Color(0xFF08826F), Color(0xFF007A6B), Color(0xFF006356)],
+    positions: [0, 0.5, 1],
+    fg: Color(0xFFFFFFFF),
+    line: Color(0x33FFFFFF),
+    edge: Color(0xFF007062),
+  ),
+];
+
+/// The colour stored as [theme]; an index the app does not know is the first.
+CardSkin skinOf(int theme) =>
+    theme >= 0 && theme < cardSkins.length ? cardSkins[theme] : cardSkins.first;
+
+/// The line patterns, in the order they are stored. The labels are for
+/// screen readers only.
+const cardPatternLabels = [
+  'Yaylar',
+  'Çaprazlar',
+  'Dalgalar',
+  'Noktalar',
+  'Çizgiler',
+  'Kareler',
+  'Kıvrımlar',
+  'Halkalar',
+  'Zikzak',
+  'Düz',
 ];
 
 /// What a card face shows, already formatted.
@@ -123,7 +267,7 @@ class CardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skin = cardSkins[data.theme.clamp(0, cardSkins.length - 1)];
+    final skin = skinOf(data.theme);
     final base = Theme.of(context).textTheme.bodyMedium!.copyWith(
       color: skin.fg,
       height: 1.25,
@@ -183,7 +327,11 @@ class CardFace extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _ArtPainter(art: data.art, color: skin.line),
+                  key: const Key('cardPattern'),
+                  painter: CardPatternPainter(
+                    pattern: data.art,
+                    color: skin.line,
+                  ),
                 ),
               ),
               Positioned(
@@ -357,25 +505,33 @@ class _ChipPainter extends CustomPainter {
   bool shouldRepaint(_ChipPainter oldDelegate) => false;
 }
 
-/// The thin line pattern: arcs, diagonals or waves.
-class _ArtPainter extends CustomPainter {
-  const _ArtPainter({required this.art, required this.color});
+/// The thin line pattern of a card face, drawn in the face's own
+/// coordinates and scaled to [size]. In a small preview the lines keep about
+/// one pixel. An index the app does not know draws the first pattern.
+class CardPatternPainter extends CustomPainter {
+  const CardPatternPainter({required this.pattern, required this.color});
 
-  final int art;
+  final int pattern;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final known = pattern >= 0 && pattern < cardPatternLabels.length;
+    final kind = known ? pattern : 0;
+    if (kind == 9) return; // Düz
+    final scale = size.width / CardFace.designSize.width;
+    canvas.scale(scale);
+    final w = CardFace.designSize.width, h = CardFace.designSize.height;
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.25;
-    switch (art % 3) {
-      case 0:
+      ..strokeWidth = math.max(1.25, 1 / scale);
+    switch (kind) {
+      case 0: // Yaylar
         for (final r in [40.0, 70.0, 100.0, 130.0, 160.0]) {
           canvas.drawCircle(const Offset(350, 150), r, paint);
         }
-      case 1:
+      case 1: // Çaprazlar
         for (var k = 0; k < 6; k++) {
           canvas.drawLine(
             Offset(140 + 30.0 * k, 230),
@@ -383,7 +539,7 @@ class _ArtPainter extends CustomPainter {
             paint,
           );
         }
-      default:
+      case 2: // Dalgalar
         for (var k = 0; k < 4; k++) {
           final o = 20.0 * k;
           canvas.drawPath(
@@ -394,9 +550,61 @@ class _ArtPainter extends CustomPainter {
             paint,
           );
         }
+      case 3: // Noktalar
+        final dot = Paint()..color = color;
+        final r = math.max(1.6, 1.2 / scale);
+        for (var x = 196.0; x < w; x += 18) {
+          for (var y = 18.0; y < h; y += 18) {
+            canvas.drawCircle(Offset(x, y), r, dot);
+          }
+        }
+      case 4: // Çizgiler
+        for (var y = 128.0; y < h; y += 12) {
+          canvas.drawLine(Offset(0, y), Offset(w, y), paint);
+        }
+      case 5: // Kareler
+        for (final half in [22.0, 46.0, 70.0, 94.0, 118.0]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCircle(center: const Offset(320, 52), radius: half),
+              Radius.circular(half / 5),
+            ),
+            paint,
+          );
+        }
+      case 6: // Kıvrımlar
+        for (var k = 1; k <= 5; k++) {
+          final path = Path();
+          for (var i = 0; i <= 72; i++) {
+            final a = i / 72 * 2 * math.pi;
+            final r = 22.0 * k * (1 + 0.12 * math.sin(3 * a + k));
+            final p = Offset(
+              290 + 1.35 * r * math.cos(a),
+              175 + r * math.sin(a),
+            );
+            i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+          }
+          canvas.drawPath(path..close(), paint);
+        }
+      case 7: // Halkalar
+        canvas.drawCircle(const Offset(270, 30), 150, paint);
+        canvas.drawCircle(const Offset(390, 230), 130, paint);
+      case 8: // Zikzak
+        for (var k = 0; k < 4; k++) {
+          final y = 150.0 + 18 * k;
+          final path = Path()..moveTo(-12, y);
+          for (var x = -12.0, up = true; x < w + 12; up = !up) {
+            x += 18;
+            path.lineTo(x, up ? y - 10 : y);
+          }
+          canvas.drawPath(path, paint);
+        }
+      default:
+        break;
     }
   }
 
   @override
-  bool shouldRepaint(_ArtPainter old) => old.art != art || old.color != color;
+  bool shouldRepaint(CardPatternPainter old) =>
+      old.pattern != pattern || old.color != color;
 }

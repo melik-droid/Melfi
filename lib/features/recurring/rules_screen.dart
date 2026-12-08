@@ -9,13 +9,20 @@ class RulesScreen extends StatelessWidget {
   const RulesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => ScreenFrame(
-    children: [
-      if (!context.isWide) ...[
-        const ScreenTitle('Tekrarlayanlar'),
-        const SizedBox(height: 12),
-      ],
-      const InlineSheetHost(child: RulesBody()),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => ScreenFrame.twoPanes(context, box)
+        ? const ScreenFrame(
+            side: [InlineSheetHost(child: RulesBody(part: RulesPart.side))],
+            children: [InlineSheetHost(child: RulesBody(part: RulesPart.main))],
+          )
+        : ScreenFrame(
+            children: [
+              if (!context.isWide) ...[
+                const ScreenTitle('Tekrarlayanlar'),
+                const SizedBox(height: 12),
+              ],
+              const InlineSheetHost(child: RulesBody()),
+            ],
+          ),
   );
 }

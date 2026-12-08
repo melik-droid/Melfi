@@ -1,16 +1,18 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/design.dart';
 import '../features/ledger/entry_sheet.dart';
 import 'platform.dart';
 import 'web_shell.dart';
 
-/// The web's keyboard shortcuts: `N`, `G` then a page letter, `⌘K` or
-/// `Ctrl+K`. Nothing runs while a sheet or another popup is open; single keys
+/// The web's keyboard shortcuts: `1`–`6` for the pages in sidebar order,
+/// `N`, `⌘K` or `Ctrl+K`. Number keys do not depend on the keyboard's
+/// language. Nothing runs while a sheet or another popup is open; single keys
 /// stay out of text fields.
 class AppShortcuts extends ConsumerStatefulWidget {
   const AppShortcuts({
@@ -31,10 +33,15 @@ class AppShortcuts extends ConsumerStatefulWidget {
 }
 
 class _AppShortcutsState extends ConsumerState<AppShortcuts> {
-  /// How long the key after `G` is awaited.
-  static const _chordWait = Duration(milliseconds: 1500);
-
-  Timer? _afterG;
+  /// The number keys, top row and keypad, for the pages in order.
+  static const _digits = [
+    [LogicalKeyboardKey.digit1, LogicalKeyboardKey.numpad1],
+    [LogicalKeyboardKey.digit2, LogicalKeyboardKey.numpad2],
+    [LogicalKeyboardKey.digit3, LogicalKeyboardKey.numpad3],
+    [LogicalKeyboardKey.digit4, LogicalKeyboardKey.numpad4],
+    [LogicalKeyboardKey.digit5, LogicalKeyboardKey.numpad5],
+    [LogicalKeyboardKey.digit6, LogicalKeyboardKey.numpad6],
+  ];
 
   @override
   void initState() {
@@ -45,7 +52,6 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
-    _afterG?.cancel();
     super.dispose();
   }
 
@@ -64,18 +70,10 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
           ?.findAncestorStateOfType<EditableTextState>() !=
       null;
 
-  void _endChord() {
-    _afterG?.cancel();
-    _afterG = null;
-  }
-
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || ref.read(phoneProvider)) return false;
     final navigator = widget.router.routerDelegate.navigatorKey.currentState;
-    if (navigator == null || _covered(navigator)) {
-      _endChord();
-      return false;
-    }
+    if (navigator == null || _covered(navigator)) return false;
     final hardware = HardwareKeyboard.instance;
     final command = hardware.isMetaPressed || hardware.isControlPressed;
     if (command || hardware.isAltPressed) {
@@ -87,32 +85,20 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
           event.logicalKey != LogicalKeyboardKey.keyK) {
         return false;
       }
-      _endChord();
       palette(navigator.context);
       return true;
     }
-    if (_typing) {
-      _endChord();
-      return false;
+    if (_typing) return false;
+    for (final (i, keys) in _digits.indexed) {
+      if (i < webPages.length && keys.contains(event.logicalKey)) {
+        widget.router.go(webPages[i].$1);
+        return true;
+      }
     }
     final letter = (event.character ?? event.logicalKey.keyLabel).toLowerCase();
-    if (_afterG != null) {
-      _endChord();
-      for (final (path, _, _, key) in webPages) {
-        if (key.toLowerCase() == letter) {
-          widget.router.go(path);
-          return true;
-        }
-      }
-      return false;
-    }
-    switch (letter) {
-      case 'g':
-        _afterG = Timer(_chordWait, _endChord);
-        return true;
-      case 'n':
-        openEntry(navigator.context);
-        return true;
+    if (letter == 'n') {
+      openEntry(navigator.context);
+      return true;
     }
     return false;
   }
@@ -120,3 +106,53 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
   @override
   Widget build(BuildContext context) => widget.child;
 }
+
+/// The keys of the command palette as this computer writes them.
+List<String> get paletteKeys =>
+    defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS
+    ? const ['⌘', 'K']
+    : const ['Ctrl', 'K'];
+
+/// Every web shortcut, listed from the sidebar.
+SheetPage shortcutsPage() => SheetPage(
+  title: 'Klavye kısayolları',
+  builder: (context) {
+    final c = context.colors;
+    Widget row(Key key, String label, List<String> keys) => Padding(
+      key: key,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium!
+                  .copyWith(fontSize: 14, color: c.text),
+            ),
+          ),
+          const SizedBox(width: 12),
+          KeyCaps(keys),
+        ],
+      ),
+    );
+    final rows = [
+      for (final (i, (_, label, _)) in webPages.indexed)
+        row(Key('shortcut-${i + 1}'), label, ['${i + 1}']),
+      row(const Key('shortcut-N'), 'Gider ekle', const ['N']),
+      row(const Key('shortcut-palette'), 'Ara veya hızlı kayıt', paletteKeys),
+    ];
+    return MCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, r) in rows.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+            r,
+          ],
+        ],
+      ),
+    );
+  },
+);

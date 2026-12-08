@@ -15,45 +15,68 @@ void openNewDebt(BuildContext context) =>
 
 /// The Borçlar part of Cüzdan: what is left on loans and personal debts.
 class DebtsSection extends ConsumerWidget {
-  const DebtsSection({super.key});
+  const DebtsSection({super.key, this.pane});
+
+  /// The web pane this draws, or the whole part when stacked.
+  final WalletPane? pane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(debtsProvider);
     final debts = value.value;
+    Widget tray(Widget child) => Tile(
+      key: const Key('debtsTray'),
+      kind: TileKind.tray,
+      order: 0,
+      padding: const EdgeInsets.all(12),
+      child: child,
+    );
+    // The side column has the figure only when there is one.
+    final side = pane == WalletPane.side;
     if (debts == null) {
+      if (side) return const SizedBox.shrink();
       return value.hasError
-          ? const EmptyState(message: 'Borçlar açılamadı.')
+          ? tray(const EmptyState(message: 'Borçlar açılamadı.'))
           : const SizedBox.shrink();
     }
     if (debts.isEmpty) {
-      return EmptyState(
-        message: 'Takip ettiğin borç yok.',
-        actionLabel: 'Borç ekle',
-        onAction: () => openNewDebt(context),
+      if (side) return const SizedBox.shrink();
+      return tray(
+        EmptyState(
+          message: 'Takip ettiğin borç yok.',
+          actionLabel: 'Borç ekle',
+          onAction: () => openNewDebt(context),
+        ),
       );
     }
     final prefs = ref.watch(prefsProvider);
+    final figure = Figure(
+      label: 'Kalan borç',
+      value: prefs.money(debts.totalLeft),
+    );
+    if (side) {
+      return Tile(key: const Key('debtsTotal'), order: 1, child: figure);
+    }
+    final entries = [
+      for (final loan in debts.loans) _LoanCard(loan, prefs),
+      for (final debt in debts.debts) _DebtCard(debt, prefs),
+    ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Figure(
-            label: 'Kalan borç',
-            value: prefs.money(debts.totalLeft),
-          ),
-        ),
-        for (final loan in debts.loans) ...[
-          const SizedBox(height: 12),
-          _LoanCard(loan, prefs),
+    return tray(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pane == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: figure,
+            ),
+          for (final (i, e) in entries.indexed) ...[
+            if (pane == null || i > 0) const SizedBox(height: 10),
+            e,
+          ],
         ],
-        for (final debt in debts.debts) ...[
-          const SizedBox(height: 12),
-          _DebtCard(debt, prefs),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -134,7 +157,7 @@ class _Entry extends StatelessWidget {
 
     return Opacity(
       opacity: closed ? 0.55 : 1,
-      child: MCard(
+      child: InnerCard(
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

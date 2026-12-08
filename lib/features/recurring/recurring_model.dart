@@ -112,6 +112,12 @@ final ruleViewsProvider = Provider<List<RuleView>>((ref) {
   );
 });
 
+/// The running rules still to come after [today], soonest first.
+List<RuleView> nextRules(List<RuleView> views, DateTime today) => [
+  for (final v in views)
+    if (v.running && v.next!.isAfter(today)) v,
+]..sort((a, b) => a.next!.compareTo(b.next!));
+
 /// The running rules that share the soonest date after [today].
 List<RuleView> upcomingRules(List<RuleView> views, DateTime today) {
   final ahead = [

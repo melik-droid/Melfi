@@ -139,6 +139,16 @@ void main() {
     ]);
   });
 
+  testWidgets('page commands show their number key', (t) async {
+    await open(t);
+    await type(t, 'büt');
+    expect(
+      find.descendant(of: find.byKey(palette), matching: find.text('4')),
+      findsOneWidget,
+    );
+    expect(find.text('G B'), findsNothing);
+  });
+
   testWidgets('typing "büt" and enter goes to Bütçe', (t) async {
     await open(t);
     await type(t, 'büt');
@@ -232,7 +242,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('₺•••'), findsWidgets);
+    expect(find.text('₺***'), findsWidgets);
   });
 
   testWidgets('no overflow at 720 with text scale 1.6', (t) async {

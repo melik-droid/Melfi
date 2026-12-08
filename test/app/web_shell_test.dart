@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/design/design.dart';
 import 'package:melfi/features/home/home_parts.dart';
+import 'package:melfi/features/settings/setting_row.dart';
 
 import '../support/ledger.dart';
 import '../support/payments.dart';
@@ -68,7 +70,8 @@ void main() {
     expect(find.text('Ekim 2026'), findsOneWidget);
     expect(find.textContaining('Geçmiş bir aya'), findsOneWidget);
     await go(t, 'Hareketler');
-    expect(find.text('Ekim 2026'), findsOneWidget);
+    // The top bar's month and the side column's figures.
+    expect(find.text('Ekim 2026'), findsNWidgets(2));
     expect(find.bySemanticsLabel('Önceki ay'), findsOneWidget);
   });
 
@@ -108,12 +111,62 @@ void main() {
     expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
   });
 
-  testWidgets('theme segment switches to dark', (t) async {
+  testWidgets('the sidebar has no theme switch and no key letters', (t) async {
     await pumpWebApp(t);
-    await go(t, 'Koyu');
+    expect(
+      find.descendant(of: find.byKey(sidebar), matching: find.text('Koyu')),
+      findsNothing,
+    );
+    for (final text in ['G O', 'G H', 'G A', '1', '2']) {
+      expect(
+        find.descendant(of: find.byKey(sidebar), matching: find.text(text)),
+        findsNothing,
+        reason: text,
+      );
+    }
+  });
+
+  testWidgets('Kısayollar lists the keys', (t) async {
+    await pumpWebApp(t);
+    await t.tap(find.byKey(const Key('sideShortcuts')));
+    await t.pumpAndSettle();
+    expect(find.text('Klavye kısayolları'), findsOneWidget);
+    for (final (key, label) in [
+      ('1', 'Özet'),
+      ('2', 'Hareketler'),
+      ('6', 'Ayarlar'),
+      ('N', 'Gider ekle'),
+    ]) {
+      final row = find.byKey(Key('shortcut-$key'));
+      expect(
+        find.descendant(of: row, matching: find.text(label)),
+        findsOneWidget,
+        reason: key,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(KeyCap)),
+        findsWidgets,
+        reason: key,
+      );
+    }
+    expect(find.byKey(const Key('shortcut-palette')), findsOneWidget);
+  });
+
+  testWidgets('the theme, with Sistem, is in Ayarlar > Görünüm', (t) async {
+    await pumpWebApp(t);
+    await go(t, 'Ayarlar');
+    await t.tap(find.widgetWithText(SettingRow, 'Görünüm'));
+    await t.pumpAndSettle();
+    final dialog = find.byKey(sheet);
+    await t.tap(find.descendant(of: dialog, matching: find.text('Koyu')));
+    await t.pumpAndSettle();
     expect(
       Theme.of(t.element(find.byKey(sidebar))).brightness,
       Brightness.dark,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('Sistem')),
+      findsOneWidget,
     );
   });
 
@@ -140,7 +193,7 @@ void main() {
       'Bildirimler row', (t) async {
     await pumpWebApp(t, location: '/ayarlar');
     expect(find.text('Bildirimler'), findsNothing);
-    await t.tap(find.text('Görünüm'));
+    await t.tap(find.widgetWithText(SettingRow, 'Görünüm'));
     await t.pumpAndSettle();
     expect(find.byKey(sheet), findsOneWidget);
     expect(find.text('Sistem'), findsWidgets);
@@ -211,5 +264,97 @@ void main() {
       await go(t, label);
       expect(t.takeException(), isNull, reason: label);
     }
+  });
+
+  group('the sidebar tray', () {
+    Finder item(int i) => find.byKey(ValueKey('sideItem$i'));
+    final pill = find.byKey(const Key('sidePill'));
+
+    testWidgets('the sidebar is a tray', (t) async {
+      await pumpWebApp(t);
+      final box = t.widget<Container>(find.byKey(sidebar));
+      final d = box.decoration! as BoxDecoration;
+      final c = MelfiColors.light;
+      expect(d.color, c.tray);
+      expect(d.borderRadius, BorderRadius.circular(Radii.tile));
+      expect(d.border, isNull);
+      final rect = t.getRect(find.byKey(sidebar));
+      expect(rect.left, 12);
+      expect(rect.top, 12);
+      expect(rect.bottom, 800 - 12);
+    });
+
+    testWidgets('the selected pill slides to the chosen page', (t) async {
+      await pumpWebApp(t);
+      await t.pumpAndSettle();
+      final from = t.getTopLeft(item(0)).dy;
+      final to = t.getTopLeft(item(1)).dy;
+      expect(t.getTopLeft(pill).dy, from);
+      await t.tap(side('Hareketler'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      final mid = t.getTopLeft(pill).dy;
+      expect(mid, greaterThan(from));
+      expect(mid, lessThan(to));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(pill).dy, to);
+      final press = find.descendant(
+        of: item(1),
+        matching: find.byType(Pressable),
+      );
+      expect(t.getSize(pill).height, t.getSize(press).height);
+      expect(
+        t
+            .widget<DecoratedBox>(
+              find
+                  .descendant(of: pill, matching: find.byType(DecoratedBox))
+                  .first,
+            )
+            .decoration,
+        isA<BoxDecoration>().having(
+          (d) => d.color,
+          'color',
+          MelfiColors.light.inner,
+        ),
+      );
+    });
+
+    testWidgets('the pill follows a text size change', (t) async {
+      await pumpWebApp(t);
+      await t.pumpAndSettle();
+      await t.tap(side('Hareketler'));
+      await t.pumpAndSettle();
+      // Large enough that the items grow, not only move.
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      await t.pump();
+      final press = find.descendant(
+        of: item(1),
+        matching: find.byType(Pressable),
+      );
+      // The next frame already matches: no slide from the old size.
+      await t.pump();
+      final want = t.getRect(press);
+      final got = t.getRect(pill);
+      expect(got.top, moreOrLessEquals(want.top, epsilon: 1));
+      expect(got.height, moreOrLessEquals(want.height, epsilon: 1));
+      await t.pumpAndSettle();
+      expect(t.getRect(pill).top, moreOrLessEquals(want.top, epsilon: 1));
+      expect(
+        t.getRect(pill).height,
+        moreOrLessEquals(t.getRect(press).height, epsilon: 1),
+      );
+    });
+
+    testWidgets('the pill jumps with reduced motion', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pumpWebApp(t);
+      await t.pumpAndSettle();
+      await t.tap(side('Hareketler'));
+      await t.pump();
+      await t.pump();
+      expect(t.getTopLeft(pill).dy, t.getTopLeft(item(1)).dy);
+    });
   });
 }

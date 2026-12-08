@@ -50,7 +50,8 @@ class CardView {
   /// The period since the last cut: due date, statement and warnings.
   final CardDue due;
 
-  /// Which of the three line patterns the face draws.
+  /// Which line pattern the face draws: the stored one, or for a card from
+  /// before patterns could be picked, the one its id gives.
   final int art;
 
   int get leftKurus => card.limitKurus - debtKurus;
@@ -143,7 +144,7 @@ Wallet buildWallet({
         warnDays: warnDays,
         today: today,
       ),
-      art: _art(c.id),
+      art: c.pattern ?? _art(c.id),
     );
   }
 

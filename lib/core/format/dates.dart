@@ -27,6 +27,82 @@ DateTime clampDay(int year, int month, int day) {
 String monthName(int month) => _months[month - 1];
 
 /// `Kas`, `Ağu`: the first three letters of [monthName].
+const _genitive = [
+  "Ocak'ın",
+  "Şubat'ın",
+  "Mart'ın",
+  "Nisan'ın",
+  "Mayıs'ın",
+  "Haziran'ın",
+  "Temmuz'un",
+  "Ağustos'un",
+  "Eylül'ün",
+  "Ekim'in",
+  "Kasım'ın",
+  "Aralık'ın",
+];
+
+const _dative = [
+  "Ocak'a",
+  "Şubat'a",
+  "Mart'a",
+  "Nisan'a",
+  "Mayıs'a",
+  "Haziran'a",
+  "Temmuz'a",
+  "Ağustos'a",
+  "Eylül'e",
+  "Ekim'e",
+  "Kasım'a",
+  "Aralık'a",
+];
+
+/// `Ekim'in`.
+String monthGenitive(int month) => _genitive[month - 1];
+
+/// `Ekim'e`.
+String monthDative(int month) => _dative[month - 1];
+
+/// `28'ine`: the suffix follows the last word spoken, the ones or else the
+/// tens (bir, iki, üç, dört, beş, altı, yedi, sekiz, dokuz; on, yirmi, otuz).
+String dayDative(int day) {
+  const ones = [
+    '',
+    "'ine",
+    "'sine",
+    "'üne",
+    "'üne",
+    "'ine",
+    "'sına",
+    "'sine",
+    "'ine",
+    "'una",
+  ];
+  const tens = ['', "'una", "'sine", "'una"];
+  final suffix = day % 10 != 0 ? ones[day % 10] : tens[day ~/ 10];
+  return '$day$suffix';
+}
+
+/// `25'i`, `2'si`, `40'ı`: [n] with the possessive ending, for 0 to 100.
+String numberPossessive(int n) {
+  const ones = ['', "'i", "'si", "'ü", "'ü", "'i", "'sı", "'si", "'i", "'u"];
+  const tens = [
+    "'ı",
+    "'u",
+    "'si",
+    "'u",
+    "'ı",
+    "'si",
+    "'ı",
+    "'i",
+    "'i",
+    "'ı",
+    "'ü",
+  ];
+  final suffix = n % 10 != 0 ? ones[n % 10] : tens[(n ~/ 10).clamp(0, 10)];
+  return '$n$suffix';
+}
+
 String monthShort(int month) => monthName(month).substring(0, 3);
 
 String monthTitle(int year, int month) => '${monthName(month)} $year';

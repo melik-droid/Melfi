@@ -53,17 +53,16 @@ class CardsSection extends ConsumerStatefulWidget {
     super.key,
     required this.selectedId,
     required this.onSelect,
-    this.sideBySide = false,
+    this.pane,
   });
 
   final String? selectedId;
   final ValueChanged<String?> onSelect;
 
-  /// The web layout: the deck on the left, one card's details beside it. A
-  /// card is always shown there, the first one when none is selected.
-  final bool sideBySide;
-
-  static const _deckWidth = 340.0;
+  /// The web pane this draws: the side column has the figures and the deck,
+  /// the main area one card's details. A card is always shown there, the
+  /// first one when none is selected. Null draws the whole part stacked.
+  final WalletPane? pane;
 
   @override
   ConsumerState<CardsSection> createState() => _CardsSectionState();
@@ -88,8 +87,8 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     _panelController = AnimationController(
       vsync: this,
       value: widget.selectedId != null ? 1 : 0,
-      duration: const Duration(milliseconds: 400),
-      reverseDuration: const Duration(milliseconds: 220),
+      duration: Motion.fold,
+      reverseDuration: Motion.fold,
     )..addStatusListener(_onPanelStatus);
   }
 
@@ -137,15 +136,42 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     super.dispose();
   }
 
+  /// A card was held and moved: save the order, and offer to put it back. A
+  /// sort by debt or limit becomes the hand order, which the message says.
+  Future<void> _reordered(List<String> ids) async {
+    final wallet = ref.read(walletProvider).value;
+    if (wallet == null) return;
+    final repo = ref.read(cardsRepoProvider);
+    final toast = ref.read(toastProvider.notifier);
+    final before = {for (final v in wallet.cards) v.card.id: v.card.sortOrder};
+    final sort = wallet.sort;
+    try {
+      await repo.reorder(ids);
+      undoToast(
+        toast,
+        sort == CardSort.manual ? 'Sıra değişti' : 'Sıra elle ayarlandı',
+        () => repo.restoreOrder(before, sort),
+      );
+    } catch (_) {
+      failedToast(toast);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final wallet = ref.watch(walletProvider).value;
     if (wallet == null) return const SizedBox.shrink();
     if (wallet.cards.isEmpty) {
-      return EmptyState(
-        message: 'Henüz kart eklemedin.',
-        actionLabel: 'Kart ekle',
-        onAction: () => openNewCard(context),
+      // The side column keeps only the actions.
+      if (widget.pane == WalletPane.side) return const SizedBox.shrink();
+      return Tile(
+        kind: TileKind.tray,
+        order: 0,
+        child: EmptyState(
+          message: 'Henüz kart eklemedin.',
+          actionLabel: 'Kart ekle',
+          onAction: () => openNewCard(context),
+        ),
       );
     }
     final prefs = ref.watch(prefsProvider);
@@ -166,28 +192,29 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     }
 
     final displayCard = selected ?? _lastSelected;
+    final figuresRow = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Figure(
+              label: 'Toplam borç',
+              value: prefs.money(wallet.totalDebt),
+            ),
+          ),
+          VerticalDivider(width: 33, thickness: 1, color: c.line),
+          Expanded(
+            child: Figure(
+              label: 'Kalan limit',
+              value: prefs.money(wallet.totalLeft),
+            ),
+          ),
+        ],
+      ),
+    );
     final figures = Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 16),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Figure(
-                label: 'Toplam borç',
-                value: prefs.money(wallet.totalDebt),
-              ),
-            ),
-            VerticalDivider(width: 33, thickness: 1, color: c.line),
-            Expanded(
-              child: Figure(
-                label: 'Kalan limit',
-                value: prefs.money(wallet.totalLeft),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: figuresRow,
     );
     final ids = [for (final v in wallet.cards) v.card.id];
     final faces = [
@@ -195,38 +222,37 @@ class _CardsSectionState extends ConsumerState<CardsSection>
         faceData(v, prefs, today, wallet.defaultPayment),
     ];
 
-    if (widget.sideBySide) {
+    if (widget.pane != null) {
       // The fallback is only drawn: the selection stays as it was.
       final shown = selected ?? wallet.cards.first;
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: CardsSection._deckWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                figures,
-                CardStack(
-                  ids: ids,
-                  cards: faces,
-                  selectedId: null,
-                  markedId: shown.card.id,
-                  // A second click on the shown card keeps it.
-                  onSelect: (id) => widget.onSelect(id ?? shown.card.id),
-                ),
-              ],
-            ),
+      if (widget.pane == WalletPane.main) {
+        return _tray(
+          _CardPanel(
+            shown,
+            key: Key('cardPanel-${shown.card.id}'),
+            today: today,
+            onSelect: widget.onSelect,
+            entrance: kAlwaysCompleteAnimation,
+            direction: 0,
           ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: _CardPanel(
-              shown,
-              key: Key('cardPanel-${shown.card.id}'),
-              today: today,
-              onSelect: widget.onSelect,
-              entrance: kAlwaysCompleteAnimation,
-              direction: 0,
+          order: 0,
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Tile(key: const Key('cardFigures'), order: 1, child: figuresRow),
+          SizedBox(height: Gaps.tile(context)),
+          Enter(
+            order: 2,
+            child: CardStack(
+              ids: ids,
+              cards: faces,
+              selectedId: null,
+              markedId: shown.card.id,
+              onReorder: _reordered,
+              // A second click on the shown card keeps it.
+              onSelect: (id) => widget.onSelect(id ?? shown.card.id),
             ),
           ),
         ],
@@ -236,25 +262,32 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WalletCollapse(open: selected == null, rise: -6, child: figures),
-        CardStack(
-          ids: ids,
-          cards: faces,
-          selectedId: selected?.card.id,
-          onSelect: widget.onSelect,
-        ),
-        WalletCollapse(
-          open: selected == null,
-          openDuration: const Duration(milliseconds: 300),
-          closeDuration: const Duration(milliseconds: 180),
-          rise: 6,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Text(
-              'Ayrıntı için bir karta dokun',
-              textAlign: TextAlign.center,
-              style: walletText(context, 13, color: c.muted),
-            ),
+        // The stack keeps its own look; it comes in as one piece.
+        Enter(
+          order: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Unfold(open: selected == null, child: figures),
+              CardStack(
+                ids: ids,
+                cards: faces,
+                selectedId: selected?.card.id,
+                onSelect: widget.onSelect,
+                onReorder: _reordered,
+              ),
+              Unfold(
+                open: selected == null,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(
+                    'Ayrıntı için bir karta dokun',
+                    textAlign: TextAlign.center,
+                    style: walletText(context, 13, color: c.muted),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         if (displayCard != null)
@@ -265,7 +298,10 @@ class _CardsSectionState extends ConsumerState<CardsSection>
               if (v == 0 && selected == null) return const SizedBox.shrink();
               final heightT = context.reduceMotion
                   ? (selected != null ? 1.0 : 0.0)
-                  : Motion.curve.transform(v);
+                  : (_panelController.status == AnimationStatus.reverse
+                            ? Motion.ui.flipped
+                            : Motion.ui)
+                        .transform(v);
               return ClipRect(
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -277,36 +313,49 @@ class _CardsSectionState extends ConsumerState<CardsSection>
                 ),
               );
             },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 12),
-                WaveMember(
-                  animation: _panelController,
-                  start: 0.05,
-                  end: 0.62,
-                  rise: 6,
-                  child: _Swatches(
-                    wallet.cards,
-                    displayCard.card.id,
-                    widget.onSelect,
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: _tray(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    WaveMember(
+                      animation: _panelController,
+                      start: 0.05,
+                      end: 0.62,
+                      rise: 6,
+                      child: _Swatches(
+                        wallet.cards,
+                        displayCard.card.id,
+                        widget.onSelect,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _CardPanel(
+                      displayCard,
+                      key: Key('cardPanel-${displayCard.card.id}'),
+                      today: today,
+                      onSelect: widget.onSelect,
+                      entrance: _panelController,
+                      direction: _direction,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                _CardPanel(
-                  displayCard,
-                  key: Key('cardPanel-${displayCard.card.id}'),
-                  today: today,
-                  onSelect: widget.onSelect,
-                  entrance: _panelController,
-                  direction: _direction,
-                ),
-              ],
+              ),
             ),
           ),
       ],
     );
   }
+
+  /// The open card's details: a tray of inner cards.
+  Widget _tray(Widget child, {int order = 1}) => Tile(
+    key: const Key('cardTray'),
+    kind: TileKind.tray,
+    order: order,
+    padding: const EdgeInsets.all(12),
+    child: child,
+  );
 }
 
 class _Swatches extends StatelessWidget {
@@ -361,14 +410,12 @@ class _Swatches extends StatelessWidget {
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: cardSkins[v.card.theme].stops,
-                              stops: cardSkins[v.card.theme].positions,
+                              colors: skinOf(v.card.theme).stops,
+                              stops: skinOf(v.card.theme).positions,
                             ),
                             border: v.card.id == selectedId
                                 ? Border.all(color: c.accent, width: 2)
-                                : Border.all(
-                                    color: cardSkins[v.card.theme].edge,
-                                  ),
+                                : Border.all(color: skinOf(v.card.theme).edge),
                             boxShadow: v.card.id == selectedId
                                 ? const [
                                     BoxShadow(
@@ -494,7 +541,7 @@ class _CardPanel extends ConsumerWidget {
           start: 0.14,
           end: 0.68,
           rise: 12,
-          child: MCard(
+          child: InnerCard(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -555,8 +602,8 @@ class _CardPanel extends ConsumerWidget {
           start: 0.22,
           end: 0.76,
           rise: 10,
-          child: MCard(
-            color: dueFill(c, v.due, c.card),
+          child: InnerCard(
+            color: dueFill(c, v.due, c.inner),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -581,49 +628,9 @@ class _CardPanel extends ConsumerWidget {
                 const SizedBox(height: 8),
                 StatementBlock(view: v),
                 Divider(height: 1, thickness: 1, color: c.line),
-                LayoutBuilder(
-                  builder: (context, box) => Row(
-                    children: [
-                      Expanded(child: Text(dueNote(v.due), style: muted)),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: box.maxWidth * 0.6,
-                        ),
-                        child: Pressable(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => showMelfiSheet<void>(
-                            context,
-                            cardFormPage(card: v),
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 44),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Center(
-                                widthFactor: 1,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'Kartı düzenle',
-                                    maxLines: 1,
-                                    style: walletText(
-                                      context,
-                                      13,
-                                      weight: FontWeight.w600,
-                                      color: c.accent,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(dueNote(v.due), style: muted),
                 ),
               ],
             ),
@@ -666,9 +673,8 @@ class _CardPanel extends ConsumerWidget {
           start: 0.36,
           end: 0.90,
           rise: 8,
-          child: WalletCollapse(
+          child: Unfold(
             open: ongoing.isNotEmpty,
-            rise: 6,
             child: ongoing.isEmpty
                 ? null
                 : Padding(
@@ -714,7 +720,7 @@ class _CardPanel extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               if (cardMoves.isNotEmpty)
-                MoveList([
+                MoveList(inner: true, [
                   for (final m in cardMoves)
                     MoveRow(
                       view: m,
@@ -723,7 +729,7 @@ class _CardPanel extends ConsumerWidget {
                     ),
                 ])
               else if (ledger != null)
-                MCard(
+                InnerCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 14,
@@ -745,10 +751,31 @@ class _CardPanel extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              MButton(
-                label: 'Borcu düzelt',
-                kind: MButtonKind.outline,
-                onPressed: () => showMelfiSheet<void>(context, cardDebtPage(v)),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: MButton(
+                        label: 'Kartı düzenle',
+                        kind: MButtonKind.outline,
+                        onPressed: () => showMelfiSheet<void>(
+                          context,
+                          cardFormPage(card: v),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: MButton(
+                        label: 'Borcu düzelt',
+                        kind: MButtonKind.outline,
+                        onPressed: () =>
+                            showMelfiSheet<void>(context, cardDebtPage(v)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
               MButton(
@@ -792,7 +819,7 @@ class _OngoingCard extends StatelessWidget {
         ? 'İlk taksit ${shortDate(item.firstCut, today: today)} ekstresine yansıyacak'
         : '${item.shown}/$count · kalan $leftCount taksit, ${prefs.money(item.leftKurus)}';
 
-    return MCard(
+    return InnerCard(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/categories/category_style.dart';
+import 'package:melfi/features/recurring/upcoming.dart';
 import 'package:melfi/features/home/home_screen.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
 import 'package:melfi/features/ledger/entry_sheet.dart';
@@ -138,6 +140,15 @@ void main() {
     expect(find.text('Spotify'), findsOneWidget);
     expect(find.text('Spor'), findsNothing);
     expect(find.text('Tekrarlayan · Maximum'), findsNWidgets(2));
+    // Each carries its rule's category icon, not a letter.
+    expect(find.text('N'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(UpcomingGroup),
+        matching: find.byType(CategoryIcon),
+      ),
+      findsNWidgets(2),
+    );
 
     await tap(t, find.text('Gider'));
     expect(find.text('Netflix'), findsNothing);
@@ -151,6 +162,29 @@ void main() {
     expect(find.text('Sıklık'), findsOneWidget);
   });
 
+  testWidgets('upcoming is a tray without a dashed border', (t) async {
+    await pump(t, const MovesScreen(), items: [plain], rules: [tomorrow]);
+    final tray = find.byKey(const Key('upcomingTray'));
+    expect(t.widget<Tile>(tray).kind, TileKind.tray);
+    expect(
+      find.descendant(of: tray, matching: find.text('Yaklaşan · 1 Ara')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tray, matching: find.byType(InnerCard)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(UpcomingGroup),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.foregroundPainter != null,
+        ),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('Özet shows what waits and what comes next', (t) async {
     await pump(
       t,
@@ -158,23 +192,26 @@ void main() {
       pending: [waiting],
       rules: [tomorrow, also],
     );
-    expect(find.text('Bekleyen'), findsOneWidget);
+    expect(find.text('Onay bekleyenler'), findsOneWidget);
     expect(find.text('Elektrik'), findsOneWidget);
     await t.scrollUntilVisible(
-      find.text('Netflix +1'),
+      find.text('Netflix'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Sıradaki tekrarlayan · Yarın'), findsOneWidget);
-    expect(find.text('−₺329,98'), findsOneWidget);
-    await tap(t, find.text('Netflix +1'));
+    expect(find.text('Sıradaki'), findsOneWidget);
+    expect(find.text('Spotify'), findsOneWidget);
+    expect(find.text('Yarın'), findsNWidgets(2));
+    expect(find.text('−₺229,99'), findsOneWidget);
+    expect(find.text('−₺99,99'), findsOneWidget);
+    await tap(t, find.text('Netflix'));
     expect(find.text('Aylık sabit gider'), findsOneWidget);
   });
 
   testWidgets('Özet has neither without rules', (t) async {
     await pump(t, const HomeScreen());
-    expect(find.text('Bekleyen'), findsNothing);
-    expect(find.textContaining('Sıradaki tekrarlayan'), findsNothing);
+    expect(find.text('Onay bekleyenler'), findsNothing);
+    expect(find.text('Sıradaki'), findsNothing);
   });
 
   testWidgets('confirming writes the typed amount and can be undone', (
@@ -225,7 +262,7 @@ void main() {
     );
     await tap(t, find.text('Aç'));
     expect(find.textContaining('640'), findsNothing);
-    await tap(t, find.text('Onayla · ₺•••'));
+    await tap(t, find.text('Onayla · ₺***'));
     expect(repo.calls, ['approve p1 64000']);
   });
 

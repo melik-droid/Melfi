@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/design/design.dart';
 
+import '../support/haptics.dart';
 import '../support/host.dart';
 
 const sheet = Key('sheet');
@@ -179,6 +180,76 @@ void main() {
     await t.tapAt(const Offset(195, 30));
     await t.pumpAndSettle();
     expect(find.byKey(sheet), findsNothing);
+  });
+
+  group('haptics on leaving', () {
+    testWidgets('the close button taps once', (t) async {
+      final log = recordHaptics(t);
+      await open(t);
+      await t.tap(find.byIcon(Lu.x));
+      await t.pumpAndSettle();
+      expect(log, ['lightImpact']);
+    });
+
+    testWidgets('the backdrop taps once', (t) async {
+      final log = recordHaptics(t);
+      await open(t);
+      await t.tapAt(const Offset(195, 30));
+      await t.pumpAndSettle();
+      expect(log, ['lightImpact']);
+    });
+
+    testWidgets('system back taps once when it closes the sheet', (t) async {
+      final log = recordHaptics(t);
+      await open(t);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(log, ['lightImpact']);
+    });
+
+    testWidgets('a fling taps once', (t) async {
+      final log = recordHaptics(t);
+      await open(t);
+      await t.fling(find.byKey(handle), const Offset(0, 60), 1200);
+      await t.pumpAndSettle();
+      expect(find.byKey(sheet), findsNothing);
+      expect(log, ['lightImpact']);
+    });
+
+    testWidgets('a drag past the line bumps once and does not tap again', (
+      t,
+    ) async {
+      final log = recordHaptics(t);
+      await open(t);
+      final height = t.getSize(find.byKey(sheet)).height;
+      await dragHandle(t, height * 0.28 + 12);
+      expect(find.byKey(sheet), findsNothing);
+      expect(log, ['mediumImpact']);
+    });
+
+    testWidgets('crossing the line back bumps again', (t) async {
+      final log = recordHaptics(t);
+      await open(t);
+      final height = t.getSize(find.byKey(sheet)).height;
+      final g = await t.startGesture(t.getCenter(find.byKey(handle)));
+      await g.moveBy(Offset(0, height * 0.28 + 12));
+      await t.pump();
+      await g.moveBy(Offset(0, -40));
+      await t.pump();
+      await g.up();
+      await t.pumpAndSettle();
+      expect(log, ['mediumImpact', 'mediumImpact']);
+      expect(find.byKey(sheet), findsOneWidget);
+    });
+
+    testWidgets('a save closing the sheet adds no tap of its own', (t) async {
+      final log = recordHaptics(t);
+      await open(t);
+      await t.tap(find.text('bitir'));
+      await t.pumpAndSettle();
+      expect(results, ['tamam']);
+      expect(log, isEmpty);
+    });
   });
 
   testWidgets('push shows a back button and back returns', (t) async {

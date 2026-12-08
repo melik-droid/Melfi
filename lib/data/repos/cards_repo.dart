@@ -30,6 +30,7 @@ class CardsRepo {
     required String bankName,
     String? last4,
     required int theme,
+    int? pattern,
     required int limitKurus,
     required int debtKurus,
     required int statementDay,
@@ -53,6 +54,7 @@ class CardsRepo {
             bankName: bankName,
             last4: Value(last4),
             theme: theme,
+            pattern: Value(pattern),
             limitKurus: limitKurus,
             openingDebtKurus: debtKurus,
             openingAt: now,
@@ -72,6 +74,7 @@ class CardsRepo {
     required String bankName,
     String? last4,
     required int theme,
+    int? pattern,
     required int limitKurus,
     required int statementDay,
     required int dueDay,
@@ -82,6 +85,7 @@ class CardsRepo {
       bankName: Value(bankName),
       last4: Value(last4),
       theme: Value(theme),
+      pattern: Value(pattern),
       limitKurus: Value(limitKurus),
       statementDay: Value(statementDay),
       dueDay: Value(dueDay),
@@ -126,6 +130,16 @@ class CardsRepo {
     }
     await setCardSort(db, CardSort.manual);
   });
+
+  /// Puts back what [reorder] changed: each card's [sortOrders] position and
+  /// the sort kind [sort] it had.
+  Future<void> restoreOrder(Map<String, int> sortOrders, CardSort sort) =>
+      db.transaction(() async {
+        for (final MapEntry(:key, :value) in sortOrders.entries) {
+          await _write(key, CardsCompanion(sortOrder: Value(value)));
+        }
+        await setCardSort(db, sort);
+      });
 
   /// "Eklenme sırasına dön".
   Future<void> resetOrder() => db.transaction(() async {

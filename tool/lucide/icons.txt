@@ -55,3 +55,5 @@ chevrons-right
 minus
 clock
 file-text
+hand-coins
+keyboard

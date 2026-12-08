@@ -124,7 +124,7 @@ void main() {
       wallet: paymentWallet(),
       prefs: const AppPrefs(hideAmounts: true),
     );
-    expect(amount(t), '₺•••');
+    expect(amount(t), '₺***');
     expect(find.textContaining(RegExp(r'₺[0-9]')), findsNothing);
     await tapOn(t, find.text('Ekstreyi kaydet'));
     expect(statements.calls, ['save max 2026-11-25 80000']);

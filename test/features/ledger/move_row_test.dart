@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/design/design.dart';
+import 'package:melfi/features/categories/category_style.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/ledger/move_row.dart';
+import 'package:melfi/features/ledger/move_table.dart';
 
 import '../../support/host.dart';
 import '../../support/ledger.dart';
@@ -34,6 +36,27 @@ void main() {
       ),
     );
   }
+
+  group('inner', () {
+    final view = moveView(mv('m1', amount: 500, note: 'A'), lookup);
+
+    testWidgets('an inner list sits on an InnerCard', (t) async {
+      await pump(
+        t,
+        MoveList([MoveRow(key: const Key('r'), view: view)], inner: true),
+      );
+      expect(find.byType(InnerCard), findsOneWidget);
+      expect(find.byType(MCard), findsNothing);
+      expect(find.text('A'), findsOneWidget);
+    });
+
+    testWidgets('an inner table sits on an InnerCard', (t) async {
+      await pump(t, MoveTable([view], onOpen: (_) {}, inner: true));
+      expect(find.byType(InnerCard), findsOneWidget);
+      expect(find.byType(MCard), findsNothing);
+      expect(find.text('A'), findsOneWidget);
+    });
+  });
 
   testWidgets('amount sits at the right edge with short text', (t) async {
     final view = moveView(
@@ -78,6 +101,39 @@ void main() {
     },
   );
 
+  testWidgets('the mark is the category icon, or the icon of the kind', (
+    t,
+  ) async {
+    final views = [
+      moveView(mv('e', note: 'Taksi', category: 'ulasim', card: 'max'), lookup),
+      moveView(
+        mv('t', kind: 'transfer', account: cashAccountId, toAccount: 'is'),
+        lookup,
+      ),
+      moveView(
+        mv('c', kind: 'card_payment', account: 'is', card: 'max'),
+        lookup,
+      ),
+      moveView(mv('d', kind: 'debt_payment', account: 'is', debt: 'x'), lookup),
+    ];
+    await pump(t, MoveList([for (final v in views) MoveRow(view: v)]));
+
+    final icons = [Lu.car, Lu.arrowLeftRight, Lu.creditCard, Lu.handCoins];
+    for (final (i, icon) in icons.indexed) {
+      expect(
+        find.descendant(
+          of: find.byType(MoveRow).at(i),
+          matching: find.byIcon(icon),
+        ),
+        findsOneWidget,
+        reason: views[i].move.kind,
+      );
+    }
+    // The title's first letter is no longer drawn.
+    expect(find.text('T'), findsNothing);
+    expect(t.getSize(find.byType(CategoryIcon).first), const Size(38, 38));
+  });
+
   testWidgets('hidden amounts', (t) async {
     final view = moveView(
       mv('m1', amount: 45000, note: 'Migros', category: 'market', card: 'max'),
@@ -88,7 +144,7 @@ void main() {
       MoveList([MoveRow(view: view)]),
       prefs: const AppPrefs(hideAmounts: true),
     );
-    expect(find.text('−₺•••'), findsOneWidget);
+    expect(find.text('−₺***'), findsOneWidget);
     final digits = RegExp(r'\d');
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(digits.hasMatch(w.data ?? ''), isFalse, reason: w.data);

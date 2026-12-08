@@ -220,7 +220,7 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
     final prefs = ref.watch(prefsProvider);
     final c = context.colors;
     final card = widget.v.card;
-    final skin = cardSkins[card.theme];
+    final skin = skinOf(card.theme);
     final debt = '${prefs.money(widget.v.debtKurus)} borç';
 
     return Container(

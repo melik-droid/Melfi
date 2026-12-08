@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/features/settings/setting_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/app.dart';
@@ -8,6 +9,7 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
+import 'package:melfi/features/settings/appearance_page.dart';
 import 'package:melfi/features/settings/general_page.dart';
 import 'package:melfi/features/settings/settings_page.dart';
 
@@ -42,6 +44,34 @@ void main() {
   }
 
   group('the settings root', () {
+    testWidgets('each group is a tray with its rows on an inner card', (
+      t,
+    ) async {
+      await open(t, settingsPage(), size: const Size(390, 1200));
+      for (final title in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri']) {
+        final tray = find.byKey(Key('settingsGroup-$title'));
+        expect(t.widget<Tile>(tray).kind, TileKind.tray, reason: title);
+      }
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: find.byKey(const Key('settingsGroup-Uygulama')),
+            matching: find.byType(InnerCard),
+          ),
+          matching: find.text('Görünüm'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(SettingCard), findsNothing);
+    });
+
+    testWidgets('sub-pages keep their look', (t) async {
+      await open(t, settingsPage(), size: const Size(390, 1200));
+      await t.tap(find.text('Genel'));
+      await t.pumpAndSettle();
+      expect(find.byType(SettingCard), findsWidgets);
+    });
+
     testWidgets('groups its rows', (t) async {
       await open(
         t,
@@ -90,6 +120,32 @@ void main() {
     testWidgets('no overflow on a small screen with large text', (t) async {
       await open(t, settingsPage(), size: const Size(320, 640), textScale: 1.6);
       expect(t.takeException(), isNull);
+    });
+  });
+
+  group('Görünüm', () {
+    testWidgets('Görünüm switches the lively intro', (t) async {
+      final container = await open(t, appearancePage());
+      expect(find.text('Canlı açılış'), findsOneWidget);
+      expect(
+        find.text('Sayfalar açılırken karolar sırayla gelir.'),
+        findsOneWidget,
+      );
+      expect(container.read(prefsProvider).livelyIntro, isTrue);
+      await tapOn(t, find.text('Canlı açılış'));
+      expect(container.read(prefsProvider).livelyIntro, isFalse);
+      final stored = await t.runAsync(db.readSettings);
+      expect(stored!['lively_intro'], '0');
+    });
+
+    testWidgets('the switch sits between hiding amounts and haptics', (
+      t,
+    ) async {
+      await open(t, appearancePage(), size: const Size(390, 1200));
+      final hide = t.getTopLeft(find.text('Tutarları gizle')).dy;
+      final lively = t.getTopLeft(find.text('Canlı açılış')).dy;
+      final haptics = t.getTopLeft(find.text('Dokunsal geri bildirim')).dy;
+      expect(hide < lively && lively < haptics, isTrue);
     });
   });
 

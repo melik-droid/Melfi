@@ -48,6 +48,9 @@ class _CardFormState extends ConsumerState<_CardForm> {
   final _debt = TextEditingController();
 
   late int _theme = _editing?.card.theme ?? 0;
+
+  /// A new card starts on the first pattern; an edited one shows its own.
+  late int _pattern = _editing?.art ?? 0;
   late int? _cut = _editing?.card.statementDay;
   late int? _due = _editing?.card.dueDay;
   _DayField _active = _DayField.cut;
@@ -146,6 +149,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
           bankName: bank,
           last4: last4.isEmpty ? null : last4,
           theme: _theme,
+          pattern: _pattern,
           limitKurus: limit!,
           debtKurus: debt!,
           statementDay: _cut!,
@@ -159,6 +163,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
           bankName: bank,
           last4: last4.isEmpty ? null : last4,
           theme: _theme,
+          pattern: _pattern,
           limitKurus: limit!,
           statementDay: _cut!,
           dueDay: _due!,
@@ -183,7 +188,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
       bank: bank.isEmpty ? 'Banka' : bank,
       last4: RegExp(r'^\d{4}$').hasMatch(_last4.text) ? _last4.text : null,
       theme: _theme,
-      art: _editing?.art ?? 0,
+      art: _pattern,
       debtText: prefs.money(debt.abs()),
       debtLabel: debt < 0 ? 'fazla ödeme' : 'borç',
       leftText: 'Limit ${prefs.money(limit)}',
@@ -283,6 +288,40 @@ class _CardFormState extends ConsumerState<_CardForm> {
                               width: i == _theme ? 2 : 1,
                             ),
                           ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      Semantics(
+        container: true,
+        label: 'Kart deseni',
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4,
+          children: [
+            for (final (i, label) in cardPatternLabels.indexed)
+              MergeSemantics(
+                child: Semantics(
+                  selected: i == _pattern,
+                  child: Pressable(
+                    semanticLabel: label,
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _pattern = i),
+                    haptic: Haptic.select,
+                    child: SizedBox(
+                      width: 60,
+                      height: 44,
+                      child: Center(
+                        child: _PatternChip(
+                          skin: skinOf(_theme),
+                          pattern: i,
+                          picked: i == _pattern,
+                          accent: c.accent,
                         ),
                       ),
                     ),
@@ -448,6 +487,51 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
         const SizedBox(height: 12),
         MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
       ],
+    ),
+  );
+}
+
+/// A small card in the picked colour showing one pattern.
+class _PatternChip extends StatelessWidget {
+  const _PatternChip({
+    required this.skin,
+    required this.pattern,
+    required this.picked,
+    required this.accent,
+  });
+
+  final CardSkin skin;
+  final int pattern;
+  final bool picked;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 52,
+    height: 33,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(6),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: skin.stops,
+        stops: skin.positions,
+      ),
+      border: Border.all(
+        color: picked ? accent : skin.edge,
+        width: picked ? 2 : 1,
+      ),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: CustomPaint(
+        size: Size.infinite,
+        // Fainter lines vanish this small.
+        painter: CardPatternPainter(
+          pattern: pattern,
+          color: skin.fg.withValues(alpha: 0.4),
+        ),
+      ),
     ),
   );
 }

@@ -18,6 +18,7 @@ import '../ledger/calendar.dart';
 import '../ledger/entry_parts.dart';
 import '../ledger/ledger_model.dart';
 import '../wallet/wallet_model.dart';
+import '../wallet/wallet_motion.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
 import 'toggle_rule.dart';
@@ -406,18 +407,25 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                           setState(() => _calendarOpen = !_calendarOpen),
                     ),
                   ),
-                  if (_calendarOpen) ...[
-                    const SizedBox(height: 10),
-                    MonthCalendar(
-                      forward: true,
-                      selected: _start,
-                      today: today,
-                      onPick: (d) => setState(() {
-                        _start = d;
-                        _calendarOpen = false;
-                      }),
+                  Unfold(
+                    open: _calendarOpen,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 10),
+                        MonthCalendar(
+                          forward: true,
+                          selected: _start,
+                          today: today,
+                          onPick: (d) => setState(() {
+                            _start = d;
+                            _calendarOpen = false;
+                          }),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ],
                 if (_frequency == Frequency.quarterly ||
                     _frequency == Frequency.yearly) ...[

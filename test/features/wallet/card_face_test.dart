@@ -24,8 +24,8 @@ const _max = CardFaceData(
 );
 
 void main() {
-  test('six skins with readable text', () {
-    expect(cardSkins.map((s) => s.label), [
+  test('21 colours with readable text, the first six unchanged', () {
+    expect(cardSkins.map((s) => s.label).take(6), [
       'Siyah',
       'Kobalt',
       'Gümüş',
@@ -33,6 +33,30 @@ void main() {
       'Mürdüm',
       'Kum',
     ]);
+    expect(cardSkins, hasLength(21));
+    expect(cardSkins.map((s) => s.label).toSet(), hasLength(21));
+    // Colours only: no bank is named, not even to a screen reader.
+    for (final bank in [
+      'Ziraat',
+      'Akbank',
+      'İş',
+      'Yapı',
+      'Halk',
+      'Garanti',
+      'TEB',
+      'Vakıf',
+      'ING',
+      'QNB',
+      'Enpara',
+      'Kuveyt',
+      'Banka',
+    ]) {
+      expect(
+        cardSkins.where((s) => s.label.contains(bank)),
+        isEmpty,
+        reason: bank,
+      );
+    }
     for (final s in cardSkins) {
       expect(s.stops, hasLength(3), reason: s.label);
       expect(s.positions, hasLength(3), reason: s.label);
@@ -44,6 +68,65 @@ void main() {
     }
     expect(cardSkins[3].stops.first, const Color(0xFF2A6355));
   });
+
+  test('new colours keep text readable across the whole gradient', () {
+    // The small bank line sits top left, on the first stop.
+    for (final s in cardSkins.skip(6)) {
+      for (final stop in s.stops) {
+        expect(
+          _contrast(s.fg, stop),
+          greaterThanOrEqualTo(4.5),
+          reason: '${s.label} $stop',
+        );
+      }
+    }
+  });
+
+  test('an unknown colour is the first', () {
+    expect(skinOf(-1), cardSkins.first);
+    expect(skinOf(63), cardSkins.first);
+    expect(skinOf(20), cardSkins[20]);
+  });
+
+  test('ten patterns, named for screen readers only', () {
+    expect(cardPatternLabels, [
+      'Yaylar',
+      'Çaprazlar',
+      'Dalgalar',
+      'Noktalar',
+      'Çizgiler',
+      'Kareler',
+      'Kıvrımlar',
+      'Halkalar',
+      'Zikzak',
+      'Düz',
+    ]);
+  });
+
+  for (var art = 0; art < 11; art++) {
+    testWidgets('pattern $art paints ${art == 9 ? 'nothing' : 'lines'}', (
+      t,
+    ) async {
+      await t.pumpWidget(
+        host(
+          CardFace(
+            data: CardFaceData(
+              name: 'K',
+              bank: 'B',
+              theme: 0,
+              art: art,
+              debtText: '₺0',
+              debtLabel: 'borç',
+              leftText: '',
+            ),
+          ),
+        ),
+      );
+      final pattern = find.byKey(const Key('cardPattern'));
+      // 10 is unknown and draws the first.
+      expect(pattern, art == 9 ? paintsNothing : isNot(paintsNothing));
+    });
+  }
 
   testWidgets('shows name, bank, digits, debt and remaining', (t) async {
     await t.pumpWidget(host(const CardFace(data: _max)));

@@ -5,6 +5,7 @@ import '../../app/prefs.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'ledger_model.dart';
+import 'move_mark.dart';
 
 const double _markWidth = 38;
 const double _amountWidth = 110;
@@ -48,7 +49,10 @@ class _Columns extends StatelessWidget {
 
 /// The column names over the tables.
 class MoveTableHeader extends StatelessWidget {
-  const MoveTableHeader({super.key});
+  const MoveTableHeader({super.key, this.inner = false});
+
+  /// Over a table on an [InnerCard], which has a border only in dark.
+  final bool inner;
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +65,11 @@ class MoveTableHeader extends StatelessWidget {
     Widget heading(String text) =>
         Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     // One more than the card's border on each side.
+    final border = inner && Theme.of(context).brightness == Brightness.light
+        ? 0.0
+        : 1.0;
     return Padding(
-      padding: _inset + const EdgeInsets.symmetric(horizontal: 1),
+      padding: _inset + EdgeInsets.symmetric(horizontal: border),
       child: _Columns(
         mark: const SizedBox.shrink(),
         title: heading('Açıklama'),
@@ -76,30 +83,38 @@ class MoveTableHeader extends StatelessWidget {
 
 /// Movements as table rows in a card: the web layout's list.
 class MoveTable extends StatelessWidget {
-  const MoveTable(this.rows, {super.key, required this.onOpen});
+  const MoveTable(
+    this.rows, {
+    super.key,
+    required this.onOpen,
+    this.inner = false,
+  });
 
   final List<MoveView> rows;
   final ValueChanged<MoveView> onOpen;
 
+  /// On an [InnerCard] inside a tray instead of its own card.
+  final bool inner;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return MCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, view) in rows.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-            _Row(
-              key: Key('moveRow-${view.move.id}'),
-              view: view,
-              onTap: () => onOpen(view),
-            ),
-          ],
+    final table = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, view) in rows.indexed) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+          _Row(
+            key: Key('moveRow-${view.move.id}'),
+            view: view,
+            onTap: () => onOpen(view),
+          ),
         ],
-      ),
+      ],
     );
+    return inner
+        ? InnerCard(padding: EdgeInsets.zero, child: table)
+        : MCard(padding: EdgeInsets.zero, child: table);
   }
 }
 
@@ -132,7 +147,7 @@ class _Row extends ConsumerWidget {
     final content = Padding(
       padding: _inset + const EdgeInsets.symmetric(vertical: 9),
       child: _Columns(
-        mark: LetterTile(view.title),
+        mark: MoveMark(category: view.category, kind: view.move.kind),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

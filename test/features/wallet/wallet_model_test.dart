@@ -34,8 +34,10 @@ CardRow card(
   int order = 0,
   DateTime? created,
   DateTime? archived,
+  int? pattern,
 }) => CardRow(
   id: id,
+  pattern: pattern,
   createdAt: created ?? t0,
   updatedAt: t0,
   name: id,
@@ -207,6 +209,12 @@ void main() {
         w.cards.firstWhere((c) => c.card.id == id).art;
     expect(art(w1, 'a'), art(w2, 'a'));
     expect(art(w1, 'a'), 'a'.codeUnitAt(0) % 3);
+  });
+
+  test('a stored pattern wins over the id\'s', () {
+    final w = build(cards: [card('a', pattern: 7), card('bb')]);
+    expect(w.cards.firstWhere((c) => c.card.id == 'a').art, 7);
+    expect(w.cards.firstWhere((c) => c.card.id == 'bb').art, (98 * 2) % 3);
   });
 
   test('default payment resolves to cash when missing or gone', () {

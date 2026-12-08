@@ -1,8 +1,11 @@
+import 'package:melfi/features/wallet/cards_section.dart';
+import 'package:melfi/features/debts/debts_section.dart';
+import 'package:melfi/features/wallet/accounts_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/data/db/seed.dart';
-import 'package:melfi/features/wallet/accounts_section.dart';
 import 'package:melfi/features/wallet/card_stack.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_view.dart';
@@ -50,14 +53,113 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('panel beside the stack at 1280', (t) async {
+  Finder inPane(String pane, Finder f) =>
+      find.descendant(of: find.byKey(Key(pane)), matching: f);
+
+  /// A tile's own intro, or the one around [f].
+  int orderOf(WidgetTester t, Finder f) {
+    final own = find.descendant(of: f, matching: find.byType(Enter));
+    return t
+        .widget<Enter>(
+          own.evaluate().isNotEmpty
+              ? own.first
+              : find.ancestor(of: f, matching: find.byType(Enter)).first,
+        )
+        .order;
+  }
+
+  testWidgets('panes: the deck and figures right, the panel left', (t) async {
     await open(t);
-    final stack = t.getRect(find.byType(CardStack));
-    final detail = t.getRect(panel('max'));
-    expect(stack.width, 340);
-    expect(detail.left, greaterThanOrEqualTo(stack.right + 16));
-    expect(detail.top, lessThan(stack.bottom));
-    expect(find.text('Toplam borç'), findsOneWidget);
+    expect(inPane('sidePane', find.byType(CardStack)), findsOneWidget);
+    expect(inPane('sidePane', find.text('Toplam borç')), findsOneWidget);
+    expect(inPane('sidePane', find.text('Sırala')), findsOneWidget);
+    expect(
+      inPane('sidePane', find.bySemanticsLabel('Kart ekle')),
+      findsOneWidget,
+    );
+    final tray = find.byKey(const Key('cardTray'));
+    expect(inPane('mainPane', tray), findsOneWidget);
+    expect(t.widget<Tile>(tray).kind, TileKind.tray);
+    expect(find.descendant(of: tray, matching: panel('max')), findsOneWidget);
+    expect(
+      t.getRect(tray).right,
+      lessThan(t.getRect(find.byType(CardStack)).left),
+    );
+  });
+
+  testWidgets('panes: intro order', (t) async {
+    await open(t);
+    expect(orderOf(t, find.byKey(const Key('cardTray'))), 0);
+    expect(orderOf(t, find.byKey(const Key('cardFigures'))), 1);
+    expect(orderOf(t, find.byType(CardStack)), 2);
+  });
+
+  testWidgets('the width never changes between parts', (t) async {
+    await open(t);
+    final widths = <double>[t.getSize(find.byKey(const Key('cardTray'))).width];
+    for (final (part, key) in [
+      ('Hesaplar', 'accountsTray'),
+      ('Borçlar', 'debtsTray'),
+    ]) {
+      await t.tap(find.text(part));
+      await t.pumpAndSettle();
+      widths.add(t.getSize(find.byKey(Key(key))).width);
+    }
+    expect(widths.toSet(), hasLength(1), reason: '$widths');
+  });
+
+  testWidgets('a narrow web page keeps its width between parts', (t) async {
+    await open(t, size: const Size(1050, 900));
+    expect(find.byKey(const Key('sidePane')), findsNothing);
+    final widths = <double>[t.getSize(find.byType(CardsSection)).width];
+    for (final (part, type) in [
+      ('Hesaplar', AccountsSection),
+      ('Borçlar', DebtsSection),
+    ]) {
+      await t.tap(find.text(part));
+      await t.pumpAndSettle();
+      widths.add(t.getSize(find.byType(type)).width);
+    }
+    expect(widths.toSet(), hasLength(1), reason: '$widths');
+  });
+
+  testWidgets('Hesaplar: the total and Aktar right, the list left', (t) async {
+    await open(t);
+    await t.tap(find.text('Hesaplar'));
+    await t.pumpAndSettle();
+    expect(inPane('sidePane', find.text('Toplam bakiye')), findsOneWidget);
+    expect(inPane('sidePane', find.text('Aktar')), findsOneWidget);
+    expect(
+      inPane('sidePane', find.bySemanticsLabel('Hesap ekle')),
+      findsOneWidget,
+    );
+    expect(inPane('mainPane', find.text('Maaş hesabı')), findsOneWidget);
+  });
+
+  testWidgets('no cards: the empty state left, Kart ekle right', (t) async {
+    await open(t, wallet: testWallet());
+    expect(
+      inPane('mainPane', find.text('Henüz kart eklemedin.')),
+      findsOneWidget,
+    );
+    expect(
+      inPane('sidePane', find.bySemanticsLabel('Kart ekle')),
+      findsOneWidget,
+    );
+    expect(find.byType(CardStack), findsNothing);
+  });
+
+  testWidgets('resizing across 840 keeps the open card', (t) async {
+    await open(t);
+    await tapCard(t, 'bonus');
+    t.view.physicalSize = const Size(1000, 900);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sidePane')), findsNothing);
+    expect(panel('bonus'), findsOneWidget);
+    t.view.physicalSize = const Size(1280, 900);
+    await t.pumpAndSettle();
+    expect(panel('bonus'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('first card selected without a tap', (t) async {
@@ -102,7 +204,10 @@ void main() {
     await open(t);
     await t.tap(find.text('Hesaplar'));
     await t.pumpAndSettle();
-    expect(t.getSize(find.byType(AccountsSection)).width, 720);
+    expect(
+      t.getSize(find.byKey(const Key('accountsTray'))).width,
+      greaterThan(600),
+    );
     await t.tap(find.text('Maaş hesabı'));
     await t.pumpAndSettle();
     expect(t.getRect(find.byKey(const Key('sheet'))).right, 1268);
@@ -123,13 +228,13 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('one column below 760 of content', (t) async {
+  testWidgets('one column below 840 of content', (t) async {
     await open(t, size: const Size(900, 900));
     expect(find.text('Ayrıntı için bir karta dokun'), findsOneWidget);
     expect(panel('max'), findsNothing);
   });
 
-  for (final width in [720.0, 900.0, 1100.0]) {
+  for (final width in [720.0, 900.0, 1100.0, 1110.0, 1130.0, 1280.0]) {
     testWidgets('no overflow at $width with scale 1.6', (t) async {
       await open(
         t,

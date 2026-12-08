@@ -165,6 +165,38 @@ void main() {
       expect(find.text('Ödeme gir'), findsOneWidget);
     });
 
+    testWidgets('debts sit in a tray, each on an inner card', (t) async {
+      await pumpSection(t);
+      final tray = find.byKey(const Key('debtsTray'));
+      expect(t.widget<Tile>(tray).kind, TileKind.tray);
+      expect(
+        find.descendant(of: tray, matching: find.text('Kalan borç')),
+        findsOneWidget,
+      );
+      // Two loans and two debts.
+      expect(
+        find.descendant(of: tray, matching: find.byType(InnerCard)),
+        findsNWidgets(4),
+      );
+      expect(find.byType(MCard), findsNothing);
+    });
+
+    testWidgets('no debts: the empty state sits in a tray', (t) async {
+      await pumpSection(
+        t,
+        debts: const DebtsView(loans: [], debts: []),
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Takip ettiğin borç yok.'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Tile && w.kind == TileKind.tray,
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a long loan draws a bar; an archived payment says so', (
       t,
     ) async {
@@ -216,7 +248,11 @@ void main() {
 
     testWidgets('amounts sit at the right edge with short text', (t) async {
       await pumpSection(t, size: const Size(600, 900));
-      expect(t.getTopRight(find.text('₺55.200')).dx, closeTo(600 - 20 - 15, 1));
+      // The page's 20, the tray's 12, the card's 15.
+      expect(
+        t.getTopRight(find.text('₺55.200')).dx,
+        closeTo(600 - 20 - 12 - 15, 1),
+      );
     });
 
     testWidgets('no overflow on a small screen with large text', (t) async {

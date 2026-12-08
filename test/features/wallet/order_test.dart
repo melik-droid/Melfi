@@ -142,7 +142,7 @@ void main() {
 
   testWidgets('hidden amounts in the order rows', (t) async {
     await pump(t, prefs: const AppPrefs(hideAmounts: true));
-    expect(find.text('₺••• borç · ••4821'), findsOneWidget);
+    expect(find.text('₺*** borç · ••4821'), findsOneWidget);
   });
 
   testWidgets('no overflow at 320×640, text scale 1.6', (t) async {

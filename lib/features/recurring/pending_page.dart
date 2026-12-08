@@ -102,7 +102,7 @@ class _PendingState extends ConsumerState<_Pending> {
     final typed = _typed;
     final amount = typed == null ? m.amountKurus : typedKurus(typed);
     final hidden = typed == null && prefs.hideAmounts;
-    final display = hidden ? '₺•••' : typedText(typed ?? typedFrom(amount));
+    final display = hidden ? '₺***' : typedText(typed ?? typedFrom(amount));
     final name = m.note ?? '—';
 
     return SubmitOnEnter(
@@ -183,7 +183,7 @@ class _PendingState extends ConsumerState<_Pending> {
                       label: amount <= 0
                           ? 'Tutar gir'
                           : 'Onayla · '
-                                '${hidden ? '₺•••' : prefs.money(amount)}',
+                                '${hidden ? '₺***' : prefs.money(amount)}',
                       onPressed: _answered || amount <= 0
                           ? null
                           : () => _answer(

@@ -5,8 +5,9 @@ import '../../app/prefs.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'ledger_model.dart';
+import 'move_mark.dart';
 
-/// A single movement row: letter tile, title + meta/sub, and right-aligned
+/// A single movement row: category mark, title + meta/sub, and right-aligned
 /// amount.
 class MoveRow extends ConsumerWidget {
   const MoveRow({
@@ -42,7 +43,7 @@ class MoveRow extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
-            LetterTile(view.title),
+            MoveMark(category: view.category, kind: view.move.kind),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -114,25 +115,42 @@ class MoveRow extends ConsumerWidget {
 }
 
 /// Movement rows stacked inside a bordered card with 1 px dividers.
+///
+/// With an [identity], rows carrying a key open and close as they arrive and
+/// leave; a changed identity swaps the list at once.
 class MoveList extends StatelessWidget {
-  const MoveList(this.rows, {super.key});
+  const MoveList(this.rows, {super.key, this.identity, this.inner = false});
 
   final List<Widget> rows;
+  final Object? identity;
+
+  /// On an [InnerCard] inside a tray instead of its own card.
+  final bool inner;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return MCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-            row,
-          ],
-        ],
-      ),
+    Widget line(Widget row, bool first) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!first) Divider(height: 1, thickness: 1, color: c.line),
+        row,
+      ],
     );
+    final list = identity == null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [for (final (i, row) in rows.indexed) line(row, i == 0)],
+          )
+        : AnimatedRows<Widget>(
+            items: rows,
+            keyOf: (row) => row.key!,
+            identity: identity,
+            builder: (context, row, first) => line(row, first),
+          );
+    return inner
+        ? InnerCard(padding: EdgeInsets.zero, child: list)
+        : MCard(padding: EdgeInsets.zero, child: list);
   }
 }

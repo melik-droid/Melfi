@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,18 +9,20 @@ import '../features/ledger/ledger_model.dart';
 import '../features/ledger/month_picker.dart';
 import '../features/ledger/month_switcher.dart';
 import '../features/palette/command_palette.dart';
+import '../features/tab_reselect.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_ui.dart';
 import 'prefs.dart';
+import 'shortcuts.dart';
 
-/// The web layout's pages, in branch order, with the key that follows `G`.
-const List<(String path, String label, IconData icon, String key)> webPages = [
-  ('/', 'Özet', Lu.house, 'O'),
-  ('/hareketler', 'Hareketler', Lu.arrowLeftRight, 'H'),
-  ('/cuzdan', 'Cüzdan', Lu.wallet, 'C'),
-  ('/butce', 'Bütçe', Lu.chartPie, 'B'),
-  ('/tekrarlayanlar', 'Tekrarlayanlar', Lu.repeat, 'T'),
-  ('/ayarlar', 'Ayarlar', Lu.slidersHorizontal, 'A'),
+/// The web layout's pages, in branch order; the number keys follow it.
+const List<(String path, String label, IconData icon)> webPages = [
+  ('/', 'Özet', Lu.house),
+  ('/hareketler', 'Hareketler', Lu.arrowLeftRight),
+  ('/cuzdan', 'Cüzdan', Lu.wallet),
+  ('/butce', 'Bütçe', Lu.chartPie),
+  ('/tekrarlayanlar', 'Tekrarlayanlar', Lu.repeat),
+  ('/ayarlar', 'Ayarlar', Lu.slidersHorizontal),
 ];
 
 const int _walletPage = 2;
@@ -67,82 +70,191 @@ class WebSidebar extends ConsumerWidget {
     final urgent = ref.watch(
       walletProvider.select((w) => w.value?.hasUrgent ?? false),
     );
-    return Container(
-      key: const Key('sidebar'),
-      width: 220,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-      decoration: BoxDecoration(
-        color: c.card,
-        border: Border(right: BorderSide(color: c.line)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 18),
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/brand/mark-${dark ? 'dark' : 'light'}.png',
-                  width: 28,
-                  height: 28,
-                  excludeFromSemantics: true,
-                ),
-                const SizedBox(width: 9),
-                Flexible(
-                  child: Text(
-                    'Melfi',
-                    maxLines: 1,
-                    style: walletText(context, 18, weight: FontWeight.w600),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      child: Container(
+        key: const Key('sidebar'),
+        width: 220,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        decoration: BoxDecoration(
+          color: c.tray,
+          borderRadius: BorderRadius.circular(Radii.tile),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 18),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/brand/mark-${dark ? 'dark' : 'light'}.png',
+                    width: 28,
+                    height: 28,
+                    excludeFromSemantics: true,
                   ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                for (final (index, (_, label, icon, key)) in webPages.indexed)
-                  _SideItem(
-                    label: label,
-                    icon: icon,
-                    shortcut: 'G $key',
-                    selected: index == shell.currentIndex,
-                    dot: index == _walletPage && urgent,
-                    onTap: () => shell.goBranch(
-                      index,
-                      initialLocation: index == shell.currentIndex,
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      'Melfi',
+                      maxLines: 1,
+                      style: walletText(context, 18, weight: FontWeight.w600),
                     ),
                   ),
-              ],
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  _SidePages(
+                    selected: shell.currentIndex,
+                    items: [
+                      for (final (index, (_, label, icon)) in webPages.indexed)
+                        _SideItem(
+                          key: ValueKey('sideItem$index'),
+                          label: label,
+                          icon: icon,
+                          selected: index == shell.currentIndex,
+                          dot: index == _walletPage && urgent,
+                          onTap: () => selectTab(ref, shell, index),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            // The theme lives in Ayarlar > Görünüm, with Sistem.
+            _SideItem(
+              key: const Key('sideShortcuts'),
+              label: 'Kısayollar',
+              icon: Lu.keyboard,
+              selected: false,
+              dot: false,
+              onTap: () => showMelfiSheet<void>(context, shortcutsPage()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The page list, with one pill behind the selected page that slides to the
+/// next one chosen.
+class _SidePages extends StatefulWidget {
+  const _SidePages({required this.selected, required this.items});
+
+  final int selected;
+  final List<Widget> items;
+
+  @override
+  State<_SidePages> createState() => _SidePagesState();
+}
+
+class _SidePagesState extends State<_SidePages> {
+  final _stack = GlobalKey();
+  List<GlobalKey> _keys = const [];
+
+  /// Each item's place in the list, measured after layout.
+  List<Rect> _rects = const [];
+
+  /// The text size the items were last laid out at. When it changes the
+  /// pill jumps to the new measure instead of sliding from the old one.
+  TextScaler? _scale;
+  bool _jump = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scale = MediaQuery.textScalerOf(context);
+    if (_scale != null && scale != _scale) _jump = true;
+    _scale = scale;
+  }
+
+  void _measure(Duration _) {
+    if (!mounted) return;
+    final stack = _stack.currentContext?.findRenderObject() as RenderBox?;
+    if (stack == null) return;
+    final rects = [
+      for (final key in _keys)
+        if (key.currentContext?.findRenderObject() case final RenderBox box)
+          box.localToGlobal(Offset.zero, ancestor: stack) & box.size,
+    ];
+    if (!listEquals(rects, _rects)) {
+      setState(() => _rects = rects);
+    } else {
+      // The jump has landed: later moves slide again.
+      _jump = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_keys.length != widget.items.length) {
+      _keys = [for (final _ in widget.items) GlobalKey()];
+    }
+    WidgetsBinding.instance.addPostFrameCallback(_measure);
+    final c = context.colors;
+    final light = Theme.of(context).brightness == Brightness.light;
+    final rect = widget.selected < _rects.length
+        ? _rects[widget.selected]
+        : null;
+    return Stack(
+      key: _stack,
+      children: [
+        if (rect != null)
+          AnimatedPositioned(
+            key: const Key('sidePill'),
+            duration: context.reduceMotion || _jump
+                ? Duration.zero
+                : Motion.segment,
+            curve: Motion.curve,
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.inner,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: light
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x0F16171B),
+                          offset: Offset(0, 1),
+                          blurRadius: 2,
+                        ),
+                      ]
+                    : null,
+                border: light ? null : Border.all(color: c.tileLine),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          MSegmented<Brightness>(
-            semanticLabel: 'Tema',
-            segments: const [
-              MSegment(Brightness.light, 'Açık'),
-              MSegment(Brightness.dark, 'Koyu'),
-            ],
-            value: Theme.of(context).brightness,
-            onChanged: (next) => ref
-                .read(prefsProvider.notifier)
-                .setThemeMode(
-                  next == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
-                ),
-          ),
-        ],
-      ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, item) in widget.items.indexed)
+              // The gap sits outside the measured box, so the pill is as
+              // tall as the item.
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: KeyedSubtree(key: _keys[i], child: item),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
 
 class _SideItem extends StatelessWidget {
   const _SideItem({
+    super.key,
     required this.label,
     required this.icon,
-    required this.shortcut,
     required this.selected,
     required this.onTap,
     required this.dot,
@@ -150,7 +262,6 @@ class _SideItem extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final String shortcut;
   final bool selected;
   final VoidCallback onTap;
 
@@ -161,61 +272,50 @@ class _SideItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = selected ? c.accent : c.text;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: MergeSemantics(
-        child: Semantics(
-          selected: selected,
-          child: Pressable(
-            onTap: onTap,
-            haptic: selected ? null : Haptic.select,
-            borderRadius: BorderRadius.circular(Radii.field),
-            insetRing: true,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: selected ? c.accentSoft : null,
-                borderRadius: BorderRadius.circular(Radii.field),
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 19, color: color),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: walletText(
-                        context,
-                        14,
-                        weight: FontWeight.w500,
-                        color: color,
-                      ),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: Pressable(
+          onTap: onTap,
+          haptic: selected ? null : Haptic.select,
+          borderRadius: BorderRadius.circular(Radii.field),
+          insetRing: true,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.field),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 19, color: color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: walletText(
+                      context,
+                      14,
+                      weight: FontWeight.w500,
+                      color: color,
                     ),
                   ),
-                  if (dot)
-                    Container(
-                      key: const Key('walletDot'),
-                      width: 8,
-                      height: 8,
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: c.dangerBar,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ExcludeSemantics(
-                    child: Text(
-                      shortcut,
-                      maxLines: 1,
-                      style: walletText(context, 11, color: c.muted),
+                ),
+                if (dot)
+                  Container(
+                    key: const Key('walletDot'),
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: c.dangerBar,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -232,7 +332,7 @@ class WebTopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (path, label, _, _) = webPages[index];
+    final (path, label, _) = webPages[index];
     final hidden = ref.watch(prefsProvider.select((p) => p.hideAmounts));
     final viewed = ref.watch(viewedMonthProvider);
     final (:first, :last) = ref.watch(monthRangeProvider);
@@ -342,7 +442,7 @@ class _PaletteField extends StatelessWidget {
               style: walletText(context, 13, color: c.muted),
             ),
             const SizedBox(width: 24),
-            Text('⌘K', style: walletText(context, 11, color: c.muted)),
+            KeyCaps(paletteKeys),
           ],
         ),
       ),
@@ -384,14 +484,7 @@ class _AddExpense extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              'N',
-              style: walletText(
-                context,
-                11,
-                color: c.onAccent.withValues(alpha: 0.75),
-              ),
-            ),
+            const KeyCap('N', onAccent: true),
           ],
         ),
       ),

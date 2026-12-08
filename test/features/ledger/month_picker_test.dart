@@ -384,7 +384,7 @@ void main() {
     expect(find.text('Yıl gideri'), findsNothing);
   });
 
-  testWidgets('hidden amounts show •••', (t) async {
+  testWidgets('hidden amounts show ***', (t) async {
     await withSemantics(t, () async {
       await openPicker(
         t,
@@ -398,18 +398,18 @@ void main() {
         },
       );
 
-      // Cells with totals show •••, empty months show —.
-      expect(find.text('•••'), findsNWidgets(2));
+      // Cells with totals show ***, empty months show —.
+      expect(find.text('***'), findsNWidgets(2));
       expect(find.text('12,4 B'), findsNothing);
       expect(find.text('3 B'), findsNothing);
 
       // Year panel values hide all digits.
-      expect(find.text('₺•••'), findsNWidgets(3));
+      expect(find.text('₺***'), findsNWidgets(3));
       expect(find.text('₺84.000'), findsNothing);
 
       // Cell semantics also hides digits.
-      expect(find.bySemanticsLabel('Eylül 2026, gider ₺•••'), findsOneWidget);
-      expect(find.bySemanticsLabel('Kasım 2026, gider ₺•••'), findsOneWidget);
+      expect(find.bySemanticsLabel('Eylül 2026, gider ₺***'), findsOneWidget);
+      expect(find.bySemanticsLabel('Kasım 2026, gider ₺***'), findsOneWidget);
     });
   });
 

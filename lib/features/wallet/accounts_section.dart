@@ -24,7 +24,10 @@ String? accountSub(AccountView v, AppPrefs prefs) {
 
 /// The Hesaplar part of Cüzdan: total balance and the account list.
 class AccountsSection extends ConsumerWidget {
-  const AccountsSection({super.key});
+  const AccountsSection({super.key, this.pane});
+
+  /// The web pane this draws, or the whole part when stacked.
+  final WalletPane? pane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,48 +38,69 @@ class AccountsSection extends ConsumerWidget {
     final total = wallet.totalBalance;
     final canTransfer = wallet.accounts.length >= 2;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final head = Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Figure(
-                  label: 'Toplam bakiye',
-                  value: prefs.money(total),
-                  size: 32,
-                  color: total < 0 ? c.danger : null,
-                ),
-              ),
-              if (canTransfer) ...[
-                const SizedBox(width: 12),
-                MButton(
-                  label: 'Aktar',
-                  icon: Lu.arrowLeftRight,
-                  kind: MButtonKind.outline,
-                  expand: false,
-                  onPressed: () => openTransfer(context),
-                ),
-              ],
-            ],
+        Expanded(
+          child: Figure(
+            label: 'Toplam bakiye',
+            value: prefs.money(total),
+            size: 32,
+            color: total < 0 ? c.danger : null,
           ),
         ),
-        const SizedBox(height: 12),
-        MCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, v) in wallet.accounts.indexed) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-                _AccountRow(v),
-              ],
-            ],
+        if (canTransfer) ...[
+          const SizedBox(width: 12),
+          MButton(
+            label: 'Aktar',
+            icon: Lu.arrowLeftRight,
+            kind: MButtonKind.outline,
+            expand: false,
+            onPressed: () => openTransfer(context),
           ),
-        ),
+        ],
       ],
+    );
+    final list = InnerCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (i, v) in wallet.accounts.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+            _AccountRow(v),
+          ],
+        ],
+      ),
+    );
+    if (pane == WalletPane.side) {
+      return Tile(key: const Key('accountsTotal'), order: 1, child: head);
+    }
+    if (pane == WalletPane.main) {
+      return Tile(
+        key: const Key('accountsTray'),
+        kind: TileKind.tray,
+        order: 0,
+        padding: const EdgeInsets.all(12),
+        child: list,
+      );
+    }
+
+    return Tile(
+      key: const Key('accountsTray'),
+      kind: TileKind.tray,
+      order: 0,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: head,
+          ),
+          const SizedBox(height: 12),
+          list,
+        ],
+      ),
     );
   }
 }

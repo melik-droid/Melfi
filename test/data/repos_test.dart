@@ -87,6 +87,7 @@ void main() {
       ),
       'correctDebt': () => cards.correctDebt(c, 100),
       'reorder': () => cards.reorder([c]),
+      'restoreOrder': () => cards.restoreOrder({c: 3}, CardSort.manual),
       'resetOrder': () => cards.resetOrder(),
       'archive': () => cards.archive(c),
       'restore': () async => cards.restore(await card(c)),
@@ -188,6 +189,19 @@ void main() {
     expect((await card(b)).sortOrder, 0);
     expect((await card(a)).sortOrder, 1);
     expect((await db.readSettings())[cardSortKey], 'manual');
+  });
+
+  test('restoreOrder puts back the sort orders and the sort kind', () async {
+    final a = await addCard('A');
+    final b = await addCard('B');
+    final before = {a: (await card(a)).sortOrder, b: (await card(b)).sortOrder};
+    await setCardSort(db, CardSort.debt);
+    await cards.reorder([b, a]);
+    expect((await db.readSettings())[cardSortKey], 'manual');
+    await cards.restoreOrder(before, CardSort.debt);
+    expect((await card(a)).sortOrder, before[a]);
+    expect((await card(b)).sortOrder, before[b]);
+    expect((await db.readSettings())[cardSortKey], 'debt');
   });
 
   test('resetOrder follows creation order', () async {

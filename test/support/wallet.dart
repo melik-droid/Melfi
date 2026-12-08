@@ -39,6 +39,7 @@ CardRow cardRow(
   String bank = 'İş Bankası',
   String? last4 = '4821',
   int theme = 0,
+  int? pattern,
   int debt = 0,
   int limit = 6000000,
   int cut = 25,
@@ -53,6 +54,7 @@ CardRow cardRow(
   bankName: bank,
   last4: last4,
   theme: theme,
+  pattern: pattern,
   limitKurus: limit,
   openingDebtKurus: debt,
   openingAt: _t0,
@@ -149,11 +151,13 @@ class FakeCards implements CardsRepo {
     required String bankName,
     String? last4,
     required int theme,
+    int? pattern,
     required int limitKurus,
     required int debtKurus,
     required int statementDay,
     required int dueDay,
   }) async {
+    lastPattern = pattern;
     calls.add(
       'add $name|$bankName|$last4|$theme|$limitKurus|$debtKurus|'
       '$statementDay|$dueDay',
@@ -169,13 +173,20 @@ class FakeCards implements CardsRepo {
     required String bankName,
     String? last4,
     required int theme,
+    int? pattern,
     required int limitKurus,
     required int statementDay,
     required int dueDay,
-  }) async => calls.add(
-    'update $id $name|$bankName|$last4|$theme|$limitKurus|'
-    '$statementDay|$dueDay',
-  );
+  }) async {
+    lastPattern = pattern;
+    calls.add(
+      'update $id $name|$bankName|$last4|$theme|$limitKurus|'
+      '$statementDay|$dueDay',
+    );
+  }
+
+  /// The pattern the last add or update saved.
+  int? lastPattern;
 
   @override
   Future<void> correctDebt(String id, int debtKurus) async =>
@@ -195,9 +206,26 @@ class FakeCards implements CardsRepo {
   @override
   Future<void> remove(String id) async => calls.add('remove $id');
 
+  /// Makes a reorder fail.
+  bool failReorder = false;
+
   @override
-  Future<void> reorder(List<String> ids) async =>
-      calls.add('reorder ${ids.join(',')}');
+  Future<void> reorder(List<String> ids) async {
+    await delay?.call();
+    if (failReorder) throw StateError('reorder failed');
+    calls.add('reorder ${ids.join(',')}');
+  }
+
+  @override
+  Future<void> restoreOrder(Map<String, int> sortOrders, CardSort sort) async {
+    final orders = [
+      for (final e
+          in sortOrders.entries.toList()
+            ..sort((a, b) => a.key.compareTo(b.key)))
+        '${e.key}:${e.value}',
+    ];
+    calls.add('restoreOrder ${orders.join(',')} ${sort.name}');
+  }
 
   @override
   Future<void> resetOrder() async => calls.add('resetOrder');

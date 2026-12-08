@@ -357,7 +357,7 @@ class _CardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skin = cardSkins[card.card.theme.clamp(0, cardSkins.length - 1)];
+    final skin = skinOf(card.card.theme);
     final last4 = card.card.last4;
     return _PaymentTileFrame(
       name: card.card.name,

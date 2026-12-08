@@ -1,0 +1,56 @@
+import 'package:drift_dev/api/migrations_native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/data/db/database.dart';
+
+import '../generated_migrations/schema.dart';
+
+void main() {
+  late SchemaVerifier verifier;
+
+  setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
+
+  test('v1 upgrades to v2 keeping cards and what points at them', () async {
+    final schema = await verifier.schemaAt(1);
+    final raw = schema.rawDatabase;
+    raw.execute(
+      "INSERT INTO cards (id, name, bank_name, last4, theme, limit_kurus, "
+      "opening_debt_kurus, opening_at, statement_day, due_day, sort_order, "
+      "created_at, updated_at) VALUES ('c1', 'Max', 'İş', '1234', 3, 500000, "
+      "1000, 1764000000, 10, 20, 0, 1764000000, 1764000000)",
+    );
+    raw.execute(
+      "INSERT INTO card_statements (id, card_id, cut_date, amount_kurus, "
+      "created_at, updated_at) VALUES ('s1', 'c1', '2026-11-10', 4200, "
+      "1764000000, 1764000000)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 2);
+
+    final card = await db.select(db.cards).getSingle();
+    expect(card.id, 'c1');
+    expect(card.theme, 3);
+    expect(card.pattern, isNull);
+    expect(await db.select(db.cardStatements).get(), hasLength(1));
+    final broken = await db.customSelect('PRAGMA foreign_key_check').get();
+    expect(broken, isEmpty);
+  });
+
+  test('v2 takes more colours and a pattern, within bounds', () async {
+    final schema = await verifier.schemaAt(1);
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 2);
+    Future<void> card(String id, int theme, int? pattern) => db.customStatement(
+      "INSERT INTO cards (id, name, bank_name, theme, pattern, limit_kurus, "
+      "opening_debt_kurus, opening_at, statement_day, due_day, created_at, "
+      "updated_at) VALUES (?, 'K', 'B', ?, ?, 100, 0, 0, 1, 1, 0, 0)",
+      [id, theme, pattern],
+    );
+    await card('a', 20, 9);
+    await card('b', 63, null);
+    await expectLater(card('c', 64, null), throwsA(anything));
+    await expectLater(card('d', 0, 64), throwsA(anything));
+    await expectLater(card('e', -1, null), throwsA(anything));
+  });
+}

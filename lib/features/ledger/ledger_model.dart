@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/prefs.dart';
@@ -126,45 +128,96 @@ MoveView moveView(Movement m, LedgerLookup l) {
   );
 }
 
-/// Everything a month view needs: shown movements, totals, previous month and
-/// daily expense bars.
+/// The previous month as far as this one has gone: up to [day], or the whole
+/// month when [day] is null (a month that is over).
+class MonthCompare {
+  const MonthCompare({
+    required this.month,
+    required this.day,
+    required this.previous,
+  });
+
+  final YearMonth month;
+  final int? day;
+  final MonthTotals previous;
+}
+
+/// `Ekim'in 28'ine göre`, or `Ekim'e göre` for a whole month.
+String compareLabel(MonthCompare c) {
+  final day = c.day;
+  return day == null
+      ? '${monthDative(c.month.month)} göre'
+      : '${monthGenitive(c.month.month)} ${dayDative(day)} göre';
+}
+
+/// Everything a month view needs: shown movements, totals, the comparison
+/// with the month before, and the series the chart draws.
 class MonthLedger {
   const MonthLedger({
     required this.month,
     required this.moves,
     required this.totals,
-    required this.previous,
-    required this.hasEarlier,
     required this.daily,
+    this.compare,
+    this.cumulative = const [],
+    this.previousCumulative = const [],
   });
 
   final YearMonth month;
   final List<MoveView> moves;
   final MonthTotals totals;
-  final MonthTotals previous;
-  final bool hasEarlier;
   final List<int> daily;
+
+  /// Null when the previous month shows nothing, or for a month to come.
+  final MonthCompare? compare;
+
+  /// Income less expense so far, by day: up to today in the current month.
+  final List<int> cumulative;
+
+  /// The same for the whole previous month.
+  final List<int> previousCumulative;
 }
 
 /// Filters [moves] by [isShown], sorts newest first, and summarises [month].
 MonthLedger buildMonth({
   required YearMonth month,
   required List<Movement> moves,
-  required Map<YearMonth, MonthTotals> totals,
   required LedgerLookup lookup,
   required DateTime today,
+  List<Movement> previousMoves = const [],
 }) {
   final shown = [
     for (final m in moves)
       if (isShown(m, today)) m,
   ]..sort(compareMoves);
+  final before = month + -1;
+  final shownBefore = [
+    for (final m in previousMoves)
+      if (isShown(m, today) && before.contains(m.date)) m,
+  ];
+  final current = YearMonth.of(today);
+  final dayCount = month == current
+      ? today.day
+      : (month < current ? month.days : 0);
+  final daily = dailyExpense(shown, month);
+  final compareDay = month == current ? math.min(today.day, before.days) : null;
+  final compare = shownBefore.isEmpty || month > current
+      ? null
+      : MonthCompare(
+          month: before,
+          day: compareDay,
+          previous: compareDay == null
+              ? totalsOf(shownBefore)
+              : totalsUpTo(shownBefore, compareDay),
+        );
   return MonthLedger(
     month: month,
     moves: [for (final m in shown) moveView(m, lookup)],
     totals: totalsOf(shown),
-    previous: totals[month + -1] ?? const MonthTotals(),
-    hasEarlier: totals.keys.any((k) => k < month),
-    daily: dailyExpense(shown, month),
+    daily: daily,
+    compare: compare,
+    cumulative: cumulativeOf(shown, month, days: dayCount),
+    previousCumulative: cumulativeOf(shownBefore, before),
   );
 }
 
@@ -285,20 +338,22 @@ final monthMovesProvider = StreamProvider.family<List<Movement>, YearMonth>(
 final monthLedgerProvider = Provider.family<AsyncValue<MonthLedger>, YearMonth>(
   (ref, month) {
     final moves = ref.watch(monthMovesProvider(month));
-    final totals = ref.watch(monthTotalsProvider);
+    final before = ref.watch(monthMovesProvider(month + -1));
     final lookup = ref.watch(lookupProvider);
-    for (final AsyncValue<Object?> p in [moves, totals, lookup]) {
+    for (final AsyncValue<Object?> p in [moves, before, lookup]) {
       if (p.hasError) return AsyncError(p.error!, p.stackTrace!);
     }
     final m = moves.value;
-    final t = totals.value;
     final l = lookup.value;
-    if (m == null || t == null || l == null) return const AsyncLoading();
+    final b = before.value;
+    if (m == null || b == null || l == null) {
+      return const AsyncLoading();
+    }
     return AsyncData(
       buildMonth(
         month: month,
         moves: m,
-        totals: t,
+        previousMoves: b,
         lookup: l,
         today: ref.watch(todayProvider),
       ),
@@ -349,7 +404,12 @@ final monthRangeProvider = Provider<({YearMonth first, YearMonth last})>((ref) {
 /// The month the user picked, or `null` to follow the current calendar month.
 class SelectedMonth extends Notifier<YearMonth?> {
   @override
-  YearMonth? build() => null;
+  YearMonth? build() {
+    // Keeps the month totals read, so [show] knows the range when it is
+    // asked.
+    ref.listen(monthRangeProvider, (_, _) {});
+    return null;
+  }
 
   void show(YearMonth m) {
     final (:first, :last) = ref.read(monthRangeProvider);

@@ -810,6 +810,17 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _patternMeta = const VerificationMeta(
+    'pattern',
+  );
+  @override
+  late final GeneratedColumn<int> pattern = GeneratedColumn<int>(
+    'pattern',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _limitKurusMeta = const VerificationMeta(
     'limitKurus',
   );
@@ -896,6 +907,7 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
     bankName,
     last4,
     theme,
+    pattern,
     limitKurus,
     openingDebtKurus,
     openingAt,
@@ -970,6 +982,12 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
       );
     } else if (isInserting) {
       context.missing(_themeMeta);
+    }
+    if (data.containsKey('pattern')) {
+      context.handle(
+        _patternMeta,
+        pattern.isAcceptableOrUnknown(data['pattern']!, _patternMeta),
+      );
     }
     if (data.containsKey('limit_kurus')) {
       context.handle(
@@ -1070,6 +1088,10 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
         DriftSqlType.int,
         data['${effectivePrefix}theme'],
       )!,
+      pattern: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pattern'],
+      ),
       limitKurus: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}limit_kurus'],
@@ -1116,8 +1138,12 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   final String bankName;
   final String? last4;
 
-  /// Card face colour, 0–5.
+  /// Card face colour, an index into the app's colour list.
   final int theme;
+
+  /// Card face pattern, an index into the app's pattern list; null means the
+  /// one the card's id picks (schema 1 cards).
+  final int? pattern;
   final int limitKurus;
 
   /// The debt at [openingAt]; older records do not change it.
@@ -1136,6 +1162,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     required this.bankName,
     this.last4,
     required this.theme,
+    this.pattern,
     required this.limitKurus,
     required this.openingDebtKurus,
     required this.openingAt,
@@ -1159,6 +1186,9 @@ class CardRow extends DataClass implements Insertable<CardRow> {
       map['last4'] = Variable<String>(last4);
     }
     map['theme'] = Variable<int>(theme);
+    if (!nullToAbsent || pattern != null) {
+      map['pattern'] = Variable<int>(pattern);
+    }
     map['limit_kurus'] = Variable<int>(limitKurus);
     map['opening_debt_kurus'] = Variable<int>(openingDebtKurus);
     map['opening_at'] = Variable<DateTime>(openingAt);
@@ -1185,6 +1215,9 @@ class CardRow extends DataClass implements Insertable<CardRow> {
           ? const Value.absent()
           : Value(last4),
       theme: Value(theme),
+      pattern: pattern == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pattern),
       limitKurus: Value(limitKurus),
       openingDebtKurus: Value(openingDebtKurus),
       openingAt: Value(openingAt),
@@ -1211,6 +1244,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
       bankName: serializer.fromJson<String>(json['bankName']),
       last4: serializer.fromJson<String?>(json['last4']),
       theme: serializer.fromJson<int>(json['theme']),
+      pattern: serializer.fromJson<int?>(json['pattern']),
       limitKurus: serializer.fromJson<int>(json['limitKurus']),
       openingDebtKurus: serializer.fromJson<int>(json['openingDebtKurus']),
       openingAt: serializer.fromJson<DateTime>(json['openingAt']),
@@ -1232,6 +1266,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
       'bankName': serializer.toJson<String>(bankName),
       'last4': serializer.toJson<String?>(last4),
       'theme': serializer.toJson<int>(theme),
+      'pattern': serializer.toJson<int?>(pattern),
       'limitKurus': serializer.toJson<int>(limitKurus),
       'openingDebtKurus': serializer.toJson<int>(openingDebtKurus),
       'openingAt': serializer.toJson<DateTime>(openingAt),
@@ -1251,6 +1286,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     String? bankName,
     Value<String?> last4 = const Value.absent(),
     int? theme,
+    Value<int?> pattern = const Value.absent(),
     int? limitKurus,
     int? openingDebtKurus,
     DateTime? openingAt,
@@ -1267,6 +1303,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     bankName: bankName ?? this.bankName,
     last4: last4.present ? last4.value : this.last4,
     theme: theme ?? this.theme,
+    pattern: pattern.present ? pattern.value : this.pattern,
     limitKurus: limitKurus ?? this.limitKurus,
     openingDebtKurus: openingDebtKurus ?? this.openingDebtKurus,
     openingAt: openingAt ?? this.openingAt,
@@ -1285,6 +1322,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
       bankName: data.bankName.present ? data.bankName.value : this.bankName,
       last4: data.last4.present ? data.last4.value : this.last4,
       theme: data.theme.present ? data.theme.value : this.theme,
+      pattern: data.pattern.present ? data.pattern.value : this.pattern,
       limitKurus: data.limitKurus.present
           ? data.limitKurus.value
           : this.limitKurus,
@@ -1314,6 +1352,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
           ..write('bankName: $bankName, ')
           ..write('last4: $last4, ')
           ..write('theme: $theme, ')
+          ..write('pattern: $pattern, ')
           ..write('limitKurus: $limitKurus, ')
           ..write('openingDebtKurus: $openingDebtKurus, ')
           ..write('openingAt: $openingAt, ')
@@ -1335,6 +1374,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     bankName,
     last4,
     theme,
+    pattern,
     limitKurus,
     openingDebtKurus,
     openingAt,
@@ -1355,6 +1395,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
           other.bankName == this.bankName &&
           other.last4 == this.last4 &&
           other.theme == this.theme &&
+          other.pattern == this.pattern &&
           other.limitKurus == this.limitKurus &&
           other.openingDebtKurus == this.openingDebtKurus &&
           other.openingAt == this.openingAt &&
@@ -1373,6 +1414,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   final Value<String> bankName;
   final Value<String?> last4;
   final Value<int> theme;
+  final Value<int?> pattern;
   final Value<int> limitKurus;
   final Value<int> openingDebtKurus;
   final Value<DateTime> openingAt;
@@ -1390,6 +1432,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     this.bankName = const Value.absent(),
     this.last4 = const Value.absent(),
     this.theme = const Value.absent(),
+    this.pattern = const Value.absent(),
     this.limitKurus = const Value.absent(),
     this.openingDebtKurus = const Value.absent(),
     this.openingAt = const Value.absent(),
@@ -1408,6 +1451,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     required String bankName,
     this.last4 = const Value.absent(),
     required int theme,
+    this.pattern = const Value.absent(),
     required int limitKurus,
     required int openingDebtKurus,
     required DateTime openingAt,
@@ -1435,6 +1479,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     Expression<String>? bankName,
     Expression<String>? last4,
     Expression<int>? theme,
+    Expression<int>? pattern,
     Expression<int>? limitKurus,
     Expression<int>? openingDebtKurus,
     Expression<DateTime>? openingAt,
@@ -1453,6 +1498,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
       if (bankName != null) 'bank_name': bankName,
       if (last4 != null) 'last4': last4,
       if (theme != null) 'theme': theme,
+      if (pattern != null) 'pattern': pattern,
       if (limitKurus != null) 'limit_kurus': limitKurus,
       if (openingDebtKurus != null) 'opening_debt_kurus': openingDebtKurus,
       if (openingAt != null) 'opening_at': openingAt,
@@ -1473,6 +1519,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     Value<String>? bankName,
     Value<String?>? last4,
     Value<int>? theme,
+    Value<int?>? pattern,
     Value<int>? limitKurus,
     Value<int>? openingDebtKurus,
     Value<DateTime>? openingAt,
@@ -1491,6 +1538,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
       bankName: bankName ?? this.bankName,
       last4: last4 ?? this.last4,
       theme: theme ?? this.theme,
+      pattern: pattern ?? this.pattern,
       limitKurus: limitKurus ?? this.limitKurus,
       openingDebtKurus: openingDebtKurus ?? this.openingDebtKurus,
       openingAt: openingAt ?? this.openingAt,
@@ -1528,6 +1576,9 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     }
     if (theme.present) {
       map['theme'] = Variable<int>(theme.value);
+    }
+    if (pattern.present) {
+      map['pattern'] = Variable<int>(pattern.value);
     }
     if (limitKurus.present) {
       map['limit_kurus'] = Variable<int>(limitKurus.value);
@@ -1567,6 +1618,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
           ..write('bankName: $bankName, ')
           ..write('last4: $last4, ')
           ..write('theme: $theme, ')
+          ..write('pattern: $pattern, ')
           ..write('limitKurus: $limitKurus, ')
           ..write('openingDebtKurus: $openingDebtKurus, ')
           ..write('openingAt: $openingAt, ')
@@ -8338,6 +8390,7 @@ typedef $$CardsTableCreateCompanionBuilder = CardsCompanion Function({
   required String bankName,
   Value<String?> last4,
   required int theme,
+  Value<int?> pattern,
   required int limitKurus,
   required int openingDebtKurus,
   required DateTime openingAt,
@@ -8356,6 +8409,7 @@ typedef $$CardsTableUpdateCompanionBuilder = CardsCompanion Function({
   Value<String> bankName,
   Value<String?> last4,
   Value<int> theme,
+  Value<int?> pattern,
   Value<int> limitKurus,
   Value<int> openingDebtKurus,
   Value<DateTime> openingAt,
@@ -8514,6 +8568,11 @@ class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
 
   ColumnFilters<int> get theme => $composableBuilder(
     column: $table.theme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pattern => $composableBuilder(
+    column: $table.pattern,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8727,6 +8786,11 @@ class $$CardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get limitKurus => $composableBuilder(
     column: $table.limitKurus,
     builder: (column) => ColumnOrderings(column),
@@ -8795,6 +8859,9 @@ class $$CardsTableAnnotationComposer
 
   GeneratedColumn<int> get theme =>
       $composableBuilder(column: $table.theme, builder: (column) => column);
+
+  GeneratedColumn<int> get pattern =>
+      $composableBuilder(column: $table.pattern, builder: (column) => column);
 
   GeneratedColumn<int> get limitKurus => $composableBuilder(
     column: $table.limitKurus,
@@ -8994,6 +9061,7 @@ class $$CardsTableTableManager
                 Value<String> bankName = const Value.absent(),
                 Value<String?> last4 = const Value.absent(),
                 Value<int> theme = const Value.absent(),
+                Value<int?> pattern = const Value.absent(),
                 Value<int> limitKurus = const Value.absent(),
                 Value<int> openingDebtKurus = const Value.absent(),
                 Value<DateTime> openingAt = const Value.absent(),
@@ -9011,6 +9079,7 @@ class $$CardsTableTableManager
                 bankName: bankName,
                 last4: last4,
                 theme: theme,
+                pattern: pattern,
                 limitKurus: limitKurus,
                 openingDebtKurus: openingDebtKurus,
                 openingAt: openingAt,
@@ -9030,6 +9099,7 @@ class $$CardsTableTableManager
                 required String bankName,
                 Value<String?> last4 = const Value.absent(),
                 required int theme,
+                Value<int?> pattern = const Value.absent(),
                 required int limitKurus,
                 required int openingDebtKurus,
                 required DateTime openingAt,
@@ -9047,6 +9117,7 @@ class $$CardsTableTableManager
                 bankName: bankName,
                 last4: last4,
                 theme: theme,
+                pattern: pattern,
                 limitKurus: limitKurus,
                 openingDebtKurus: openingDebtKurus,
                 openingAt: openingAt,
