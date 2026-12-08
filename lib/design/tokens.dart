@@ -212,7 +212,7 @@ abstract final class Motion {
   /// How far an arriving sheet page slides.
   static const double pageShift = 28;
 
-  // The intro: tiles arriving when a page opens (motion.md, "Canlılık").
+  // The intro: tiles arriving when a page opens (motion.md, "Liveliness").
 
   /// A tile settling into place, overshooting a little.
   static const Curve spring = SpringCurve();
