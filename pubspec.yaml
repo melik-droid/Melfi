@@ -1,5 +1,5 @@
 name: melfi
-description: "Melfi — gelir ve gider takibi."
+description: "Melfi — income and expense tracking."
 publish_to: 'none'
 version: 1.0.0+1
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drift'in web'de çalışması için gereken sqlite3.wasm ve drift_worker.js dosyalarını
-# pubspec.lock'taki sürümlerle eşleşecek şekilde web/ klasörüne indirir.
+# Downloads the sqlite3.wasm and drift_worker.js that Drift needs on the web into
+# web/, at the versions pubspec.lock names.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,4 +17,4 @@ curl -fL -o web/sqlite3.wasm \
 curl -fL -o web/drift_worker.js \
   "https://github.com/simolus3/drift/releases/download/drift-${DRIFT_VERSION}/drift_worker.js"
 
-echo "Tamam: web/sqlite3.wasm ve web/drift_worker.js hazır."
+echo "Done: web/sqlite3.wasm and web/drift_worker.js are ready."
