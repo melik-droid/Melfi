@@ -4,6 +4,8 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
 First release of the rewritten app.
 
 ### Added
