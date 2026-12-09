@@ -7,49 +7,64 @@ import { phoneFrame } from './phone.js';
 
 const html = htm.bind(h);
 
+
+const logo = (V) => html`<div style="display: flex; align-items: center; gap: 10px">
+  <svg width="30" height="30" viewBox="7.5 8 241 241" aria-hidden="true"><path fill="#2D5BE3" d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg>
+  <span class="hide-s" style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em">melfi</span>
+</div>`;
+
+const lang = (V) => html`<div role="group" aria-label="Dil / Language" style="position: relative; display: flex; background: #F3F4F6; border-radius: 11px; padding: 2px">
+  <div style="position: absolute; top: 2px; left: 2px; width: 34px; height: 32px; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgba(22,23,27,0.10), 0 0 0 1px rgba(22,23,27,0.04); transform: translateX(${V.isTr ? '0px' : '34px'}); transition: transform 300ms cubic-bezier(.32,.72,0,1)"></div>
+  <button class="press" onClick=${V.setTr} aria-pressed=${V.isTr} aria-label="Türkçe" lang="tr" style=${`position: relative; border: 0; background: transparent; border-radius: 9px; width: 34px; height: 32px; padding: 0; font: 600 12px Geist, sans-serif; letter-spacing: 0.03em; cursor: pointer; color: ${V.isTr ? '#16171B' : '#62656D'}; transition: color 200ms`}>TR</button>
+  <button class="press" onClick=${V.setEn} aria-pressed=${V.isEn} aria-label="English" lang="en" style=${`position: relative; border: 0; background: transparent; border-radius: 9px; width: 34px; height: 32px; padding: 0; font: 600 12px Geist, sans-serif; letter-spacing: 0.03em; cursor: pointer; color: ${V.isEn ? '#16171B' : '#62656D'}; transition: color 200ms`}>EN</button>
+</div>`;
+
+const gh = () => html`<a class="wide" href="https://github.com/melik-droid/Melfi" style="color: #62656D; font-size: 14px; font-weight: 500">GitHub</a>`;
+const cta = (V) => html`<a class="press" href="https://app.melfi.melik.dev" style="display: inline-flex; align-items: center; height: 36px; box-sizing: border-box; background: #2D5BE3; color: #fff; border-radius: 12px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap">${V.t.open}</a>`;
+
+const strip = (V, edge) => html`<div style=${`overflow: hidden; max-height: ${V.stripH}px; opacity: ${V.stripOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms`}>
+  <div style=${edge}>
+    <div style="max-width: 1120px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 16px">
+      <span style="flex: none; min-width: 84px; font: 500 12px 'Geist Mono', monospace; color: #62656D">${V.stripDay}</span>
+      <div aria-hidden="true" style="flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 3px; height: 28px">
+        ${V.stripBars.map((b) => html`<div style=${`flex: 1; height: ${b.h}px; background: ${b.c}; border-radius: 2px; transition: background 200ms`}></div>`)}
+      </div>
+      <div style="flex: none; display: flex; align-items: baseline; gap: 6px; font-weight: 600; letter-spacing: -0.02em">
+        <span class="wide" style="font-size: 12px; font-weight: 500; letter-spacing: 0; color: #62656D">${V.t.left}</span>
+        <span style="font-size: 12px; color: #62656D">${V.stripEst}</span>
+        <span style="display: inline-flex; align-items: baseline; font-size: 20px">
+          <span>₺</span>
+          <span style="display: inline-flex; flex-direction: row-reverse; line-height: 1">
+            ${V.stripDigits.map((g) => (g.d ? html`<span style="display: inline-block; width: 0.62em; height: 1em; overflow: hidden; text-align: center"><span style=${`display: block; white-space: pre; line-height: 1em; transform: translateY(${g.y}); transition: transform ${V.rollMs}ms cubic-bezier(.45,0,.1,1) ${g.delay}ms`}>${V.stackTxt}</span></span>` : html`<span>${g.ch}</span>`))}
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>`;
+
+// Flat bar at the top of the page; it turns into a floating pill once the page is scrolled.
+const header = (V) => {
+  const pill = V.navPill, ms = V.navMs, ease = 'cubic-bezier(.3,.75,.1,1)';
+  const tr = (props) => props.map((p) => p + ' ' + ms + 'ms ' + ease).join(', ');
+  return html`<header style="position: sticky; top: 0; z-index: 20; height: 0">
+    <div style=${`position: absolute; left: 0; right: 0; top: 0; padding: ${pill ? '12px 16px 0' : '0 0 0'}; pointer-events: none; transition: ${tr(['padding'])}`}>
+      <div style=${`pointer-events: auto; max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; box-sizing: border-box; border: 1px solid ${pill ? '#E4E5E9' : 'transparent'}; border-radius: ${pill ? 22 : 0}px; background: ${pill ? 'rgba(255,255,255,0.96)' : 'rgba(252,252,253,0)'}; box-shadow: ${pill ? '0 12px 30px -18px rgba(22,23,27,0.35)' : '0 0 0 rgba(22,23,27,0)'}; backdrop-filter: blur(${pill ? 14 : 0}px); -webkit-backdrop-filter: blur(${pill ? 14 : 0}px); overflow: hidden; transition: ${tr(['max-width', 'border-color', 'border-radius', 'background', 'box-shadow', 'backdrop-filter'])}`}>
+        <div style=${`display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: ${pill ? '7px 7px 7px 16px' : '14px 24px'}; transition: ${tr(['padding'])}`}>
+          ${logo(V)}
+          <div style="display: flex; align-items: center; gap: 14px">${gh()}${lang(V)}${cta(V)}</div>
+        </div>
+        ${strip(V, 'border-top: 1px solid #E4E5E9')}
+      </div>
+    </div>
+  </header>
+  <div aria-hidden="true" style="height: 74px"></div>`;
+};
+
 // The page as markup. `V` is what Page.renderVals() returns.
 export const view = (V) => html`<div style="font-family: Geist, system-ui, sans-serif; color: #16171B; background: #FCFCFD; font-variant-numeric: tabular-nums; overflow-x: clip">
 
-<header style="position: sticky; top: 0; z-index: 20; background: rgba(252,252,253,0.95); backdrop-filter: blur(10px)">
-  <div style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
-    <div style="display: flex; align-items: center; gap: 10px">
-      <svg width="30" height="30" viewBox="7.5 8 241 241" aria-hidden="true"><path fill="#2D5BE3" d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg>
-      <span class="hide-s" style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em">melfi</span>
-    </div>
-    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
-      <div role="group" aria-label="Dil / Language" style="position: relative; display: flex; background: #F3F4F6; border-radius: 12px; padding: 3px">
-        <div style="position: absolute; top: 3px; left: 3px; width: 44px; height: 38px; border-radius: 9px; background: #fff; transform: translateX(${V.langX}); transition: transform 300ms cubic-bezier(.32,.72,0,1)"></div>
-        <button class="press" onClick=${V.setTr} aria-pressed=${V.isTr} style="position: relative; border: 0; background: transparent; border-radius: 9px; width: 44px; height: 38px; font: 600 13px Geist, sans-serif; cursor: pointer; color: #16171B">TR</button>
-        <button class="press" onClick=${V.setEn} aria-pressed=${V.isEn} style="position: relative; border: 0; background: transparent; border-radius: 9px; width: 44px; height: 38px; font: 600 13px Geist, sans-serif; cursor: pointer; color: #16171B">EN</button>
-      </div>
-      <a class="wide" href="https://github.com/melik-droid/Melfi" style="color: #62656D; font-size: 14px; font-weight: 500">GitHub</a>
-      <a class="press" href="https://app.melfi.melik.dev" style="background: #2D5BE3; color: #fff; border-radius: 14px; padding: 12px 18px; font-size: 14px; font-weight: 600">${V.t.open}</a>
-    </div>
-  </div>
-  <div style="overflow: hidden; max-height: ${V.stripH}px; opacity: ${V.stripOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms">
-    <div style="border-top: 1px solid #E4E5E9">
-      <div style="max-width: 1120px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 16px">
-        <span style="flex: none; min-width: 84px; font: 500 12px 'Geist Mono', monospace; color: #62656D">${V.stripDay}</span>
-        <div aria-hidden="true" style="flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 3px; height: 28px">
-          ${V.stripBars.map((b) => html`<div style="flex: 1; height: ${b.h}px; background: ${b.c}; border-radius: 2px; transition: background 200ms"></div>`)}
-        </div>
-        <div style="flex: none; display: flex; align-items: baseline; gap: 6px; font-weight: 600; letter-spacing: -0.02em">
-          <span class="wide" style="font-size: 12px; font-weight: 500; letter-spacing: 0; color: #62656D">${V.t.left}</span>
-          <span style="font-size: 12px; color: #62656D">${V.stripEst}</span>
-          <span style="display: inline-flex; align-items: baseline; font-size: 20px">
-          <span>₺</span>
-          <span style="display: inline-flex; flex-direction: row-reverse; line-height: 1">
-            ${V.stripDigits.map((g) => html`
-              ${(g.d) ? html`<span style="display: inline-block; width: 0.62em; height: 1em; overflow: hidden; text-align: center"><span style="display: block; white-space: pre; line-height: 1em; transform: translateY(${g.y}); transition: transform ${V.rollMs}ms cubic-bezier(.45,0,.1,1) ${g.delay}ms">${V.stackTxt}</span></span>` : null}
-              ${(g.s) ? html`<span>${g.ch}</span>` : null}
-            `)}
-          </span>
-          </span>
-        </div>
-      </div>
-    </div>
-  </div>
-</header>
+${header(V)}
 
 <div style="position: relative; overflow: hidden">
   <div class="dots" aria-hidden="true" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%); mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%)"></div>
