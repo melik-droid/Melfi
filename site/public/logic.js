@@ -1,4 +1,4 @@
-// Pure parts of the page: figures, the quick-add reader, the instalment plan.
+// Pure parts of the page: figures, the quick-add reader, the installment plan.
 // The app's motion values (docs/design/motion.md): the ui and travel curves and the intro spring.
 export const SPRING = (() => {
   const f = (t) => 1 - Math.exp(-6.5 * t) * (Math.cos(9.86 * t) + 0.659 * Math.sin(9.86 * t));
@@ -30,7 +30,7 @@ export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how
 // The month the page walks through: every entry that makes 20.157 at the 24th, then what is still to come.
 export const EVENTS = [[1, 48500], [3, -14000], [4, -450], [7, -2970], [9, -1665], [11, -2000], [13, -1180], [16, -2000], [18, -2078], [20, -2000], [25, -910]];
 export const bal = (d) => EVENTS.reduce((a, e) => a + (e[0] <= d ? e[1] : 0), 0);
-export const SAMPLES = { tr: ['450 migros', '95 kahve dün', '1200 shell 3 taksit kart 2'], en: ['450 groceries', '95 coffee yesterday', '1200 fuel 3 instalments card 2'] };
+export const SAMPLES = { tr: ['450 migros', '95 kahve dün', '1200 shell 3 taksit kart 2'], en: ['450 groceries', '95 coffee yesterday', '1200 fuel 3 installments card 2'] };
 
 // What the quick-add dialog reads from a typed line.
 export function parseQuick(text) {
@@ -75,7 +75,7 @@ export function parseQuick(text) {
   return { amount, cat, explicitCat, payee, day, inst, note, problem, segs, hasPayee: !!payee, hasDay: di >= 0 };
 }
 
-// Which of seven months, from November 2026, carry a part of an instalment purchase.
+// Which of seven months, from November 2026, carry a part of an installment purchase.
 // The first part is the first statement cut on or after the day of the purchase;
 // each later one is a month on, and a short month moves its cut to its last day
 // (installmentCuts in lib/domain/installments.dart).

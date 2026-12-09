@@ -214,7 +214,7 @@ export class Page extends Component {
     const vw = s.vw, vh = s.vh, showWin = vw >= 800, winScale = Math.min(1, (Math.min(vw, 1168) - 48) / 1120), winVisible = Math.max(480, Math.min(1000, vh - 230));
     const pad = vw <= 520 ? 12 : 40, phScale = Math.max(0.55, Math.min(0.88, (Math.min(vw, 1120) - 48 - 2 * pad - 18) / 390, Math.max(0.7, (vh - 242) / 844)));
 
-    // ----- hero window figures. A card purchase does not touch the accounts; an instalment purchase counts its first part this month.
+    // ----- hero window figures. A card purchase does not touch the accounts; an installment purchase counts its first part this month.
     const eff = s.entries.map((e) => ({ ...e, month: e.inst > 1 ? Math.round(e.amount / e.inst) : e.amount }));
     const sum = eff.reduce((a, e) => a + e.month, 0);
     const acctSum = eff.reduce((a, e) => a + (e.card ? 0 : e.amount), 0);
