@@ -74,11 +74,12 @@ void main() {
     expect(t.getSize(find.byKey(sidebar)).width, 220);
   });
 
-  testWidgets('top bar Gider ekle opens the dialog', (t) async {
+  testWidgets('top bar Gider ekle opens the quick add dialog', (t) async {
     await pumpWebApp(t);
     await t.tap(find.bySemanticsLabel('Gider ekle'));
     await t.pumpAndSettle();
-    expect(t.getSize(find.byKey(sheet)).width, 460);
+    expect(find.byKey(const Key('quickAdd')), findsOneWidget);
+    expect(find.byKey(sheet), findsNothing);
   });
 
   testWidgets('month arrows change Özet and Hareketler', (t) async {
@@ -101,7 +102,7 @@ void main() {
     // The test font is wider than Geist, hence the roomy window.
     await pumpWebApp(t, size: const Size(1440, 800));
     final y = t.getCenter(title()).dy;
-    for (final label in ['Sonraki ay', 'Ara veya yaz', 'Gider ekle']) {
+    for (final label in ['Sonraki ay', 'Komut ara', 'Gider ekle']) {
       expect(
         t.getCenter(find.bySemanticsLabel(label)).dy,
         moreOrLessEquals(y, epsilon: 1),

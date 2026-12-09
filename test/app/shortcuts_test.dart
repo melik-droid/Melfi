@@ -26,17 +26,17 @@ void main() {
   String title(WidgetTester t) =>
       t.widget<Text>(find.byKey(const Key('pageTitle'))).data!;
 
-  testWidgets('N opens the add dialog', (t) async {
+  testWidgets('N opens the quick add dialog', (t) async {
     await pumpWebApp(t);
     await n(t);
-    expect(find.byKey(sheet), findsOneWidget);
-    expect(find.text('Tutar gir'), findsOneWidget);
+    expect(find.byKey(const Key('quickAdd')), findsOneWidget);
+    expect(find.byKey(sheet), findsNothing);
   });
 
   testWidgets('a shifted N opens it too', (t) async {
     await pumpWebApp(t);
     await key(t, LogicalKeyboardKey.keyN, 'N');
-    expect(find.byKey(sheet), findsOneWidget);
+    expect(find.byKey(const Key('quickAdd')), findsOneWidget);
   });
 
   for (final (logical, digit, label) in const [
@@ -78,7 +78,7 @@ void main() {
     await n(t);
     await n(t);
     await key(t, LogicalKeyboardKey.digit2, '2');
-    expect(find.byKey(sheet), findsOneWidget);
+    expect(find.byKey(const Key('quickAdd')), findsOneWidget);
     expect(title(t), 'Özet');
   });
 
@@ -109,7 +109,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
     await n(t);
-    expect(find.byKey(sheet), findsOneWidget);
+    expect(find.byKey(const Key('quickAdd')), findsOneWidget);
   });
 
   group('palette keys', () {

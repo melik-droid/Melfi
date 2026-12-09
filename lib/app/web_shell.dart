@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
-import '../features/ledger/entry_sheet.dart';
 import '../features/ledger/ledger_model.dart';
 import '../features/ledger/month_picker.dart';
 import '../features/ledger/month_switcher.dart';
 import '../features/palette/command_palette.dart';
+import '../features/quick_add/quick_add.dart';
 import '../features/tab_reselect.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_ui.dart';
@@ -379,7 +379,7 @@ class WebTopBar extends ConsumerWidget {
                 onPressed: () =>
                     ref.read(prefsProvider.notifier).setHideAmounts(!hidden),
               ),
-              _AddExpense(onTap: () => openEntry(context)),
+              _AddExpense(onTap: () => openQuickAdd(context)),
             ],
           ),
         ],
@@ -401,16 +401,12 @@ class _PaletteField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.sizeOf(context).width < _full) {
-      return MIconButton(
-        icon: Lu.search,
-        label: 'Ara veya yaz',
-        onPressed: onTap,
-      );
+      return MIconButton(icon: Lu.search, label: 'Komut ara', onPressed: onTap);
     }
     final c = context.colors;
     const radius = BorderRadius.all(Radius.circular(Radii.field));
     return Pressable(
-      semanticLabel: 'Ara veya yaz',
+      semanticLabel: 'Komut ara',
       borderRadius: radius,
       onTap: onTap,
       child: Container(
@@ -427,7 +423,7 @@ class _PaletteField extends StatelessWidget {
             Icon(Lu.search, size: 16, color: c.muted),
             const SizedBox(width: 8),
             Text(
-              'Ara veya yaz: 450 migros',
+              'Komut ara',
               maxLines: 1,
               style: walletText(context, 13, color: c.muted),
             ),

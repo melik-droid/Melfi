@@ -87,6 +87,57 @@ void main() {
     expect(read('BİM alışverişi 40')!.$2, 'BİM alışverişi');
   });
 
+  group('day words', () {
+    test('dün and bugün set the day and leave the note', () {
+      expect(parseQuickEntry('95 kahve dün', payees)!.daysAgo, 1);
+      expect(parseQuickEntry('95 kahve dün', payees)!.note, 'Kahve');
+      expect(parseQuickEntry('DÜN 95 kahve', payees)!.daysAgo, 1);
+      expect(parseQuickEntry('95 kahve bugün', payees)!.daysAgo, 0);
+      expect(parseQuickEntry('95 kahve', payees)!.daysAgo, 0);
+    });
+
+    test('a longer word that contains dün stays in the note', () {
+      final e = parseQuickEntry('95 dünya turu', payees)!;
+      expect(e.daysAgo, 0);
+      expect(e.note, 'Dünya turu');
+    });
+  });
+
+  group('tokens', () {
+    List<(QuickTokenKind, String)> parts(String text) {
+      final e = parseQuickEntry(text, payees)!;
+      return [
+        for (final t in e.tokens) (t.kind, text.substring(t.start, t.end)),
+      ];
+    }
+
+    test('each recognised part with its place in the text', () {
+      expect(parts('450 migros maximum 3 taksit dün'), [
+        (QuickTokenKind.amount, '450'),
+        (QuickTokenKind.payee, 'maximum'),
+        (QuickTokenKind.installments, '3 taksit'),
+        (QuickTokenKind.day, 'dün'),
+      ]);
+    });
+
+    test('a payee of two words is one token', () {
+      expect(parts('1.250,50 kira iş bankası'), [
+        (QuickTokenKind.amount, '1.250,50'),
+        (QuickTokenKind.payee, 'iş bankası'),
+      ]);
+    });
+
+    test('tokens stay in text order', () {
+      final e = parseQuickEntry('dün maximum 450', payees)!;
+      final starts = [for (final t in e.tokens) t.start];
+      expect(starts, [...starts]..sort());
+    });
+
+    test('plain words are not tokens', () {
+      expect(parts('migros 450'), [(QuickTokenKind.amount, '450')]);
+    });
+  });
+
   group('quickProblem', () {
     String? problem(String text, QuickPayee payee) =>
         quickProblem(parseQuickEntry(text, payees)!, payee);

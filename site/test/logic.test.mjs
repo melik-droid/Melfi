@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bal, fmt, money, parseQuick, taksitPlan } from '../public/logic.js';
+
+test('the month adds up to what the demo window shows on the 24th', () => {
+  assert.equal(bal(1), 48500);
+  assert.equal(bal(24), 20157);
+  // The electricity bill still waits for approval on the 25th.
+  assert.equal(bal(25), 19247);
+  assert.equal(bal(30), 19247);
+});
+
+test('amounts are written with dots and the lira sign', () => {
+  assert.equal(fmt(1234567), '1.234.567');
+  assert.equal(money(-1453), '−₺1.453');
+});
+
+test('the first instalment is the next cut on or after the purchase', () => {
+  // Bought on the 24th, cut on the 20th: December's statement.
+  assert.equal(taksitPlan(24, 20, 3).firstOffset, 1);
+  // Bought on the cut day itself: the same month's statement.
+  assert.equal(taksitPlan(20, 20, 3).firstOffset, 0);
+  assert.equal(taksitPlan(12, 20, 3).firstOffset, 0);
+});
+
+test('each part is one month after the one before', () => {
+  const parts = taksitPlan(24, 20, 3).months.map((m) => m.part);
+  assert.deepEqual(parts, [-1, 0, 1, 2, -1, -1, -1]);
+  assert.deepEqual(taksitPlan(24, 20, 1).months.map((m) => m.part), [-1, 0, -1, -1, -1, -1, -1]);
+});
+
+test('a short month moves its cut to its last day', () => {
+  const months = taksitPlan(24, 31, 6).months;
+  assert.equal(months[0].cutDay, 30); // November
+  assert.equal(months[1].cutDay, 31); // December
+  assert.equal(months[3].cutDay, 28); // February 2027
+});
+
+test('a day above November\'s 30 still counts as before a cut on the 31st', () => {
+  // The slider stops at 30 for the purchase; a cut on the 31st is November 30.
+  assert.equal(taksitPlan(30, 31, 3).firstOffset, 0);
+});
+
+test('the quick line reads amount, card, instalments and day', () => {
+  const q = parseQuick('1200 shell seyahat 3 taksit dün');
+  assert.equal(q.amount, 1200);
+  assert.equal(q.cat, 'Ulaşım');
+  assert.equal(q.payee.name, 'Seyahat');
+  assert.equal(q.inst, 3);
+  assert.equal(q.day, 'dün');
+  assert.equal(q.problem, '');
+});
+
+test('instalments only on a card', () => {
+  assert.equal(parseQuick('600 tv nakit 3 taksit').problem, 'Taksit yalnız kartta');
+});
+
+test('a dotted amount with a decimal comma', () => {
+  assert.equal(parseQuick('1.250 kira').amount, 1250);
+});

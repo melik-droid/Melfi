@@ -9,16 +9,10 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../app/web_shell.dart';
 import '../../core/format/text.dart';
-import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
-import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
-import '../../domain/ledger.dart';
-import '../../domain/quick_entry.dart';
 import '../ledger/entry_sheet.dart';
-import '../ledger/ledger_model.dart';
-import '../ledger/save_entry.dart';
-import '../wallet/wallet_model.dart';
+import '../quick_add/quick_add.dart';
 import '../wallet/wallet_ui.dart';
 
 final _openPalettes = Expando<bool>();
@@ -84,25 +78,6 @@ class _Command {
   final List<String>? keys;
 }
 
-/// A typed line that can be saved.
-class _Quick {
-  const _Quick({
-    required this.entry,
-    required this.draft,
-    required this.category,
-    required this.payee,
-    required this.statementDay,
-    required this.problem,
-  });
-
-  final QuickEntry entry;
-  final EntryDraft draft;
-  final Category category;
-  final QuickPayee payee;
-  final int? statementDay;
-  final String? problem;
-}
-
 class _Palette extends ConsumerStatefulWidget {
   const _Palette();
 
@@ -123,58 +98,6 @@ class _PaletteState extends ConsumerState<_Palette> {
     super.dispose();
   }
 
-  _Quick? _quick(Wallet? wallet, List<Category>? categories) {
-    if (wallet == null || categories == null) return null;
-    final payees = [
-      for (final c in wallet.cards)
-        QuickPayee(
-          key: PaymentRef(PaymentKind.card, c.card.id).encode(),
-          name: c.card.name,
-          isCard: true,
-        ),
-      for (final a in wallet.accounts)
-        QuickPayee(
-          key: PaymentRef(PaymentKind.account, a.account.id).encode(),
-          name: a.account.name,
-          isCard: false,
-        ),
-    ];
-    final entry = parseQuickEntry(_query.text, payees);
-    if (entry == null) return null;
-    final key = entry.payeeKey ?? wallet.defaultPayment.encode();
-    final payee = payees.where((p) => p.key == key).firstOrNull;
-    final expense = [
-      for (final c in categories)
-        if (c.kind == EntryKind.expense.name) c,
-    ];
-    final category =
-        guessCategory(entry.note, expense) ??
-        expense.where((c) => c.isFallback).firstOrNull ??
-        expense.firstOrNull;
-    if (payee == null || category == null) return null;
-    final payment = PaymentRef.parse(payee.key)!;
-    return _Quick(
-      entry: entry,
-      category: category,
-      payee: payee,
-      statementDay: wallet.cards
-          .where((c) => payee.isCard && c.card.id == payment.id)
-          .firstOrNull
-          ?.card
-          .statementDay,
-      problem: quickProblem(entry, payee),
-      draft: EntryDraft(
-        kind: EntryKind.expense,
-        amountKurus: entry.amountKurus,
-        date: ref.read(todayProvider),
-        note: entry.note.isEmpty ? null : entry.note,
-        categoryId: category.id,
-        payment: payment,
-        installments: entry.installments,
-      ),
-    );
-  }
-
   List<_Command> _commands({required bool dark, required bool hidden}) {
     final prefs = ref.read(prefsProvider.notifier);
     return [
@@ -184,7 +107,11 @@ class _PaletteState extends ConsumerState<_Palette> {
           (context) => GoRouter.of(context).go(path),
           ['${i + 1}'],
         ),
-      _Command('Gider ekle', openEntry, const ['N']),
+      _Command('Gider ekle', openQuickAdd, const ['N']),
+      _Command(
+        'Gelir ekle',
+        (context) => openEntry(context, kind: EntryKind.income),
+      ),
       _Command(
         dark ? 'Açık temaya geç' : 'Koyu temaya geç',
         (_) => prefs.setThemeMode(dark ? ThemeMode.light : ThemeMode.dark),
@@ -204,53 +131,26 @@ class _PaletteState extends ConsumerState<_Palette> {
     command.run(navigator.context);
   }
 
-  Future<void> _save(_Quick quick) async {
-    if (_ran || quick.problem != null) return;
-    _ran = true;
-    final toast = ref.read(toastProvider.notifier);
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final route = ModalRoute.of(context);
-    try {
-      await saveEntry(ref, quick.draft, statementDay: quick.statementDay);
-    } catch (_) {
-      _ran = false;
-      failedToast(toast);
-      return;
-    }
-    // Escape may have closed the palette while the record was written.
-    if (route != null && route.isCurrent) navigator.pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final prefs = ref.watch(prefsProvider);
     ref.watch(todayProvider);
-    final quick = _quick(
-      ref.watch(walletProvider).value,
-      ref.watch(categoriesProvider).value,
-    );
     final all = _commands(
       dark: Theme.of(context).brightness == Brightness.dark,
       hidden: prefs.hideAmounts,
     );
     final wanted = trLower(_query.text.trim());
-    final commands = quick != null
-        ? all
-        : [
-            for (final command in all)
-              if (trLower(command.label).contains(wanted)) command,
-          ];
+    final commands = [
+      for (final command in all)
+        if (trLower(command.label).contains(wanted)) command,
+    ];
     final selected = commands.isEmpty
         ? 0
         : _selected.clamp(0, commands.length - 1);
 
     void submit() {
-      if (quick != null) {
-        unawaited(_save(quick));
-      } else if (commands.isNotEmpty) {
-        _run(commands[selected]);
-      }
+      if (commands.isNotEmpty) _run(commands[selected]);
     }
 
     KeyEventResult onKey(FocusNode node, KeyEvent event) {
@@ -304,7 +204,7 @@ class _PaletteState extends ConsumerState<_Palette> {
                 onEditingComplete: submit,
                 onChanged: (_) => setState(() => _selected = 0),
                 decoration: InputDecoration(
-                  hintText: 'Ara veya yaz: 450 migros',
+                  hintText: 'Komut ara',
                   hintStyle: walletText(context, 16, color: c.muted),
                   border: InputBorder.none,
                 ),
@@ -316,14 +216,6 @@ class _PaletteState extends ConsumerState<_Palette> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(8),
                 children: [
-                  if (quick != null) ...[
-                    _QuickBlock(
-                      quick: quick,
-                      amount: prefs.money(quick.entry.amountKurus),
-                      onSave: () => unawaited(_save(quick)),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
                   if (commands.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
@@ -335,8 +227,7 @@ class _PaletteState extends ConsumerState<_Palette> {
                     for (final (i, command) in commands.indexed)
                       _CommandRow(
                         command: command,
-                        // Enter saves the typed line while there is one.
-                        selected: quick == null && i == selected,
+                        selected: i == selected,
                         onTap: () => _run(command),
                       ),
                   ] else
@@ -348,85 +239,6 @@ class _PaletteState extends ConsumerState<_Palette> {
                       ),
                     ),
                 ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// What Enter would save, or why it cannot.
-class _QuickBlock extends StatelessWidget {
-  const _QuickBlock({
-    required this.quick,
-    required this.amount,
-    required this.onSave,
-  });
-
-  final _Quick quick;
-  final String amount;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final problem = quick.problem;
-    final count = quick.entry.installments;
-    final note = quick.entry.note;
-    return Pressable(
-      onTap: problem == null ? onSave : null,
-      insetRing: true,
-      borderRadius: BorderRadius.circular(Radii.field),
-      child: Container(
-        key: const Key('quickPreview'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: c.accentSoft,
-          borderRadius: BorderRadius.circular(Radii.field),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Hızlı giriş', style: walletText(context, 12, color: c.muted)),
-            const SizedBox(height: 4),
-            Text(
-              amount,
-              style: walletText(context, 24, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final tag in [
-                  if (note.isNotEmpty) note,
-                  quick.category.name,
-                  quick.payee.name,
-                  if (count > 1) '$count taksit',
-                ])
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.card,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: c.line),
-                    ),
-                    child: Text(tag, style: walletText(context, 12)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              problem ?? 'Enter ile kaydet',
-              style: walletText(
-                context,
-                12,
-                color: problem == null ? c.muted : c.dangerBar,
               ),
             ),
           ],

@@ -1,0 +1,13 @@
+// The landing page, served as static files by Cloudflare Workers.
+// .github/workflows/site.yml deploys it when something under site/ changes on main.
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "melfi-site",
+  "compatibility_date": "2026-12-08",
+  // Cloudflare creates the DNS record and certificate on deploy. The web app
+  // keeps app.melfi.melik.dev; this page is the bare melfi.melik.dev.
+  "routes": [{ "pattern": "melfi.melik.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "./public"
+  }
+}

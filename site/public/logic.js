@@ -1,0 +1,91 @@
+// Pure parts of the page: figures, the quick-add reader, the instalment plan.
+// The app's motion values (docs/design/motion.md): the ui and travel curves and the intro spring.
+export const SPRING = (() => {
+  const f = (t) => 1 - Math.exp(-6.5 * t) * (Math.cos(9.86 * t) + 0.659 * Math.sin(9.86 * t));
+  const end = f(1), pts = [];
+  for (let i = 0; i <= 36; i++) pts.push((f(i / 36) / end).toFixed(3));
+  return 'linear(' + pts.join(',') + ')';
+})();
+export const LIGHT = { card: '#FFFFFF', tray: '#F3F4F6', inner: '#FFFFFF', line: '#E4E5E9', text: '#16171B', muted: '#62656D', ink2: '#3E4048', accent: '#2D5BE3', onAccent: '#FFFFFF', accentSoft: '#E9EEFC', track: '#E4E5E9', bar: '#D3D6DE', dangerInk: '#B4262C', warnInk: '#865600', danger: '#E5484D', rowHi: '#F3F4F6' };
+export const DARK = { card: '#17181C', tray: '#141519', inner: '#1E2025', line: '#2A2C33', text: '#EDEEF1', muted: '#9A9DA6', ink2: '#C9CBD2', accent: '#7D9BFF', onAccent: '#0E0F12', accentSoft: '#1E2644', track: '#2A2C33', bar: '#3C3F47', dangerInk: '#FF8A8D', warnInk: '#FFC95C', danger: '#FF6B6F', rowHi: '#222429' };
+export const BASE = [54, 30, 15, 2, 29, 18, 2, 8, 25, 2, 20, 2, 17, 2, 35, 2, 38, 2, 2, 42, 2, 23, 2, 31, 6, 2, 2, 2, 2, 2];
+export const TODAY = 23;
+export const BUDGETS = [{ name: 'Yemek', spent: 1665, limit: 1500 }, { name: 'Market', spent: 5420, limit: 6000 }, { name: 'Ulaşım', spent: 1180, limit: 2500 }];
+export const CATS = [
+  [/^(migros|bim|a101|şok|sok|market|carrefour)$/, 'Market'],
+  [/^(kahve|starbucks|yemek|restoran|burger|döner|doner|pizza)$/, 'Yemek'],
+  [/^(shell|opet|benzin|taksi|uber|otobüs|otobus|metro|akaryakıt)$/, 'Ulaşım'],
+  [/^(netflix|spotify|youtube|abonelik)$/, 'Abonelik']
+];
+export const PAYEES = [
+  { name: 'Maaş hesabı', words: ['maaş', 'hesabı'], card: false },
+  { name: 'Demo Kart', words: ['demo', 'kart'], card: true },
+  { name: 'Seyahat', words: ['seyahat'], card: true },
+  { name: 'Nakit', words: ['nakit'], card: false }
+];
+export const CASH = PAYEES[3];
+export const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const money = (n) => (n < 0 ? '−' : '') + '₺' + fmt(n);
+export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how2', 'how3'], tak: ['tk0', 'tk1'], more: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'], phone: ['phA', 'phB'], log: ['log0', 'log1', 'log2'], end: ['end0', 'end1'] };
+// The month the page walks through: every entry that makes 20.157 at the 24th, then what is still to come.
+export const EVENTS = [[1, 48500], [3, -14000], [4, -450], [7, -2970], [9, -1665], [11, -2000], [13, -1180], [16, -2000], [18, -2078], [20, -2000], [25, -910]];
+export const bal = (d) => EVENTS.reduce((a, e) => a + (e[0] <= d ? e[1] : 0), 0);
+export const SAMPLES = ['450 migros', '95 kahve dün', '1200 shell seyahat 3 taksit'];
+
+// What the quick-add dialog reads from a typed line.
+export function parseQuick(text) {
+  const toks = [];
+  const re = /\S+/g; let m;
+  while ((m = re.exec(text))) toks.push({ w: m[0], lw: m[0].toLocaleLowerCase('tr'), s: m.index, e: m.index + m[0].length, type: null });
+  const mark = (a, b, type) => { for (let k = a; k <= b; k++) toks[k].type = type; };
+  let inst = 1;
+  for (let i = 0; i < toks.length - 1; i++) {
+    if (/^\d+$/.test(toks[i].lw) && /^taksit(li|le)?$/.test(toks[i + 1].lw)) { inst = +toks[i].lw; mark(i, i + 1, 'inst'); break; }
+  }
+  let payee = null;
+  const byLen = PAYEES.slice().sort((a, b) => b.words.length - a.words.length);
+  for (const p of byLen) {
+    for (let i = 0; i + p.words.length <= toks.length && !payee; i++) {
+      if (p.words.every((w, k) => !toks[i + k].type && toks[i + k].lw === w)) { payee = p; mark(i, i + p.words.length - 1, 'pay'); }
+    }
+    if (payee) break;
+  }
+  let day = 'bugün';
+  const di = toks.findIndex((t) => !t.type && (t.lw === 'dün' || t.lw === 'bugün'));
+  if (di >= 0) { day = toks[di].lw; mark(di, di, 'day'); }
+  let amount = 0;
+  const ai = toks.findIndex((t) => !t.type && /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(t.w));
+  if (ai >= 0) { amount = Math.round(parseFloat(toks[ai].w.replace(/\./g, '').replace(',', '.'))); mark(ai, ai, 'amt'); }
+  let cat = 'Diğer', explicitCat = false;
+  const ci = toks.findIndex((t) => !t.type && CATS.some((c) => c[0].test(t.lw)));
+  if (ci >= 0) { cat = CATS.find((c) => c[0].test(toks[ci].lw))[1]; explicitCat = true; toks[ci].type = 'cat'; }
+  const note = toks.filter((t) => !t.type || t.type === 'cat').map((t) => t.w).join(' ');
+  const problem = inst > 1 && !(payee && payee.card) ? 'Taksit yalnız kartta' : amount > 99999 ? 'Tutar çok büyük' : '';
+  // pieces for the highlight layer
+  const segs = [];
+  let cur = 0, k = 0;
+  while (k < toks.length) {
+    let t = toks[k], end = t.e, j = k;
+    if (t.type) while (j + 1 < toks.length && toks[j + 1].type === t.type && (t.type === 'inst' || t.type === 'pay')) { j++; end = toks[j].e; }
+    if (t.s > cur) segs.push({ text: text.slice(cur, t.s), type: null });
+    segs.push({ text: text.slice(t.s, end), type: t.type });
+    cur = end; k = j + 1;
+  }
+  if (cur < text.length) segs.push({ text: text.slice(cur), type: null });
+  return { amount, cat, explicitCat, payee, day, inst, note, problem, segs, hasPayee: !!payee, hasDay: di >= 0 };
+}
+
+// Which of seven months, from November 2026, carry a part of an instalment purchase.
+// The first part is the first statement cut on or after the day of the purchase;
+// each later one is a month on, and a short month moves its cut to its last day
+// (installmentCuts in lib/domain/installments.dart).
+export function taksitPlan(buy, cut, count) {
+  const firstOffset = buy <= Math.min(cut, 30) ? 0 : 1;
+  const months = [0, 1, 2, 3, 4, 5, 6].map((j) => {
+    const idx = 10 + j, month = idx % 12, year = 2026 + Math.floor(idx / 12);
+    const days = new Date(year, month + 1, 0).getDate();
+    const k = j - firstOffset;
+    return { month, days, cutDay: Math.min(cut, days), part: k >= 0 && k < count ? k : -1 };
+  });
+  return { firstOffset, firstMonth: (10 + firstOffset) % 12, months };
+}

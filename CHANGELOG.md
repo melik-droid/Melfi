@@ -4,6 +4,11 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- Web: N and the top bar's "Gider ekle" open a quick-add dialog. Type a line such as `450 migros maximum 3 taksit dün`; the amount, card or account, installments and day are highlighted and shown as chips, and Enter adds it. "Ayrıntılı" opens the full form.
+- Web: the command palette (⌘K or Ctrl K) only runs commands and no longer saves a typed line. It gains "Gelir ekle".
+
 ## [0.1.0] - 2026-12-08
 
 First release of the rewritten app.

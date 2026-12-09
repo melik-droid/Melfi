@@ -40,6 +40,10 @@ If a run fails, fix the cause and re-run it from the Actions page; an existing r
 | `CLOUDFLARE_API_TOKEN` | A token made from the "Edit Cloudflare Workers" template |
 | `CLOUDFLARE_ACCOUNT_ID` | The account the Worker is deployed to |
 
+## The landing page
+
+`melfi.melik.dev` is a separate Worker (`melfi-site`) built from `site/`. `.github/workflows/site.yml` deploys it on every push to `main` that touches `site/`, with the same two Cloudflare secrets. It is not part of a release and has no version. See `site/README.md`.
+
 ## The signing key
 
 The key is at `~/.melfi/melfi-release.jks`, and `android/key.properties` (not in git) holds its location and password:
