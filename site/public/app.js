@@ -1,19 +1,22 @@
 import { Component } from './vendor/preact.module.js';
 import { TEXT } from './text.js';
 import { view } from './view.js';
-import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan } from './logic.js';
+import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan } from './logic.js';
 
 const initialLang = () => {
   try { const saved = localStorage.getItem('melfi-site-lang'); if (saved === 'tr' || saved === 'en') return saved; } catch (e) { /* storage may be blocked */ }
   return (navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en';
 };
 
+const CAT_ICON = { Market: 'shopping-cart', Yemek: 'utensils', Ulaşım: 'car', Fatura: 'receipt', Giyim: 'shirt', Sağlık: 'heart-pulse', Elektronik: 'tv', Eğlence: 'ticket', Abonelik: 'repeat', Kira: 'house', Diğer: 'ellipsis' };
+
 export class Page extends Component {
   state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, dark: false, hidden: false, mode: 'daily', entries: [], front: 0,
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, logOpen: false,
-    ph: { on: false, sheet: false, amt: 450, cat: 'Market', added: 0, confirmed: false } };
+    wOnay: false, vw: typeof window === 'undefined' ? 1280 : window.innerWidth,
+    ph: { on: false, sheet: false, kind: 'Gider', amt: '', cat: 'Market', pay: 'Nakit', exp: 0, inc: 0, acct: 0, cats: {}, confirmed: false } };
   timers = [];
   later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
   render() { return view(this.renderVals()); }
@@ -22,6 +25,11 @@ export class Page extends Component {
     document.documentElement.lang = lang;
     this.setState({ lang });
   };
+  flash(text) {
+    const id = Date.now() + Math.random();
+    this.setState({ toast: { id, text, undo: false } });
+    this.later(() => this.setState((t) => (t.toast && t.toast.id === id ? { toast: null } : null)), 4000);
+  }
   componentDidMount() {
     document.documentElement.lang = this.state.lang;
     this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -62,6 +70,7 @@ export class Page extends Component {
   }
   onScroll = () => {
     this.scrolled = true;
+    if (window.innerWidth !== this.state.vw) this.setState({ vw: window.innerWidth });
     // A section the reader jumped past still has to appear.
     document.querySelectorAll('[data-reveal]').forEach((el) => {
       const id = el.getAttribute('data-reveal');
@@ -113,7 +122,7 @@ export class Page extends Component {
     const id = Date.now() + Math.random();
     const name = q.note ? q.note.charAt(0).toLocaleUpperCase('tr') + q.note.slice(1) : 'Gider';
     const entry = { id, name, cat: q.cat, amount: q.amount, payee: (q.payee || CASH).name, card: !!(q.payee && q.payee.card), inst: q.inst, day: q.day, open: false };
-    this.setState((s) => ({ entries: [entry, ...s.entries].slice(0, 6), qa: false, qaText: '', toast: { id, text: (q.day === 'dün' ? 'Dün’e eklendi · ' : 'Gider eklendi · ') + money(q.amount) + ' ' + q.cat } }));
+    this.setState((s) => ({ entries: [entry, ...s.entries].slice(0, 6), qa: false, qaText: '', toast: { id, undo: true, text: (q.day === 'dün' ? 'Dün’e eklendi · ' : 'Gider eklendi · ') + money(q.amount) + ' ' + q.cat } }));
     requestAnimationFrame(() => requestAnimationFrame(() => this.setState((s) => ({ entries: s.entries.map((x) => (x.id === id ? { ...x, open: true } : x)) }))));
     this.later(() => this.setState((s) => (s.toast && s.toast.id === id ? { toast: null } : null)), 5000);
   };
@@ -123,7 +132,7 @@ export class Page extends Component {
     const s = this.state, q = s.palText.trim().toLocaleLowerCase('tr');
     const all = [
       { id: 'add', label: 'Gider ekle', key: 'N', run: () => this.openQa() },
-      { id: 'income', label: 'Gelir ekle', key: '', run: () => { const id = Date.now(); this.setState({ pal: false, toast: { id, text: 'Uygulamada burada gelir formu açılır.' } }); this.later(() => this.setState((t) => (t.toast && t.toast.id === id ? { toast: null } : null)), 4000); } },
+      { id: 'income', label: 'Gelir ekle', key: '', run: () => { this.setState({ pal: false }); this.flash('Uygulamada burada gelir formu açılır.'); } },
       { id: 'theme', label: s.dark ? 'Açık temaya geç' : 'Koyu temaya geç', key: '', run: () => { this.setState({ dark: !s.dark, pal: false }); } },
       { id: 'hide', label: s.hidden ? 'Tutarları göster' : 'Tutarları gizle', key: '', run: () => { this.setState({ hidden: !s.hidden, pal: false }); } },
       { id: 'reset', label: 'Demo verisini sıfırla', key: '', run: () => { this.setState({ entries: [], toast: null, pal: false }); } }
@@ -147,9 +156,28 @@ export class Page extends Component {
   };
   // ----- phone
   setPh(patch) { this.setState((s) => ({ ph: { ...s.ph, ...patch } })); }
+  phSpentBy(name) { return this.state.ph.cats[name] || 0; }
+  phAmtNum() { const v = parseFloat((this.state.ph.amt || '0').replace(',', '.')); return Number.isFinite(v) ? v : 0; }
+  phOpenKind = (kind) => () => {
+    const pay = kind === 'Gelir' ? 'Maaş hesabı' : 'Nakit', cat = kind === 'Gelir' ? 'Maaş' : 'Market';
+    this.setPh({ sheet: true, kind, amt: '', pay, cat });
+  };
+  phSwitch = (kind) => () => { const ph = this.state.ph; if (ph.kind !== kind) this.setPh({ kind, pay: kind === 'Gelir' ? 'Maaş hesabı' : 'Nakit', cat: kind === 'Gelir' ? 'Maaş' : 'Market' }); };
+  phKey = (k) => {
+    const cur = this.state.ph.amt;
+    let next = cur;
+    if (k === 'del') next = cur.slice(0, -1);
+    else if (k === ',') { if (!cur.includes(',')) next = (cur || '0') + ','; }
+    else if (cur.replace(',', '').length < 7 && !(cur.includes(',') && cur.split(',')[1].length >= 2)) next = cur === '0' ? k : cur + k;
+    this.setPh({ amt: next });
+  };
   phSave = () => {
-    const s = this.state.ph;
-    this.setPh({ sheet: false, added: s.added + s.amt });
+    const ph = this.state.ph, n = this.phAmtNum();
+    if (!(n > 0)) return;
+    const card = (PAYEES.find((x) => x.name === ph.pay) || CASH).card;
+    const patch = ph.kind === 'Gelir' ? { inc: ph.inc + n, acct: ph.acct + n } : { exp: ph.exp + n, acct: ph.acct - (card ? 0 : n), cats: { ...ph.cats, [ph.cat]: (ph.cats[ph.cat] || 0) + n } };
+    this.setPh({ ...patch, sheet: false });
+    this.later(() => this.setPh({ amt: '' }), 400);
   };
   phReplay = () => { this.setPh({ on: false }); this.later(() => this.setPh({ on: true }), 80); };
   rvStyle(on, order, gate) {
@@ -177,8 +205,11 @@ export class Page extends Component {
     const s = this.state, rm = this.rm, ph = s.ph;
     const t = TEXT[s.lang];
     const p = s.dark ? DARK : LIGHT;
+    const p0 = LIGHT;
     const hid = s.hidden;
     const m = (n) => (hid ? '₺***' : money(n));
+    const vw = s.vw, showWin = vw >= 800, winScale = Math.min(1, (Math.min(vw, 1168) - 48) / 1120);
+    const pad = vw <= 520 ? 12 : 40, phScale = Math.max(0.55, Math.min(0.88, (Math.min(vw, 1120) - 48 - 2 * pad - 18) / 390));
 
     // ----- hero window figures. A card purchase does not touch the accounts; an instalment purchase counts its first part this month.
     const eff = s.entries.map((e) => ({ ...e, month: e.inst > 1 ? Math.round(e.amount / e.inst) : e.amount }));
@@ -199,8 +230,15 @@ export class Page extends Component {
       const spent = spentBy(b.name), frac = Math.min(1, spent / b.limit), over = spent > b.limit, near = !over && frac >= 0.85;
       return { name: b.name, off: s.introOn ? 163.4 * (1 - frac) : 163.4, color: over ? p.danger : near ? p.warnInk : p.text, ink: over ? p.dangerInk : near ? p.warnInk : p.text, label: hid ? '₺***' : over ? money(spent - b.limit) + ' aşıldı' : money(b.limit - spent) + ' kaldı', delay: (s.introDone || rm ? 0 : 450) + i * 60 };
     });
-    const rows = eff.filter((e) => e.day === 'bugün').map((e) => ({ name: e.name, sub: e.cat + ' · ' + e.payee + (e.inst > 1 ? ' · ' + e.inst + ' taksit' : ''), amount: hid ? '−₺***' : '−' + money(e.amount), maxH: e.open ? 64 : 0, op: e.open ? 1 : 0 }))
-      .concat([{ name: 'Kahve', sub: 'Yemek · Nakit', amount: hid ? '−₺***' : '−₺95', maxH: 64, op: 1 }]);
+    const rows = eff.filter((e) => e.day === 'bugün').map((e) => ({ name: e.name, icon: CAT_ICON[e.cat] || 'ellipsis', sub: e.cat + ' · ' + e.payee, amount: hid ? '−₺***' : '−' + money(e.amount), maxH: e.open ? 64 : 0, op: e.open ? 1 : 0 }))
+      .concat([{ name: 'Kahve', icon: 'utensils', sub: 'Yemek · Nakit', amount: hid ? '−₺***' : '−₺95', maxH: 64, op: 1 }]);
+
+    const catBase = { Kira: 15000, Market: 5420, Elektronik: 2000, Giyim: 1690, Yemek: 1665, Ulaşım: 1180, Eğlence: 460, Fatura: 449, Sağlık: 380, Abonelik: 99 };
+    eff.forEach((e) => { catBase[e.cat] = (catBase[e.cat] || 0) + e.month; });
+    const catSorted = Object.entries(catBase).sort((x, y) => y[1] - x[1]).slice(0, 10);
+    const catMax = catSorted[0][1];
+    const catRows = catSorted.map(([name, amt]) => ({ name, amount: m(amt), frac: s.introOn ? Math.max(0.02, amt / catMax) : 0 }));
+    const overN = BUDGETS.filter((b) => spentBy(b.name) > b.limit).length;
 
     // ----- quick add
     const q = parseQuick(s.qaText);
@@ -237,18 +275,26 @@ export class Page extends Component {
     const pOn = ph.on || !s.sr;
     const pStyle = (o) => (!s.sr && !rm ? '' : this.rvStyle(pOn || rm, o, true));
     const phv = { h: pStyle(0), a: pStyle(1), b: pStyle(2), c: pStyle(3), d: pStyle(4), e: pStyle(5) };
-    const pLeft = 20157 - ph.added;
-    const pToday = Math.min(34, ph.added / 14);
-    const pDaily = BASE.map((h, i) => (i === TODAY ? h + pToday : h));
-    const phBars = pDaily.map((h, i) => ({ h: pOn ? Math.max(2, Math.round(h * 0.7)) : 0, c: i === TODAY ? '#2D5BE3' : '#D3D6DE', delay: (rm ? 0 : 250) + i * 22 }));
+    const pLeft = 20157 - ph.exp + ph.inc;
+    const pDaily = BASE.map((h, i) => (i === TODAY ? h + Math.min(30, ph.exp / 14) : h));
+    const phBars = pDaily.map((h, i) => ({ h: pOn ? Math.max(2, Math.round(h * 0.95)) : 0, c: i === TODAY ? p0.accent : p0.bar, delay: (rm ? 0 : 250) + i * 22 }));
     const phRings = BUDGETS.map((b, i) => {
-      const spent = b.spent + (b.name === ph.cat ? ph.added : 0), frac = Math.min(1, spent / b.limit), over = spent > b.limit, near = !over && frac >= 0.85;
-      return { color: over ? '#E5484D' : near ? '#865600' : '#16171B', off: pOn ? 163.4 * (1 - frac) : 163.4, delay: (rm ? 0 : 500) + i * 60 };
+      const spent = b.spent + this.phSpentBy(b.name), frac = Math.min(1, spent / b.limit), over = spent > b.limit, near = !over && frac >= 0.85;
+      return { name: b.name, color: over ? p0.danger : near ? p0.warnInk : p0.text, off: pOn ? 163.4 * (1 - frac) : 163.4, delay: (rm ? 0 : 500) + i * 60, over };
     });
-    const amtOpts = [95, 450, 1200];
-    const amtChips = amtOpts.map((a) => ({ label: '₺' + fmt(a), bg: ph.amt === a ? '#2D5BE3' : '#F3F4F6', ink: ph.amt === a ? '#fff' : '#16171B', run: () => this.setPh({ amt: a }) }));
-    const catChips = BUDGETS.map((b) => ({ label: b.name, bg: ph.cat === b.name ? '#16171B' : '#F3F4F6', ink: ph.cat === b.name ? '#fff' : '#16171B', run: () => this.setPh({ cat: b.name }) }));
-
+    const phOverN = phRings.filter((r) => r.over).length;
+    const phAmtStr = (() => { const [i, d] = ph.amt.split(','); const g = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return d === undefined ? g : g + ',' + d; })();
+    const incomeKind = ph.kind === 'Gelir';
+    const EXP_CATS = [['Market', 'shopping-cart'], ['Yemek', 'utensils'], ['Ulaşım', 'car'], ['Fatura', 'receipt'], ['Giyim', 'shirt'], ['Sağlık', 'heart-pulse'], ['Elektronik', 'tv'], ['Eğlence', 'ticket']];
+    const INC_CATS = [['Maaş', 'briefcase'], ['Serbest', 'laptop'], ['Hediye', 'gift'], ['Diğer', 'ellipsis']];
+    const phCats = (incomeKind ? INC_CATS : EXP_CATS).map(([name, icon]) => ({ name, icon, on: ph.cat === name, run: () => this.setPh({ cat: name }) }));
+    const SKIN = { 'Demo Kart': ['linear-gradient(to bottom right, #2B2D34, #121317 58%, #1E2026)', '#fff', '•• 4821', '#34363E'], 'Seyahat': ['linear-gradient(to bottom right, #2A6355, #163D34 60%, #215145)', '#fff', '•• 0937', '#2A5A4E'] };
+    const phPays = [PAYEES[1], PAYEES[2], PAYEES[0], PAYEES[3]].filter((x) => !(incomeKind && x.card)).map((x) => {
+      const sk = SKIN[x.name], balText = x.name === 'Maaş hesabı' ? '₺76.765' : '₺705';
+      return { name: x.name, sub: sk ? sk[2] : balText, on: ph.pay === x.name, run: () => this.setPh({ pay: x.name }),
+        style: sk ? 'background: ' + sk[0] + '; color: ' + sk[1] + '; border: 1px solid ' + sk[3] : 'background: #fff; color: #16171B; border: 1px solid #E4E5E9' };
+    });
+    const phAmtN = this.phAmtNum();
     // ----- month strip
     const sd = s.strip.day;
     const stripBars = BASE.map((h, i) => { const d = i + 1, fut = d > 24; return { h: fut ? 5 : Math.max(3, Math.round(h * 0.5)), c: d === sd ? '#2D5BE3' : d < sd ? '#B4B7BF' : fut ? '#EEF0F4' : '#E4E5E9' }; });
@@ -270,7 +316,7 @@ export class Page extends Component {
     Object.keys(SECTION_ORDER).forEach((id) => SECTION_ORDER[id].forEach((k, i) => { rv[k] = this.rvStyle(!!s.seen[id], i, s.sr); }));
 
     return {
-      t, p, rv, ph: phv, note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
+      t, p, rv, phv, note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
       isTr: s.lang === 'tr', isEn: s.lang === 'en', langX: s.lang === 'tr' ? '0px' : '44px',
       setTr: () => this.setLang('tr'), setEn: () => this.setLang('en'),
       // hero art
@@ -281,10 +327,13 @@ export class Page extends Component {
       winKey: this.winKey, stopAuto: this.stopAuto, openQa: this.openQa, openPal: this.openPal, closeAll: this.closeAll,
       chips: SAMPLES.map((label) => ({ label, run: () => { this.auto = false; this.demo(label, false); } })),
       hasEntries: s.entries.length > 0, reset: () => this.setState({ entries: [], toast: null }),
-      hidden: hid, toggleHidden: () => this.setState({ hidden: !hid }), eyeOpen: hid ? 0 : 1, eyeShut: hid ? 1 : 0,
+      hid, hidden: hid, phPad: pad, showWin, winScale, phScale, stub: () => this.flash('Uygulamada burada ilgili ekran açılır.'),
+      toggleHidden: () => this.setState({ hidden: !hid }), eyeOpen: hid ? 0 : 1, eyeShut: hid ? 1 : 0,
       dark: s.dark, toggleDark: () => this.setState({ dark: !s.dark }),
       leftDigits: this.digits(left, 160 + 4 * 70, s.introOn, hid, s.introDone), acctDigits: this.digits(acct, 160 + 5 * 70, s.introOn, hid, s.introDone),
-      inc: m(48500), outc: m(28343 + sum), vs: hid ? '' : 'Ekim’in 25’ine göre −' + money(1453 + sum),
+      inc: m(48500), outc: m(28343 + sum), vs: 'Ekim’in 25’ine göre ' + (hid ? '−₺***' : '−' + money(1453 + sum)), gelenDelta: '+' + m(6500), gidenDelta: '+' + m(7953 + sum),
+      overNote: overN ? overN + ' bütçe aşıldı' : '', catRows, onayH: s.wOnay ? 0 : 120, onayOp: s.wOnay ? 0 : 1, onayDone: s.wOnay, confirmOnay: () => { this.setState({ wOnay: true }); this.flash('Elektrik onaylandı · ' + money(910)); },
+      detailed: () => { this.closeAll(); this.flash('Uygulamada burada ayrıntılı form açılır.'); },
       isDaily: s.mode === 'daily', isCum: s.mode === 'cum', modeX: s.mode === 'daily' ? '0px' : '82px',
       setDaily: () => this.setState({ mode: 'daily' }), setCum: () => this.setState({ mode: 'cum' }),
       bars, rings, rows, acctBar: s.introOn ? 0.97 : 0, maas: m(maas), nakit: m(nakit),
@@ -295,7 +344,7 @@ export class Page extends Component {
       qaText: s.qaText, onQa: this.onQa, qaKey: this.qaKey, submit: this.submit, segs, qaChips,
       addBg: canAdd ? p.accent : p.tray, addInk: canAdd ? p.onAccent : p.muted,
       palText: s.palText, onPal: this.onPal, palKey: this.palKey, cmds,
-      toastText: s.toast ? s.toast.text : '', toastH: s.toast ? 60 : 0, toastOp: s.toast ? 1 : 0, undo: this.undo,
+      toastText: s.toast ? s.toast.text : '', toastUndo: !!(s.toast && s.toast.undo), toastH: s.toast ? 60 : 0, toastOp: s.toast ? 1 : 0, undo: this.undo,
       // month strip
       stripH: s.strip.on ? 52 : 0, stripOp: s.strip.on ? 1 : 0, stripBars,
       stripDay: sd ? sd + ' ' + t.mo + (sd > 24 ? ' · ' + t.est : '') : '', stripEst: sd > 24 ? '~' : '',
@@ -310,12 +359,14 @@ export class Page extends Component {
       confirmRec: () => this.setState({ confirmed: true }), undoRec: () => this.setState({ confirmed: false }),
       meters, debts,
       // phone
-      phDigits: this.digits(pLeft, 160 + 3 * 70, pOn, false, s.introDone && !!ph.added), phBars, phRings,
-      phAcct: money(77470 - ph.added), phBar: pOn ? 0.97 : 0,
-      phRecH: ph.confirmed ? 0 : 66, phRecOp: ph.confirmed ? 0 : 1, phDoneH: ph.confirmed ? 24 : 0, phDoneOp: ph.confirmed ? 1 : 0,
-      phOpen: () => this.setPh({ sheet: true }), phClose: () => this.setPh({ sheet: false }), phConfirm: () => this.setPh({ confirmed: true }),
-      phScrimOp: ph.sheet ? 1 : 0, phScrimPe: ph.sheet ? 'auto' : 'none', phSheetY: ph.sheet ? '0%' : '105%', phSheetMs: rm ? 0 : 380,
-      sheetDigits: this.digits(ph.amt, 0, true, false, true), amtChips, catChips, phSave: this.phSave, phReplay: this.phReplay,
+      phDigits: this.digits(pLeft, 160 + 3 * 70, pOn, false, s.introDone && !!(ph.exp || ph.inc)), phBars, phRings, phOver: phOverN ? phOverN + ' bütçe aşıldı' : '',
+      phIn: fmt(48500 + ph.inc), phInDelta: fmt(6500 + ph.inc), phOut: fmt(28343 + ph.exp), phOutDelta: fmt(7953 + ph.exp),
+      phAcctDigits: this.digits(77470 + ph.acct, 160 + 4 * 70, pOn, false, s.introDone && !!ph.acct), phBar: pOn ? 0.97 : 0,
+      phMaas: fmt(76765), phNakit: fmt(705),
+      phOnayH: ph.confirmed ? 0 : 110, phOnayOp: ph.confirmed ? 0 : 1, phConfirm: () => this.setPh({ confirmed: true }),
+      phOpenExpense: this.phOpenKind('Gider'), phOpenIncome: this.phOpenKind('Gelir'), phKindExpense: this.phSwitch('Gider'), phKindIncome: this.phSwitch('Gelir'),
+      phClose: () => this.setPh({ sheet: false }), phScrimOp: ph.sheet ? 1 : 0, phScrimPe: ph.sheet ? 'auto' : 'none', phSheetY: ph.sheet ? '0%' : '105%', phSheetMs: rm ? 0 : 380,
+      ph: { kind: ph.kind, amt: phAmtStr }, phCats, phPays, phKey: this.phKey, phCanSave: phAmtN > 0, phSave: this.phSave, phReplay: this.phReplay,
       // log
       logH: s.logOpen ? 190 : 0, logOp: s.logOpen ? 1 : 0, logOpen: s.logOpen, toggleLog: () => this.setState({ logOpen: !s.logOpen }), logBtn: s.logOpen ? t.less : t.more
     };
