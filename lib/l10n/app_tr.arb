@@ -1,0 +1,8 @@
+{
+  "@@locale": "tr",
+  "languageLabel": "Dil",
+  "@languageLabel": {"description": "Settings: the row that picks the interface language."},
+  "languageDevice": "Cihaz dili",
+  "languageTurkish": "Türkçe",
+  "languageEnglish": "English"
+}

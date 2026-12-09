@@ -9,7 +9,8 @@ import 'data/db/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('tr_TR');
+  await initializeDateFormatting('tr');
+  await initializeDateFormatting('en');
 
   final db = AppDatabase();
   final prefs = await loadPrefs(

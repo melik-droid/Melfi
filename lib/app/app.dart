@@ -13,6 +13,8 @@ import '../features/palette/command_palette.dart';
 import '../features/recurring/recurring_model.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_view.dart';
+import '../l10n/l10n.dart';
+import 'language.dart';
 import 'platform.dart';
 import 'prefs.dart';
 import 'router.dart';
@@ -28,7 +30,8 @@ class MelfiApp extends ConsumerStatefulWidget {
   ConsumerState<MelfiApp> createState() => _MelfiAppState();
 }
 
-class _MelfiAppState extends ConsumerState<MelfiApp> {
+class _MelfiAppState extends ConsumerState<MelfiApp>
+    with WidgetsBindingObserver {
   late final GoRouter _router = widget.router ?? buildRouter();
 
   late final StreamSubscription<String> _taps;
@@ -36,6 +39,7 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final gateway = ref.read(notificationGatewayProvider);
     _taps = gateway.taps.listen((route) => unawaited(_open(route)));
     WidgetsBinding.instance.addPostFrameCallback(
@@ -115,7 +119,12 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
   }
 
   @override
+  void didChangeLocales(List<Locale>? locales) =>
+      ref.read(deviceLocalesProvider.notifier).update(locales ?? const []);
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_taps.cancel());
     if (widget.router == null) _router.dispose();
     super.dispose();
@@ -132,9 +141,12 @@ class _MelfiAppState extends ConsumerState<MelfiApp> {
     return MaterialApp.router(
       title: 'Melfi',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('tr', 'TR'),
-      supportedLocales: const [Locale('tr', 'TR')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: ref.watch(localeProvider),
+      supportedLocales: supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ref.watch(prefsProvider.select((p) => p.themeMode)),

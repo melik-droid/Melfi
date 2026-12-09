@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/app.dart';
+import 'package:melfi/app/language.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
@@ -203,7 +204,21 @@ void main() {
     await pumpApp(t);
     final context = t.element(find.byKey(bar));
     expect(MaterialLocalizations.of(context).okButtonLabel, 'Tamam');
-    expect(Localizations.localeOf(context), const Locale('tr', 'TR'));
+    expect(Localizations.localeOf(context), const Locale('tr'));
+  });
+
+  testWidgets('a chosen language wins over the device', (t) async {
+    await pumpApp(t, prefs: const AppPrefs(language: AppLanguage.en));
+    final context = t.element(find.byKey(bar));
+    expect(MaterialLocalizations.of(context).okButtonLabel, 'OK');
+    expect(Localizations.localeOf(context), const Locale('en'));
+  });
+
+  testWidgets('another device language gets English', (t) async {
+    t.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+    await pumpApp(t);
+    final context = t.element(find.byKey(bar));
+    expect(Localizations.localeOf(context), const Locale('en'));
   });
 
   testWidgets('four tabs switch screens', (t) async {

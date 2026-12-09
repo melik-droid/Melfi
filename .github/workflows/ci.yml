@@ -30,6 +30,7 @@ jobs:
       - name: Generated code is up to date
         run: |
           dart run build_runner build
+          flutter gen-l10n
           dart run tool/gen_icons.dart
           dart format lib/design/icons.g.dart
           git diff --exit-code

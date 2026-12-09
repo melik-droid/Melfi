@@ -6,11 +6,13 @@ import '../core/format/money.dart';
 import '../data/db/providers.dart';
 import '../design/components/toast.dart';
 import '../design/haptics.dart';
+import 'language.dart';
 
 const _themeKey = 'theme_mode';
 const _kurusKey = 'show_kurus';
 const _hideKey = 'hide_amounts';
 const _hapticsKey = 'haptics';
+const _languageKey = 'language';
 const _budgetWarnKey = 'budget_warn_percent';
 const _openAddKey = 'open_add_on_launch';
 const _livelyKey = 'lively_intro';
@@ -115,6 +117,7 @@ class AppPrefs {
     this.budgetWarn = 90,
     this.openAddOnLaunch = false,
     this.livelyIntro = true,
+    this.language = AppLanguage.system,
     this.notices = const NoticePrefs(),
   });
 
@@ -139,6 +142,8 @@ class AppPrefs {
       },
       openAddOnLaunch: flag(_openAddKey, defaults.openAddOnLaunch),
       livelyIntro: flag(_livelyKey, defaults.livelyIntro),
+      language:
+          AppLanguage.values.asNameMap()[s[_languageKey]] ?? defaults.language,
       notices: NoticePrefs.fromSettings(s),
     );
   }
@@ -159,6 +164,9 @@ class AppPrefs {
   /// they only fade in.
   final bool livelyIntro;
 
+  /// The interface language: the device's or a fixed one.
+  final AppLanguage language;
+
   final NoticePrefs notices;
 
   AppPrefs copyWith({
@@ -169,6 +177,7 @@ class AppPrefs {
     int? budgetWarn,
     bool? openAddOnLaunch,
     bool? livelyIntro,
+    AppLanguage? language,
     NoticePrefs? notices,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
@@ -178,6 +187,7 @@ class AppPrefs {
     budgetWarn: budgetWarn ?? this.budgetWarn,
     openAddOnLaunch: openAddOnLaunch ?? this.openAddOnLaunch,
     livelyIntro: livelyIntro ?? this.livelyIntro,
+    language: language ?? this.language,
     notices: notices ?? this.notices,
   );
 }
@@ -241,6 +251,9 @@ class PrefsNotifier extends Notifier<AppPrefs> {
     _livelyKey,
     value ? '1' : '0',
   );
+
+  Future<void> setLanguage(AppLanguage language) =>
+      _change(state.copyWith(language: language), _languageKey, language.name);
 
   Future<void> setNotices(NoticePrefs notices) =>
       _changeAll(state.copyWith(notices: notices), notices.settings);
