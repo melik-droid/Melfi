@@ -1,0 +1,15 @@
+@font-face{font-family:Geist;font-weight:400;font-display:swap;src:url(fonts/Geist-Regular.ttf) format("truetype")}
+@font-face{font-family:Geist;font-weight:500;font-display:swap;src:url(fonts/Geist-Medium.ttf) format("truetype")}
+@font-face{font-family:Geist;font-weight:600;font-display:swap;src:url(fonts/Geist-SemiBold.ttf) format("truetype")}
+@font-face{font-family:"Geist Mono";font-weight:500;font-display:swap;src:url(fonts/GeistMono-Medium.ttf) format("truetype")}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#FCFCFD}
+a{color:#2D5BE3;text-decoration:none}a:hover{color:#1F45B8}
+button{font-family:inherit}
+.press{transition:transform 120ms cubic-bezier(.3,.75,.1,1),filter 120ms}.press:active{transform:scale(.97)}
+:focus-visible{outline:2px solid #2D5BE3;outline-offset:2px}
+.dots{background-image:radial-gradient(circle,#CFD3DC 1.3px,transparent 1.4px);background-size:22px 22px}
+.qa::placeholder{color:#9A9DA6}
+input[type=range]{width:100%;margin:0;height:28px;accent-color:#2D5BE3;cursor:pointer}
+@media (max-width:760px){.wide{display:none !important}}
+@media (max-width:520px){.hide-s{display:none !important}}
