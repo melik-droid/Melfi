@@ -8,6 +8,7 @@ import '../db/database.dart';
 import '../db/providers.dart';
 import '../db/seed.dart';
 import 'wallet_settings.dart';
+import '../../l10n/l10n.dart';
 
 /// What a readable backup says about itself.
 @immutable
@@ -39,9 +40,11 @@ class BackupException implements Exception {
   String toString() => 'BackupException(${problem.name})';
 }
 
-String backupFileName(DateTime now) =>
-    'melfi-yedek-${now.year}-${now.month.toString().padLeft(2, '0')}-'
-    '${now.day.toString().padLeft(2, '0')}.json';
+String backupFileName(AppLocalizations l10n, DateTime now) =>
+    l10n.backupFileName(
+      '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+      '${now.day.toString().padLeft(2, '0')}',
+    );
 
 const _app = 'melfi';
 

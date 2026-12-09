@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
+import '../../core/format/money.dart';
 import '../../data/repos/accounts_repo.dart';
 import '../../design/design.dart';
 import '../../domain/year_month.dart';
@@ -13,13 +13,14 @@ import '../ledger/move_row.dart';
 import '../ledger/transfer_sheet.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 enum AccountFormMode { create, edit, balance }
 
 /// An account's details: balance, overdraft and what can be done with it.
 SheetPage accountDetailPage(String accountId) {
   return SheetPage(
-    title: 'Hesap',
+    titleOf: (l10n) => l10n.accountTitle,
     placement: SheetPlacement.panel,
     builder: (_) => _AccountDetail(accountId),
   );
@@ -37,12 +38,13 @@ class _AccountDetail extends ConsumerWidget {
   ) async {
     final repo = ref.read(accountsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     SheetController.of(context).close();
     try {
       final previous = await repo.archive(id);
       undoToast(
         toast,
-        '${v.account.name} arşivlendi',
+        l10n.accountArchived(v.account.name),
         () => repo.restore(v.account, defaultPayment: previous),
         haptic: Haptic.warning,
       );
@@ -106,9 +108,13 @@ class _AccountDetail extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             leftInOverdraft >= 0
-                ? 'Ek hesap: ${prefs.money(v.overdraftUsedKurus)} kullanımda, '
-                      '${prefs.money(leftInOverdraft)} kaldı'
-                : 'Ek hesap limiti ${prefs.money(-leftInOverdraft)} aşıldı',
+                ? context.l10n.accountOverdraftUse(
+                    prefs.money(v.overdraftUsedKurus),
+                    prefs.money(leftInOverdraft),
+                  )
+                : context.l10n.accountOverdraftOver(
+                    prefs.money(-leftInOverdraft),
+                  ),
             style: walletText(context, 13, color: c.danger),
           ),
         ],
@@ -118,7 +124,7 @@ class _AccountDetail extends ConsumerWidget {
             children: [
               Expanded(
                 child: MButton(
-                  label: 'Aktar',
+                  label: context.l10n.transferTitle,
                   kind: MButtonKind.outline,
                   onPressed: () => sheet.push(transferPage(fromId: id)),
                 ),
@@ -126,7 +132,7 @@ class _AccountDetail extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: MButton(
-                  label: 'Bakiyeyi düzelt',
+                  label: context.l10n.accountFixBalance,
                   kind: MButtonKind.soft,
                   onPressed: () => sheet.push(
                     accountFormPage(AccountFormMode.balance, account: v),
@@ -137,21 +143,25 @@ class _AccountDetail extends ConsumerWidget {
           )
         else
           MButton(
-            label: 'Bakiyeyi düzelt',
+            label: context.l10n.accountFixBalance,
             kind: MButtonKind.soft,
             onPressed: () => sheet.push(
               accountFormPage(AccountFormMode.balance, account: v),
             ),
           ),
         const SizedBox(height: 18),
-        Text('Bu ay', style: walletText(context, 15, weight: FontWeight.w600)),
+        Text(
+          context.l10n.thisMonth,
+          style: walletText(context, 15, weight: FontWeight.w600),
+        ),
         const SizedBox(height: 8),
         if (accountMoves.isNotEmpty)
           MoveList([
             for (final m in accountMoves)
               MoveRow(
                 view: m,
-                sub: '${relativeDay(m.move.date, today: today)} · ${m.meta}',
+                sub:
+                    '${context.l10n.relativeDay(m.move.date, today: today)} · ${m.meta}',
                 forAccount: id,
                 onTap: () => sheet.push(moveDetailPage(m.move.id)),
               ),
@@ -160,13 +170,13 @@ class _AccountDetail extends ConsumerWidget {
           MCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Text(
-              'Bu ay bu hesaptan hareket yok.',
+              context.l10n.accountNoMoves,
               style: walletText(context, 13, color: c.muted),
             ),
           ),
         const SizedBox(height: 12),
         MButton(
-          label: 'Hesabı düzenle',
+          label: context.l10n.accountEdit,
           kind: MButtonKind.outline,
           onPressed: () =>
               sheet.push(accountFormPage(AccountFormMode.edit, account: v)),
@@ -174,7 +184,7 @@ class _AccountDetail extends ConsumerWidget {
         if (!v.isCash) ...[
           const SizedBox(height: 10),
           MButton(
-            label: 'Hesabı arşivle',
+            label: context.l10n.accountArchive,
             kind: MButtonKind.danger,
             onPressed: () => _archive(context, ref, v),
           ),
@@ -187,10 +197,10 @@ class _AccountDetail extends ConsumerWidget {
 /// Adding an account, editing it, or fixing its balance.
 SheetPage accountFormPage(AccountFormMode mode, {AccountView? account}) =>
     SheetPage(
-      title: switch (mode) {
-        AccountFormMode.create => 'Yeni hesap',
-        AccountFormMode.edit => 'Hesabı düzenle',
-        AccountFormMode.balance => 'Bakiyeyi düzelt',
+      titleOf: (l10n) => switch (mode) {
+        AccountFormMode.create => l10n.accountNew,
+        AccountFormMode.edit => l10n.accountEdit,
+        AccountFormMode.balance => l10n.accountFixBalance,
       },
       builder: (_) => _AccountForm(mode, account),
     );
@@ -257,15 +267,15 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     );
     setState(() {
       _nameError = mode != AccountFormMode.balance && name.isEmpty
-          ? 'Hesap adını yaz.'
+          ? context.l10n.errorAccountName
           : null;
       _balanceError = mode != AccountFormMode.edit && !balanceOk
-          ? 'Tutarı 1.250,50 gibi yaz.'
+          ? context.l10n.errorAmountExample(moneyInput(125050, _prefs.numerals))
           : null;
       _limitError = !limitOk
-          ? 'Tutarı 1.250,50 gibi yaz.'
+          ? context.l10n.errorAmountExample(moneyInput(125050, _prefs.numerals))
           : (limit ?? 0) < 0
-          ? 'Limit eksi olamaz.'
+          ? context.l10n.errorNegativeLimit
           : null;
     });
     if ([_nameError, _balanceError, _limitError].any((e) => e != null)) {
@@ -278,6 +288,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     setState(() => _saving = true);
     final repo = ref.read(accountsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final before = widget.account?.account;
     final cleanLimit = limit == 0 ? null : limit;
@@ -290,7 +301,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
             balanceKurus: balance!,
             overdraftLimitKurus: cleanLimit,
           );
-          undoToast(toast, 'Hesap eklendi', () => repo.remove(id));
+          undoToast(toast, l10n.accountAdded, () => repo.remove(id));
         case AccountFormMode.edit:
           await repo.update(
             before!.id,
@@ -298,12 +309,12 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
             bankName: _isCash ? null : (bank.isEmpty ? null : bank),
             overdraftLimitKurus: _isCash ? null : cleanLimit,
           );
-          undoToast(toast, 'Hesap güncellendi', () => repo.restore(before));
+          undoToast(toast, l10n.accountUpdated, () => repo.restore(before));
         case AccountFormMode.balance:
           await repo.correctBalance(before!.id, balance!);
           undoToast(
             toast,
-            '${before.name} bakiyesi düzeltildi',
+            l10n.accountBalanceFixed(before.name),
             () => repo.restore(before),
           );
       }
@@ -322,7 +333,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     final fields = <Widget>[
       if (full)
         MTextField(
-          label: 'Hesap adı',
+          label: context.l10n.accountNameLabel,
           controller: _name,
           maxLength: 40,
           errorText: _nameError,
@@ -330,16 +341,16 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
         ),
       if (full && !_isCash)
         MTextField(
-          label: 'Banka ve hesap türü',
+          label: context.l10n.accountBankLabel,
           controller: _bank,
           maxLength: 60,
-          hint: 'Örneğin Garanti BBVA vadesiz',
+          hint: context.l10n.accountBankHint,
         ),
       if (mode != AccountFormMode.edit)
         MTextField(
           label: mode == AccountFormMode.balance
-              ? '${widget.account!.account.name} hesabında şu an ne var? (₺)'
-              : 'Güncel bakiye (₺)',
+              ? context.l10n.accountBalanceNow(widget.account!.account.name)
+              : context.l10n.accountBalanceLabel,
           controller: _balance,
           hint: amountHint(_currentBalance, _prefs, '0'),
           keyboardType: amount,
@@ -348,22 +359,25 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
         ),
       if (full && !_isCash)
         MTextField(
-          label: 'Ek hesap limiti, isteğe bağlı (₺)',
+          label: context.l10n.accountOverdraftLabel,
           controller: _limit,
-          hint: amountHint(_currentLimit, _prefs, 'Ek hesap yok'),
+          hint: amountHint(
+            _currentLimit,
+            _prefs,
+            context.l10n.accountOverdraftNone,
+          ),
           keyboardType: amount,
           errorText: _limitError,
         ),
       FormNote(switch (mode) {
-        AccountFormMode.create =>
-          'Bu bakiye şu ana kadarki her şeyi kapsar. '
-              'Eski tarihli kayıtlar onu değiştirmez.',
-        AccountFormMode.edit => 'Bakiye için “Bakiyeyi düzelt”i kullan.',
-        AccountFormMode.balance =>
-          'Yazdığın tutar şu anki bakiye olur. Eski kayıtlar listede kalır.',
+        AccountFormMode.create => context.l10n.accountNoteCreate,
+        AccountFormMode.edit => context.l10n.accountNoteEdit,
+        AccountFormMode.balance => context.l10n.accountNoteBalance,
       }),
       MButton(
-        label: mode == AccountFormMode.create ? 'Hesabı ekle' : 'Kaydet',
+        label: mode == AccountFormMode.create
+            ? context.l10n.accountAddButton
+            : context.l10n.actionSave,
         onPressed: _saving ? null : _save,
       ),
     ];

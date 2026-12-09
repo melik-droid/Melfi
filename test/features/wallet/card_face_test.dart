@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/features/wallet/card_face.dart';
 
 import '../../support/host.dart';
+import '../../support/l10n.dart';
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance(), lb = b.computeLuminance();
@@ -23,9 +25,13 @@ const _max = CardFaceData(
   isDefault: true,
 );
 
+List<String> _skinNames(AppLocalizations l10n) => [
+  for (var i = 0; i < cardSkins.length; i++) cardSkinName(l10n, i),
+];
+
 void main() {
   test('21 colours with readable text, the first six unchanged', () {
-    expect(cardSkins.map((s) => s.label).take(6), [
+    expect(_skinNames(l10nTr).take(6), [
       'Siyah',
       'Kobalt',
       'Gümüş',
@@ -34,7 +40,7 @@ void main() {
       'Kum',
     ]);
     expect(cardSkins, hasLength(21));
-    expect(cardSkins.map((s) => s.label).toSet(), hasLength(21));
+    expect(_skinNames(l10nTr).toSet(), hasLength(21));
     // Colours only: no bank is named, not even to a screen reader.
     for (final bank in [
       'Ziraat',
@@ -52,18 +58,18 @@ void main() {
       'Banka',
     ]) {
       expect(
-        cardSkins.where((s) => s.label.contains(bank)),
+        _skinNames(l10nTr).where((n) => n.contains(bank)),
         isEmpty,
         reason: bank,
       );
     }
     for (final s in cardSkins) {
-      expect(s.stops, hasLength(3), reason: s.label);
-      expect(s.positions, hasLength(3), reason: s.label);
+      expect(s.stops, hasLength(3), reason: '${cardSkins.indexOf(s)}');
+      expect(s.positions, hasLength(3), reason: '${cardSkins.indexOf(s)}');
       expect(
         _contrast(s.fg, s.stops[1]),
         greaterThanOrEqualTo(4.5),
-        reason: s.label,
+        reason: '${cardSkins.indexOf(s)}',
       );
     }
     expect(cardSkins[3].stops.first, const Color(0xFF2A6355));
@@ -76,7 +82,7 @@ void main() {
         expect(
           _contrast(s.fg, stop),
           greaterThanOrEqualTo(4.5),
-          reason: '${s.label} $stop',
+          reason: '${cardSkins.indexOf(s)} $stop',
         );
       }
     }
@@ -88,19 +94,27 @@ void main() {
     expect(skinOf(20), cardSkins[20]);
   });
 
+  test('English names are different from the Turkish ones', () {
+    expect(_skinNames(l10nEn).take(2), ['Black', 'Cobalt']);
+    expect(cardPatternName(l10nEn, 0), isNot(cardPatternName(l10nTr, 0)));
+  });
+
   test('ten patterns, named for screen readers only', () {
-    expect(cardPatternLabels, [
-      'Yaylar',
-      'Çaprazlar',
-      'Dalgalar',
-      'Noktalar',
-      'Çizgiler',
-      'Kareler',
-      'Kıvrımlar',
-      'Halkalar',
-      'Zikzak',
-      'Düz',
-    ]);
+    expect(
+      [for (var i = 0; i < cardPatternCount; i++) cardPatternName(l10nTr, i)],
+      [
+        'Yaylar',
+        'Çaprazlar',
+        'Dalgalar',
+        'Noktalar',
+        'Çizgiler',
+        'Kareler',
+        'Kıvrımlar',
+        'Halkalar',
+        'Zikzak',
+        'Düz',
+      ],
+    );
   });
 
   for (var art = 0; art < 11; art++) {

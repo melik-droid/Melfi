@@ -1,8 +1,14 @@
 # Changelog
 
-All notable changes to Melfi are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). Screen names are given in Turkish, as the app shows them.
+All notable changes to Melfi are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). Screen names are given in Turkish, as the app shows them in Turkish.
 
 ## [Unreleased]
+
+### Added
+
+- English as an interface language. The app follows the device language (Turkish on a Turkish device, English otherwise) and Settings > General has a language choice: device language, Türkçe or English. Dates, amounts (`₺1,250.50`), the month-end summary, the CSV export, notifications and the quick-add words (`yesterday`, `3 installments`) follow the language. The quick-add line understands both languages' words whatever the app is set to.
+- A new device gets the starter categories in its own language. Categories already stored keep their names: they are the user's data, and changing the language does not rename them.
+- Localization setup: strings live in `lib/l10n/app_tr.arb` and `lib/l10n/app_en.arb` and are generated with `flutter gen-l10n`.
 
 ### Changed
 

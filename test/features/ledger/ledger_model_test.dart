@@ -12,6 +12,7 @@ import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/ledger/ledger_model.dart';
 
 import '../../support/ledger.dart';
+import '../../support/l10n.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +34,7 @@ void main() {
   group('moveView', () {
     test('an expense with a note', () {
       final v = moveView(
+        l10nTr,
         mv(
           'm1',
           amount: 45000,
@@ -52,10 +54,12 @@ void main() {
 
     test('a blank note uses the category', () {
       final noNote = moveView(
+        l10nTr,
         mv('m1', amount: 12000, category: 'market', card: 'max'),
         lookup,
       );
       final spaces = moveView(
+        l10nTr,
         mv('m2', amount: 12000, note: '   ', category: 'market', card: 'max'),
         lookup,
       );
@@ -65,6 +69,7 @@ void main() {
 
     test('income', () {
       final v = moveView(
+        l10nTr,
         mv(
           'm1',
           kind: 'income',
@@ -82,6 +87,7 @@ void main() {
 
     test('an installment', () {
       final v = moveView(
+        l10nTr,
         mv(
           'm1',
           amount: 1000,
@@ -102,6 +108,7 @@ void main() {
 
     test('a transfer', () {
       final v = moveView(
+        l10nTr,
         mv(
           'm1',
           kind: 'transfer',
@@ -121,6 +128,7 @@ void main() {
 
     test('an archived card keeps its name', () {
       final v = moveView(
+        l10nTr,
         mv('m1', amount: 8000, note: 'Kahve', category: 'yemek', card: 'old'),
         lookup,
       );
@@ -129,6 +137,7 @@ void main() {
 
     test('card payment, debt payment and unknown names', () {
       final cardPay = moveView(
+        l10nTr,
         mv(
           'm1',
           kind: 'card_payment',
@@ -144,6 +153,7 @@ void main() {
       expect(cardPay.amountText(prefs), '₺200');
 
       final debtPay = moveView(
+        l10nTr,
         mv(
           'm2',
           kind: 'debt_payment',
@@ -158,6 +168,7 @@ void main() {
       expect(debtPay.tone, MoveTone.neutral);
 
       final unknown = moveView(
+        l10nTr,
         mv('m3', amount: 500, category: 'missing', card: 'missing-card'),
         lookup,
       );
@@ -217,6 +228,7 @@ void main() {
       );
 
       final ledger = buildMonth(
+        l10n: l10nTr,
         month: YearMonth(2026, 11),
         moves: [
           older,
@@ -250,6 +262,7 @@ void main() {
       List<Movement> moves = const [],
       List<Movement> previous = const [],
     }) => buildMonth(
+      l10n: l10nTr,
       month: m,
       moves: moves,
       previousMoves: previous,
@@ -298,7 +311,7 @@ void main() {
         expect(nov.compare!.month, YearMonth(2026, 10));
         expect(nov.compare!.previous.income, 4200000);
         expect(nov.compare!.previous.expense, 300000);
-        expect(compareLabel(nov.compare!), "Ekim'in 28'ine göre");
+        expect(compareLabel(l10nTr, nov.compare!), "Ekim'in 28'ine göre");
       },
     );
 
@@ -334,7 +347,7 @@ void main() {
       );
       expect(nov.compare!.day, isNull);
       expect(nov.compare!.previous.expense, 1100000);
-      expect(compareLabel(nov.compare!), "Ekim'e göre");
+      expect(compareLabel(l10nTr, nov.compare!), "Ekim'e göre");
       expect(nov.cumulative.length, 30);
     });
 
@@ -460,11 +473,11 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      expect(container.read(viewedMonthProvider).title, 'Kasım 2026');
+      expect(container.read(viewedMonthProvider).title(l10nTr), 'Kasım 2026');
 
       now = DateTime(2026, 12, 1, 0, 1);
       container.invalidate(todayProvider);
-      expect(container.read(viewedMonthProvider).title, 'Aralık 2026');
+      expect(container.read(viewedMonthProvider).title(l10nTr), 'Aralık 2026');
     });
 
     test('a picked month stays', () async {

@@ -5,6 +5,7 @@ import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'month_chart.dart';
+import '../../l10n/l10n.dart';
 
 /// The month at a glance: what is left, against the same day of the month
 /// before, what came in and went out, and the chart.
@@ -60,7 +61,7 @@ class MonthTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
-          '${compareLabel(compare)} ${prefs.money(delta, plusSign: true)}',
+          '${compareLabel(context.l10n, compare)} ${prefs.money(delta, plusSign: true)}',
           maxLines: 1,
           style: walletText(
             context,
@@ -98,8 +99,8 @@ class MonthTile extends StatelessWidget {
                         if (onToggleHide != null)
                           Pressable(
                             semanticLabel: prefs.hideAmounts
-                                ? 'Tutarları göster'
-                                : 'Tutarları gizle',
+                                ? context.l10n.showAmounts
+                                : context.l10n.hideAmounts,
                             borderRadius: BorderRadius.circular(10),
                             onTap: onToggleHide,
                             haptic: Haptic.select,
@@ -154,7 +155,7 @@ class MonthTile extends StatelessWidget {
             children: [
               _Flow(
                 color: c.income,
-                label: 'Gelen',
+                label: context.l10n.monthIncoming,
                 value: prefs.money(totals.income),
                 diff: compare == null
                     ? null
@@ -164,7 +165,7 @@ class MonthTile extends StatelessWidget {
               ),
               _Flow(
                 color: c.text,
-                label: 'Giden',
+                label: context.l10n.monthOutgoing,
                 value: prefs.money(totals.expense),
                 diff: compare == null
                     ? null
@@ -179,20 +180,25 @@ class MonthTile extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  chart == ChartMode.daily ? 'Günlük harcama' : 'Birikimli net',
+                  chart == ChartMode.daily
+                      ? context.l10n.chartDailySpending
+                      : context.l10n.chartCumulativeNet,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: walletText(context, 12, color: c.muted),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               SizedBox(
                 width: 176,
                 child: MSegmented<ChartMode>(
-                  semanticLabel: 'Grafik',
-                  segments: const [
-                    MSegment(ChartMode.daily, 'Günlük'),
-                    MSegment(ChartMode.cumulative, 'Birikimli'),
+                  semanticLabel: context.l10n.chartLabel,
+                  segments: [
+                    MSegment(ChartMode.daily, context.l10n.chartDaily),
+                    MSegment(
+                      ChartMode.cumulative,
+                      context.l10n.chartCumulative,
+                    ),
                   ],
                   value: chart,
                   onChanged: onChart,
@@ -211,7 +217,7 @@ class MonthTile extends StatelessWidget {
           if (footnote) ...[
             const SizedBox(height: 12),
             Text(
-              'Geçen ayın aynı günüyle kıyaslanır, ayın tamamıyla değil.',
+              context.l10n.chartCompareNote,
               style: walletText(context, 12, color: c.muted),
             ),
           ],

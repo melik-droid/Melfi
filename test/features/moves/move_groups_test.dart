@@ -4,6 +4,7 @@ import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/moves/move_groups.dart';
 
 import '../../support/ledger.dart';
+import '../../support/l10n.dart';
 
 void main() {
   final lookup = LedgerLookup(
@@ -24,6 +25,7 @@ void main() {
     String? toAccount,
     DateTime? created,
   }) => moveView(
+    l10nTr,
     mv(
       id,
       kind: kind,
@@ -96,7 +98,7 @@ void main() {
       ),
     ];
 
-    final groups = groupByDay(items, today);
+    final groups = groupByDay(l10nTr, items, today);
     expect(groups.map((g) => g.label).toList(), [
       'Bugün · 30 Kasım',
       'Dün · 29 Kasım',
@@ -111,7 +113,7 @@ void main() {
     ]);
     expect(groups[1].expenseKurus, 0);
     expect(groups[2].expenseKurus, 20000);
-    expect(groupByDay(const [], today), isEmpty);
+    expect(groupByDay(l10nTr, const [], today), isEmpty);
   });
 
   test('months for all time', () {
@@ -150,7 +152,7 @@ void main() {
       ),
     ];
 
-    final groups = groupByMonth(items);
+    final groups = groupByMonth(l10nTr, items);
     expect(groups.map((g) => g.label).toList(), [
       'Kasım 2026',
       'Ekim 2026',
@@ -163,7 +165,7 @@ void main() {
       'oct-inc',
     ]);
     expect(groups[2].expenseKurus, 8000);
-    expect(groupByMonth(const []), isEmpty);
+    expect(groupByMonth(l10nTr, const []), isEmpty);
   });
 
   test('search matches note, category and payment, Turkish case', () {

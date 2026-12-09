@@ -77,13 +77,15 @@ class NoNotifications implements NotificationGateway {
 
 /// The channel a notice goes to, by what it is about: the user can mute each
 /// in the phone's settings.
-(String, String) _channel(Notice notice) =>
-    switch (notice.key.split(':').first) {
-      'evening' => ('evening', 'Akşam hatırlatması'),
-      'statement' || 'due' => ('cards', 'Kart uyarıları'),
-      'budget' => ('budget', 'Bütçe uyarısı'),
-      _ => ('recurring', 'Tekrarlayanlar'),
-    };
+(String, String) _channel(Notice notice) {
+  final id = switch (notice.key.split(':').first) {
+    'evening' => 'evening',
+    'statement' || 'due' => 'cards',
+    'budget' => 'budget',
+    _ => 'recurring',
+  };
+  return (id, notice.channel.isEmpty ? id : notice.channel);
+}
 
 NotificationDetails _details(Notice notice) {
   final (id, name) = _channel(notice);
@@ -110,7 +112,7 @@ class PluginNotificationGateway implements NotificationGateway {
       final zone = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(zone.identifier));
     } catch (_) {
-      // An unknown zone name: the app is Turkish.
+      // An unknown zone name: fall back to Istanbul, where most users are.
       tz.setLocalLocation(tz.getLocation('Europe/Istanbul'));
     }
     await _plugin.initialize(

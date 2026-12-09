@@ -1,34 +1,40 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
+import '../../l10n/l10n.dart';
 
-/// All 24 selectable category icons with their Turkish labels.
-const List<(String name, String label)> categoryIcons = [
-  ('shopping-cart', 'Market'),
-  ('utensils', 'Yemek'),
-  ('car', 'Ulaşım'),
-  ('receipt', 'Fatura'),
-  ('shirt', 'Giyim'),
-  ('heart-pulse', 'Sağlık'),
-  ('tv', 'Elektronik'),
-  ('briefcase', 'Maaş'),
-  ('laptop', 'Ek iş'),
-  ('gift', 'Hediye'),
-  ('ellipsis', 'Diğer'),
-  ('house', 'Kira'),
-  ('repeat', 'Abonelik'),
-  ('ticket', 'Eğlence'),
-  ('coffee', 'Kahve'),
-  ('paw-print', 'Evcil'),
-  ('dumbbell', 'Spor'),
-  ('book-open', 'Kitap'),
-  ('gamepad-2', 'Oyun'),
-  ('trending-up', 'Yatırım'),
-  ('percent', 'Faiz'),
-  ('smartphone', 'Telefon'),
-  ('graduation-cap', 'Eğitim'),
-  ('plane', 'Seyahat'),
+/// The 24 selectable category icons, in the order the form shows them. Their
+/// names for screen readers come from [categoryIconLabel].
+const List<String> categoryIconNames = [
+  'shopping-cart',
+  'utensils',
+  'car',
+  'receipt',
+  'shirt',
+  'heart-pulse',
+  'tv',
+  'briefcase',
+  'laptop',
+  'gift',
+  'ellipsis',
+  'house',
+  'repeat',
+  'ticket',
+  'coffee',
+  'paw-print',
+  'dumbbell',
+  'book-open',
+  'gamepad-2',
+  'trending-up',
+  'percent',
+  'smartphone',
+  'graduation-cap',
+  'plane',
 ];
+
+/// The name of the icon [name], for screen readers.
+String categoryIconLabel(AppLocalizations l10n, String name) =>
+    l10n.categoryIconName('${categoryIconNames.indexOf(name)}');
 
 const Map<String, IconData> _iconMap = {
   'shopping-cart': Lu.shoppingCart,
@@ -65,18 +71,22 @@ const Map<String, IconData> _iconMap = {
 /// back to [Lu.ellipsis].
 IconData categoryIcon(String name) => _iconMap[name] ?? Lu.ellipsis;
 
-/// The eight category colours (ARGB ints, or `null` for neutral) with Turkish
-/// labels.
-const List<(int? color, String label)> categoryColors = [
-  (null, 'Nötr'),
-  (0xFF2D5BE3, 'Kobalt'),
-  (0xFF12864F, 'Yeşil'),
-  (0xFFB7791F, 'Hardal'),
-  (0xFFD9480F, 'Turuncu'),
-  (0xFFC2255C, 'Pembe'),
-  (0xFF8B46D6, 'Mor'),
-  (0xFF0C8599, 'Camgöbeği'),
+/// The eight category colours (ARGB ints, or `null` for neutral). Their names
+/// for screen readers come from [categoryColorLabel].
+const List<int?> categoryColors = [
+  null,
+  0xFF2D5BE3,
+  0xFF12864F,
+  0xFFB7791F,
+  0xFFD9480F,
+  0xFFC2255C,
+  0xFF8B46D6,
+  0xFF0C8599,
 ];
+
+/// The name of the colour at [index] in [categoryColors].
+String categoryColorLabel(AppLocalizations l10n, int index) =>
+    l10n.categoryColorName('$index');
 
 /// Foreground tint for a category [color] in the current theme. In dark theme
 /// colours are mixed 35 % toward white to keep at least 3:1 against `surface`.

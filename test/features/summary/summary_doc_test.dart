@@ -5,6 +5,7 @@ import 'package:melfi/features/summary/summary_doc.dart';
 
 import '../../support/ledger.dart';
 import '../../support/summary.dart';
+import '../../support/l10n.dart';
 
 /// The lines under the heading that starts with [title], up to the next one.
 List<String> section(String doc, String title) {
@@ -27,7 +28,7 @@ String build({
   SummaryOptions options = const SummaryOptions(),
   SummaryNames names = const SummaryNames(),
   YearMonth? month,
-}) => buildSummary(summaryData(n: names, month: month), options);
+}) => buildSummary(l10nTr, summaryData(n: names, month: month), options);
 
 void main() {
   test('the title, the rules and the sections in order', () {
@@ -88,6 +89,7 @@ void main() {
       '4. Kahve (Yemek): ₺450',
     ]);
     final many = buildSummary(
+      l10nTr,
       summaryData(
         moves: [
           for (var i = 1; i <= 7; i++)
@@ -111,7 +113,8 @@ void main() {
 
   test('running rules with their schedule', () {
     final data = summaryData();
-    String every(int i) => describeSchedule(Schedule.of(data.rules[i].rule));
+    String every(int i) =>
+        describeSchedule(l10nTr, Schedule.of(data.rules[i].rule));
     expect(section(build(), 'Tekrarlayan gelir ve giderler'), [
       '| Ad | Tür | Sıklık | Tutar |',
       '|---|---|---|---|',
@@ -157,6 +160,7 @@ void main() {
 
   test('at most six months, empty ones in between included', () {
     final doc = buildSummary(
+      l10nTr,
       summaryData(
         moves: [
           mv('old', amount: 100, date: DateTime(2026, 1, 5)),
@@ -284,6 +288,7 @@ void main() {
 
   test('rounding to the nearest ₺100, away from zero', () {
     final doc = buildSummary(
+      l10nTr,
       summaryData(
         moves: [
           for (final (id, kurus) in [
@@ -391,6 +396,7 @@ void main() {
         ),
       ];
       final doc = buildSummary(
+        l10nTr,
         summaryData(n: n, moves: moves),
         const SummaryOptions(hideNames: true),
       );
@@ -449,6 +455,7 @@ void main() {
 
   test('a cell cannot break its table', () {
     final doc = buildSummary(
+      l10nTr,
       summaryData(
         moves: [
           mv(
@@ -472,7 +479,7 @@ void main() {
   });
 
   test('the file name and the length estimate', () {
-    expect(summaryFileName(YearMonth(2026, 3)), 'melfi-2026-03.md');
+    expect(summaryFileName(l10nTr, YearMonth(2026, 3)), 'melfi-2026-03.md');
     expect(summaryTokens('abcdefgh'), 3);
   });
 
@@ -485,5 +492,27 @@ void main() {
     expect(next.round, isTrue);
     expect(next.goal, SummaryGoal.debt);
     expect(next.moves, isTrue);
+  });
+
+  test('in English: the title, the rules and the sections in order', () {
+    final doc = buildSummary(l10nEn, summaryData(), const SummaryOptions());
+    expect(doc.split('\n').first, '# Melfi · November 2026 summary');
+    expect(headings(doc), [
+      '# Melfi · November 2026 summary',
+      '## Overview',
+      '## Expenses by category',
+      '## 5 largest expenses',
+      '## Recurring income and expenses (current, November 30, 2026)',
+      '## Accounts and balances (current, November 30, 2026)',
+      '## Cards (current, November 30, 2026)',
+      '## Loans and debts (current, November 30, 2026)',
+      '## Recent months',
+      '## This month’s transactions',
+      '## What I ask of you',
+    ]);
+    expect(
+      doc.split('\n').last,
+      'If anything is missing, do not guess; ask me first.',
+    );
   });
 }

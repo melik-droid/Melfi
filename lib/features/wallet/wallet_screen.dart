@@ -13,6 +13,7 @@ import 'wallet_model.dart';
 import 'wallet_motion.dart';
 import 'wallet_ui.dart';
 import 'wallet_view.dart';
+import '../../l10n/l10n.dart';
 
 /// Cüzdan: cards, accounts and debts as they are now. The part and the open card live
 /// in [walletViewProvider], so Özet can open it on either.
@@ -52,7 +53,7 @@ class WalletScreen extends ConsumerWidget {
     final actions = <Widget>[
       if (focused)
         MButton(
-          label: 'Tüm kartlar',
+          label: context.l10n.walletAllCards,
           kind: MButtonKind.outline,
           expand: false,
           onPressed: () => viewNotifier.select(null),
@@ -60,7 +61,7 @@ class WalletScreen extends ConsumerWidget {
       else if (showCards) ...[
         if (hasCards)
           MButton(
-            label: 'Sırala',
+            label: context.l10n.walletSort,
             icon: Lu.arrowUpDown,
             kind: MButtonKind.outline,
             expand: false,
@@ -68,19 +69,19 @@ class WalletScreen extends ConsumerWidget {
           ),
         MIconButton(
           icon: Lu.plus,
-          label: 'Kart ekle',
+          label: context.l10n.tileAddCard,
           onPressed: () => openNewCard(context),
         ),
       ] else if (view.part == WalletPart.accounts)
         MIconButton(
           icon: Lu.plus,
-          label: 'Hesap ekle',
+          label: context.l10n.walletAddAccount,
           onPressed: () => openNewAccount(context),
         )
       else
         MIconButton(
           icon: Lu.plus,
-          label: 'Borç ekle',
+          label: context.l10n.walletAddDebt,
           onPressed: () => openNewDebt(context),
         ),
     ];
@@ -120,11 +121,11 @@ class WalletScreen extends ConsumerWidget {
     );
 
     final segment = MSegmented<WalletPart>(
-      semanticLabel: 'Cüzdan bölümü',
-      segments: const [
-        MSegment(WalletPart.cards, 'Kartlar'),
-        MSegment(WalletPart.accounts, 'Hesaplar'),
-        MSegment(WalletPart.debts, 'Borçlar'),
+      semanticLabel: context.l10n.walletPartLabel,
+      segments: [
+        MSegment(WalletPart.cards, context.l10n.tileCards),
+        MSegment(WalletPart.accounts, context.l10n.walletAccounts),
+        MSegment(WalletPart.debts, context.l10n.walletDebts),
       ],
       value: view.part,
       onChanged: viewNotifier.showPart,
@@ -160,7 +161,7 @@ class WalletScreen extends ConsumerWidget {
           segment,
           SizedBox(height: gap),
           if (value.hasError && wallet == null)
-            const EmptyState(message: 'Cüzdan açılamadı.')
+            EmptyState(message: context.l10n.walletLoadFailed)
           else if (wallet != null)
             switcher((view.part, WalletPane.main), part(WalletPane.main)),
         ],
@@ -184,7 +185,7 @@ class WalletScreen extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           runSpacing: 8,
           children: [
-            if (!context.isWide) const ScreenTitle('Cüzdan'),
+            if (!context.isWide) ScreenTitle(context.l10n.navWallet),
             AnimatedSwitcher(
               duration: reduce
                   ? Duration.zero
@@ -229,7 +230,7 @@ class WalletScreen extends ConsumerWidget {
           ),
         ),
         if (value.hasError && wallet == null)
-          const EmptyState(message: 'Cüzdan açılamadı.')
+          EmptyState(message: context.l10n.walletLoadFailed)
         else if (wallet != null)
           AnimatedSwitcher(
             duration: reduce

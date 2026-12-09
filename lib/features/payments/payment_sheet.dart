@@ -17,17 +17,18 @@ import '../ledger/entry_parts.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'amount_parts.dart';
+import '../../l10n/l10n.dart';
 
 /// A payment to a card, or [editing] one.
 SheetPage cardPaymentPage(String cardId, {Movement? editing}) => SheetPage(
-  title: editing == null ? 'Kart ödemesi' : 'Ödemeyi düzenle',
+  titleOf: (l10n) => editing == null ? l10n.payCardTitle : l10n.payEditTitle,
   padded: false,
   builder: (_) => _Payment(cardId: cardId, editing: editing),
 );
 
 /// A payment of a personal debt, or [editing] one.
 SheetPage debtPaymentPage(String debtId, {Movement? editing}) => SheetPage(
-  title: editing == null ? 'Borç ödemesi' : 'Ödemeyi düzenle',
+  titleOf: (l10n) => editing == null ? l10n.payDebtTitle : l10n.payEditTitle,
   padded: false,
   builder: (_) => _Payment(debtId: debtId, editing: editing),
 );
@@ -106,8 +107,8 @@ class _PaymentState extends ConsumerState<_Payment> {
     final remaining = statement == null ? null : math.max(0, statement - paid);
     final createdAt = old?.createdAt ?? ref.read(clockProvider)();
     final owed = debt < 0
-        ? 'fazla ödeme ${prefs.money(-debt)}'
-        : 'borç ${prefs.money(debt)}';
+        ? context.l10n.payOverpaid(prefs.money(-debt))
+        : context.l10n.payDebt(prefs.money(debt));
 
     return _Target(
       line: [
@@ -115,8 +116,9 @@ class _PaymentState extends ConsumerState<_Payment> {
         owed,
       ].join(' · '),
       presets: [
-        if (remaining != null && remaining > 0) ('Ekstre kalanı', remaining),
-        if (debt > 0) ('Tüm borç', debt),
+        if (remaining != null && remaining > 0)
+          (context.l10n.payPresetStatement, remaining),
+        if (debt > 0) (context.l10n.payPresetAll, debt),
       ],
       start:
           old?.amountKurus ??
@@ -134,11 +136,11 @@ class _PaymentState extends ConsumerState<_Payment> {
         final after = debt - (counts ? amount : 0);
         return [
           after < 0
-              ? ('Fazla ödeme olacak', prefs.money(-after))
-              : ('Kalan borç şu olacak', prefs.money(after)),
+              ? (context.l10n.payWillOverpay, prefs.money(-after))
+              : (context.l10n.payRemainingAfter, prefs.money(after)),
           if (remaining != null)
             (
-              'Ekstreden kalacak',
+              context.l10n.payStatementAfter,
               prefs.money(
                 math.max(0, remaining - (date.isBefore(cut) ? 0 : amount)),
               ),
@@ -163,11 +165,14 @@ class _PaymentState extends ConsumerState<_Payment> {
         (old != null && old.personalDebtId == v.debt.id ? old.amountKurus : 0);
 
     return _Target(
-      line: '${v.debt.personName} · kalan ${prefs.money(left)}',
-      presets: [if (left > 0) ('Tamamı', left)],
+      line: context.l10n.payPersonLeft(v.debt.personName, prefs.money(left)),
+      presets: [if (left > 0) (context.l10n.payPresetFull, left)],
       start: old?.amountKurus,
       rows: (amount, date) => [
-        ('Kalan borç şu olacak', prefs.money(math.max(0, left - amount))),
+        (
+          context.l10n.payRemainingAfter,
+          prefs.money(math.max(0, left - amount)),
+        ),
       ],
       draft: (accountId, amount, date) => DebtPaymentDraft(
         accountId: accountId,
@@ -175,7 +180,7 @@ class _PaymentState extends ConsumerState<_Payment> {
         amountKurus: amount,
         date: date,
       ),
-      warning: (amount) => amount > left ? 'Kalandan fazla olamaz.' : null,
+      warning: (amount) => amount > left ? context.l10n.payTooMuch : null,
     );
   }
 
@@ -218,6 +223,7 @@ class _PaymentState extends ConsumerState<_Payment> {
     });
     final repo = ref.read(movesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final prefs = ref.read(prefsProvider);
     final sheet = SheetController.of(context);
     final old = _old;
@@ -226,7 +232,7 @@ class _PaymentState extends ConsumerState<_Payment> {
         final added = await repo.add(draft);
         undoToast(
           toast,
-          '${prefs.money(amount)} ödeme kaydedildi',
+          l10n.paySaved(prefs.money(amount)),
           () => repo.remove(added),
         );
       } else {
@@ -234,7 +240,7 @@ class _PaymentState extends ConsumerState<_Payment> {
         final added = await repo.replace(before, draft);
         undoToast(
           toast,
-          'Değişiklik kaydedildi',
+          l10n.entryChangeSaved,
           () => repo.undoReplace(added, before),
         );
       }
@@ -304,13 +310,13 @@ class _PaymentState extends ConsumerState<_Payment> {
               children: [
                 Expanded(
                   child: Text(
-                    'Nereden ödedin?',
+                    context.l10n.payFrom,
                     style: walletText(context, 12, color: c.muted),
                   ),
                 ),
                 const SizedBox(width: 8),
                 DateButton(
-                  label: relativeDay(date, today: today),
+                  label: context.l10n.relativeDay(date, today: today),
                   onTap: () => setState(() => _calendarOpen = !_calendarOpen),
                 ),
               ],
@@ -332,7 +338,7 @@ class _PaymentState extends ConsumerState<_Payment> {
         rows: [
           ...target.rows(amount, date),
           (
-            '${account.account.name} hesabında kalacak',
+            context.l10n.payAccountAfter(account.account.name),
             prefs.money(_balanceAfter(account, amount, date)),
           ),
         ],
@@ -347,7 +353,7 @@ class _PaymentState extends ConsumerState<_Payment> {
           }),
         ),
         button: MButton(
-          label: 'Ödedim',
+          label: context.l10n.payDone,
           onPressed: canSave
               ? () => _save(
                   target.draft(account.account.id, amount, date),

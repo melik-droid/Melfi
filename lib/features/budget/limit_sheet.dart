@@ -13,21 +13,25 @@ import '../ledger/ledger_model.dart';
 import '../payments/amount_parts.dart';
 import '../wallet/wallet_ui.dart';
 import 'budget_model.dart';
+import '../../l10n/l10n.dart';
+import '../../app/language.dart';
 
 /// One press of a step button: ₺500.
 const _stepKurus = 50000;
 
 /// The monthly limit of a category, beside what it took in [month].
 SheetPage limitPage(String categoryId, YearMonth month) => SheetPage(
-  title: 'Bütçe sınırı',
+  titleOf: (l10n) => l10n.limitTitle,
   header: (_) => _CategoryName(categoryId),
   padded: false,
   builder: (_) => _Limit(categoryId, month),
 );
 
 /// The expense categories still without a limit; a row opens its limit.
-SheetPage newLimitPage(YearMonth month) =>
-    SheetPage(title: 'Sınır ekle', builder: (_) => _NewLimit(month));
+SheetPage newLimitPage(YearMonth month) => SheetPage(
+  titleOf: (l10n) => l10n.limitAdd,
+  builder: (_) => _NewLimit(month),
+);
 
 class _CategoryName extends ConsumerWidget {
   const _CategoryName(this.id);
@@ -79,12 +83,14 @@ class _LimitState extends ConsumerState<_Limit> {
     final repo = ref.read(categoriesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
     final sheet = SheetController.of(context);
+    final l10n = ref.read(l10nProvider);
     try {
       await repo.setLimit(category.id, kurus);
       undoToast(
         toast,
-        '${category.name} sınırı '
-        '${kurus == null ? 'kaldırıldı' : 'kaydedildi'}',
+        kurus == null
+            ? l10n.limitRemoved(category.name)
+            : l10n.limitSaved(category.name),
         () => repo.restore(category),
         haptic: kurus == null ? Haptic.warning : Haptic.success,
       );
@@ -143,7 +149,10 @@ class _LimitState extends ConsumerState<_Limit> {
             Padding(
               padding: side,
               child: Text(
-                '${widget.month.title}: ${prefs.money(taken)} harcandı',
+                context.l10n.limitSpentThisMonth(
+                  widget.month.title(context.l10n),
+                  prefs.money(taken),
+                ),
                 textAlign: TextAlign.center,
                 style: walletText(context, 13, color: c.muted),
               ),
@@ -155,7 +164,7 @@ class _LimitState extends ConsumerState<_Limit> {
                 children: [
                   _Step(
                     icon: Lu.minus,
-                    label: '500 azalt',
+                    label: context.l10n.limitDecrease,
                     onTap: limit > _stepKurus ? () => step(-_stepKurus) : null,
                   ),
                   const SizedBox(width: 8),
@@ -170,7 +179,7 @@ class _LimitState extends ConsumerState<_Limit> {
                           height: 58,
                         ),
                         Text(
-                          'aylık sınır',
+                          context.l10n.limitMonthly,
                           style: walletText(context, 12, color: c.muted),
                         ),
                       ],
@@ -179,7 +188,7 @@ class _LimitState extends ConsumerState<_Limit> {
                   const SizedBox(width: 8),
                   _Step(
                     icon: Lu.plus,
-                    label: '500 artır',
+                    label: context.l10n.limitIncrease,
                     onTap: () => step(_stepKurus),
                   ),
                 ],
@@ -198,7 +207,9 @@ class _LimitState extends ConsumerState<_Limit> {
               padding: side.copyWith(top: 8),
               // Nothing is left or over while there is no limit to compare with.
               child: Text(
-                limit > 0 ? budgetLeftText(prefs, limit - taken) : '',
+                limit > 0
+                    ? budgetLeftText(context.l10n, prefs, limit - taken)
+                    : '',
                 style: walletText(context, 13, color: budgetInk(state, c)),
               ),
             ),
@@ -206,7 +217,7 @@ class _LimitState extends ConsumerState<_Limit> {
             Padding(
               padding: side,
               child: MButton(
-                label: 'Kaydet',
+                label: context.l10n.actionSave,
                 onPressed: !_saving && limit > 0
                     ? () => _change(category, limit)
                     : null,
@@ -216,7 +227,7 @@ class _LimitState extends ConsumerState<_Limit> {
               Padding(
                 padding: side.copyWith(top: 8),
                 child: MButton(
-                  label: 'Sınırı kaldır',
+                  label: context.l10n.limitRemove,
                   kind: MButtonKind.danger,
                   onPressed: _saving ? null : () => _change(category, null),
                 ),
@@ -314,7 +325,9 @@ class _NewLimit extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${prefs.money(spent[category.id] ?? 0)} harcandı',
+                            context.l10n.limitSpentAmount(
+                              prefs.money(spent[category.id] ?? 0),
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: walletText(context, 12, color: c.muted),

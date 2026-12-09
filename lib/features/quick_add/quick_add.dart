@@ -17,6 +17,7 @@ import '../ledger/ledger_model.dart';
 import '../ledger/save_entry.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 final _openDialogs = Expando<bool>();
 
@@ -28,12 +29,16 @@ void openQuickAdd(BuildContext context) {
   _openDialogs[navigator] = true;
   unawaited(
     navigator
-        .push<void>(_QuickAddRoute())
+        .push<void>(_QuickAddRoute(context.l10n.actionClose))
         .whenComplete(() => _openDialogs[navigator] = false),
   );
 }
 
 class _QuickAddRoute extends PopupRoute<void> {
+  _QuickAddRoute(this.closeLabel);
+
+  final String closeLabel;
+
   @override
   Color get barrierColor => const Color(0x73000000); // black at 45 %
 
@@ -41,7 +46,7 @@ class _QuickAddRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  String get barrierLabel => 'Kapat';
+  String get barrierLabel => closeLabel;
 
   @override
   Duration get transitionDuration => Motion.press;
@@ -63,7 +68,7 @@ class _QuickAddRoute extends PopupRoute<void> {
             scopesRoute: true,
             namesRoute: true,
             explicitChildNodes: true,
-            label: 'Gider ekle',
+            label: context.l10n.addExpense,
             child: const _QuickAdd(),
           ),
         ),
@@ -210,7 +215,7 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
           .firstOrNull
           ?.card
           .statementDay,
-      problem: quickProblem(entry, payee),
+      problem: quickProblem(context.l10n, entry, payee),
       draft: EntryDraft(
         kind: EntryKind.expense,
         amountKurus: entry.amountKurus,
@@ -299,7 +304,7 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Gider ekle',
+                context.l10n.addExpense,
                 style: walletText(context, 12, color: c.muted),
               ),
               const SizedBox(height: 6),
@@ -312,7 +317,7 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
                 onEditingComplete: submit,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'örn. 450 migros maximum 3 taksit dün',
+                  hintText: context.l10n.quickAddHint,
                   hintStyle: walletText(context, 20, color: c.muted),
                   border: InputBorder.none,
                   isDense: true,
@@ -332,8 +337,8 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
                       quick.category.name,
                       quick.payee.name,
                       if (quick.entry.installments > 1)
-                        '${quick.entry.installments} taksit',
-                      if (quick.entry.daysAgo > 0) 'Dün',
+                        context.l10n.installmentCount(quick.entry.installments),
+                      if (quick.entry.daysAgo > 0) context.l10n.yesterday,
                     ])
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -350,7 +355,7 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
                 )
               else
                 Text(
-                  'Tutarı ve ne aldığını yaz.',
+                  context.l10n.quickAddEmpty,
                   style: walletText(context, 12, color: c.muted),
                 ),
               if (problem != null) ...[
@@ -367,19 +372,19 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Enter ile ekle · Esc kapat',
+                      context.l10n.quickAddKeys,
                       style: walletText(context, 12, color: c.muted),
                     ),
                   ),
                   MButton(
-                    label: 'Ayrıntılı',
+                    label: context.l10n.quickAddDetailed,
                     kind: MButtonKind.ghost,
                     expand: false,
                     onPressed: _detailed,
                   ),
                   const SizedBox(width: 8),
                   MButton(
-                    label: 'Ekle',
+                    label: context.l10n.quickAddAdd,
                     expand: false,
                     onPressed: quick != null && problem == null ? submit : null,
                   ),

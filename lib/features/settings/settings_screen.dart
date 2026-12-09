@@ -4,6 +4,7 @@ import '../../design/design.dart';
 import '../screen_frame.dart';
 import 'appearance_tile.dart';
 import 'settings_page.dart';
+import '../../l10n/l10n.dart';
 
 /// Ayarlar as a page of its own, in the web layout's menu.
 class SettingsScreen extends StatelessWidget {
@@ -22,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
       return ScreenFrame(
         children: [
           if (!wide) ...[
-            const ScreenTitle('Ayarlar'),
+            ScreenTitle(context.l10n.settingsTitle),
             const SizedBox(height: 12),
           ] else ...[
             // A narrow web page has the Görünüm tile first.

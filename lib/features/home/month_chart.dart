@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
-import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Height in logical pixels of a daily-spending bar: 3 for a quiet day, then
 /// a square-root scale that tops out at ₺4.000.
@@ -38,12 +38,13 @@ class MonthChart extends StatelessWidget {
   final ValueChanged<int> onPickDay;
   final AppPrefs prefs;
 
-  String _date(int day) => '$day ${monthName(ledger.month.month)}';
+  String _date(AppLocalizations l10n, int day) =>
+      l10n.dateDay('$day', l10n.monthName(ledger.month.month));
 
-  String _dailyText(int day) =>
-      '${_date(day)} · ${prefs.money(ledger.daily[day - 1])}';
+  String _dailyText(AppLocalizations l10n, int day) =>
+      '${_date(l10n, day)} · ${prefs.money(ledger.daily[day - 1])}';
 
-  List<String> _cumulativeLines(int day) {
+  List<String> _cumulativeLines(AppLocalizations l10n, int day) {
     final now = day <= ledger.cumulative.length
         ? ledger.cumulative[day - 1]
         : null;
@@ -52,18 +53,20 @@ class MonthChart extends StatelessWidget {
         : null;
     final compare = ledger.compare;
     return [
-      _date(day),
-      if (now != null) 'Bu ay ${prefs.money(now)}',
+      _date(l10n, day),
+      if (now != null) l10n.chartThisMonth(prefs.money(now)),
       if (before != null && compare != null)
         [
-          '${monthName(compare.month.month)} ${prefs.money(before)}',
-          if (now != null) 'fark ${prefs.money(now - before, plusSign: true)}',
+          '${l10n.monthName(compare.month.month)} ${prefs.money(before)}',
+          if (now != null)
+            l10n.chartDifference(prefs.money(now - before, plusSign: true)),
         ].join(' · '),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final lastDay = ledger.cumulative.length;
     final Widget chart = switch (mode) {
       ChartMode.daily => DailyBars(
@@ -73,8 +76,8 @@ class MonthChart extends StatelessWidget {
         lastDay: lastDay,
         selected: selectedDay,
         onPick: onPickDay,
-        valueText: _dailyText,
-        tipLines: (day) => [_dailyText(day)],
+        valueText: (day) => _dailyText(l10n, day),
+        tipLines: (day) => [_dailyText(l10n, day)],
       ),
       ChartMode.cumulative => CumulativeChart(
         key: const ValueKey(ChartMode.cumulative),
@@ -84,8 +87,8 @@ class MonthChart extends StatelessWidget {
         days: ledger.daily.length,
         selected: selectedDay,
         onPick: onPickDay,
-        valueText: (day) => _cumulativeLines(day).join(', '),
-        tipLines: _cumulativeLines,
+        valueText: (day) => _cumulativeLines(l10n, day).join(', '),
+        tipLines: (day) => _cumulativeLines(l10n, day),
       ),
     };
     final reduce = context.reduceMotion;
@@ -202,7 +205,7 @@ class _ScrubAreaState extends State<_ScrubArea> {
         return Semantics(
           container: true,
           excludeSemantics: true,
-          label: 'Gün seç',
+          label: context.l10n.chartPickDay,
           value: widget.valueText(selected),
           increasedValue: selected < n ? widget.valueText(selected + 1) : null,
           decreasedValue: selected > 1 ? widget.valueText(selected - 1) : null,

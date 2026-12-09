@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// A row that a leftward swipe slides aside, uncovering a "Sil" strip. The row
 /// stays there once let go past half of the strip; pressing the strip deletes.
@@ -153,7 +154,8 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     return MergeSemantics(
       child: Semantics(
         customSemanticsActions: {
-          const CustomSemanticsAction(label: 'Sil'): () => unawaited(_delete()),
+          CustomSemanticsAction(label: context.l10n.actionDelete): () =>
+              unawaited(_delete()),
         },
         child: Listener(
           // Reaches here before the drag hears of it.
@@ -198,7 +200,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
                             onTap: _open ? () => unawaited(_delete()) : null,
                             child: Center(
                               child: Text(
-                                'Sil',
+                                context.l10n.actionDelete,
                                 style: walletText(
                                   context,
                                   15,

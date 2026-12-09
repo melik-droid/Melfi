@@ -2,17 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
-import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../design/design.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../wallet/wallet_ui.dart';
 import 'ledger_model.dart';
+import '../../l10n/l10n.dart';
 
 /// Month and year picker inside a bottom sheet.
-SheetPage monthPickerPage() =>
-    SheetPage(title: 'Ay seç', builder: (_) => const _MonthPickerSheet());
+SheetPage monthPickerPage() => SheetPage(
+  titleOf: (l10n) => l10n.monthPickerTitle,
+  builder: (_) => const _MonthPickerSheet(),
+);
 
 /// Opens the month and year picker bottom sheet.
 void openMonthPicker(BuildContext context) =>
@@ -98,7 +100,7 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
           children: [
             _YearArrow(
               icon: Lu.chevronLeft,
-              label: 'Önceki yıl',
+              label: context.l10n.previousYear,
               onTap: canPrev ? () => setState(() => _year--) : null,
             ),
             Expanded(
@@ -115,7 +117,7 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
             ),
             _YearArrow(
               icon: Lu.chevronRight,
-              label: 'Sonraki yıl',
+              label: context.l10n.nextYear,
               onTap: canNext ? () => setState(() => _year++) : null,
             ),
           ],
@@ -123,7 +125,7 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
         if (recentYears.length >= 2) ...[
           const SizedBox(height: 12),
           MSegmented<int>(
-            semanticLabel: 'Yıl',
+            semanticLabel: context.l10n.yearLabel,
             segments: [for (final y in recentYears) MSegment(y, '$y')],
             value: _year,
             onChanged: (y) => setState(() => _year = y),
@@ -169,7 +171,7 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
                 Expanded(
                   child: MergeSemantics(
                     child: Figure(
-                      label: 'Yıl geliri',
+                      label: context.l10n.yearIncome,
                       value: prefs.money(yearIncome),
                       size: 15,
                       color: c.income,
@@ -180,7 +182,7 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
                 Expanded(
                   child: MergeSemantics(
                     child: Figure(
-                      label: 'Yıl gideri',
+                      label: context.l10n.yearExpense,
                       value: prefs.money(yearExpense),
                       size: 15,
                     ),
@@ -190,7 +192,7 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
                 Expanded(
                   child: MergeSemantics(
                     child: Figure(
-                      label: 'Kalan',
+                      label: context.l10n.labelRemaining,
                       value: prefs.money(yearIncome - yearExpense),
                       size: 15,
                     ),
@@ -203,14 +205,14 @@ class _MonthPickerSheetState extends ConsumerState<_MonthPickerSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
-              'Bu yılda kayıt yok.',
+              context.l10n.yearEmpty,
               textAlign: TextAlign.center,
               style: walletText(context, 13, color: c.muted),
             ),
           ),
         const SizedBox(height: 12),
         MButton(
-          label: 'Bu aya dön',
+          label: context.l10n.backToThisMonth,
           kind: MButtonKind.outline,
           onPressed: _goThisMonth,
         ),
@@ -290,8 +292,11 @@ class _MonthCell extends StatelessWidget {
         ? shortAmount(totals!.expense, hidden: prefs.hideAmounts)
         : '—';
     final label = hasData
-        ? '${month.title}, gider ${prefs.money(totals!.expense)}'
-        : month.title;
+        ? context.l10n.monthSemantics(
+            month.title(context.l10n),
+            prefs.money(totals!.expense),
+          )
+        : month.title(context.l10n);
 
     final cell = Container(
       height: 56,
@@ -308,7 +313,7 @@ class _MonthCell extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              monthShort(month.month),
+              context.l10n.monthAbbr(month.month),
               maxLines: 1,
               style: walletText(
                 context,

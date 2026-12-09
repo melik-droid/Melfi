@@ -22,6 +22,7 @@ import 'package:melfi/features/wallet/wallet_model.dart';
 import '../../support/haptics.dart';
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
+import '../../support/l10n.dart';
 
 void main() {
   late FakeMoves moves;
@@ -366,6 +367,7 @@ void main() {
         purchases: const {},
       );
       final view = moveView(
+        l10nTr,
         mv(
           'm1',
           amount: 45000,
@@ -420,6 +422,7 @@ void main() {
         purchases: {'p1': p},
       );
       final instView = moveView(
+        l10nTr,
         mv(
           'm2',
           amount: 100000,

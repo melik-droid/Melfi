@@ -11,6 +11,7 @@ import '../categories/category_style.dart';
 import '../wallet/card_face.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// The large typed amount with a trailing accent caret; scales down to fit.
 class AmountDisplay extends StatelessWidget {
@@ -99,7 +100,9 @@ class Keypad extends StatelessWidget {
                     child: Pressable(
                       onTap: () => onKey(k),
                       haptic: Haptic.key,
-                      semanticLabel: k == 'del' ? 'Sil' : null,
+                      semanticLabel: k == 'del'
+                          ? context.l10n.keypadDelete
+                          : null,
                       borderRadius: BorderRadius.circular(Radii.field),
                       child: SizedBox(
                         height: keyHeight,
@@ -224,7 +227,7 @@ class CategoryStrip extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Yeni',
+                  context.l10n.keypadNew,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -563,7 +566,7 @@ class DateButton extends StatelessWidget {
       child: Semantics(
         value: label,
         child: Pressable(
-          semanticLabel: 'Tarih seç',
+          semanticLabel: context.l10n.pickDate,
           borderRadius: radius,
           onTap: onTap,
           child: Container(
@@ -622,16 +625,6 @@ class InstallmentPicker extends StatelessWidget {
   final ValueChanged<int> onSegmentChanged;
   final ValueChanged<int> onCustomChanged;
 
-  static const _segments = [
-    MSegment(1, 'Tek'),
-    MSegment(2, '2'),
-    MSegment(3, '3'),
-    MSegment(6, '6'),
-    MSegment(9, '9'),
-    MSegment(12, '12'),
-    MSegment(0, 'Diğer'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -647,7 +640,7 @@ class InstallmentPicker extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Taksit',
+                    context.l10n.installmentLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: labelStyle,
@@ -667,8 +660,16 @@ class InstallmentPicker extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           MSegmented<int>(
-            semanticLabel: 'Taksit sayısı',
-            segments: _segments,
+            semanticLabel: context.l10n.installmentCountLabel,
+            segments: [
+              MSegment(1, context.l10n.installmentOne),
+              const MSegment(2, '2'),
+              const MSegment(3, '3'),
+              const MSegment(6, '6'),
+              const MSegment(9, '9'),
+              const MSegment(12, '12'),
+              MSegment(0, context.l10n.installmentOther),
+            ],
             value: custom ? 0 : count,
             onChanged: onSegmentChanged,
           ),
@@ -678,7 +679,7 @@ class InstallmentPicker extends StatelessWidget {
               children: [
                 MIconButton(
                   icon: Lu.minus,
-                  label: 'Bir taksit az',
+                  label: context.l10n.installmentFewer,
                   haptic: Haptic.select,
                   onPressed: count > minCustom
                       ? () => onCustomChanged(count - 1)
@@ -691,7 +692,7 @@ class InstallmentPicker extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          '$count taksit',
+                          context.l10n.installmentCount(count),
                           maxLines: 1,
                           style: walletText(
                             context,
@@ -705,7 +706,7 @@ class InstallmentPicker extends StatelessWidget {
                 ),
                 MIconButton(
                   icon: Lu.plus,
-                  label: 'Bir taksit fazla',
+                  label: context.l10n.installmentMore,
                   haptic: Haptic.select,
                   onPressed: count < maxCustom
                       ? () => onCustomChanged(count + 1)

@@ -48,14 +48,14 @@ void main() {
       t,
     ) async {
       await open(t, settingsPage(), size: const Size(390, 1200));
-      for (final title in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri']) {
+      for (final title in ['app', 'records', 'wallet', 'data']) {
         final tray = find.byKey(Key('settingsGroup-$title'));
         expect(t.widget<Tile>(tray).kind, TileKind.tray, reason: title);
       }
       expect(
         find.descendant(
           of: find.descendant(
-            of: find.byKey(const Key('settingsGroup-Uygulama')),
+            of: find.byKey(const Key('settingsGroup-app')),
             matching: find.byType(InnerCard),
           ),
           matching: find.text('Görünüm'),

@@ -14,6 +14,7 @@ Melfi is a single Flutter app. State is held with Riverpod, navigation with go_r
 | `design/` | Tokens, theme, layout breakpoints and shared components |
 | `domain/` | Calculations without widgets: card cycles, recurrence, budgets, installments and so on. Some take the database row types |
 | `features/` | One folder per screen or flow |
+| `l10n/` | The ARB files, the generated `AppLocalizations` (committed) and Turkish grammar helpers |
 
 ## Data
 
@@ -26,6 +27,10 @@ Melfi is a single Flutter app. State is held with Riverpod, navigation with go_r
 ## Phone and web
 
 The layout is chosen by width (`wideBreakpoint` in `design/layout.dart`, 720 logical pixels). A few behaviours depend on the platform instead: notifications and haptics belong to the phone app, keyboard shortcuts to the web.
+
+## Language
+
+`AppLanguage` (`app/language.dart`) is the user's choice: device language (the default), Türkçe or English. `resolveLocale` turns it into a locale: a device in Turkish gets Turkish, a device in any other language gets English. The app watches the device languages, so changing them while the app runs takes effect at once. See [Strings and languages](development.md#strings-and-languages) for how to add text.
 
 ## Look and motion
 

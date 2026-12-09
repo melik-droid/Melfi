@@ -1,6 +1,8 @@
 import 'money.dart';
 
-/// The amount keypad. `typed` holds digits and at most one comma.
+/// The amount keypad. `typed` holds digits and at most one comma, whatever
+/// the language: the comma is the decimal mark here, and [typedText] writes it
+/// the way the language does.
 const _maxWholeDigits = 7;
 const _maxDecimals = 2;
 
@@ -28,11 +30,11 @@ int typedKurus(String typed) {
   return lira * 100 + (int.tryParse(decimals) ?? 0);
 }
 
-/// [typed] as shown on the keypad: `₺1.234,5`.
-String typedText(String typed) {
+/// [typed] as shown on the keypad: `₺1.234,5`, in English `₺1,234.5`.
+String typedText(String typed, [Numerals numerals = Numerals.tr]) {
   final parts = typed.split(',');
-  final lira = groupThousands(int.tryParse(parts[0]) ?? 0);
-  return '₺$lira${parts.length > 1 ? ',${parts[1]}' : ''}';
+  final lira = groupThousands(int.tryParse(parts[0]) ?? 0, numerals);
+  return '₺$lira${parts.length > 1 ? '${numerals.decimal}${parts[1]}' : ''}';
 }
 
 /// What to type to get [kurus]: `1234,50`, `5000`; empty for zero.

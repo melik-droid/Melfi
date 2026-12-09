@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/language.dart';
 import 'app/prefs.dart';
 import 'data/db/database.dart';
 import 'data/db/providers.dart';
@@ -12,7 +13,14 @@ Future<void> main() async {
   await initializeDateFormatting('tr');
   await initializeDateFormatting('en');
 
-  final db = AppDatabase();
+  final db = AppDatabase(
+    null,
+    DateTime.now,
+    resolveLocale(
+      AppLanguage.system,
+      WidgetsBinding.instance.platformDispatcher.locales,
+    ).languageCode,
+  );
   final prefs = await loadPrefs(
     db.readSettings,
     onError: (error, stack) => FlutterError.reportError(

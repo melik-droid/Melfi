@@ -3,6 +3,7 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/domain/csv.dart';
 
 import '../support/ledger.dart';
+import '../support/l10n.dart';
 
 const header = 'Tarih;Tür;Tutar;Kategori;Ödeme;Hedef;Not;Taksit';
 
@@ -17,6 +18,7 @@ List<String> rows(
   List<InstallmentPurchase> purchases = const [],
 }) {
   final csv = movementsCsv(
+    l10nTr,
     moves,
     names: names,
     categories: {for (final c in sampleCategories) c.id: c},
@@ -137,6 +139,7 @@ void main() {
       ('iki\r\nsatır', '"iki\r\nsatır"'),
     ]) {
       final csv = movementsCsv(
+        l10nTr,
         [mv('a', amount: 100, note: note)],
         names: const {},
         categories: const {},
@@ -161,5 +164,31 @@ void main() {
     expect(named, contains(';"\'=HYPERLINK(""x"")";'));
     // Amounts stay numbers.
     expect(named, contains(';1,00;'));
+  });
+
+  test('in English: commas, points, ISO dates and English headers', () {
+    final csv = movementsCsv(
+      l10nEn,
+      [
+        mv(
+          'a',
+          amount: 125050,
+          date: DateTime(2026, 10, 31),
+          note: 'Costco, bulk',
+          category: 'market',
+          card: 'max',
+        ),
+      ],
+      names: const {'max': 'Visa'},
+      categories: {for (final c in sampleCategories) c.id: c},
+      purchases: const {},
+    );
+    final lines = csv.substring(1, csv.length - 2).split('\r\n');
+    expect(
+      lines.first,
+      'Date,Type,Amount,Category,Payment,Target,Note,Installment',
+    );
+    expect(lines[1], startsWith('2026-10-31,Expense,1250.50,'));
+    expect(lines[1], contains('"Costco, bulk"'));
   });
 }

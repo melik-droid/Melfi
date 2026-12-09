@@ -13,6 +13,7 @@ import 'card_face.dart';
 import 'card_stack_math.dart';
 import 'card_stack_reorder.dart';
 import 'top_pull.dart';
+import '../../l10n/l10n.dart';
 
 /// The wallet: cards stacked 68 px apart, or side by side once one is
 /// selected. Side by side, it tracks the finger 1:1 and finishes with a
@@ -307,16 +308,16 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
       widget.onReorder!(next);
       SemanticsService.sendAnnouncement(
         View.of(context),
-        '$name ${slot + by + 1}. sırada',
+        context.l10n.cardMovedTo(name, '${slot + by + 1}'),
         TextDirection.ltr,
       );
     }
 
     return {
       if (slot > 0)
-        const CustomSemanticsAction(label: 'Yukarı taşı'): () => move(-1),
+        CustomSemanticsAction(label: context.l10n.cardMoveUp): () => move(-1),
       if (slot < shown.length - 1)
-        const CustomSemanticsAction(label: 'Aşağı taşı'): () => move(1),
+        CustomSemanticsAction(label: context.l10n.cardMoveDown): () => move(1),
     };
   }
 

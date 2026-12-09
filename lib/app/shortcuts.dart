@@ -9,6 +9,7 @@ import '../design/design.dart';
 import '../features/quick_add/quick_add.dart';
 import 'platform.dart';
 import 'web_shell.dart';
+import '../l10n/l10n.dart';
 
 /// The web's keyboard shortcuts: `1`–`6` for the pages in sidebar order,
 /// `N`, `⌘K` or `Ctrl+K`. Number keys do not depend on the keyboard's
@@ -116,7 +117,7 @@ List<String> get paletteKeys =>
 
 /// Every web shortcut, listed from the sidebar.
 SheetPage shortcutsPage() => SheetPage(
-  title: 'Klavye kısayolları',
+  titleOf: (l10n) => l10n.shortcutsTitle,
   builder: (context) {
     final c = context.colors;
     Widget row(Key key, String label, List<String> keys) => Padding(
@@ -138,9 +139,15 @@ SheetPage shortcutsPage() => SheetPage(
     );
     final rows = [
       for (final (i, (_, label, _)) in webPages.indexed)
-        row(Key('shortcut-${i + 1}'), label, ['${i + 1}']),
-      row(const Key('shortcut-N'), 'Gider ekle', const ['N']),
-      row(const Key('shortcut-palette'), 'Komutlar', paletteKeys),
+        row(Key('shortcut-${i + 1}'), label(context.l10n), ['${i + 1}']),
+      row(const Key('shortcut-N'), context.l10n.shortcutAddExpense, const [
+        'N',
+      ]),
+      row(
+        const Key('shortcut-palette'),
+        context.l10n.shortcutCommands,
+        paletteKeys,
+      ),
     ];
     return MCard(
       padding: EdgeInsets.zero,

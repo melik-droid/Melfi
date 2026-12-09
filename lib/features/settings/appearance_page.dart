@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../design/design.dart';
+import '../../l10n/l10n.dart';
 
-SheetPage appearancePage() =>
-    SheetPage(title: 'Görünüm', builder: (_) => const _Appearance());
+SheetPage appearancePage() => SheetPage(
+  titleOf: (l10n) => l10n.appearanceTitle,
+  builder: (_) => const _Appearance(),
+);
 
 class _Appearance extends ConsumerWidget {
   const _Appearance();
@@ -19,11 +22,11 @@ class _Appearance extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MSegmented<ThemeMode>(
-          semanticLabel: 'Tema',
-          segments: const [
-            MSegment(ThemeMode.light, 'Açık'),
-            MSegment(ThemeMode.dark, 'Koyu'),
-            MSegment(ThemeMode.system, 'Sistem'),
+          semanticLabel: context.l10n.themeLabel,
+          segments: [
+            MSegment(ThemeMode.light, context.l10n.themeLight),
+            MSegment(ThemeMode.dark, context.l10n.themeDark),
+            MSegment(ThemeMode.system, context.l10n.themeSystem),
           ],
           value: prefs.themeMode,
           onChanged: notifier.setThemeMode,
@@ -35,28 +38,28 @@ class _Appearance extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               MSwitchRow(
-                label: 'Kuruşları göster',
+                label: context.l10n.showKurus,
                 value: prefs.showKurus,
                 onChanged: notifier.setShowKurus,
               ),
               Divider(height: 1, thickness: 1, color: context.colors.line),
               MSwitchRow(
-                label: 'Tutarları gizle',
-                sub: 'Rakamlar *** görünür.',
+                label: context.l10n.hideAmounts,
+                sub: context.l10n.hideAmountsSub,
                 value: prefs.hideAmounts,
                 onChanged: notifier.setHideAmounts,
               ),
               Divider(height: 1, thickness: 1, color: context.colors.line),
               MSwitchRow(
-                label: 'Canlı açılış',
-                sub: 'Sayfalar açılırken karolar sırayla gelir.',
+                label: context.l10n.livelyIntro,
+                sub: context.l10n.livelyIntroSub,
                 value: prefs.livelyIntro,
                 onChanged: notifier.setLivelyIntro,
               ),
               Divider(height: 1, thickness: 1, color: context.colors.line),
               MSwitchRow(
-                label: 'Dokunsal geri bildirim',
-                sub: 'Tuşlara basınca hafif titreşim.',
+                label: context.l10n.hapticsLabel,
+                sub: context.l10n.hapticsSub,
                 value: prefs.haptics,
                 onChanged: notifier.setHaptics,
               ),

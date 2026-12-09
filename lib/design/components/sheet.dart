@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../icons.g.dart';
 import '../tokens.dart';
 import '../haptics.dart';
@@ -44,14 +45,19 @@ class _InlineSheetHostState extends State<InlineSheetHost>
 /// One screen inside a sheet.
 class SheetPage {
   const SheetPage({
-    required this.title,
+    this.title,
+    this.titleOf,
     required this.builder,
     this.header,
     this.padded = true,
     this.placement = SheetPlacement.dialog,
   });
 
-  final String title;
+  /// The page's name when it never changes with the language.
+  final String? title;
+
+  /// The page's name from the strings of the language in use.
+  final String Function(AppLocalizations l10n)? titleOf;
   final WidgetBuilder builder;
 
   /// Replaces the visible title in the sheet header; [title] stays the route's
@@ -63,6 +69,8 @@ class SheetPage {
 
   /// Read from the root page; pushed pages stay where the sheet already is.
   final SheetPlacement placement;
+
+  String titleFor(AppLocalizations l10n) => titleOf?.call(l10n) ?? title ?? '';
 }
 
 /// Lets a sheet's content move between pages or close the sheet.
@@ -89,14 +97,15 @@ Future<T?> showMelfiSheet<T>(BuildContext context, SheetPage root) {
   if (isSheetOpen(navigator)) return Future<T?>.value();
   _openSheets[navigator] = true;
   return navigator
-      .push<T>(_SheetRoute<T>(root))
+      .push<T>(_SheetRoute<T>(root, context.l10n.actionClose))
       .whenComplete(() => _openSheets[navigator] = false);
 }
 
 class _SheetRoute<T> extends PopupRoute<T> {
-  _SheetRoute(this.root);
+  _SheetRoute(this.root, this.closeLabel);
 
   final SheetPage root;
+  final String closeLabel;
 
   static const _barrier = Color(0x70000000); // black at 44 %
   static const _wideBarrier = Color(0x73000000); // black at 45 %
@@ -108,7 +117,7 @@ class _SheetRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String get barrierLabel => 'Kapat';
+  String get barrierLabel => closeLabel;
 
   @override
   Duration get transitionDuration => Motion.sheet;
@@ -415,7 +424,7 @@ class _SheetViewState extends State<_SheetView>
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
-      label: _pages[top].title,
+      label: _pages[top].titleFor(context.l10n),
       child: wide
           ? surface
           : Stack(
@@ -635,7 +644,7 @@ class _SheetViewState extends State<_SheetView>
                   MIconButton(
                     key: const Key('sheetBack'),
                     icon: Lu.chevronLeft,
-                    label: 'Geri',
+                    label: context.l10n.actionBack,
                     bordered: false,
                     onPressed: pop,
                   )
@@ -645,7 +654,7 @@ class _SheetViewState extends State<_SheetView>
                   child: _pages[top].header != null
                       ? Builder(builder: _pages[top].header!)
                       : Text(
-                          _pages[top].title,
+                          _pages[top].titleFor(context.l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.titleLarge!
@@ -657,7 +666,7 @@ class _SheetViewState extends State<_SheetView>
                 ),
                 MIconButton(
                   icon: Lu.x,
-                  label: 'Kapat',
+                  label: context.l10n.actionClose,
                   bordered: false,
                   onPressed: _dismiss,
                 ),

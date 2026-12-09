@@ -7,10 +7,13 @@ import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
 import 'category_form.dart';
 import 'category_style.dart';
+import '../../l10n/l10n.dart';
 
 /// Lists expense and income categories with their recognition keywords.
-SheetPage categoriesPage() =>
-    SheetPage(title: 'Kategoriler', builder: (_) => const _Categories());
+SheetPage categoriesPage() => SheetPage(
+  titleOf: (l10n) => l10n.categoriesTitle,
+  builder: (_) => const _Categories(),
+);
 
 class _Categories extends ConsumerStatefulWidget {
   const _Categories();
@@ -39,17 +42,17 @@ class _CategoriesState extends ConsumerState<_Categories> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MSegmented<String>(
-          semanticLabel: 'Kategori türü',
-          segments: const [
-            MSegment('expense', 'Gider'),
-            MSegment('income', 'Gelir'),
+          semanticLabel: context.l10n.categoriesKind,
+          segments: [
+            MSegment('expense', context.l10n.kindExpense),
+            MSegment('income', context.l10n.kindIncome),
           ],
           value: _kind,
           onChanged: (value) => setState(() => _kind = value),
         ),
         const SizedBox(height: 12),
         Text(
-          'Not alanına bu kelimelerden birini yazınca kategori kendiliğinden seçilir.',
+          context.l10n.categoriesHint,
           style: text.bodySmall!.copyWith(color: c.muted),
         ),
         if (items.isNotEmpty) ...[
@@ -73,7 +76,7 @@ class _CategoriesState extends ConsumerState<_Categories> {
         ],
         const SizedBox(height: 12),
         MButton(
-          label: 'Yeni kategori',
+          label: context.l10n.categoriesNew,
           kind: MButtonKind.outline,
           icon: Lu.plus,
           onPressed: () => sheet.push(categoryFormPage(kind: _kind)),
@@ -94,18 +97,18 @@ class _CategoryRow extends StatelessWidget {
   final AppPrefs prefs;
   final VoidCallback onTap;
 
-  static String _keywordsSub(List<String> keywords) {
-    if (keywords.isEmpty) return 'Tanıma kelimesi yok';
+  static String _keywordsSub(AppLocalizations l10n, List<String> keywords) {
+    if (keywords.isEmpty) return l10n.categoriesNoKeywords;
     final head = keywords.take(3).join(', ');
     return keywords.length > 3 ? '$head…' : head;
   }
 
   /// `₺8.000 sınır · migros…`, or only the keywords.
-  String get _sub {
-    final words = _keywordsSub(category.keywords);
+  String _sub(AppLocalizations l10n) {
+    final words = _keywordsSub(l10n, category.keywords);
     final limit = category.monthlyLimitKurus;
     if (category.kind != 'expense' || limit == null) return words;
-    return '${prefs.money(limit)} sınır · $words';
+    return l10n.categoriesLimitSub(prefs.money(limit), words);
   }
 
   @override
@@ -144,7 +147,7 @@ class _CategoryRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _sub,
+                      _sub(context.l10n),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall!.copyWith(color: c.muted),

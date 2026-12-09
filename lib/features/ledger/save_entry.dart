@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../../domain/budget.dart';
@@ -12,10 +11,13 @@ import '../../domain/installments.dart';
 import '../../domain/year_month.dart';
 import '../budget/budget_model.dart';
 import '../wallet/wallet_ui.dart';
+import '../../app/language.dart';
+import '../../l10n/l10n.dart';
 
 /// What to say when a purchase's first installment falls on a later month's
 /// statement, else null. [statementDay] is the card's cut day.
 String? firstInstallmentNote(
+  AppLocalizations l10n,
   EntryDraft draft, {
   required int? statementDay,
   required DateTime today,
@@ -29,7 +31,7 @@ String? firstInstallmentNote(
   if (YearMonth.of(cut) <= YearMonth.of(draft.date) || cut.isBefore(today)) {
     return null;
   }
-  return 'İlk taksit ${monthName(cut.month)} ekstresine yansıyacak';
+  return l10n.entryFirstInstallmentNote(l10n.monthName(cut.month));
 }
 
 /// What an expense adds to a month's budget: the whole amount on its date,
@@ -52,6 +54,7 @@ String? firstInstallmentNote(
 /// category without a limit, or a budget not loaded. [budget] is read before
 /// the write, so [amountKurus], what the expense adds to it, is added to it.
 String? budgetNote(
+  AppLocalizations l10n,
   EntryDraft draft,
   int amountKurus,
   Budget? budget,
@@ -67,8 +70,8 @@ String? budgetNote(
   final title = note.isEmpty ? cat : note;
   final left = line.limitKurus - line.spentKurus - amountKurus;
   return left < 0
-      ? '$title eklendi · $cat bütçesi ${prefs.money(-left)} aştı'
-      : '$title eklendi · $cat bütçesinde ${prefs.money(left)} kaldı';
+      ? l10n.budgetOver(title, cat, prefs.money(-left))
+      : l10n.budgetLeft(title, cat, prefs.money(left));
 }
 
 /// [month]'s budget, waiting briefly when no screen has it loaded; null if
@@ -102,15 +105,25 @@ Future<void> saveEntry(
   final toast = ref.read(toastProvider.notifier);
   final prefs = ref.read(prefsProvider);
   final today = ref.read(todayProvider);
+  final l10n = ref.read(l10nProvider);
   final charge = budgetCharge(draft, statementDay: statementDay);
   final budget = charge == null ? null : await _budgetOf(ref, charge.$2);
   final added = await repo.add(draft);
-  final prefix = draft.kind == EntryKind.expense ? 'Gider' : 'Gelir';
+  final amount = prefs.money(draft.amountKurus);
   undoToast(
     toast,
-    firstInstallmentNote(draft, statementDay: statementDay, today: today) ??
-        (charge == null ? null : budgetNote(draft, charge.$1, budget, prefs)) ??
-        '$prefix kaydedildi · ${prefs.money(draft.amountKurus)}',
+    firstInstallmentNote(
+          l10n,
+          draft,
+          statementDay: statementDay,
+          today: today,
+        ) ??
+        (charge == null
+            ? null
+            : budgetNote(l10n, draft, charge.$1, budget, prefs)) ??
+        (draft.kind == EntryKind.expense
+            ? l10n.entrySavedExpense(amount)
+            : l10n.entrySavedIncome(amount)),
     () => repo.remove(added),
   );
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// The month between its two arrows; a missing callback dims that arrow. It
 /// shrinks rather than overflow.
@@ -32,14 +33,14 @@ class MonthSwitcher extends StatelessWidget {
           // lines up with whatever sits at the same edge.
           _MonthArrow(
             icon: Lu.chevronLeft,
-            label: 'Önceki ay',
+            label: context.l10n.previousMonth,
             onTap: onPrev,
             alignment: AlignmentDirectional.centerStart,
           ),
           _MonthButton(label: title, onTap: onPick),
           _MonthArrow(
             icon: Lu.chevronRight,
-            label: 'Sonraki ay',
+            label: context.l10n.nextMonth,
             onTap: onNext,
             alignment: AlignmentDirectional.centerEnd,
           ),

@@ -12,6 +12,7 @@ import '../../support/ledger.dart';
 import '../../support/payments.dart';
 import '../../support/recurring.dart';
 import '../../support/wallet.dart';
+import '../../support/l10n.dart';
 
 /// Monday 30 November 2026, 09:00.
 final morning = DateTime(2026, 11, 30, 9);
@@ -59,6 +60,7 @@ List<Notice> plan({
     today: today,
   );
   return planNotices(
+    l10n: l10nTr,
     now: at,
     prefs: prefs,
     wallet: wallet,
@@ -470,6 +472,7 @@ void main() {
 
     test('one notice per category over or near, at once', () {
       final notices = budgetNotices(
+        l10nTr,
         budget,
         month,
         const {},
@@ -487,7 +490,7 @@ void main() {
     });
 
     test('what was sent is not sent again', () {
-      final notices = budgetNotices(budget, month, const {
+      final notices = budgetNotices(l10nTr, budget, month, const {
         'budget:2026-11:market:over',
         'budget:2026-11:yemek:near',
       }, only(budget: true));
@@ -495,7 +498,7 @@ void main() {
     });
 
     test('a new level or month is sent', () {
-      final notices = budgetNotices(budget, month, const {
+      final notices = budgetNotices(l10nTr, budget, month, const {
         'budget:2026-11:market:near',
         'budget:2026-10:yemek:near',
       }, only(budget: true));
@@ -503,9 +506,10 @@ void main() {
     });
 
     test('hidden amounts and the switch', () {
-      expect(budgetNotices(budget, month, const {}, only()), isEmpty);
+      expect(budgetNotices(l10nTr, budget, month, const {}, only()), isEmpty);
       expect(
         budgetNotices(
+          l10nTr,
           budget,
           month,
           const {},

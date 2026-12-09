@@ -4,6 +4,7 @@ import 'package:melfi/design/design.dart';
 import 'package:melfi/features/categories/category_style.dart';
 
 import '../../support/host.dart';
+import '../../support/l10n.dart';
 
 double _contrast(Color a, Color b) {
   final x = a.computeLuminance(), y = b.computeLuminance();
@@ -13,15 +14,26 @@ double _contrast(Color a, Color b) {
 
 void main() {
   test('24 icons with Turkish labels, all distinct', () {
-    expect(categoryIcons, hasLength(24));
-    final names = categoryIcons.map((e) => e.$1).toSet();
-    final labels = categoryIcons.map((e) => e.$2).toSet();
-    final data = categoryIcons.map((e) => categoryIcon(e.$1)).toSet();
+    expect(categoryIconNames, hasLength(24));
+    final names = categoryIconNames.toSet();
+    final labels = {
+      for (final n in categoryIconNames) categoryIconLabel(l10nTr, n),
+    };
+    final data = categoryIconNames.map(categoryIcon).toSet();
     expect(names, hasLength(24));
     expect(labels, hasLength(24));
     expect(data, hasLength(24));
-    expect(categoryIcons.first, ('shopping-cart', 'Market'));
-    expect(categoryIcons.last, ('plane', 'Seyahat'));
+    expect(categoryIconLabel(l10nTr, categoryIconNames.first), 'Market');
+    expect(categoryIconLabel(l10nTr, categoryIconNames.last), 'Seyahat');
+  });
+
+  test('every icon and colour has an English name too', () {
+    final icons = {
+      for (final n in categoryIconNames) categoryIconLabel(l10nEn, n),
+    };
+    expect(icons, hasLength(24));
+    expect(icons, isNot(contains('')));
+    expect(categoryColorLabel(l10nEn, 1), 'Cobalt');
   });
 
   test('an unknown icon falls back to ellipsis', () {
@@ -45,12 +57,12 @@ void main() {
         ),
       );
       final surface = ctx.colors.surface;
-      for (final (color, label) in categoryColors) {
+      for (final (index, color) in categoryColors.indexed) {
         final tint = categoryTint(color, ctx);
         expect(
           _contrast(tint, surface),
           greaterThanOrEqualTo(3.0),
-          reason: '${brightness.name} $label',
+          reason: '${brightness.name} ${categoryColorLabel(l10nTr, index)}',
         );
       }
     }

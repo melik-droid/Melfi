@@ -8,6 +8,7 @@ import '../wallet/wallet_ui.dart';
 import 'debt_form.dart';
 import 'debts_model.dart';
 import 'loan_form.dart';
+import '../../l10n/l10n.dart';
 
 /// Opens the new loan or debt form.
 void openNewDebt(BuildContext context) =>
@@ -36,22 +37,22 @@ class DebtsSection extends ConsumerWidget {
     if (debts == null) {
       if (side) return const SizedBox.shrink();
       return value.hasError
-          ? tray(const EmptyState(message: 'Borçlar açılamadı.'))
+          ? tray(EmptyState(message: context.l10n.debtsLoadFailed))
           : const SizedBox.shrink();
     }
     if (debts.isEmpty) {
       if (side) return const SizedBox.shrink();
       return tray(
         EmptyState(
-          message: 'Takip ettiğin borç yok.',
-          actionLabel: 'Borç ekle',
+          message: context.l10n.debtsEmpty,
+          actionLabel: context.l10n.debtsAdd,
           onAction: () => openNewDebt(context),
         ),
       );
     }
     final prefs = ref.watch(prefsProvider);
     final figure = Figure(
-      label: 'Kalan borç',
+      label: context.l10n.debtsLeft,
       value: prefs.money(debts.totalLeft),
     );
     if (side) {
@@ -201,7 +202,7 @@ class _Entry extends StatelessWidget {
                             maxWidth: box.maxWidth * 0.5,
                           ),
                           child: MButton(
-                            label: 'Ödeme gir',
+                            label: context.l10n.debtsEnterPayment,
                             kind: MButtonKind.outline,
                             expand: false,
                             onPressed: action,
@@ -236,7 +237,7 @@ class _LoanCard extends StatelessWidget {
       name: loan.name,
       sub: [
         ?loan.bankName,
-        'ayda ${prefs.money(loan.installmentKurus)}',
+        context.l10n.debtsPerMonth(prefs.money(loan.installmentKurus)),
       ].join(' · '),
       left: prefs.money(state.leftKurus),
       // One mark per installment while they stay wide enough to see.
@@ -259,8 +260,10 @@ class _LoanCard extends StatelessWidget {
               ],
             )
           : ShareBar(share: state.paid / total, color: c.accent),
-      note: state.closed ? 'Kapandı' : '${state.paid}/$total taksit ödendi',
-      tag: !state.closed && !view.payable ? 'Ödeme yolu arşivde' : null,
+      note: state.closed
+          ? context.l10n.debtsClosed
+          : context.l10n.debtsInstallmentsPaid(state.paid, total),
+      tag: !state.closed && !view.payable ? context.l10n.debtsArchived : null,
       closed: state.closed,
       onOpen: () => showMelfiSheet<void>(context, loanFormPage(view)),
     );
@@ -279,13 +282,15 @@ class _DebtCard extends StatelessWidget {
     final paid = debt.totalKurus - view.leftKurus;
     return _Entry(
       name: debt.personName,
-      sub: 'Şahsi · toplam ${prefs.money(debt.totalKurus)}',
+      sub: context.l10n.debtsPersonalTotal(prefs.money(debt.totalKurus)),
       left: prefs.money(view.leftKurus),
       progress: ShareBar(
         share: paid / debt.totalKurus,
         color: context.colors.accent,
       ),
-      note: view.closed ? 'Ödendi' : '${prefs.money(paid)} ödendi',
+      note: view.closed
+          ? context.l10n.debtsPaidOff
+          : context.l10n.debtsAmountPaid(prefs.money(paid)),
       closed: view.closed,
       onOpen: () => showMelfiSheet<void>(context, debtFormPage(view)),
       action: view.closed ? null : () => openDebtPayment(context, debt.id),

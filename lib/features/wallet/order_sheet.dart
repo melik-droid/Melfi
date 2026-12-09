@@ -11,23 +11,31 @@ import '../../design/design.dart';
 import 'card_face.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Card order, automatic sorting and the default payment.
-SheetPage orderPage() =>
-    SheetPage(title: 'Kart sırası', builder: (_) => const _Order());
+SheetPage orderPage() => SheetPage(
+  titleOf: (l10n) => l10n.orderTitle,
+  builder: (_) => const _Order(),
+);
 
 /// How a payment place is named in lists: `Maximum ••4821`, `Nakit`.
-String paymentName(Wallet w, PaymentRef ref) => switch (ref.kind) {
-  PaymentKind.account =>
-    w.accounts.where((a) => a.account.id == ref.id).firstOrNull?.account.name ??
-        'Nakit',
-  PaymentKind.card => switch (w.cards
-      .where((c) => c.card.id == ref.id)
-      .firstOrNull) {
-    final c? => _cardName(c),
-    null => 'Nakit',
-  },
-};
+String paymentName(AppLocalizations l10n, Wallet w, PaymentRef ref) =>
+    switch (ref.kind) {
+      PaymentKind.account =>
+        w.accounts
+                .where((a) => a.account.id == ref.id)
+                .firstOrNull
+                ?.account
+                .name ??
+            l10n.cashName,
+      PaymentKind.card => switch (w.cards
+          .where((c) => c.card.id == ref.id)
+          .firstOrNull) {
+        final c? => _cardName(c),
+        null => l10n.cashName,
+      },
+    };
 
 String _cardName(CardView c) =>
     c.card.last4 == null ? c.card.name : '${c.card.name} ••${c.card.last4}';
@@ -56,20 +64,17 @@ class _Order extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         MSegmented<CardSort>(
-          semanticLabel: 'Sıralama',
-          segments: const [
-            MSegment(CardSort.manual, 'Elle'),
-            MSegment(CardSort.debt, 'Borca göre'),
-            MSegment(CardSort.left, 'Limite göre'),
+          semanticLabel: context.l10n.orderSort,
+          segments: [
+            MSegment(CardSort.manual, context.l10n.orderManual),
+            MSegment(CardSort.debt, context.l10n.orderByDebt),
+            MSegment(CardSort.left, context.l10n.orderByLimit),
           ],
           value: wallet.sort,
           onChanged: (s) => unawaited(settings.saveSort(s)),
         ),
         const SizedBox(height: 10),
-        const FormNote(
-          'Tutup sürükleyerek sırala. Yıldız, gider eklerken seçili gelen '
-          'kartı belirler.',
-        ),
+        FormNote(context.l10n.orderNote),
         const SizedBox(height: 10),
         MCard(
           padding: EdgeInsets.zero,
@@ -144,14 +149,14 @@ class _Order extends ConsumerWidget {
               children: [
                 Flexible(
                   child: Text(
-                    'Varsayılan ödeme',
+                    context.l10n.orderDefaultPayment,
                     style: walletText(context, 14),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
-                    '${paymentName(wallet, wallet.defaultPayment)} ›',
+                    '${paymentName(context.l10n, wallet, wallet.defaultPayment)} ›',
                     textAlign: TextAlign.end,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -164,7 +169,7 @@ class _Order extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         MButton(
-          label: 'Eklenme sırasına dön',
+          label: context.l10n.orderReset,
           kind: MButtonKind.ghost,
           onPressed: () => unawaited(repo.resetOrder()),
         ),
@@ -221,7 +226,9 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
     final c = context.colors;
     final card = widget.v.card;
     final skin = skinOf(card.theme);
-    final debt = '${prefs.money(widget.v.debtKurus)} borç';
+    final debt = context.l10n.orderDebtSemantics(
+      prefs.money(widget.v.debtKurus),
+    );
 
     return Container(
       constraints: const BoxConstraints(minHeight: 68),
@@ -271,7 +278,7 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
             child: Semantics(
               selected: widget.isDefault,
               child: Pressable(
-                semanticLabel: '${card.name} kartını varsayılan yap',
+                semanticLabel: context.l10n.orderMakeDefault(card.name),
                 borderRadius: BorderRadius.circular(Radii.field),
                 onTap: () {
                   Haptics.play(Haptic.select);
@@ -315,7 +322,7 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
               child: ListenableBuilder(
                 listenable: _handle,
                 builder: (context, _) => Semantics(
-                  label: '${card.name} kartını taşı, ok tuşlarıyla da taşınır',
+                  label: context.l10n.orderMoveHandle(card.name),
                   child: Container(
                     width: 44,
                     height: 44,
@@ -339,7 +346,7 @@ class _OrderRowState extends ConsumerState<_OrderRow> {
 
 /// The choice of what a new expense is paid with.
 SheetPage defaultPaymentPage() => SheetPage(
-  title: 'Varsayılan ödeme',
+  titleOf: (l10n) => l10n.orderDefaultPayment,
   builder: (_) => const _DefaultPicker(),
 );
 
@@ -362,7 +369,7 @@ class _DefaultPicker extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const FormNote('Gider eklerken bu seçili gelir.'),
+        FormNote(context.l10n.orderDefaultNote),
         const SizedBox(height: 10),
         MCard(
           padding: EdgeInsets.zero,

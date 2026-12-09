@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../data/repos/recurring_repo.dart';
 import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
@@ -11,6 +10,7 @@ import '../tile_parts.dart';
 import '../wallet/wallet_motion.dart';
 import '../wallet/wallet_ui.dart';
 import 'pending_page.dart';
+import '../../l10n/l10n.dart';
 
 /// What waits for a confirmation, each with its own Onayla.
 class PendingTile extends ConsumerStatefulWidget {
@@ -42,6 +42,7 @@ class _PendingTileState extends ConsumerState<PendingTile> {
     setState(() => _saving.add(m.id));
     final repo = ref.read(recurringRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     try {
       await repo.approve(m.id, m.amountKurus);
     } catch (_) {
@@ -55,7 +56,7 @@ class _PendingTileState extends ConsumerState<PendingTile> {
         _done.add(m.id);
       });
     }
-    undoToast(toast, '${m.note ?? '—'} yazıldı', () async {
+    undoToast(toast, l10n.pendingPostedNote(m.note ?? '—'), () async {
       await repo.reopen(m.id, m.amountKurus);
       if (mounted) setState(() => _done.remove(m.id));
     });
@@ -104,7 +105,7 @@ class _PendingTileState extends ConsumerState<PendingTile> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const TileHead('Onay bekleyenler'),
+          TileHead(context.l10n.pendingTileHead),
           const SizedBox(height: 4),
           AnimatedRows<MoveView>(
             items: shown,
@@ -141,7 +142,7 @@ class _PendingTileState extends ConsumerState<PendingTile> {
                                         ),
                                       ),
                                       Text(
-                                        '${shortDate(m.date, today: today)} · ${v.meta}',
+                                        '${context.l10n.shortDate(m.date, today: today)} · ${v.meta}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: walletText(
@@ -209,7 +210,7 @@ class _ConfirmButton extends StatelessWidget {
     const radius = BorderRadius.all(Radius.circular(10));
     return Pressable(
       borderRadius: radius,
-      semanticLabel: 'Onayla',
+      semanticLabel: context.l10n.pendingApprove,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
@@ -238,7 +239,7 @@ class _ConfirmButton extends StatelessWidget {
                         color: c.onAccent,
                       )
                     : Text(
-                        'Onayla',
+                        context.l10n.pendingApprove,
                         key: const ValueKey(false),
                         style: walletText(
                           context,

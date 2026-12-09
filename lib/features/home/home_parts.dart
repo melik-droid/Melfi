@@ -6,6 +6,7 @@ import '../payments/due_widgets.dart';
 import '../wallet/card_face.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// The logo and month on the left, Ayarlar on the right.
 class HomeHeader extends StatelessWidget {
@@ -30,7 +31,7 @@ class HomeHeader extends StatelessWidget {
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Pressable(
-              semanticLabel: 'Ay seç, $title',
+              semanticLabel: context.l10n.homeMonthPick(title),
               borderRadius: BorderRadius.circular(10),
               onTap: onPick,
               child: ConstrainedBox(
@@ -69,7 +70,7 @@ class HomeHeader extends StatelessWidget {
         const SizedBox(width: 8),
         MIconButton(
           icon: Lu.slidersHorizontal,
-          label: 'Ayarlar',
+          label: context.l10n.navSettings,
           onPressed: onSettings,
         ),
       ],
@@ -98,7 +99,7 @@ class PastMonthBanner extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'Geçmiş bir aya bakıyorsun',
+                context.l10n.homePastMonth,
                 style: walletText(context, 13),
               ),
             ),
@@ -122,7 +123,7 @@ class PastMonthBanner extends StatelessWidget {
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
-                      'Bu aya dön',
+                      context.l10n.backToThisMonth,
                       maxLines: 1,
                       style: walletText(
                         context,
@@ -209,7 +210,7 @@ class AddButtons extends StatelessWidget {
         child: SizedBox(
           height: 48,
           child: MButton(
-            label: 'Gider ekle',
+            label: context.l10n.addExpense,
             icon: Lu.plus,
             onPressed: onExpense,
           ),
@@ -219,7 +220,7 @@ class AddButtons extends StatelessWidget {
       Expanded(
         flex: 100,
         child: _OutlineAction(
-          label: 'Gelir',
+          label: context.l10n.kindIncome,
           icon: Lu.arrowDownLeft,
           iconColor: context.colors.income,
           onTap: onIncome,
@@ -267,9 +268,9 @@ class MiniCard extends StatelessWidget {
 
     return Pressable(
       semanticLabel: [
-        '${view.card.name} kartı',
-        'borç $debt',
-        ?view.due.chip,
+        context.l10n.homeCardSemantics(view.card.name),
+        context.l10n.homeDebtSemantics(debt),
+        ?view.due.chip(context.l10n),
       ].join(', '),
       borderRadius: radius,
       onTap: onTap,
@@ -343,7 +344,7 @@ class MiniCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (view.due.chip case final label? when chip)
+              if (view.due.chip(context.l10n) case final label? when chip)
                 Positioned(left: 12, top: 33, child: DueChip(label)),
               Positioned(
                 left: 12,
@@ -475,7 +476,7 @@ class RecapRow extends StatelessWidget {
                 style: walletText(context, 14, weight: FontWeight.w600),
               ),
               Text(
-                'Belge oluştur, bir yapay zekâ ile tartış',
+                context.l10n.homeDocumentHint,
                 style: walletText(context, 12, color: c.muted),
               ),
             ],

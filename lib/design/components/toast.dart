@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../haptics.dart';
 import '../tokens.dart';
 import 'pressable.dart';
+import '../../l10n/l10n.dart';
+import '../../app/language.dart';
 
 class ToastData {
   const ToastData({required this.id, required this.message, this.onUndo});
@@ -39,6 +41,10 @@ class ToastNotifier extends Notifier<ToastData?> {
     state = ToastData(id: _nextId++, message: message, onUndo: onUndo);
     _timer = Timer(_duration, dismiss);
   }
+
+  /// Says a save failed.
+  void showSaveFailed() =>
+      show(ref.read(l10nProvider).saveFailed, haptic: Haptic.error);
 
   void undo() {
     final callback = state?.onUndo;
@@ -168,7 +174,7 @@ class _Toast extends StatelessWidget {
                         borderRadius: BorderRadius.circular(Radii.segmentThumb),
                       ),
                       child: Text(
-                        'Geri al',
+                        context.l10n.actionUndo,
                         style: text.copyWith(
                           color: const Color(0xFFA9BCFF),
                           fontWeight: FontWeight.w600,

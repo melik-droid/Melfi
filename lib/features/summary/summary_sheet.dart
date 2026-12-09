@@ -14,16 +14,19 @@ import '../payments/amount_parts.dart';
 import '../wallet/wallet_ui.dart';
 import 'summary_doc.dart';
 import 'summary_model.dart';
+import '../../l10n/l10n.dart';
 
 /// The month as a document to copy, save or share.
-SheetPage summaryPage(YearMonth month) =>
-    SheetPage(title: 'Ay sonu özeti', builder: (_) => _Summary(month));
+SheetPage summaryPage(YearMonth month) => SheetPage(
+  titleOf: (l10n) => l10n.summaryTitle,
+  builder: (_) => _Summary(month),
+);
 
-const _goals = [
-  (SummaryGoal.saving, 'Tasarruf'),
-  (SummaryGoal.budget, 'Bütçe önerisi'),
-  (SummaryGoal.debt, 'Borç planı'),
-  (SummaryGoal.overview, 'Sadece özet'),
+final _goals = <(SummaryGoal, String Function(AppLocalizations))>[
+  (SummaryGoal.saving, (l10n) => l10n.summaryGoalSaving),
+  (SummaryGoal.budget, (l10n) => l10n.summaryGoalBudget),
+  (SummaryGoal.debt, (l10n) => l10n.summaryGoalDebt),
+  (SummaryGoal.overview, (l10n) => l10n.summaryGoalOverview),
 ];
 
 class _Summary extends ConsumerStatefulWidget {
@@ -76,8 +79,8 @@ class _SummaryState extends ConsumerState<_Summary> {
     final data = ref.watch(summaryDataProvider(_month)).value;
     if (data == null) return const SizedBox.shrink();
     final c = context.colors;
-    final doc = buildSummary(data, _options);
-    final name = summaryFileName(_month);
+    final doc = buildSummary(context.l10n, data, _options);
+    final name = summaryFileName(context.l10n, _month);
     final files = ref.read(fileGatewayProvider);
 
     Widget title(String text) =>
@@ -111,7 +114,7 @@ class _SummaryState extends ConsumerState<_Summary> {
           children: [
             MIconButton(
               icon: Lu.chevronLeft,
-              label: 'Önceki ay',
+              label: context.l10n.previousMonth,
               haptic: Haptic.select,
               onPressed: _month > first
                   ? () => setState(() => _month = _month + -1)
@@ -119,14 +122,14 @@ class _SummaryState extends ConsumerState<_Summary> {
             ),
             Expanded(
               child: Text(
-                _month.title,
+                _month.title(context.l10n),
                 textAlign: TextAlign.center,
                 style: walletText(context, 17, weight: FontWeight.w600),
               ),
             ),
             MIconButton(
               icon: Lu.chevronRight,
-              label: 'Sonraki ay',
+              label: context.l10n.nextMonth,
               haptic: Haptic.select,
               onPressed: _month < last
                   ? () => setState(() => _month = _month + 1)
@@ -138,7 +141,7 @@ class _SummaryState extends ConsumerState<_Summary> {
         _Figures(data: data, prefs: prefs),
         const SizedBox(height: 16),
         MButton(
-          label: 'Belgeyi kopyala',
+          label: context.l10n.summaryCopy,
           onPressed: _busy
               ? null
               : () => _run(
@@ -146,8 +149,8 @@ class _SummaryState extends ConsumerState<_Summary> {
                     await Clipboard.setData(ClipboardData(text: doc));
                     return true;
                   },
-                  done: 'Belge kopyalandı',
-                  failed: 'Kopyalanamadı. Metni seçip kopyala.',
+                  done: context.l10n.summaryCopied,
+                  failed: context.l10n.summaryCopyFailed,
                 ),
         ),
         const SizedBox(height: 10),
@@ -155,41 +158,41 @@ class _SummaryState extends ConsumerState<_Summary> {
           children: [
             Expanded(
               child: MButton(
-                label: '.md kaydet',
+                label: context.l10n.summarySaveMd,
                 kind: MButtonKind.outline,
                 onPressed: _busy
                     ? null
                     : () => _run(
                         () => files.save(name, utf8.encode(doc)),
-                        done: 'Belge kaydedildi',
-                        failed: 'Kaydedilemedi.',
+                        done: context.l10n.summarySaved,
+                        failed: context.l10n.saveFailed,
                       ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: MButton(
-                label: 'Paylaş',
+                label: context.l10n.summaryShare,
                 kind: MButtonKind.outline,
                 onPressed: _busy
                     ? null
                     : () => _run(() async {
                         await files.share(name, doc);
                         return true;
-                      }, failed: 'Paylaşılamadı.'),
+                      }, failed: context.l10n.summaryShareFailed),
               ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        title('Ne konuşmak istiyorsun?'),
+        title(context.l10n.summaryWhatToAsk),
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
           children: [
             for (final (goal, label) in _goals)
               PickChip(
-                label: label,
+                label: label(context.l10n),
                 selected: o.goal == goal,
                 onTap: () => _set(o.copyWith(goal: goal)),
               ),
@@ -197,71 +200,78 @@ class _SummaryState extends ConsumerState<_Summary> {
         ),
         const SizedBox(height: 8),
         MTextField(
-          label: 'Ek sorun ya da notun',
-          hint: 'Ek sorun ya da notun',
+          label: context.l10n.summaryExtra,
+          hint: context.l10n.summaryExtra,
           showLabel: false,
           controller: _note,
           onChanged: (text) => _set(_options.copyWith(note: text)),
         ),
         const SizedBox(height: 16),
-        title('Belgeye girsin'),
+        title(context.l10n.summaryInclude),
         const SizedBox(height: 8),
         switches([
-          ('Hareket listesi', null, o.moves, o.copyWith(moves: !o.moves)),
-          ('Kart ve borç durumu', null, o.cards, o.copyWith(cards: !o.cards)),
           (
-            'Hesaplar ve bakiyeler',
+            context.l10n.summaryMoveList,
+            null,
+            o.moves,
+            o.copyWith(moves: !o.moves),
+          ),
+          (
+            context.l10n.summaryCardsDebts,
+            null,
+            o.cards,
+            o.copyWith(cards: !o.cards),
+          ),
+          (
+            context.l10n.summaryAccounts,
             null,
             o.accounts,
             o.copyWith(accounts: !o.accounts),
           ),
           (
-            'Tekrarlayanlar',
+            context.l10n.summaryRecurring,
             null,
             o.recurring,
             o.copyWith(recurring: !o.recurring),
           ),
         ]),
         const SizedBox(height: 16),
-        title('Gizlilik'),
+        title(context.l10n.summaryPrivacy),
         const SizedBox(height: 8),
         switches([
           (
-            'Satıcı adlarını gizle',
-            'Yerine kategori yazılır.',
+            context.l10n.summaryHideShops,
+            context.l10n.summaryHideShopsSub,
             o.hideShops,
             o.copyWith(hideShops: !o.hideShops),
           ),
           (
-            'Kart ve hesap adlarını gizle',
-            'Kart 1, Hesap 1 diye geçer.',
+            context.l10n.summaryHideNames,
+            context.l10n.summaryHideNamesSub,
             o.hideNames,
             o.copyWith(hideNames: !o.hideNames),
           ),
           (
-            'Tutarları yuvarla',
-            'En yakın 100 liraya.',
+            context.l10n.summaryRound,
+            context.l10n.summaryRoundSub,
             o.round,
             o.copyWith(round: !o.round),
           ),
         ]),
         const SizedBox(height: 8),
-        const FormNote(
-          'Bu belge mali bilgilerini içerir. Gönderdiğin servis bunu '
-          'saklayabilir.',
-        ),
+        FormNote(context.l10n.summaryWarning),
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
               child: Text(
-                'Önizleme · $name',
+                context.l10n.summaryPreview(name),
                 style: walletText(context, 12, color: c.muted),
               ),
             ),
             const SizedBox(width: 8),
             Text(
-              '≈ ${summaryTokens(doc)} token',
+              context.l10n.summaryTokens(summaryTokens(doc)),
               style: walletText(context, 12, color: c.muted),
             ),
           ],
@@ -322,8 +332,10 @@ class _Figures extends StatelessWidget {
         ? '***'
         : totals.income <= 0
         ? '—'
-        : '${totals.left < 0 ? '−' : ''}%'
-              '${(totals.left.abs() * 100 / totals.income).round()}';
+        : context.l10n.summaryRate(
+            totals.left < 0 ? '−' : '',
+            '${(totals.left.abs() * 100 / totals.income).round()}',
+          );
 
     return MCard(
       padding: const EdgeInsets.all(14),
@@ -336,7 +348,7 @@ class _Figures extends StatelessWidget {
             children: [
               Expanded(
                 child: Figure(
-                  label: 'Gelir',
+                  label: context.l10n.kindIncome,
                   value: prefs.money(totals.income),
                   size: 17,
                   color: c.income,
@@ -345,14 +357,18 @@ class _Figures extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Figure(
-                  label: 'Gider',
+                  label: context.l10n.kindExpense,
                   value: prefs.money(totals.expense),
                   size: 17,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Figure(label: 'Tasarruf', value: rate, size: 17),
+                child: Figure(
+                  label: context.l10n.summarySaving,
+                  value: rate,
+                  size: 17,
+                ),
               ),
             ],
           ),

@@ -6,6 +6,7 @@ import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'ledger_model.dart';
 import 'move_mark.dart';
+import '../../l10n/l10n.dart';
 
 const double _markWidth = 38;
 const double _amountWidth = 110;
@@ -72,10 +73,10 @@ class MoveTableHeader extends StatelessWidget {
       padding: _inset + EdgeInsets.symmetric(horizontal: border),
       child: _Columns(
         mark: const SizedBox.shrink(),
-        title: heading('Açıklama'),
-        category: heading('Kategori'),
-        payment: heading('Ödeme'),
-        amount: heading('Tutar'),
+        title: heading(context.l10n.tableDescription),
+        category: heading(context.l10n.labelCategory),
+        payment: heading(context.l10n.labelPayment),
+        amount: heading(context.l10n.labelAmount),
       ),
     );
   }
@@ -131,7 +132,7 @@ class _Row extends ConsumerWidget {
     final pending = view.move.status == 'pending';
     // What the columns do not say: the installment, or that it waits.
     final note = pending
-        ? 'Onay bekliyor'
+        ? context.l10n.moveAwaiting
         : view.move.purchaseId != null
         ? view.meta
         : null;

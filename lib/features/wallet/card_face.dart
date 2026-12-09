@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../payments/due_widgets.dart';
+import '../../l10n/l10n.dart';
 
-/// One of the card colours the user can pick. The label is for screen
-/// readers only: the form shows the colour.
+/// One of the card colours the user can pick. Its name, for screen readers,
+/// comes from [cardSkinName]: the form shows the colour.
 class CardSkin {
   const CardSkin({
-    required this.label,
     required this.stops,
     required this.positions,
     required this.fg,
@@ -17,7 +17,6 @@ class CardSkin {
     required this.edge,
   });
 
-  final String label;
   final List<Color> stops;
   final List<double> positions;
   final Color fg;
@@ -27,7 +26,6 @@ class CardSkin {
 
 const List<CardSkin> cardSkins = [
   CardSkin(
-    label: 'Siyah',
     stops: [Color(0xFF2B2D34), Color(0xFF121317), Color(0xFF1E2026)],
     positions: [0, 0.58, 1],
     fg: Color(0xFFFFFFFF),
@@ -35,7 +33,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF34363E),
   ),
   CardSkin(
-    label: 'Kobalt',
     stops: [Color(0xFF416FEA), Color(0xFF2D5BE3), Color(0xFF1C3FA8)],
     positions: [0, 0.45, 1],
     fg: Color(0xFFFFFFFF),
@@ -43,7 +40,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF2A4FC4),
   ),
   CardSkin(
-    label: 'Gümüş',
     stops: [Color(0xFFF4F5F7), Color(0xFFD8DBE2), Color(0xFFE9EBEF)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF16171B),
@@ -51,7 +47,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFFC9CCD4),
   ),
   CardSkin(
-    label: 'Orman',
     stops: [Color(0xFF2A6355), Color(0xFF163D34), Color(0xFF215145)],
     positions: [0, 0.6, 1],
     fg: Color(0xFFFFFFFF),
@@ -59,7 +54,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF2A5A4E),
   ),
   CardSkin(
-    label: 'Mürdüm',
     stops: [Color(0xFF6A3A5C), Color(0xFF3D1F35), Color(0xFF552D49)],
     positions: [0, 0.6, 1],
     fg: Color(0xFFFFFFFF),
@@ -67,7 +61,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF613855),
   ),
   CardSkin(
-    label: 'Kum',
     stops: [Color(0xFFEFE5D1), Color(0xFFD6C5A4), Color(0xFFE6D9BF)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF231D12),
@@ -77,7 +70,6 @@ const List<CardSkin> cardSkins = [
   // Added 2026-12-05. The first four are general; the rest borrow the
   // colours Turkish banks are known for, without names or logos.
   CardSkin(
-    label: 'Bordo',
     stops: [Color(0xFF8A2234), Color(0xFF6B1422), Color(0xFF7D1C2C)],
     positions: [0, 0.6, 1],
     fg: Color(0xFFFFFFFF),
@@ -85,7 +77,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF7A1D2D),
   ),
   CardSkin(
-    label: 'Gül',
     stops: [Color(0xFFF6CBD5), Color(0xFFE79AAE), Color(0xFFF0B6C4)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF2B1018),
@@ -93,7 +84,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFFDC8DA2),
   ),
   CardSkin(
-    label: 'Grafit',
     stops: [Color(0xFF4A5160), Color(0xFF353B47), Color(0xFF424855)],
     positions: [0, 0.58, 1],
     fg: Color(0xFFFFFFFF),
@@ -101,7 +91,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF4A505D),
   ),
   CardSkin(
-    label: 'Altın',
     stops: [Color(0xFFEBDBA6), Color(0xFFCDB06A), Color(0xFFE0C987)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF2A2310),
@@ -109,7 +98,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFFC2A45C),
   ),
   CardSkin(
-    label: 'Kırmızı',
     stops: [Color(0xFFE41C27), Color(0xFFC8101C), Color(0xFFA30C16)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -117,7 +105,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFFB80E1A),
   ),
   CardSkin(
-    label: 'Mavi',
     stops: [Color(0xFF1A5BB0), Color(0xFF0A4594), Color(0xFF06336F)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -125,7 +112,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF0B3F86),
   ),
   CardSkin(
-    label: 'Lacivert',
     stops: [Color(0xFF1C3F78), Color(0xFF0D2B5C), Color(0xFF081E45)],
     positions: [0, 0.55, 1],
     fg: Color(0xFFFFFFFF),
@@ -133,7 +119,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF16346A),
   ),
   CardSkin(
-    label: 'Açık mavi',
     stops: [Color(0xFF1F76C4), Color(0xFF1468AE), Color(0xFF0E5A9C)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -141,7 +126,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF1468AE),
   ),
   CardSkin(
-    label: 'Yeşil',
     stops: [Color(0xFF0A8450), Color(0xFF00703F), Color(0xFF005A32)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -149,7 +133,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF007942),
   ),
   CardSkin(
-    label: 'Açık yeşil',
     stops: [Color(0xFF8ED084), Color(0xFF5AAE4F), Color(0xFF7CC271)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF10240E),
@@ -157,7 +140,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF52A047),
   ),
   CardSkin(
-    label: 'Sarı',
     stops: [Color(0xFFFFD84F), Color(0xFFF9B800), Color(0xFFFFCB2E)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF1C1600),
@@ -165,7 +147,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFFE5A800),
   ),
   CardSkin(
-    label: 'Turuncu',
     stops: [Color(0xFFFF8A3D), Color(0xFFFF6200), Color(0xFFFF7A22)],
     positions: [0, 0.55, 1],
     fg: Color(0xFF2A1100),
@@ -173,7 +154,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFFEB5A00),
   ),
   CardSkin(
-    label: 'Erik',
     stops: [Color(0xFF7A1F5C), Color(0xFF5E1048), Color(0xFF470A36)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -181,7 +161,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF661552),
   ),
   CardSkin(
-    label: 'Mor',
     stops: [Color(0xFF7A4BC4), Color(0xFF5F33A8), Color(0xFF4A2687)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -189,7 +168,6 @@ const List<CardSkin> cardSkins = [
     edge: Color(0xFF5730A0),
   ),
   CardSkin(
-    label: 'Turkuaz',
     stops: [Color(0xFF08826F), Color(0xFF007A6B), Color(0xFF006356)],
     positions: [0, 0.5, 1],
     fg: Color(0xFFFFFFFF),
@@ -202,20 +180,16 @@ const List<CardSkin> cardSkins = [
 CardSkin skinOf(int theme) =>
     theme >= 0 && theme < cardSkins.length ? cardSkins[theme] : cardSkins.first;
 
-/// The line patterns, in the order they are stored. The labels are for
-/// screen readers only.
-const cardPatternLabels = [
-  'Yaylar',
-  'Çaprazlar',
-  'Dalgalar',
-  'Noktalar',
-  'Çizgiler',
-  'Kareler',
-  'Kıvrımlar',
-  'Halkalar',
-  'Zikzak',
-  'Düz',
-];
+/// How many line patterns there are, in the order they are stored.
+const cardPatternCount = 10;
+
+/// The name of the colour stored as [index], for screen readers.
+String cardSkinName(AppLocalizations l10n, int index) =>
+    l10n.cardColorName('$index');
+
+/// The name of the pattern stored as [index], for screen readers.
+String cardPatternName(AppLocalizations l10n, int index) =>
+    l10n.cardPatternName('$index');
 
 /// What a card face shows, already formatted.
 class CardFaceData {
@@ -348,7 +322,7 @@ class CardFace extends StatelessWidget {
                           line(data.name, style(18, weight: FontWeight.w600)),
                           line(
                             data.isDefault
-                                ? '${data.bank} · Varsayılan'
+                                ? context.l10n.cardDefaultSuffix(data.bank)
                                 : data.bank,
                             style(12, opacity: 0.74),
                           ),
@@ -440,7 +414,7 @@ class CardFace extends StatelessWidget {
     return Semantics(
       container: true,
       label: [
-        '${data.name} kartı',
+        context.l10n.cardSemantics(data.name),
         '${data.debtLabel} ${data.debtText}',
         ?data.chip,
       ].join(', '),
@@ -516,7 +490,7 @@ class CardPatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final known = pattern >= 0 && pattern < cardPatternLabels.length;
+    final known = pattern >= 0 && pattern < cardPatternCount;
     final kind = known ? pattern : 0;
     if (kind == 9) return; // Düz
     final scale = size.width / CardFace.designSize.width;

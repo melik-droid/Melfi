@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../../domain/recurrence.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
 import 'toggle_rule.dart';
+import '../../l10n/l10n.dart';
 
 const double _nextWidth = 80;
 const double _amountWidth = 110;
@@ -130,7 +130,7 @@ class _RuleTableState extends ConsumerState<RuleTable> {
                       ],
                     ),
                     schedule: text(
-                      describeSchedule(Schedule.of(rule)),
+                      describeSchedule(context.l10n, Schedule.of(rule)),
                       muted,
                       2,
                     ),
@@ -139,9 +139,11 @@ class _RuleTableState extends ConsumerState<RuleTable> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         text(
-                          next == null ? '—' : shortDate(next, today: today),
+                          next == null
+                              ? '—'
+                              : context.l10n.shortDate(next, today: today),
                         ),
-                        if (v.tag case final tag?)
+                        if (v.tag(context.l10n) case final tag?)
                           text(tag, walletText(context, 11, color: c.muted), 2),
                       ],
                     ),
@@ -171,7 +173,7 @@ class _RuleTableState extends ConsumerState<RuleTable> {
                     child: MSwitch(
                       key: Key('ruleSwitch-${rule.id}'),
                       value: !v.paused,
-                      label: '${rule.name} açık',
+                      label: context.l10n.ruleOn(rule.name),
                       onChanged: (_) => _toggle(v),
                     ),
                   )
@@ -206,15 +208,17 @@ class _RuleTableState extends ConsumerState<RuleTable> {
             children: [
               Expanded(
                 child: _Columns(
-                  name: text('Ad', headingStyle),
-                  schedule: text('Sıklık', headingStyle),
-                  next: text('Sıradaki', headingStyle),
-                  amount: text('Tutar', headingStyle),
+                  name: text(context.l10n.ruleName, headingStyle),
+                  schedule: text(context.l10n.ruleFrequency, headingStyle),
+                  next: text(context.l10n.ruleColNext, headingStyle),
+                  amount: text(context.l10n.labelAmount, headingStyle),
                 ),
               ),
               SizedBox(
                 width: _switchWidth + _gap,
-                child: Center(child: text('Açık', headingStyle)),
+                child: Center(
+                  child: text(context.l10n.ruleColOn, headingStyle),
+                ),
               ),
             ],
           ),

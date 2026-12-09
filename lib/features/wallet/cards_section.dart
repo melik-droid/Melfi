@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../data/repos/cards_repo.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
@@ -20,6 +19,8 @@ import 'card_stack.dart';
 import 'wallet_model.dart';
 import 'wallet_motion.dart';
 import 'wallet_ui.dart';
+import '../../l10n/l10n.dart';
+import '../../app/language.dart';
 
 /// Opens the new-card form.
 void openNewCard(BuildContext context) =>
@@ -27,6 +28,7 @@ void openNewCard(BuildContext context) =>
 
 /// What [v]'s face shows.
 CardFaceData faceData(
+  AppLocalizations l10n,
   CardView v,
   AppPrefs prefs,
   DateTime today,
@@ -38,13 +40,13 @@ CardFaceData faceData(
   theme: v.card.theme,
   art: v.art,
   debtText: prefs.money(v.debtKurus.abs()),
-  debtLabel: v.overpaid ? 'fazla ödeme' : 'borç',
+  debtLabel: v.overpaid ? l10n.cardOverpaid : l10n.cardDebtWord,
   leftText: v.overLimit
-      ? 'Limit aşımı ${prefs.money(-v.leftKurus)}'
-      : 'Kalan ${prefs.money(v.leftKurus)}',
-  dueText: 'Son ödeme ${shortDate(v.due.due, today: today)}',
+      ? l10n.cardOverLimit(prefs.money(-v.leftKurus))
+      : l10n.cardLeft(prefs.money(v.leftKurus)),
+  dueText: l10n.cardDueText(l10n.shortDate(v.due.due, today: today)),
   isDefault: defaultPayment == PaymentRef(PaymentKind.card, v.card.id),
-  chip: v.due.chip,
+  chip: v.due.chip(l10n),
 );
 
 /// The Kartlar part of Cüzdan.
@@ -143,13 +145,14 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     if (wallet == null) return;
     final repo = ref.read(cardsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final before = {for (final v in wallet.cards) v.card.id: v.card.sortOrder};
     final sort = wallet.sort;
     try {
       await repo.reorder(ids);
       undoToast(
         toast,
-        sort == CardSort.manual ? 'Sıra değişti' : 'Sıra elle ayarlandı',
+        sort == CardSort.manual ? l10n.cardOrderChanged : l10n.cardOrderManual,
         () => repo.restoreOrder(before, sort),
       );
     } catch (_) {
@@ -168,8 +171,8 @@ class _CardsSectionState extends ConsumerState<CardsSection>
         kind: TileKind.tray,
         order: 0,
         child: EmptyState(
-          message: 'Henüz kart eklemedin.',
-          actionLabel: 'Kart ekle',
+          message: context.l10n.cardsEmpty,
+          actionLabel: context.l10n.tileAddCard,
           onAction: () => openNewCard(context),
         ),
       );
@@ -198,14 +201,14 @@ class _CardsSectionState extends ConsumerState<CardsSection>
         children: [
           Expanded(
             child: Figure(
-              label: 'Toplam borç',
+              label: context.l10n.cardsTotalDebt,
               value: prefs.money(wallet.totalDebt),
             ),
           ),
           VerticalDivider(width: 33, thickness: 1, color: c.line),
           Expanded(
             child: Figure(
-              label: 'Kalan limit',
+              label: context.l10n.cardsLeftLimit,
               value: prefs.money(wallet.totalLeft),
             ),
           ),
@@ -219,7 +222,7 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     final ids = [for (final v in wallet.cards) v.card.id];
     final faces = [
       for (final v in wallet.cards)
-        faceData(v, prefs, today, wallet.defaultPayment),
+        faceData(context.l10n, v, prefs, today, wallet.defaultPayment),
     ];
 
     if (widget.pane != null) {
@@ -281,7 +284,7 @@ class _CardsSectionState extends ConsumerState<CardsSection>
                 child: Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: Text(
-                    'Ayrıntı için bir karta dokun',
+                    context.l10n.cardsTapForDetail,
                     textAlign: TextAlign.center,
                     style: walletText(context, 13, color: c.muted),
                   ),
@@ -380,7 +383,7 @@ class _Swatches extends StatelessWidget {
             child: Semantics(
               selected: v.card.id == selectedId,
               child: Pressable(
-                semanticLabel: '${v.card.name} kartı',
+                semanticLabel: context.l10n.cardSemantics(v.card.name),
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   if (v.card.id != selectedId) {
@@ -458,12 +461,13 @@ class _CardPanel extends ConsumerWidget {
   Future<void> _archive(WidgetRef ref) async {
     final repo = ref.read(cardsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = ref.read(l10nProvider);
     onSelect(null);
     try {
       final previous = await repo.archive(v.card.id);
       undoToast(
         toast,
-        '${v.card.name} arşivlendi',
+        l10n.accountArchived(v.card.name),
         () => repo.restore(v.card, defaultPayment: previous),
         haptic: Haptic.warning,
       );
@@ -488,8 +492,8 @@ class _CardPanel extends ConsumerWidget {
     ];
 
     Widget date(String label, DateTime day, {Color? color}) {
-      final formatted = shortDate(day, today: today);
-      final distance = dayDistance(day, today);
+      final formatted = context.l10n.shortDate(day, today: today);
+      final distance = context.l10n.dayDistance(day, today);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -527,11 +531,15 @@ class _CardPanel extends ConsumerWidget {
     final limitValue = v.overLimit
         ? prefs.money(-v.leftKurus)
         : prefs.money(v.leftKurus);
-    final limitLabel = v.overLimit ? 'Limit aşımı' : 'Kalan limit';
+    final limitLabel = v.overLimit
+        ? context.l10n.cardLimitOver
+        : context.l10n.cardsLeftLimit;
     final debtSummary = v.overpaid
-        ? '${prefs.money(-v.debtKurus)} fazla ödeme'
-        : '${prefs.money(v.debtKurus)} dolu';
-    final limitSummary = 'Limit ${prefs.money(v.card.limitKurus)}';
+        ? context.l10n.cardOverpaidSummary(prefs.money(-v.debtKurus))
+        : context.l10n.cardFullSummary(prefs.money(v.debtKurus));
+    final limitSummary = context.l10n.cardLimitLine(
+      prefs.money(v.card.limitKurus),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -612,12 +620,14 @@ class _CardPanel extends ConsumerWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: date('Hesap kesim', v.nextCut)),
+                      Expanded(
+                        child: date(context.l10n.tileStatementCut, v.nextCut),
+                      ),
                       VerticalDivider(width: 25, thickness: 1, color: c.line),
                       Expanded(
                         key: const Key('dueDate'),
                         child: date(
-                          'Son ödeme',
+                          context.l10n.tileDue,
                           v.due.due,
                           color: dueColor(c, v.due),
                         ),
@@ -630,7 +640,7 @@ class _CardPanel extends ConsumerWidget {
                 Divider(height: 1, thickness: 1, color: c.line),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(dueNote(v.due), style: muted),
+                  child: Text(dueNote(context.l10n, v.due), style: muted),
                 ),
               ],
             ),
@@ -648,14 +658,14 @@ class _CardPanel extends ConsumerWidget {
               children: [
                 Expanded(
                   child: MButton(
-                    label: 'Ödeme gir',
+                    label: context.l10n.cardEnterPayment,
                     onPressed: () => openCardPayment(context, cardId),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: MButton(
-                    label: 'Harcama ekle',
+                    label: context.l10n.cardAddSpending,
                     icon: Lu.plus,
                     kind: MButtonKind.outline,
                     onPressed: () => openEntry(
@@ -683,7 +693,7 @@ class _CardPanel extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Süren taksitler',
+                          context.l10n.cardOngoing,
                           style: walletText(
                             context,
                             15,
@@ -715,7 +725,7 @@ class _CardPanel extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Bu karttan',
+                context.l10n.cardFromThis,
                 style: walletText(context, 15, weight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
@@ -724,7 +734,7 @@ class _CardPanel extends ConsumerWidget {
                   for (final m in cardMoves)
                     MoveRow(
                       view: m,
-                      sub: relativeDay(m.move.date, today: today),
+                      sub: context.l10n.relativeDay(m.move.date, today: today),
                       onTap: () => openMove(context, m.move.id),
                     ),
                 ])
@@ -735,7 +745,7 @@ class _CardPanel extends ConsumerWidget {
                     vertical: 14,
                   ),
                   child: Text(
-                    'Bu ay bu karttan hareket yok.',
+                    context.l10n.cardNoMoves,
                     style: walletText(context, 13, color: c.muted),
                   ),
                 ),
@@ -757,7 +767,7 @@ class _CardPanel extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: MButton(
-                        label: 'Kartı düzenle',
+                        label: context.l10n.cardEdit,
                         kind: MButtonKind.outline,
                         onPressed: () => showMelfiSheet<void>(
                           context,
@@ -768,7 +778,7 @@ class _CardPanel extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: MButton(
-                        label: 'Borcu düzelt',
+                        label: context.l10n.cardFixDebt,
                         kind: MButtonKind.outline,
                         onPressed: () =>
                             showMelfiSheet<void>(context, cardDebtPage(v)),
@@ -779,7 +789,7 @@ class _CardPanel extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               MButton(
-                label: 'Kartı arşivle',
+                label: context.l10n.cardArchive,
                 kind: MButtonKind.danger,
                 onPressed: () => _archive(ref),
               ),
@@ -816,8 +826,15 @@ class _OngoingCard extends StatelessWidget {
     final count = item.purchase.installmentCount;
     final leftCount = count - item.shown;
     final note = item.shown == 0
-        ? 'İlk taksit ${shortDate(item.firstCut, today: today)} ekstresine yansıyacak'
-        : '${item.shown}/$count · kalan $leftCount taksit, ${prefs.money(item.leftKurus)}';
+        ? context.l10n.cardFirstStatement(
+            context.l10n.shortDate(item.firstCut, today: today),
+          )
+        : context.l10n.cardInstallmentProgress(
+            item.shown,
+            count,
+            leftCount,
+            prefs.money(item.leftKurus),
+          );
 
     return InnerCard(
       padding: const EdgeInsets.all(14),
@@ -848,7 +865,7 @@ class _OngoingCard extends StatelessWidget {
                         style: walletText(context, 14, weight: FontWeight.w600),
                         children: [
                           TextSpan(
-                            text: ' / ay',
+                            text: context.l10n.perMonth,
                             style: walletText(context, 14, color: c.muted),
                           ),
                         ],

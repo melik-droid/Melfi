@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/data_reset.dart';
-import '../../core/format/dates.dart';
 import '../../data/db/providers.dart';
 import '../../data/platform/file_gateway.dart';
 import '../../data/repos/backup_repo.dart';
@@ -14,19 +13,18 @@ import '../../domain/csv.dart';
 import '../ledger/ledger_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'setting_row.dart';
+import '../../l10n/l10n.dart';
+import '../../app/language.dart';
 
 /// Taking the data out, putting a backup back and starting over.
 SheetPage dataPage() =>
-    SheetPage(title: 'Verilerim', builder: (_) => const _Data());
+    SheetPage(titleOf: (l10n) => l10n.dataTitle, builder: (_) => const _Data());
 
-String _why(Object error) => switch (error) {
-  BackupException(problem: BackupProblem.notBackup) =>
-    'Bu dosya Melfi yedeği değil.',
-  BackupException(problem: BackupProblem.newer) =>
-    'Bu yedek daha yeni bir sürümden.',
-  BackupException(problem: BackupProblem.broken) =>
-    'Yedek bozuk; hiçbir şey değişmedi.',
-  _ => 'Geri yüklenemedi.',
+String _why(AppLocalizations l10n, Object error) => switch (error) {
+  BackupException(problem: BackupProblem.notBackup) => l10n.backupNotBackup,
+  BackupException(problem: BackupProblem.newer) => l10n.backupNewer,
+  BackupException(problem: BackupProblem.broken) => l10n.backupBroken,
+  _ => l10n.backupRestoreFailed,
 };
 
 class _Data extends ConsumerStatefulWidget {
@@ -74,34 +72,37 @@ class _DataState extends ConsumerState<_Data> {
 
   Future<void> _csv(String csv) {
     final files = ref.read(fileGatewayProvider);
-    final name = 'melfi-hareketler-${_today()}.csv';
+    final l10n = ref.read(l10nProvider);
+    final name = l10n.csvFileName(_today());
     return _run((toast) async {
       if (await files.save(name, utf8.encode(csv))) {
-        toast.show('CSV kaydedildi');
+        toast.show(l10n.dataCsvSaved);
       }
-    }, failed: (_) => 'Kaydedilemedi.');
+    }, failed: (_) => l10n.saveFailed);
   }
 
   Future<void> _backup() {
     final backup = ref.read(backupRepoProvider);
     final files = ref.read(fileGatewayProvider);
-    final name = backupFileName(ref.read(clockProvider)());
+    final l10n = ref.read(l10nProvider);
+    final name = backupFileName(l10n, ref.read(clockProvider)());
     return _run((toast) async {
       if (await files.save(name, await backup.export())) {
-        toast.show('Yedek kaydedildi');
+        toast.show(l10n.dataBackupSaved);
       }
-    }, failed: (_) => 'Kaydedilemedi.');
+    }, failed: (_) => l10n.saveFailed);
   }
 
   Future<void> _pick() {
     final backup = ref.read(backupRepoProvider);
     final files = ref.read(fileGatewayProvider);
+    final l10n = ref.read(l10nProvider);
     return _run((_) async {
       final bytes = await files.pick(const ['json']);
       if (bytes == null) return;
       final file = backup.parse(bytes);
       if (mounted) setState(() => _picked = (file, bytes));
-    }, failed: _why);
+    }, failed: (error) => _why(l10n, error));
   }
 
   /// Takes a snapshot, runs [change] and offers the snapshot back.
@@ -128,12 +129,15 @@ class _DataState extends ConsumerState<_Data> {
     }, failed: failed);
   }
 
-  Future<void> _restore(Uint8List bytes) => _replace(
-    (backup) => backup.restore(bytes),
-    done: 'Yedek geri yüklendi',
-    haptic: Haptic.success,
-    failed: _why,
-  );
+  Future<void> _restore(Uint8List bytes) {
+    final l10n = ref.read(l10nProvider);
+    return _replace(
+      (backup) => backup.restore(bytes),
+      done: l10n.dataRestored,
+      haptic: Haptic.success,
+      failed: (error) => _why(l10n, error),
+    );
+  }
 
   void _delete() {
     if (_busy) return;
@@ -145,11 +149,12 @@ class _DataState extends ConsumerState<_Data> {
       });
       return;
     }
+    final l10n = ref.read(l10nProvider);
     _replace(
       (backup) => backup.wipe(),
-      done: 'Tüm veriler silindi',
+      done: l10n.dataWiped,
       haptic: Haptic.warning,
-      failed: (_) => 'Silinemedi.',
+      failed: (_) => l10n.dataWipeFailed,
     );
   }
 
@@ -189,10 +194,11 @@ class _DataState extends ConsumerState<_Data> {
       children: [
         SettingCard([
           action(
-            'CSV olarak dışa aktar',
+            context.l10n.dataExportCsv,
             ready
                 ? () => _csv(
                     movementsCsv(
+                      context.l10n,
                       moves,
                       names: names,
                       categories: {for (final c in categories) c.id: c},
@@ -204,33 +210,34 @@ class _DataState extends ConsumerState<_Data> {
         ]),
         const SizedBox(height: 16),
         SettingCard([
-          action('Yedek indir', _backup),
-          action('Yedekten geri yükle', _pick),
+          action(context.l10n.dataBackup, _backup),
+          action(context.l10n.dataRestore, _pick),
         ]),
         if (picked != null) ...[
           const SizedBox(height: 10),
           Text(
-            '${longDate(picked.$1.createdAt)} tarihli yedek · '
-            '${picked.$1.movementCount} hareket. Şimdiki veriler bununla '
-            'değişir.',
+            context.l10n.dataRestoreNote(
+              context.l10n.longDate(picked.$1.createdAt),
+              picked.$1.movementCount,
+            ),
             style: walletText(context, 14),
           ),
           const SizedBox(height: 10),
           MButton(
-            label: 'Geri yükle',
+            label: context.l10n.dataRestoreButton,
             onPressed: _busy ? null : () => _restore(picked.$2),
           ),
         ],
         const SizedBox(height: 16),
         SettingCard([
           action(
-            _armed ? 'Silmek için tekrar dokun' : 'Tüm verileri sil',
+            _armed ? context.l10n.dataTapAgain : context.l10n.dataWipe,
             _delete,
             color: c.danger,
           ),
         ]),
         const SizedBox(height: 8),
-        const FormNote('Önce yedek indir. Geri al yalnız birkaç saniye durur.'),
+        FormNote(context.l10n.dataWipeNote),
       ],
     );
   }

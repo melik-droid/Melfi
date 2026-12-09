@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../core/format/dates.dart';
 import '../data/db/database.dart';
+import '../l10n/l10n.dart';
 
 enum Frequency { weekly, monthly, quarterly, yearly, custom }
 
@@ -152,39 +153,27 @@ List<DateTime> nextDates(
   return _allowed(r, from, written).take(count).toList();
 }
 
-const _weekdays = [
-  'Pazartesi',
-  'Salı',
-  'Çarşamba',
-  'Perşembe',
-  'Cuma',
-  'Cumartesi',
-  'Pazar',
-];
-
-/// `12’si`, `3’ü`, `10’u`: the day with its Turkish possessive ending.
-String _possessive(int n) {
-  const ones = ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'];
-  final suffix = n % 10 != 0 ? ones[n % 10] : (n == 20 ? 'si' : 'u');
-  return '$n’$suffix';
-}
-
-/// The schedule in words, such as `Her ayın 12’si`.
-String describeSchedule(Schedule s) {
+/// The schedule in words, such as `Her ayın 12’si` or `Monthly on the 12th`.
+String describeSchedule(AppLocalizations l10n, Schedule s) {
   final day = s.dayOfMonth ?? 0;
-  final dayText = day == 0 ? 'son günü' : _possessive(day);
   return switch (s.frequency) {
-    Frequency.weekly => 'Her hafta ${_weekdays[s.weekday! - 1]}',
-    Frequency.monthly => 'Her ayın $dayText',
-    Frequency.quarterly => '3 ayda bir, ayın $dayText',
+    Frequency.weekly => l10n.scheduleWeekly(l10n.weekdayName('${s.weekday!}')),
+    Frequency.monthly =>
+      day == 0
+          ? l10n.scheduleMonthlyLast
+          : l10n.scheduleMonthly(l10n.scheduleDay(day)),
+    Frequency.quarterly =>
+      day == 0
+          ? l10n.scheduleQuarterlyLast
+          : l10n.scheduleQuarterly(l10n.scheduleDay(day)),
     Frequency.yearly =>
       day == 0
-          ? 'Her yıl ${monthName(s.anchorMonth!)} sonu'
-          : 'Her yıl $day ${monthName(s.anchorMonth!)}',
+          ? l10n.scheduleYearlyEnd(l10n.monthName(s.anchorMonth!))
+          : l10n.scheduleYearly('$day', l10n.monthName(s.anchorMonth!)),
     Frequency.custom => switch (s.intervalUnit!) {
-      IntervalUnit.day => '${s.intervalCount} günde bir',
-      IntervalUnit.week => '${s.intervalCount} haftada bir',
-      IntervalUnit.month => '${s.intervalCount} ayda bir',
+      IntervalUnit.day => l10n.scheduleEveryDays(s.intervalCount!),
+      IntervalUnit.week => l10n.scheduleEveryWeeks(s.intervalCount!),
+      IntervalUnit.month => l10n.scheduleEveryMonths(s.intervalCount!),
     },
   };
 }

@@ -1,4 +1,4 @@
-import '../core/format/dates.dart';
+import '../l10n/l10n.dart';
 
 /// A calendar month. Any month number is accepted and rolls the year over.
 class YearMonth implements Comparable<YearMonth> {
@@ -28,8 +28,8 @@ class YearMonth implements Comparable<YearMonth> {
   /// How many days the month has.
   int get days => last.day;
 
-  /// `Kasım 2026`.
-  String get title => monthTitle(year, month);
+  /// `Kasım 2026`, `November 2026`.
+  String title(AppLocalizations l10n) => l10n.monthTitle(year, month);
 
   bool contains(DateTime d) => d.year == year && d.month == month;
 

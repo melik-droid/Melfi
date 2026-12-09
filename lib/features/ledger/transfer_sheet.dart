@@ -14,10 +14,12 @@ import '../payments/amount_parts.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'entry_parts.dart';
+import '../../l10n/l10n.dart';
 
 /// Transfer money between two accounts inside a bottom sheet.
 SheetPage transferPage({String? fromId, Movement? editing}) => SheetPage(
-  title: editing == null ? 'Aktar' : 'Aktarımı düzenle',
+  titleOf: (l10n) =>
+      editing == null ? l10n.transferTitle : l10n.transferEditTitle,
   padded: false,
   builder: (_) => _TransferSheet(initialFromId: fromId, editing: editing),
 );
@@ -158,6 +160,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
 
     final repo = ref.read(movesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final prefs = ref.read(prefsProvider);
     final today = ref.read(todayProvider);
     final sheet = SheetController.of(context);
@@ -175,7 +178,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
         final added = await repo.add(draft);
         undoToast(
           toast,
-          '${prefs.money(amount)} aktarıldı',
+          l10n.transferDone(prefs.money(amount)),
           () => repo.remove(added),
         );
       } else {
@@ -183,7 +186,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
         final added = await repo.replace(oldRef, draft);
         undoToast(
           toast,
-          'Değişiklik kaydedildi',
+          l10n.entryChangeSaved,
           () => repo.undoReplace(added, oldRef),
         );
       }
@@ -235,7 +238,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Nereden',
+                    context.l10n.labelFrom,
                     textAlign: TextAlign.center,
                     style: labelStyle,
                   ),
@@ -259,7 +262,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Nereye',
+                    context.l10n.labelTo,
                     textAlign: TextAlign.center,
                     style: labelStyle,
                   ),
@@ -296,12 +299,12 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                   child: Column(
                     children: [
                       PreviewRow(
-                        label: '${from.account.name} şu olacak',
+                        label: context.l10n.transferWillBe(from.account.name),
                         value: prefs.money(_previewBalance(from, -amount)),
                       ),
                       Divider(height: 1, thickness: 1, color: c.line),
                       PreviewRow(
-                        label: '${to.account.name} şu olacak',
+                        label: context.l10n.transferWillBe(to.account.name),
                         value: prefs.money(_previewBalance(to, amount)),
                       ),
                     ],
@@ -315,7 +318,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: MButton(
-                label: 'Aktar',
+                label: context.l10n.transferTitle,
                 onPressed: _saving || !canSave
                     ? null
                     : () => _save(from: from, to: to),

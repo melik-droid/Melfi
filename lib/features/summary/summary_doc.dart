@@ -1,4 +1,3 @@
-import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/db/seed.dart';
@@ -8,26 +7,22 @@ import '../../domain/year_month.dart';
 import '../debts/debts_model.dart';
 import '../recurring/recurring_model.dart';
 import '../wallet/wallet_model.dart';
+import '../../l10n/l10n.dart';
 
 /// What the reader of the document is asked to do.
 enum SummaryGoal { saving, budget, debt, overview }
 
-const Map<SummaryGoal, List<String>> _questions = {
-  SummaryGoal.saving: [
-    'En çok nerede tasarruf edebilirim? Tutar vererek somut öneriler sun.',
-    'Önceki aya göre dikkat çeken değişimleri açıkla.',
-    'Gelecek ay için 3 küçük hedef öner.',
-  ],
-  SummaryGoal.budget: [
-    'Gelecek ay için kategori kategori bütçe öner ve gerekçesini yaz.',
-    'Hangi bütçelerim gerçekçi değil?',
-  ],
-  SummaryGoal.debt: [
-    'Kart ve kredi borçlarımı hangi sırayla, ayda ne kadarla kapatmalıyım?',
-    'Bu planın bütçeme etkisini göster. Varsayımlarını açıkça yaz.',
-  ],
-  SummaryGoal.overview: ['Ayımı 5 maddede özetle.'],
-};
+List<String> _questions(AppLocalizations l10n, SummaryGoal goal) =>
+    switch (goal) {
+      SummaryGoal.saving => [
+        l10n.docQSaving1,
+        l10n.docQSaving2,
+        l10n.docQSaving3,
+      ],
+      SummaryGoal.budget => [l10n.docQBudget1, l10n.docQBudget2],
+      SummaryGoal.debt => [l10n.docQDebt1, l10n.docQDebt2],
+      SummaryGoal.overview => [l10n.docQOverview],
+    };
 
 /// Which parts go into the document, and what it keeps to itself.
 class SummaryOptions {
@@ -107,19 +102,22 @@ class SummaryData {
   final List<RuleView> rules;
 }
 
-String summaryFileName(YearMonth m) =>
-    'melfi-${m.year}-${m.month.toString().padLeft(2, '0')}.md';
+String summaryFileName(AppLocalizations l10n, YearMonth m) =>
+    l10n.docFileName('${m.year}', m.month.toString().padLeft(2, '0'));
 
 /// About how many tokens an assistant reads [doc] as.
 int summaryTokens(String doc) => (doc.length / 3).round();
 
 /// The month as a Markdown document to hand to an assistant. Amounts are
 /// written whatever the app's own display settings say.
-String buildSummary(SummaryData data, SummaryOptions options) =>
-    _Writer(data, options).write();
+String buildSummary(
+  AppLocalizations l10n,
+  SummaryData data,
+  SummaryOptions options,
+) => _Writer(l10n, data, options).write();
 
 class _Writer {
-  _Writer(this.d, this.o)
+  _Writer(this.l10n, this.d, this.o)
     : categories = {for (final c in d.categories) c.id: c},
       shown = [
         for (final m in d.moves)
@@ -127,16 +125,17 @@ class _Writer {
       ]..sort(compareMoves) {
     // Numbers follow the order the app lists things in.
     for (final a in d.wallet.accounts) {
-      if (!a.isCash) _alias(_accounts, 'Hesap', a.account.id);
+      if (!a.isCash) _alias(_accounts, l10n.docAccountAlias, a.account.id);
     }
     for (final c in d.wallet.cards) {
-      _alias(_cards, 'Kart', c.card.id);
+      _alias(_cards, l10n.docCardAlias, c.card.id);
     }
     for (final l in d.debts.loans) {
-      _alias(_loans, 'Kredi', l.loan.id);
+      _alias(_loans, l10n.docLoanAlias, l.loan.id);
     }
   }
 
+  final AppLocalizations l10n;
   final SummaryData d;
   final SummaryOptions o;
   final Map<String, Category> categories;
@@ -152,12 +151,10 @@ class _Writer {
     final month = _in(d.month);
     final current = d.month == YearMonth.of(d.today);
     _lines.addAll([
-      '# Melfi · ${d.month.title} özeti',
+      l10n.docTitle(d.month.title(l10n)),
       '',
-      'Kişisel gelir-gider kayıtlarım. Tutarlar Türk lirası.'
-          '${current ? ' Veriler ${longDate(d.today)} itibarıyla.' : ''}',
-      'Kart ve borç ödemeleri ile hesaplar arası aktarımlar gider sayılmaz. '
-          'Taksit, yansıdığı ekstrenin ayında giderdir.',
+      l10n.docIntro + (current ? l10n.docAsOf(l10n.longDate(d.today)) : ''),
+      l10n.docRules,
     ]);
     _general(month);
     _byCategory(month);
@@ -191,14 +188,14 @@ class _Writer {
       has ? _money(value - previous, plus: true) : '—',
     ];
     _section(
-      'Genel',
-      ['', 'Bu ay', 'Önceki ay', 'Fark'],
+      l10n.docGeneral,
+      ['', l10n.docThisMonth, l10n.docPreviousMonth, l10n.docDifference],
       [
-        row('Gelir', now.income, before.income),
-        row('Gider', now.expense, before.expense),
-        row('Kalan', now.left, before.left),
+        row(l10n.docIncome, now.income, before.income),
+        row(l10n.docExpense, now.expense, before.expense),
+        row(l10n.docLeft, now.left, before.left),
         [
-          'Tasarruf oranı',
+          l10n.docSavingsRate,
           _share(now.left, now.income),
           has ? _share(before.left, before.income) : '—',
           '',
@@ -227,8 +224,14 @@ class _Writer {
         return byAmount != 0 ? byAmount : a.compareTo(b);
       });
     _section(
-      'Kategorilere göre gider',
-      ['Kategori', 'Tutar', 'Pay', 'Önceki ay', 'Bütçe'],
+      l10n.docByCategory,
+      [
+        l10n.docCategory,
+        l10n.docAmount,
+        l10n.docShare,
+        l10n.docPreviousMonth,
+        l10n.docBudget,
+      ],
       [
         for (final id in ids)
           [
@@ -244,7 +247,7 @@ class _Writer {
 
   String _limit(int? limit, int spent) => limit == null
       ? '—'
-      : '${_money(limit)}${spent > limit ? ' (aşıldı)' : ''}';
+      : '${_money(limit)}${spent > limit ? l10n.docExceeded : ''}';
 
   void _largest(List<Movement> month) {
     final expenses =
@@ -255,13 +258,17 @@ class _Writer {
           final byAmount = b.amountKurus.compareTo(a.amountKurus);
           return byAmount != 0 ? byAmount : compareMoves(a, b);
         });
-    _heading('En büyük 5 gider');
-    if (expenses.isEmpty) _lines.add('Kayıt yok.');
+    _heading(l10n.docLargest);
+    if (expenses.isEmpty) _lines.add(l10n.docNoRecords);
     for (final (i, m) in expenses.take(5).indexed) {
       _lines.add(
         _clean(
-          '${i + 1}. ${_description(m)} (${_category(m.categoryId)}): '
-          '${_money(m.amountKurus)}',
+          l10n.docLargestItem(
+            i + 1,
+            _description(m),
+            _category(m.categoryId),
+            _money(m.amountKurus),
+          ),
         ),
       );
     }
@@ -269,17 +276,17 @@ class _Writer {
 
   void _recurring() {
     _section(
-      'Tekrarlayan gelir ve giderler${_asOfToday()}',
-      ['Ad', 'Tür', 'Sıklık', 'Tutar'],
+      l10n.docRecurringTitle(_asOfToday()),
+      [l10n.docName, l10n.docType, l10n.docFrequency, l10n.docAmount],
       [
         for (final v in d.rules)
           if (v.running)
             [
               _ruleName(v.rule),
-              v.rule.kind == 'income' ? 'Gelir' : 'Gider',
-              describeSchedule(Schedule.of(v.rule)),
+              v.rule.kind == 'income' ? l10n.docIncome : l10n.docExpense,
+              describeSchedule(l10n, Schedule.of(v.rule)),
               '${_money(v.rule.amountKurus)}'
-                  '${v.rule.isVariable ? ' (değişken)' : ''}',
+                  '${v.rule.isVariable ? l10n.docVariable : ''}',
             ],
       ],
     );
@@ -293,8 +300,8 @@ class _Writer {
 
   void _accountTable() {
     _section(
-      'Hesaplar ve bakiyeler${_asOfToday()}',
-      ['Hesap', 'Bakiye', 'Ek hesap limiti'],
+      l10n.docAccountsTitle(_asOfToday()),
+      [l10n.docAccount, l10n.docBalance, l10n.docOverdraftLimit],
       [
         for (final a in d.wallet.accounts)
           [
@@ -312,16 +319,16 @@ class _Writer {
   void _cardTable() {
     String optional(int? kurus) => kurus == null ? '—' : _money(kurus);
     _section(
-      'Kartlar${_asOfToday()}',
+      l10n.docCardsTitle(_asOfToday()),
       [
-        'Kart',
-        'Borç',
-        'Limit',
-        'Kalan limit',
-        'Son ekstre',
-        'Ekstreden kalan',
-        'Hesap kesim',
-        'Son ödeme',
+        l10n.docCard,
+        l10n.docDebt,
+        l10n.docLimit,
+        l10n.docLimitLeft,
+        l10n.docLastStatement,
+        l10n.docStatementLeft,
+        l10n.docCutDay,
+        l10n.docDueDay,
       ],
       [
         for (final c in d.wallet.cards)
@@ -332,8 +339,8 @@ class _Writer {
             _money(c.leftKurus),
             optional(c.due.statementKurus),
             optional(c.due.remainingKurus),
-            longDate(c.due.cut),
-            longDate(c.due.due),
+            l10n.longDate(c.due.cut),
+            l10n.longDate(c.due.due),
           ],
       ],
     );
@@ -341,8 +348,13 @@ class _Writer {
 
   void _debtTable() {
     _section(
-      'Krediler ve borçlar${_asOfToday()}',
-      ['Borç', 'Kalan', 'Aylık taksit', 'Kalan taksit'],
+      l10n.docDebtsTitle(_asOfToday()),
+      [
+        l10n.docDebt,
+        l10n.docLeft,
+        l10n.docMonthlyInstallment,
+        l10n.docInstallmentsLeft,
+      ],
       [
         for (final l in d.debts.loans)
           if (!l.state.closed)
@@ -355,7 +367,7 @@ class _Writer {
         for (final p in d.debts.debts)
           if (!p.closed)
             [
-              o.hideShops ? 'Şahsi borç' : p.debt.personName,
+              o.hideShops ? l10n.docPersonalDebt : p.debt.personName,
               _money(p.leftKurus),
               '—',
               '—',
@@ -368,8 +380,8 @@ class _Writer {
   void _months() {
     final first = shown.isEmpty ? null : YearMonth.of(shown.last.date);
     _section(
-      'Son aylar',
-      ['Ay', 'Gelir', 'Gider', 'Kalan'],
+      l10n.docLastMonths,
+      [l10n.docMonth, l10n.docIncome, l10n.docExpense, l10n.docLeft],
       [
         if (first != null)
           for (var back = 5; back >= 0; back--)
@@ -381,7 +393,7 @@ class _Writer {
   List<String> _monthRow(YearMonth month) {
     final totals = totalsOf(_in(month));
     return [
-      month.title,
+      month.title(l10n),
       _money(totals.income),
       _money(totals.expense),
       _money(totals.left),
@@ -390,8 +402,14 @@ class _Writer {
 
   void _records(List<Movement> month) {
     _section(
-      'Bu ayın hareketleri',
-      ['Gün', 'Açıklama', 'Kategori', 'Ödeme', 'Tutar'],
+      l10n.docRecordsTitle,
+      [
+        l10n.docDay,
+        l10n.docDescription,
+        l10n.docCategory,
+        l10n.docPayment,
+        l10n.docAmount,
+      ],
       [
         for (final m in month)
           [
@@ -414,24 +432,26 @@ class _Writer {
   /// ` (taksit 2/6)` on an installment.
   String _part(Movement m) {
     final count = d.purchases[m.purchaseId]?.installmentCount;
-    return count == null ? '' : ' (taksit ${m.installmentNo}/$count)';
+    return count == null
+        ? ''
+        : l10n.docInstallmentPart(m.installmentNo ?? 0, count);
   }
 
   void _asks() {
-    _heading('Senden istediğim');
-    for (final (i, question) in _questions[o.goal]!.indexed) {
+    _heading(l10n.docAsks);
+    for (final (i, question) in _questions(l10n, o.goal).indexed) {
       _lines.add('${i + 1}. $question');
     }
     final note = o.note.trim();
-    if (note.isNotEmpty) _lines.addAll(['', 'Ek notum: $note']);
-    _lines.addAll(['', 'Eksik bilgi varsa tahmin yürütme, önce bana sor.']);
+    if (note.isNotEmpty) _lines.addAll(['', l10n.docNote(note)]);
+    _lines.addAll(['', l10n.docAskFirst]);
   }
 
   String _description(Movement m) {
     final kind = switch (m.kind) {
-      'transfer' => 'Aktarım',
-      'card_payment' => 'Kart ödemesi',
-      'debt_payment' => 'Borç ödemesi',
+      'transfer' => l10n.kindTransfer,
+      'card_payment' => l10n.kindCardPayment,
+      'debt_payment' => l10n.kindDebtPayment,
       _ => _category(m.categoryId),
     };
     if (o.hideShops) return kind;
@@ -447,7 +467,7 @@ class _Writer {
     'card_payment' => '${_account(m.accountId)} → ${_card(m.cardId)}',
     'debt_payment' =>
       '${_account(m.accountId)} → '
-          '${o.hideShops ? 'Şahsi borç' : _name(m.personalDebtId)}',
+          '${o.hideShops ? l10n.docPersonalDebt : _name(m.personalDebtId)}',
     _ => m.cardId != null ? _card(m.cardId) : _account(m.accountId),
   };
 
@@ -458,26 +478,34 @@ class _Writer {
   String _account(String? id) {
     if (!o.hideNames || id == null) return _name(id);
     // The cash account can be renamed; hidden, it is only cash.
-    if (id == cashAccountId) return 'Nakit';
-    return _alias(_accounts, 'Hesap', id);
+    if (id == cashAccountId) return l10n.cashName;
+    return _alias(_accounts, l10n.docAccountAlias, id);
   }
 
-  String _card(String? id) =>
-      !o.hideNames || id == null ? _name(id) : _alias(_cards, 'Kart', id);
+  String _card(String? id) => !o.hideNames || id == null
+      ? _name(id)
+      : _alias(_cards, l10n.docCardAlias, id);
 
   String _loan(String id, String name) =>
-      o.hideNames ? _alias(_loans, 'Kredi', id) : name;
+      o.hideNames ? _alias(_loans, l10n.docLoanAlias, id) : name;
 
   String _alias(Map<String, String> known, String word, String id) =>
       known[id] ??= '$word ${known.length + 1}';
 
-  String _asOfToday() => ' (güncel, ${longDate(d.today)})';
+  String _asOfToday() => l10n.docAsOfToday(l10n.longDate(d.today));
 
   String _money(int kurus, {bool plus = false}) {
-    if (!o.round) return formatMoney(kurus, plusSign: plus);
+    final numerals = Numerals.of(l10n.localeName);
+    if (!o.round) {
+      return formatMoney(kurus, plusSign: plus, numerals: numerals);
+    }
     // To the nearest ₺100, half away from zero, marked as approximate.
     final rounded = kurus.sign * ((kurus.abs() + 5000) ~/ 10000 * 10000);
-    return formatMoney(rounded, plusSign: plus).replaceFirst('₺', '~₺');
+    return formatMoney(
+      rounded,
+      plusSign: plus,
+      numerals: numerals,
+    ).replaceFirst('₺', '~₺');
   }
 
   String _share(int part, int whole) => whole <= 0
@@ -490,7 +518,7 @@ class _Writer {
   void _section(String title, List<String> head, List<List<String>> rows) {
     _heading(title);
     if (rows.isEmpty) {
-      _lines.add('Kayıt yok.');
+      _lines.add(l10n.docNoRecords);
       return;
     }
     String line(List<String> cells) => '| ${cells.map(_clean).join(' | ')} |';

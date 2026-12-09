@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/domain/card_due.dart';
 
+import '../support/l10n.dart';
+
 CardRow card({int cut = 25, int due = 5, DateTime? added}) => CardRow(
   id: 'max',
   createdAt: added ?? DateTime(2026, 10, 1, 9),
@@ -84,7 +86,7 @@ void main() {
       expect(d.remainingKurus, isNull);
       expect(d.near, isTrue);
       expect(d.warns, isTrue);
-      expect(d.chip, '5 gün');
+      expect(d.chip(l10nTr), '5 gün');
     });
 
     test('is not near beyond the threshold or with warnings off', () {
@@ -93,7 +95,7 @@ void main() {
         expect(d.status, DueStatus.ask);
         expect(d.near, isFalse);
         expect(d.warns, isFalse);
-        expect(d.chip, isNull);
+        expect(d.chip(l10nTr), isNull);
       }
     });
 
@@ -101,7 +103,7 @@ void main() {
       final d = read(today: dec6);
       expect(d.status, DueStatus.late);
       expect(d.daysLeft, -1);
-      expect(d.chip, 'Gecikti');
+      expect(d.chip(l10nTr), 'Gecikti');
     });
 
     test('is paid after the due date once something was paid', () {
@@ -124,7 +126,7 @@ void main() {
       );
       expect(d.status, DueStatus.untracked);
       expect(d.warns, isFalse);
-      expect(d.chip, isNull);
+      expect(d.chip(l10nTr), isNull);
     });
 
     test('still warns when the card was added on the due date', () {
@@ -151,7 +153,7 @@ void main() {
         warn: 3,
       );
       expect(later.status, DueStatus.upcoming);
-      expect(later.chip, isNull);
+      expect(later.chip(l10nTr), isNull);
     });
 
     test('counts only live posted payments of this card up to today', () {
@@ -188,14 +190,20 @@ void main() {
         final d = read(statements: [stmt(80000, nov25)], today: dec6, warn: 0);
         expect(d.status, DueStatus.late);
         expect(d.warns, isTrue);
-        expect(d.chip, 'Gecikti');
+        expect(d.chip(l10nTr), 'Gecikti');
       },
     );
 
     test('names today and tomorrow in the chip', () {
       final s = [stmt(80000, nov25)];
-      expect(read(statements: s, today: DateTime(2026, 12, 5)).chip, 'Bugün');
-      expect(read(statements: s, today: DateTime(2026, 12, 4)).chip, 'Yarın');
+      expect(
+        read(statements: s, today: DateTime(2026, 12, 5)).chip(l10nTr),
+        'Bugün',
+      );
+      expect(
+        read(statements: s, today: DateTime(2026, 12, 4)).chip(l10nTr),
+        'Yarın',
+      );
     });
 
     test('of an earlier cut, another card or deleted does not apply', () {

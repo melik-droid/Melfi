@@ -1,5 +1,6 @@
 import '../core/format/dates.dart';
 import '../data/db/database.dart';
+import '../l10n/l10n.dart';
 import 'card_cycle.dart';
 
 /// Where a card's current statement period stands (spec 8.5).
@@ -72,13 +73,13 @@ class CardDue {
       (status == DueStatus.ask && near);
 
   /// The short label for a warning, else null.
-  String? get chip {
+  String? chip(AppLocalizations l10n) {
     if (!warns) return null;
-    if (status == DueStatus.late) return 'Gecikti';
+    if (status == DueStatus.late) return l10n.dueChipLate;
     return switch (daysLeft) {
-      0 => 'Bugün',
-      1 => 'Yarın',
-      _ => '$daysLeft gün',
+      0 => l10n.today,
+      1 => l10n.tomorrow,
+      _ => l10n.dueChipDays(daysLeft),
     };
   }
 }

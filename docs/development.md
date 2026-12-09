@@ -27,13 +27,34 @@ Never use `flutter install`: it uninstalls the app first, which deletes its data
 
 ## Generated code
 
-CI fails if the output of the first two is out of date. App icons are not checked.
+CI fails if the output of the first three is out of date. App icons are not checked.
 
 ```bash
 dart run build_runner build   # after changing tables or queries
+flutter gen-l10n              # after changing lib/l10n/*.arb
 dart run tool/gen_icons.dart && dart format lib/design/icons.g.dart  # after changing tool/lucide/icons.txt
 ./tool/gen_app_icons.sh       # after changing the logo; needs rsvg-convert and sips
 ```
+
+## Strings and languages
+
+Every word the user reads comes from `lib/l10n/app_tr.arb` (the template) and `lib/l10n/app_en.arb`. Add a key to both, run `flutter gen-l10n`, then use it:
+
+- In a widget: `context.l10n.someKey` (import `lib/l10n/l10n.dart`).
+- In a provider or notifier: `ref.read(l10nProvider)`.
+- In plain code, pass an `AppLocalizations l10n` in as the first parameter. Do not read a `BuildContext` or a `ref` after an `await`: the widget may be gone. Take the strings first, then await.
+
+Rules for the ARB files:
+
+- Key names say what the text is for (`ruleSaved`), not what it says. Never reuse a key for a different text.
+- A literal apostrophe is written `''`, because `use-escaping` is on.
+- English may not use a placeholder the Turkish text lacks. Use ICU `plural` in English where a count appears; Turkish does not pluralise after a number.
+- Dates, month names and weekdays are `select` strings; `lib/core/format/dates.dart` builds on them. Turkish suffixes that depend on a number or month (`Ocak'ın`, `5'ine`) live in `lib/l10n/grammar.dart`.
+- Amounts follow the language: `Numerals.tr` writes `1.250,50`, `Numerals.en` writes `1,250.50`. The currency stays ₺ in both: it is a fact about the data, not the language.
+
+Data the user wrote is never translated. The starter categories are written once, in the device language of the first launch (`lib/data/db/seed.dart`).
+
+`test/app/english_test.dart` opens the main screens and sheets in English and fails if a Turkish letter shows up. When it fails, a string was never moved into the ARB files.
 
 ## Changing the database schema
 

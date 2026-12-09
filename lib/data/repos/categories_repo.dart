@@ -115,7 +115,7 @@ class CategoriesRepo {
     final trimmed = _name(name);
     _checkLimit(row.kind, monthlyLimitKurus);
     if (row.isFallback && trimmed != row.name) {
-      throw StateError('"${row.name}" yeniden adlandırılamaz.');
+      throw StateError('"${row.name}" cannot be renamed.');
     }
     await _checkUnique(row.kind, trimmed, except: id);
     await _write(
@@ -146,7 +146,7 @@ class CategoriesRepo {
   Future<CategoryRemoval> delete(String id) => db.transaction(() async {
     final row = await _byId(id);
     if (row.isFallback) {
-      throw StateError('"${row.name}" silinemez.');
+      throw StateError('"${row.name}" cannot be deleted.');
     }
     final fallback =
         await (db.select(db.categories)..where(

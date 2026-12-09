@@ -3,5 +3,2020 @@
   "languageLabel": "Language",
   "languageDevice": "Device language",
   "languageTurkish": "Türkçe",
-  "languageEnglish": "English"
+  "languageEnglish": "English",
+  "monthLong": "{month, select, 1{January} 2{February} 3{March} 4{April} 5{May} 6{June} 7{July} 8{August} 9{September} 10{October} 11{November} 12{December} other{}}",
+  "@monthLong": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthShort": "{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{}}",
+  "@monthShort": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDay": "{month} {day}",
+  "@dateDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDayYear": "{month} {day}, {year}",
+  "@dateDayYear": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "monthYear": "{month} {year}",
+  "@monthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "tomorrow": "Tomorrow",
+  "dayGroupToday": "Today · {date}",
+  "@dayGroupToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayGroupYesterday": "Yesterday · {date}",
+  "@dayGroupYesterday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "distanceToday": "today",
+  "distanceTomorrow": "tomorrow",
+  "distanceAhead": "{days, plural, =1{in 1 day} other{in {days} days}}",
+  "@distanceAhead": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceBehind": "{days, plural, =1{1 day ago} other{{days} days ago}}",
+  "@distanceBehind": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dueChipLate": "Late",
+  "dueChipDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@dueChipDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "weekdayName": "{weekday, select, 1{Monday} 2{Tuesday} 3{Wednesday} 4{Thursday} 5{Friday} 6{Saturday} 7{Sunday} other{}}",
+  "@weekdayName": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleWeekly": "Every {weekday}",
+  "@scheduleWeekly": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleMonthly": "Monthly on the {day}",
+  "@scheduleMonthly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleMonthlyLast": "Monthly on the last day",
+  "scheduleQuarterly": "Every 3 months, on the {day}",
+  "@scheduleQuarterly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleQuarterlyLast": "Every 3 months, on the last day",
+  "scheduleYearly": "Every year on {month} {day}",
+  "@scheduleYearly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleYearlyEnd": "Every year at the end of {month}",
+  "@scheduleYearlyEnd": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@scheduleEveryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleEveryWeeks": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@scheduleEveryWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleEveryMonths": "{count, plural, =1{Every month} other{Every {count} months}}",
+  "@scheduleEveryMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickProblemInstallmentsNeedCard": "Installments need a card",
+  "quickProblemInstallmentCount": "Installments must be 1–{max}",
+  "@quickProblemInstallmentCount": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "quickProblemAmountBelowCount": "The amount is less than the number of installments",
+  "compareTo": "vs {target}",
+  "@compareTo": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "actionDelete": "Delete",
+  "actionEdit": "Edit",
+  "actionSave": "Save",
+  "actionClose": "Close",
+  "actionBack": "Back",
+  "actionUndo": "Undo",
+  "saveFailed": "Could not save.",
+  "labelCategory": "Category",
+  "labelNote": "Note",
+  "labelAmount": "Amount",
+  "labelPayment": "Payment",
+  "labelDate": "Date",
+  "labelAccount": "Account",
+  "labelType": "Type",
+  "labelRemaining": "Left",
+  "labelFrom": "From",
+  "labelTo": "To",
+  "kindExpense": "Expense",
+  "kindIncome": "Income",
+  "kindTransfer": "Transfer",
+  "kindCardPayment": "Card payment",
+  "kindDebtPayment": "Debt payment",
+  "previousYear": "Previous year",
+  "nextYear": "Next year",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "weekdayInitial": "{weekday, select, 1{Mo} 2{Tu} 3{We} 4{Th} 5{Fr} 6{Sa} 7{Su} other{}}",
+  "@weekdayInitial": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "keypadDelete": "Delete",
+  "keypadNew": "New",
+  "pickDate": "Pick a date",
+  "installmentOne": "One",
+  "installmentOther": "Other",
+  "installmentLabel": "Installments",
+  "installmentCountLabel": "Number of installments",
+  "installmentFewer": "One fewer installment",
+  "installmentMore": "One more installment",
+  "installmentCount": "{count, plural, =1{1 installment} other{{count} installments}}",
+  "@installmentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entryAddTitle": "Add a transaction",
+  "entryEditTitle": "Edit transaction",
+  "entrySinglePayment": "Single payment",
+  "entryFirstInstallment": "{count} installments · the first is on the {cut} statement",
+  "@entryFirstInstallment": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "entryInstallmentPlan": "{count} × {each} · the first is on the {cut} statement",
+  "@entryInstallmentPlan": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "each": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "entryChangeSaved": "Change saved",
+  "entryEnterAmount": "Enter an amount",
+  "entrySaveHidden": "Save · ₺***",
+  "entrySaveAmount": "Save · {amount}",
+  "@entrySaveAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "entryNoteHint": "Note: groceries, coffee…",
+  "entryMakeRecurring": "Make recurring",
+  "entryGuessedFromNote": "Picked from the note",
+  "entryPaidWith": "Paid with?",
+  "entryReceivedIn": "Received in?",
+  "entryAppliesToAll": "The change applies to all {count} installments of the purchase.",
+  "@entryAppliesToAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entryFirstInstallmentNote": "The first installment will show on the {month} statement",
+  "@entryFirstInstallmentNote": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "entrySavedExpense": "Expense saved · {amount}",
+  "@entrySavedExpense": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "entrySavedIncome": "Income saved · {amount}",
+  "@entrySavedIncome": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOver": "{title} added · {category} budget is {amount} over",
+  "@budgetOver": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLeft": "{title} added · {amount} left in the {category} budget",
+  "@budgetLeft": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatLoan": "Loan installment",
+  "repeatRecurring": "Recurring",
+  "repeatOnce": "One-off",
+  "detailTitle": "Details",
+  "detailStatement": "Statement",
+  "detailPurchase": "Purchase",
+  "detailInstallments": "In installments",
+  "detailFromTo": "From → to",
+  "detailTotal": "Total {amount}",
+  "@detailTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "detailDeleteAll": "All {count} installments of this purchase will be deleted.",
+  "@detailDeleteAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDebtGone": "The debt for this payment was removed, so it cannot be edited.",
+  "detailArchived": "The account or card of this record is archived, so it cannot be edited.",
+  "detailDeleteAllButton": "Delete all",
+  "detailLastInstallment": "Last installment.",
+  "detailInstallmentsLeft": "{count, plural, =1{1 installment left.} other{{count} installments left.}} Written automatically each month.",
+  "@detailInstallmentsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailInstallmentNo": "Installment {no}/{count}",
+  "@detailInstallmentNo": {
+    "placeholders": {
+      "no": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveAwaiting": "Awaiting approval",
+  "moveAwaitingIn": "Awaiting approval · {name}",
+  "@moveAwaitingIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveInstallmentMeta": "Installment {part} · {cut} statement · {name}",
+  "@moveInstallmentMeta": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monthPickerTitle": "Pick a month",
+  "yearLabel": "Year",
+  "yearIncome": "Year income",
+  "yearExpense": "Year expenses",
+  "yearEmpty": "No records this year.",
+  "backToThisMonth": "Back to this month",
+  "monthSemantics": "{month}, expenses {amount}",
+  "@monthSemantics": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tableDescription": "Description",
+  "transferTitle": "Transfer",
+  "transferEditTitle": "Edit transfer",
+  "transferDone": "{amount} transferred",
+  "@transferDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "navHome": "Overview",
+  "navMoves": "Transactions",
+  "navWallet": "Wallet",
+  "navBudget": "Budget",
+  "navRecurring": "Recurring",
+  "navSettings": "Settings",
+  "tabPaymentWarning": "{label}, payment alert",
+  "@tabPaymentWarning": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "appName": "Melfi",
+  "shortcutsLabel": "Shortcuts",
+  "shortcutsTitle": "Keyboard shortcuts",
+  "shortcutAddExpense": "Add expense",
+  "shortcutCommands": "Commands",
+  "showAmounts": "Show amounts",
+  "hideAmounts": "Hide amounts",
+  "searchCommands": "Search commands",
+  "addExpense": "Add expense",
+  "addIncome": "Add income",
+  "commandPalette": "Command palette",
+  "commandGoTo": "Go to {page}",
+  "@commandGoTo": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "commandLightTheme": "Switch to the light theme",
+  "commandDarkTheme": "Switch to the dark theme",
+  "commandGoAndDo": "Go and do",
+  "commandNoMatch": "No matching command.",
+  "quickAddHint": "e.g. 450 groceries visa 3 installments yesterday",
+  "quickAddEmpty": "Type the amount and what you bought.",
+  "quickAddKeys": "Enter to add · Esc to close",
+  "quickAddDetailed": "Detailed",
+  "quickAddAdd": "Add",
+  "homeMonthPick": "Pick a month, {title}",
+  "@homeMonthPick": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homePastMonth": "You are looking at a past month",
+  "homeCardSemantics": "{name} card",
+  "@homeCardSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDebtSemantics": "debt {amount}",
+  "@homeDebtSemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDocumentHint": "Create a document, discuss it with an AI",
+  "homeLeftThisMonth": "Left this month",
+  "homeLeftOfMonth": "Left in {month}",
+  "@homeLeftOfMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLoadFailed": "Could not load the overview.",
+  "homeRecapTitle": "{month} summary",
+  "@homeRecapTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "tileAccounts": "In accounts",
+  "tileAccountsTotal": "In accounts {total}",
+  "@tileAccountsTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tileBudget": "Budget",
+  "tileBudgetEmpty": "Set limits on spending and they show up here.",
+  "tileBudgetSet": "Set a budget",
+  "tileBudgetOk": "All on track",
+  "tileBudgetOver": "{count, plural, =1{1 budget exceeded} other{{count} budgets exceeded}}",
+  "@tileBudgetOver": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tileCards": "Cards",
+  "tileDebt": "Debt {amount}",
+  "@tileDebt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tileCardsEmpty": "Add your cards to see their debt and due date here.",
+  "tileAddCard": "Add a card",
+  "tileEnterPayment": "Enter a payment",
+  "tileEnterStatement": "Enter statement",
+  "tilePay": "Pay",
+  "tileLimitShare": "{share}% of the limit",
+  "@tileLimitShare": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "tileStatementCut": "Statement day",
+  "tileStatement": "Statement",
+  "tileDue": "Due date",
+  "tileToday": "Today",
+  "tileRecent": "Recent transactions",
+  "tileAll": "All",
+  "tileTodayEmpty": "Nothing recorded today.",
+  "tileMonthEmpty": "Nothing recorded this month.",
+  "tileNext": "Next up",
+  "tileWhere": "Where it went",
+  "tileRecap": "Month summary",
+  "tileNoExpense": "No expenses this month.",
+  "chartThisMonth": "This month {amount}",
+  "@chartThisMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chartDifference": "difference {amount}",
+  "@chartDifference": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chartPickDay": "Pick a day",
+  "monthIncoming": "In",
+  "monthOutgoing": "Out",
+  "chartDailySpending": "Daily spending",
+  "chartCumulativeNet": "Cumulative net",
+  "chartLabel": "Chart",
+  "chartDaily": "Daily",
+  "chartCumulative": "Cumulative",
+  "chartCompareNote": "Compared with the same day last month, not the whole month.",
+  "thisMonth": "This month",
+  "scopeLabel": "Search scope",
+  "scopeAllTime": "All time",
+  "filterLabel": "Filter",
+  "filterAll": "All",
+  "filterRecurring": "Recurring",
+  "movesTitle": "Transactions",
+  "movesAdd": "Add a transaction",
+  "movesNoMatch": "No matching transactions.",
+  "movesClearSearch": "Clear search",
+  "movesShowAll": "Show all",
+  "movesNoExpense": "No expenses this month.",
+  "movesNoRecurring": "No recurring records this month.",
+  "movesNoIncome": "No income this month.",
+  "movesNoRecords": "Nothing recorded this month.",
+  "movesSearch": "Search transactions",
+  "movesSearchHint": "groceries, dinner, visa…",
+  "netLabel": "Net",
+  "dueNoteStatementPaid": "The statement is paid in full",
+  "dueNotePaymentEntered": "A payment was entered for this period",
+  "dueNoteLate": "The due date has passed",
+  "dueNoteNoDebt": "No debt",
+  "dueNoteSoon": "The due date is near",
+  "dueTitleAsk": "{name} statement is out",
+  "@dueTitleAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTitleLate": "{name} payment is overdue",
+  "@dueTitleLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTitleSoon": "{name} payment is due {distance}",
+  "@dueTitleSoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSubAsk": "Cut {cut} · due {due}",
+  "@dueSubAsk": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSubRemaining": "{due} · {amount} left of the statement",
+  "@dueSubRemaining": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSubDebt": "{due} · debt {amount}",
+  "@dueSubDebt": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueEnterAmount": "Enter the amount",
+  "dueStatementMissing": "The {cut} statement amount is not entered",
+  "@dueStatementMissing": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "dueStatementLine": "{cut} statement · {amount}",
+  "@dueStatementLine": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueLeft": "{amount} left",
+  "@dueLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "duePaid": "Paid {amount}",
+  "@duePaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueFixAmount": "Correct the amount",
+  "payCardTitle": "Card payment",
+  "payDebtTitle": "Debt payment",
+  "payEditTitle": "Edit payment",
+  "payOverpaid": "overpaid {amount}",
+  "@payOverpaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payDebt": "debt {amount}",
+  "@payDebt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payPresetStatement": "Statement balance",
+  "payPresetAll": "Total debt",
+  "payWillOverpay": "Overpayment",
+  "payRemainingAfter": "Debt after this",
+  "payStatementAfter": "Left on the statement",
+  "payPersonLeft": "{name} · {amount} left",
+  "@payPersonLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payPresetFull": "All of it",
+  "payTooMuch": "Cannot be more than what is left.",
+  "paySaved": "{amount} payment saved",
+  "@paySaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payFrom": "Paid from?",
+  "payAccountAfter": "Left in {name}",
+  "@payAccountAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payDone": "I paid",
+  "statementTitle": "Statement amount",
+  "statementSaved": "{name} statement saved",
+  "@statementSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statementLine": "{name} · the amount on the statement cut {cut}",
+  "@statementLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "statementAllDebt": "All of the debt",
+  "statementPaidAfter": "Paid since this cut",
+  "statementToPay": "Left to pay",
+  "statementSave": "Save the statement",
+  "dueDistanceAndDate": "{date} · {distance}",
+  "@dueDistanceAndDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "cardColorName": "{index, select, 0{Black} 1{Cobalt} 2{Silver} 3{Forest} 4{Plum} 5{Sand} 6{Burgundy} 7{Rose} 8{Graphite} 9{Gold} 10{Red} 11{Blue} 12{Navy} 13{Light blue} 14{Green} 15{Light green} 16{Yellow} 17{Orange} 18{Aubergine} 19{Purple} 20{Turquoise} other{}}",
+  "@cardColorName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPatternName": "{index, select, 0{Arcs} 1{Diagonals} 2{Waves} 3{Dots} 4{Lines} 5{Squares} 6{Curls} 7{Rings} 8{Zigzag} 9{Plain} other{}}",
+  "@cardPatternName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "errorAmountExample": "Type an amount like {example}.",
+  "@errorAmountExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "cashName": "Cash",
+  "accountTitle": "Account",
+  "accountArchived": "{name} archived",
+  "@accountArchived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOverdraftUse": "Overdraft: {used} in use, {left} left",
+  "@accountOverdraftUse": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOverdraftOver": "Over the overdraft limit by {amount}",
+  "@accountOverdraftOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accountFixBalance": "Correct the balance",
+  "accountEdit": "Edit account",
+  "accountArchive": "Archive account",
+  "accountNew": "New account",
+  "accountNoMoves": "No transactions from this account this month.",
+  "errorAccountName": "Enter an account name.",
+  "errorNegativeLimit": "The limit cannot be negative.",
+  "accountAdded": "Account added",
+  "accountUpdated": "Account updated",
+  "accountBalanceFixed": "{name} balance corrected",
+  "@accountBalanceFixed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNameLabel": "Account name",
+  "accountBankLabel": "Bank and account type",
+  "accountBankHint": "For example Chase checking",
+  "accountBalanceNow": "What is in {name} right now? (₺)",
+  "@accountBalanceNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountBalanceLabel": "Current balance (₺)",
+  "accountOverdraftLabel": "Overdraft limit, optional (₺)",
+  "accountOverdraftNone": "No overdraft",
+  "accountNoteCreate": "This balance covers everything up to now. Records with older dates do not change it.",
+  "accountNoteEdit": "To change the balance, use “Correct the balance”.",
+  "accountNoteBalance": "What you type becomes the balance now. Older records stay in the list.",
+  "accountAddButton": "Add the account",
+  "accountOverdraftSub": "Overdraft {used} · limit {limit}",
+  "@accountOverdraftSub": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "accountTotalBalance": "Total balance",
+  "cardNew": "New card",
+  "cardEdit": "Edit card",
+  "errorBank": "Enter the bank name.",
+  "errorCardName": "Enter the card name.",
+  "errorLast4": "Enter the last 4 digits, or leave it empty.",
+  "errorLimit": "Enter the limit.",
+  "errorDays": "Pick the statement day and the due day.",
+  "cardAdded": "Card added to the wallet",
+  "cardUpdated": "{name} updated",
+  "@cardUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardNameLabel": "Card name",
+  "cardBankLabel": "Bank",
+  "cardOverpaid": "overpaid",
+  "cardDebtWord": "debt",
+  "cardLimitLine": "Limit {amount}",
+  "@cardLimitLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDaysLine": "Cut {cut} · Due {due}",
+  "@cardDaysLine": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPick": "Pick",
+  "cardDayOfMonth": "Day {day} of the month",
+  "@cardDayOfMonth": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cardColorLabel": "Card color",
+  "cardPatternLabel": "Card pattern",
+  "cardLast4Label": "Last 4 digits",
+  "cardOptional": "Optional",
+  "cardLimitLabel": "Limit (₺)",
+  "cardDebtLabel": "Current debt (₺)",
+  "cardDebtNote": "Total debt, remaining installments included.",
+  "cardCutDay": "Statement day",
+  "cardDueDay": "Due day",
+  "cardAddButton": "Add the card",
+  "cardFixDebt": "Correct the debt",
+  "cardDebtFixed": "{name} debt corrected",
+  "@cardDebtFixed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtNow": "How much do you owe on {name} right now? (₺)",
+  "@cardDebtNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtFixNote": "What you type becomes the debt now. Older records stay in the list.",
+  "cardDefaultSuffix": "{bank} · Default",
+  "@cardDefaultSuffix": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "cardSemantics": "{name} card",
+  "@cardSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardMovedTo": "{name} is now number {position}",
+  "@cardMovedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "cardMoveUp": "Move up",
+  "cardMoveDown": "Move down",
+  "cardOverLimit": "Over the limit by {amount}",
+  "@cardOverLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardLeft": "{amount} left",
+  "@cardLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDueText": "Due {date}",
+  "@cardDueText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardOrderChanged": "Order changed",
+  "cardOrderManual": "Order set by hand",
+  "cardsEmpty": "You have not added a card yet.",
+  "cardsTotalDebt": "Total debt",
+  "cardsLeftLimit": "Limit left",
+  "cardsTapForDetail": "Tap a card for details",
+  "cardLimitOver": "Over the limit",
+  "cardOverpaidSummary": "{amount} overpaid",
+  "@cardOverpaidSummary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardFullSummary": "{amount} used",
+  "@cardFullSummary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardEnterPayment": "Enter a payment",
+  "cardAddSpending": "Add spending",
+  "cardOngoing": "Ongoing installments",
+  "cardFromThis": "From this card",
+  "cardNoMoves": "No transactions on this card this month.",
+  "cardArchive": "Archive card",
+  "cardFirstStatement": "The first installment will show on the {date} statement",
+  "@cardFirstStatement": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardInstallmentProgress": "{shown}/{count} · {left, plural, =1{1 installment} other{{left} installments}} left, {amount}",
+  "@cardInstallmentProgress": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "perMonth": " / mo",
+  "orderTitle": "Card order",
+  "orderSort": "Sort",
+  "orderManual": "Manual",
+  "orderByDebt": "By debt",
+  "orderByLimit": "By limit",
+  "orderNote": "Hold and drag to reorder. The star marks the card that is picked when you add an expense.",
+  "orderReset": "Back to the order added",
+  "orderDefaultPayment": "Default payment",
+  "orderDebtSemantics": "{amount} debt",
+  "@orderDebtSemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "orderMakeDefault": "Make {name} the default card",
+  "@orderMakeDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderMoveHandle": "Move {name}; the arrow keys move it too",
+  "@orderMoveHandle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderDefaultNote": "This one is picked when you add an expense.",
+  "walletAllCards": "All cards",
+  "walletSort": "Sort",
+  "walletAddAccount": "Add an account",
+  "walletAddDebt": "Add a debt",
+  "walletPartLabel": "Wallet section",
+  "walletAccounts": "Accounts",
+  "walletDebts": "Debts",
+  "walletLoadFailed": "Could not load the wallet.",
+  "settingNotSaved": "Could not save the setting.",
+  "docQSaving1": "Where can I save the most? Give concrete suggestions with amounts.",
+  "docQSaving2": "Explain the notable changes compared with the previous month.",
+  "docQSaving3": "Suggest 3 small goals for next month.",
+  "docQBudget1": "Suggest a budget for next month, category by category, and explain why.",
+  "docQBudget2": "Which of my budgets are unrealistic?",
+  "docQDebt1": "In what order, and with how much a month, should I pay off my card and loan debts?",
+  "docQDebt2": "Show what this plan does to my budget. State your assumptions clearly.",
+  "docQOverview": "Summarize my month in 5 points.",
+  "docFileName": "melfi-{year}-{month}.md",
+  "@docFileName": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "docAccountAlias": "Account",
+  "docCardAlias": "Card",
+  "docLoanAlias": "Loan",
+  "docTitle": "# Melfi · {month} summary",
+  "@docTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "docIntro": "My personal income and expense records. Amounts are in Turkish lira.",
+  "docAsOf": " Data as of {date}.",
+  "@docAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docRules": "Card and debt payments and transfers between accounts do not count as expenses. An installment is an expense in the month of the statement it lands on.",
+  "docGeneral": "Overview",
+  "docThisMonth": "This month",
+  "docPreviousMonth": "Previous month",
+  "docDifference": "Difference",
+  "docIncome": "Income",
+  "docExpense": "Expense",
+  "docLeft": "Left",
+  "docSavingsRate": "Savings rate",
+  "docByCategory": "Expenses by category",
+  "docCategory": "Category",
+  "docAmount": "Amount",
+  "docShare": "Share",
+  "docBudget": "Budget",
+  "docExceeded": " (exceeded)",
+  "docLargest": "5 largest expenses",
+  "docNoRecords": "No records.",
+  "docRecurringTitle": "Recurring income and expenses{asOf}",
+  "@docRecurringTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docName": "Name",
+  "docType": "Type",
+  "docFrequency": "Frequency",
+  "docVariable": " (variable)",
+  "docAccountsTitle": "Accounts and balances{asOf}",
+  "@docAccountsTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docAccount": "Account",
+  "docBalance": "Balance",
+  "docOverdraftLimit": "Overdraft limit",
+  "docCardsTitle": "Cards{asOf}",
+  "@docCardsTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docCard": "Card",
+  "docDebt": "Debt",
+  "docLimit": "Limit",
+  "docLimitLeft": "Limit left",
+  "docLastStatement": "Last statement",
+  "docStatementLeft": "Left on the statement",
+  "docCutDay": "Statement day",
+  "docDueDay": "Due date",
+  "docDebtsTitle": "Loans and debts{asOf}",
+  "@docDebtsTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docMonthlyInstallment": "Monthly installment",
+  "docInstallmentsLeft": "Installments left",
+  "docPersonalDebt": "Personal debt",
+  "docLastMonths": "Recent months",
+  "docMonth": "Month",
+  "docRecordsTitle": "This month’s transactions",
+  "docDay": "Day",
+  "docDescription": "Description",
+  "docPayment": "Payment",
+  "docInstallmentPart": " (installment {no}/{count})",
+  "@docInstallmentPart": {
+    "placeholders": {
+      "no": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docAsks": "What I ask of you",
+  "docNote": "My additional note: {note}",
+  "@docNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "docAskFirst": "If anything is missing, do not guess; ask me first.",
+  "docAsOfToday": " (current, {date})",
+  "@docAsOfToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docLargestItem": "{no}. {description} ({category}): {amount}",
+  "@docLargestItem": {
+    "placeholders": {
+      "no": {
+        "type": "int"
+      },
+      "description": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryTitle": "Month-end summary",
+  "summaryGoalSaving": "Savings",
+  "summaryGoalBudget": "Budget advice",
+  "summaryGoalDebt": "Debt plan",
+  "summaryGoalOverview": "Summary only",
+  "summaryCopy": "Copy the document",
+  "summaryCopied": "Document copied",
+  "summaryCopyFailed": "Could not copy. Select the text and copy it.",
+  "summarySaveMd": "Save as .md",
+  "summarySaved": "Document saved",
+  "summaryShare": "Share",
+  "summaryShareFailed": "Could not share.",
+  "summaryWhatToAsk": "What do you want to talk about?",
+  "summaryExtra": "Your extra question or note",
+  "summaryInclude": "Include in the document",
+  "summaryMoveList": "Transaction list",
+  "summaryCardsDebts": "Cards and debts",
+  "summaryAccounts": "Accounts and balances",
+  "summaryRecurring": "Recurring",
+  "summaryPrivacy": "Privacy",
+  "summaryHideShops": "Hide merchant names",
+  "summaryHideShopsSub": "The category is written instead.",
+  "summaryHideNames": "Hide card and account names",
+  "summaryHideNamesSub": "They appear as Card 1, Account 1.",
+  "summaryRound": "Round the amounts",
+  "summaryRoundSub": "To the nearest 100 lira.",
+  "summaryWarning": "This document contains your financial details. The service you send it to may keep it.",
+  "summaryPreview": "Preview · {name}",
+  "@summaryPreview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryTokens": "≈ {count} tokens",
+  "@summaryTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryRate": "{sign}{value}%",
+  "@summaryRate": {
+    "placeholders": {
+      "sign": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "summarySaving": "Savings",
+  "pendingTitle": "Waiting for approval",
+  "pendingPosted": "{name} posted",
+  "@pendingPosted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingSkipped": "{name} skipped",
+  "@pendingSkipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingSkip": "Skip",
+  "pendingEnterAmount": "Enter the amount",
+  "pendingApprove": "Approve",
+  "pendingApproveAmount": "Approve · {amount}",
+  "@pendingApproveAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingTileHead": "Waiting for approval",
+  "ruleTagEnded": "Ended",
+  "ruleTagPaused": "Paused",
+  "ruleTagArchived": "Payment method archived",
+  "ruleTagVariable": "Amount varies",
+  "ruleTagAsks": "Asks for approval",
+  "ruleNew": "New recurring",
+  "ruleNameRequired": "Give it a name.",
+  "ruleSaved": "{name} saved",
+  "@ruleSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleDeleted": "{name} deleted",
+  "@ruleDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleMonthlyAverage": " · {amount} a month on average",
+  "@ruleMonthlyAverage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleKind": "Type",
+  "ruleName": "Name",
+  "ruleNameHint": "Rent, Netflix…",
+  "ruleEstimatedAmount": "Estimated amount (₺)",
+  "ruleAmountLabel": "Amount (₺)",
+  "ruleVariable": "The amount changes every time",
+  "ruleVariableSub": "Like a bill. Asks for the amount on the day.",
+  "ruleFrequency": "Frequency",
+  "ruleWeekly": "Weekly",
+  "ruleMonthly": "Monthly",
+  "ruleQuarterly": "Every 3 months",
+  "ruleYearly": "Yearly",
+  "ruleCustom": "Custom",
+  "ruleWhichDay": "Which day",
+  "ruleEvery": "Every",
+  "ruleIntervalLess": "Shorten the interval",
+  "ruleIntervalMore": "Lengthen the interval",
+  "ruleIntervalUnit": "Interval unit",
+  "ruleUnitDay": "days",
+  "ruleUnitWeek": "weeks",
+  "ruleUnitMonth": "months",
+  "ruleStart": "Start",
+  "ruleWhichMonth": "Which month",
+  "ruleStartMonth": "Start month",
+  "ruleDayOfMonth": "Day of the month",
+  "ruleLastDay": "Last day of the month",
+  "rulePaidWith": "Paid with",
+  "ruleArrivesIn": "Arrives in",
+  "ruleEnd": "End",
+  "ruleEndNever": "No end",
+  "ruleEndUntil": "Until a date",
+  "ruleEndCount": "After a number",
+  "ruleTimesLeft": "{count, plural, one{{count} more time} other{{count} more times}}",
+  "@ruleTimesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleOneLess": "One time fewer",
+  "ruleOneMore": "One time more",
+  "ruleAutoPost": "Post by itself on the day",
+  "ruleAutoPostOn": "Added to the list on that day.",
+  "ruleAutoPostOff": "Waits until you approve it.",
+  "ruleRemind": "Remind me 1 day before",
+  "ruleNoNextDate": "No next date with these settings.",
+  "ruleArchivedWarning": "This record’s account or card is archived. Pick a new payment method.",
+  "ruleResume": "Resume",
+  "rulePause": "Pause",
+  "ruleDayOfMonthSemantic": "Day {day} of the month",
+  "@ruleDayOfMonthSemantic": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePaused": "{name} paused",
+  "@rulePaused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleResumed": "{name} resumed",
+  "@ruleResumed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleOn": "{name} is on",
+  "@ruleOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleColNext": "Next",
+  "ruleColOn": "On",
+  "rulesTitle": "Recurring",
+  "rulesPerYear": "{amount} a year",
+  "@rulesPerYear": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rulesFixedExpense": "Fixed monthly expenses",
+  "rulesRegularIncome": "Regular monthly income",
+  "rulesEmpty": "You have no recurring records yet.",
+  "upcomingRecurring": "Recurring · {payment}",
+  "@upcomingRecurring": {
+    "placeholders": {
+      "payment": {
+        "type": "String"
+      }
+    }
+  },
+  "upcomingHead": "Upcoming · {date}",
+  "@upcomingHead": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "upcomingTomorrow": "tomorrow",
+  "pendingPostedNote": "{note} posted",
+  "@pendingPostedNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLoadFailed": "Could not open the budget.",
+  "budgetTitle": "Budget",
+  "budgetIntro": "Categories you set a limit on show up here. Pick a category from the list beside this to set a budget.",
+  "budgetSpent": "Spent",
+  "budgetIncludes": "Installments and recurring records are included.",
+  "budgetNoLimits": "No budget",
+  "budgetNoLimitsHint": "Set a limit on your spending and its progress shows up here.",
+  "budgetSetLimit": "Set a budget",
+  "limitTitle": "Budget limit",
+  "limitAdd": "Add a limit",
+  "limitRemoved": "{name} limit removed",
+  "@limitRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "limitSaved": "{name} limit saved",
+  "@limitSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "limitSpentThisMonth": "{month}: {amount} spent",
+  "@limitSpentThisMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitDecrease": "Lower by 500",
+  "limitIncrease": "Raise by 500",
+  "limitMonthly": "monthly limit",
+  "limitRemove": "Remove the limit",
+  "limitSpentAmount": "{amount} spent",
+  "@limitSpentAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtNew": "New debt",
+  "debtKind": "Debt type",
+  "debtKindLoan": "Loan",
+  "debtKindPersonal": "Personal debt",
+  "debtNameRequired": "Write a name.",
+  "debtRecordedMin": "Recorded payments are {amount}; it can’t be less.",
+  "@debtRecordedMin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtPaidTooMuch": "The paid amount can’t exceed the total.",
+  "debtSaved": "{name} saved",
+  "@debtSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtRemoved": "{name} removed",
+  "@debtRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtWhoTo": "Who do you owe?",
+  "debtTotal": "Total debt (₺)",
+  "debtPaidSoFar": "Paid so far, optional (₺)",
+  "debtBalanceNote": "If the money went into your account when you borrowed, use “Fix the balance” in Wallet.",
+  "debtRemove": "Remove the debt",
+  "debtPayments": "Payments",
+  "debtsLoadFailed": "Could not open the debts.",
+  "debtsEmpty": "You are not tracking any debts.",
+  "debtsAdd": "Add a debt",
+  "debtsLeft": "Debt left",
+  "debtsEnterPayment": "Enter a payment",
+  "debtsPerMonth": "{amount} a month",
+  "@debtsPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsClosed": "Closed",
+  "debtsInstallmentsPaid": "{paid}/{total} installments paid",
+  "@debtsInstallmentsPaid": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "debtsArchived": "Payment method archived",
+  "debtsPersonalTotal": "Personal · total {amount}",
+  "@debtsPersonalTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsPaidOff": "Paid off",
+  "debtsAmountPaid": "{amount} paid",
+  "@debtsAmountPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanLeft": "Debt left {amount}",
+  "@loanLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanNextInstallment": "{owed} · next installment {date}",
+  "@loanNextInstallment": {
+    "placeholders": {
+      "owed": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "loanNameRequired": "Give it a name.",
+  "loanTotalRange": "Write a number from 1 to 360.",
+  "loanPaidRange": "Write a number from 0 to 360.",
+  "loanWrittenMin": "{count, plural, one{{count} installment is already posted; it can’t be fewer.} other{{count} installments are already posted; it can’t be fewer.}}",
+  "@loanWrittenMin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loanPaidBelowTotal": "The paid count must be below the total.",
+  "loanPaidAboveTotal": "The paid count can’t exceed the total.",
+  "loanPickDay": "Pick the payment day.",
+  "loanPickPayment": "Pick what it is paid with.",
+  "loanName": "Name",
+  "loanNameHint": "Personal loan",
+  "loanBank": "Bank, optional",
+  "loanInstallment": "Monthly installment (₺)",
+  "loanTotalCount": "Total number of installments",
+  "loanPaidCount": "Number of installments paid",
+  "loanDay": "Payment day",
+  "loanPaidWith": "Paid with",
+  "loanTodayCounted": "Today’s installment is in the paid count",
+  "loanAutoNote": "Each month the installment is posted as an expense by itself. Interest is not calculated.",
+  "loanRemove": "Remove the loan",
+  "loanKeepNote": "Posted installments stay in the list.",
+  "budgetLeftText": "{amount} left",
+  "@budgetLeftText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOverText": "{amount} over",
+  "@budgetOverText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryIconName": "{index, select, 0{Groceries} 1{Dining} 2{Transport} 3{Bills} 4{Clothing} 5{Health} 6{Electronics} 7{Salary} 8{Side income} 9{Gift} 10{Other} 11{Rent} 12{Subscriptions} 13{Entertainment} 14{Coffee} 15{Pets} 16{Sports} 17{Books} 18{Games} 19{Investments} 20{Interest} 21{Phone} 22{Education} 23{Travel} other{}}",
+  "@categoryIconName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryColorName": "{index, select, 0{Neutral} 1{Cobalt} 2{Green} 3{Mustard} 4{Orange} 5{Pink} 6{Purple} 7{Teal} other{}}",
+  "@categoryColorName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesTitle": "Categories",
+  "categoriesKind": "Category type",
+  "categoriesHint": "Type one of these words in the note and the category is picked for you.",
+  "categoriesNew": "New category",
+  "categoriesNoKeywords": "No keywords",
+  "categoriesLimitSub": "{limit} limit · {words}",
+  "@categoriesLimitSub": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryNewIncome": "New income category",
+  "categoryNewExpense": "New expense category",
+  "categoryNameRequired": "Give the category a name.",
+  "categoryLimitNegative": "The limit can’t be negative.",
+  "categoryAdded": "{name} added",
+  "@categoryAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categorySaved": "{name} saved",
+  "@categorySaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryExists": "A category with this name already exists.",
+  "categoryDeleted": "{name} deleted",
+  "@categoryDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryFallbackNote": "“Other” can’t be renamed or deleted.",
+  "categoryName": "Name",
+  "categoryNameHint": "Category name",
+  "categoryLimitLabel": "Monthly limit, optional (₺)",
+  "categoryNoLimit": "No limit",
+  "categoryColor": "Color",
+  "categoryIcon": "Icon",
+  "categoryKeywords": "Keywords",
+  "categoryNewKeyword": "New keyword",
+  "categoryKeywordHint": "E.g. walmart",
+  "categoryKeywordAdd": "Add",
+  "categoryDelete": "Delete the category",
+  "categoryRemoveKeyword": "Remove the keyword {keyword}",
+  "@categoryRemoveKeyword": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "csvDate": "Date",
+  "csvType": "Type",
+  "csvAmount": "Amount",
+  "csvCategory": "Category",
+  "csvPayment": "Payment",
+  "csvTarget": "Target",
+  "csvNote": "Note",
+  "csvInstallment": "Installment",
+  "backupFileName": "melfi-backup-{date}.json",
+  "@backupFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "csvFileName": "melfi-transactions-{date}.csv",
+  "@csvFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dataTitle": "My data",
+  "backupNotBackup": "This file is not a Melfi backup.",
+  "backupNewer": "This backup is from a newer version.",
+  "backupBroken": "The backup is damaged; nothing changed.",
+  "backupRestoreFailed": "Could not restore.",
+  "dataCsvSaved": "CSV saved",
+  "dataBackupSaved": "Backup saved",
+  "dataRestored": "Backup restored",
+  "dataWiped": "All data deleted",
+  "dataWipeFailed": "Could not delete.",
+  "dataExportCsv": "Export as CSV",
+  "dataBackup": "Download a backup",
+  "dataRestore": "Restore from a backup",
+  "dataRestoreNote": "Backup from {date} · {count, plural, one{{count} transaction} other{{count} transactions}}. Your current data will be replaced by it.",
+  "@dataRestoreNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataRestoreButton": "Restore",
+  "dataTapAgain": "Tap again to delete",
+  "dataWipe": "Delete all data",
+  "dataWipeNote": "Download a backup first. Undo stays for only a few seconds.",
+  "percentValue": "{value}%",
+  "@percentValue": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceTitle": "Appearance",
+  "themeLabel": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "showKurus": "Show cents",
+  "hideAmountsSub": "Figures show as ***.",
+  "livelyIntro": "Lively intro",
+  "livelyIntroSub": "Tiles arrive one after another as a page opens.",
+  "hapticsLabel": "Haptic feedback",
+  "hapticsSub": "A light buzz when you press keys.",
+  "budgetSettingsWhen": "When should it warn you",
+  "budgetWarnThreshold": "Warning threshold",
+  "budgetEditLimits": "Edit category limits",
+  "cardWarningsTitle": "Card warnings",
+  "cardWarningsAsk": "How many days before the due date should it warn you?",
+  "cardWarningsOff": "Off",
+  "cardWarningsDays": "{count, plural, one{{count} day} other{{count} days}}",
+  "@cardWarningsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardWarningsNote": "An overdue payment is always shown.",
+  "generalTitle": "General",
+  "generalDefaultPayment": "Default payment",
+  "generalOpenAdd": "Add screen on launch",
+  "generalOpenAddSub": "The keypad is ready when you open the app.",
+  "settingsTitle": "Settings",
+  "settingsGroupApp": "App",
+  "settingsGroupRecords": "Records",
+  "settingsGroupWallet": "Wallet",
+  "settingsGroupData": "Data",
+  "settingsNoticesOff": "Off",
+  "settingsOrder": "Card order and default",
+  "settingsSummary": "Month-end summary",
+  "noticesTitle": "Notifications",
+  "noticesOpenSettings": "You can allow it in your phone’s settings.",
+  "noticesDenied": "Your phone is not allowing notifications.",
+  "noticesAllow": "Allow",
+  "noticesStatement": "Statement",
+  "noticesStatementAsk": "Ask for the amount on the statement day",
+  "noticesDue": "Card due date",
+  "noticesDueWarn": "Warn when it is near",
+  "noticesDueNote": "How many days ahead is set in Card warnings.",
+  "noticesEvening": "Evening reminder",
+  "noticesEveningRemind": "Remind me",
+  "noticesEveningSub": "Only if you added nothing that day.",
+  "noticesEveningHour": "Reminder time",
+  "noticesOther": "Other notifications",
+  "noticesWritten": "When a recurring record is posted",
+  "noticesBudget": "Budget warning",
+  "noticeEveningTitle": "Nothing added today",
+  "noticeEveningBody": "Adding your spending takes a few seconds.",
+  "noticeStatementTitle": "The {card} statement is out",
+  "@noticeStatementTitle": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeStatementBody": "Enter the amount and watch what is left.",
+  "noticeDueToday": "{card} is due today",
+  "@noticeDueToday": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeDueIn": "{card} is due in {days, plural, one{{days} day} other{{days} days}}",
+  "@noticeDueIn": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeNoStatement": "The statement amount is not entered.",
+  "noticeStatementLeft": "{amount} left on the statement.",
+  "@noticeStatementLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRuleToday": "{name} today",
+  "@noticeRuleToday": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRulePosts": "{amount} · Posted when you open the app.",
+  "@noticeRulePosts": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRuleWaits": "Waiting for your approval.",
+  "noticeRuleTomorrow": "Tomorrow: {name}",
+  "@noticeRuleTomorrow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeBudgetOver": "{name} limit exceeded",
+  "@noticeBudgetOver": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeBudgetNear": "{name} is near its limit",
+  "@noticeBudgetNear": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferWillBe": "{name} will be",
+  "@transferWillBe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

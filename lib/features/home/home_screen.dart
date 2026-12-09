@@ -25,6 +25,7 @@ import 'home_parts.dart';
 import 'home_tiles.dart';
 import 'month_chart.dart';
 import 'month_tile.dart';
+import '../../l10n/l10n.dart';
 
 /// Özet: the month at a glance, balances, cards and the latest movements.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -85,7 +86,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final waiting = [...?ref.watch(pendingProvider).value]..sort(compareMoves);
     final pending = [
       if (lookup != null)
-        for (final m in waiting) moveView(m, lookup),
+        for (final m in waiting) moveView(context.l10n, m, lookup),
     ];
     if (pending.isNotEmpty) _pendingSlot = true;
     final todays = ledger == null
@@ -121,7 +122,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? MonthTile(
               order: 0,
               ledger: ledger,
-              label: isCurrent ? 'Bu ay kalan' : '${viewed.title} kalanı',
+              label: isCurrent
+                  ? context.l10n.homeLeftThisMonth
+                  : context.l10n.homeLeftOfMonth(viewed.title(context.l10n)),
               prefs: prefs,
               chart: _chart,
               onChart: (mode) => setState(() => _chart = mode),
@@ -136,7 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         .setHideAmounts(!prefs.hideAmounts),
             )
           : ledgerValue.hasError
-          ? const EmptyState(message: 'Özet açılamadı.')
+          ? EmptyState(message: context.l10n.homeLoadFailed)
           : null,
       // Waiting records are about now, like the budget: a past month
       // leaves them out.
@@ -204,7 +207,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : RecapTile(
               order: 7,
               half: next.isNotEmpty,
-              title: '${monthName(viewed.month)} özeti',
+              title: context.l10n.homeRecapTitle(
+                context.l10n.monthName(viewed.month),
+              ),
               onTap: () => showMelfiSheet<void>(context, summaryPage(viewed)),
             ),
       where: !wide
@@ -229,7 +234,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return ScreenFrame(
         children: [
           HomeHeader(
-            title: viewed.title,
+            title: viewed.title(context.l10n),
             onPick: () => openMonthPicker(context),
             onSettings: () => showMelfiSheet<void>(context, settingsPage()),
           ),

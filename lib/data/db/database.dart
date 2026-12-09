@@ -25,10 +25,16 @@ typedef Clock = DateTime Function();
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor, this.clock = DateTime.now])
-    : super(executor ?? _open());
+  AppDatabase([
+    QueryExecutor? executor,
+    this.clock = DateTime.now,
+    this.seedLanguage = 'tr',
+  ]) : super(executor ?? _open());
 
   final Clock clock;
+
+  /// The language the first-launch rows are written in: `tr` or `en`.
+  final String seedLanguage;
 
   /// The clock's time in whole seconds: timestamps are stored in seconds, so
   /// values compare the same in memory and on disk.
@@ -59,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
     // this returns, so a launch killed halfway would otherwise never open again.
     onCreate: (m) => transaction(() async {
       await m.createAll();
-      await seedDatabase(this);
+      await seedDatabase(this, seedLanguage);
       await customStatement('PRAGMA user_version = $schemaVersion');
     }),
     // Rebuilding a table drops it, which references would refuse: they are

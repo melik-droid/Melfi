@@ -14,14 +14,15 @@ final cashAccountId = seedId('cash');
 
 /// First-launch rows. Their ids are fixed so two devices that sync later do not
 /// end up with duplicates.
-Future<void> seedDatabase(AppDatabase db) async {
+Future<void> seedDatabase(AppDatabase db, [String language = 'tr']) async {
+  final english = language == 'en';
   final now = db.now();
   await db
       .into(db.accounts)
       .insert(
         AccountsCompanion.insert(
           id: Value(cashAccountId),
-          name: 'Nakit',
+          name: english ? 'Cash' : 'Nakit',
           kind: 'cash',
           openingBalanceKurus: 0,
           openingAt: now,
@@ -29,8 +30,8 @@ Future<void> seedDatabase(AppDatabase db) async {
           updatedAt: now,
         ),
       );
-  await _categories(db, now, 'expense', 'exp', _expense);
-  await _categories(db, now, 'income', 'inc', _income);
+  await _categories(db, now, 'expense', 'exp', english ? _expenseEn : _expense);
+  await _categories(db, now, 'income', 'inc', english ? _incomeEn : _income);
 }
 
 typedef _Seed = (String name, String icon, List<String> keywords);
@@ -47,6 +48,27 @@ const List<_Seed> _expense = [
   ('Abonelik', 'repeat', ['netflix', 'spotify']),
   ('Kira', 'house', ['kira']),
   ('Diğer', 'ellipsis', []),
+];
+
+const List<_Seed> _expenseEn = [
+  ('Groceries', 'shopping-cart', ['walmart', 'costco', 'aldi', 'grocery']),
+  ('Dining', 'utensils', ['coffee', 'restaurant', 'lunch', 'pizza']),
+  ('Transport', 'car', ['shell', 'uber', 'taxi', 'metro', 'gas']),
+  ('Bills', 'receipt', ['bill', 'electricity', 'internet', 'water']),
+  ('Clothing', 'shirt', ['shoes', 'clothes']),
+  ('Health', 'heart-pulse', ['pharmacy', 'doctor']),
+  ('Electronics', 'tv', []),
+  ('Entertainment', 'ticket', ['cinema', 'concert']),
+  ('Subscriptions', 'repeat', ['netflix', 'spotify']),
+  ('Rent', 'house', ['rent']),
+  ('Other', 'ellipsis', []),
+];
+
+const List<_Seed> _incomeEn = [
+  ('Salary', 'briefcase', []),
+  ('Side income', 'laptop', []),
+  ('Gift', 'gift', []),
+  ('Other', 'ellipsis', []),
 ];
 
 const List<_Seed> _income = [
@@ -74,7 +96,7 @@ Future<void> _categories(
             kind: kind,
             icon: icon,
             keywords: Value(keywords),
-            isFallback: Value(name == 'Diğer'),
+            isFallback: Value(index == seeds.length - 1),
             sortOrder: Value(index),
             createdAt: now,
             updatedAt: now,

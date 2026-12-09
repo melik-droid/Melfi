@@ -26,6 +26,7 @@ import 'calendar.dart';
 import 'entry_parts.dart';
 import 'ledger_model.dart';
 import 'save_entry.dart';
+import '../../l10n/l10n.dart';
 
 /// Existing entry prefill when opening the add/edit sheet to edit a record.
 class EntryEdit {
@@ -103,7 +104,8 @@ SheetPage entryPage({
 }) {
   final kindBus = _KindBus(editing?.kind ?? kind);
   return SheetPage(
-    title: editing == null ? 'Hareket ekle' : 'Hareketi düzenle',
+    titleOf: (l10n) =>
+        editing == null ? l10n.entryAddTitle : l10n.entryEditTitle,
     padded: false,
     header: editing?.isLoan ?? false
         ? null
@@ -169,12 +171,12 @@ class _KindHeaderState extends State<_KindHeader> {
     child: Align(
       alignment: AlignmentDirectional.centerStart,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 184),
+        constraints: BoxConstraints(maxWidth: 184),
         child: MSegmented<EntryKind>(
-          semanticLabel: 'Tür',
-          segments: const [
-            MSegment(EntryKind.expense, 'Gider'),
-            MSegment(EntryKind.income, 'Gelir'),
+          semanticLabel: context.l10n.labelType,
+          segments: [
+            MSegment(EntryKind.expense, context.l10n.kindExpense),
+            MSegment(EntryKind.income, context.l10n.kindIncome),
           ],
           value: widget.kindBus.value,
           onChanged: (next) => widget.kindBus.value = next,
@@ -323,14 +325,16 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     required DateTime today,
     required AppPrefs prefs,
   }) {
-    if (count <= 1) return 'Tek çekim';
+    final l10n = context.l10n;
+    if (count <= 1) return l10n.entrySinglePayment;
     final firstCut = installmentCuts(statementDay, date, count).first;
-    final cutText = shortDate(firstCut, today: today);
-    if (amount <= 0) {
-      return '$count taksit · ilk taksit $cutText ekstresinde';
-    }
-    return '$count × ${prefs.money(amount ~/ count)} · '
-        'ilk taksit $cutText ekstresinde';
+    final cutText = l10n.shortDate(firstCut, today: today);
+    if (amount <= 0) return l10n.entryFirstInstallment(count, cutText);
+    return l10n.entryInstallmentPlan(
+      count,
+      prefs.money(amount ~/ count),
+      cutText,
+    );
   }
 
   int get _amountKurus =>
@@ -469,6 +473,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
 
     final repo = ref.read(movesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final today = ref.read(todayProvider);
     final sheet = SheetController.of(context);
     final editing = widget.editing;
@@ -496,11 +501,12 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
         final added = await repo.replace(editing.ref, draft);
         final message =
             firstInstallmentNote(
+              l10n,
               draft,
               statementDay: statementDay,
               today: today,
             ) ??
-            'Değişiklik kaydedildi';
+            l10n.entryChangeSaved;
         undoToast(toast, message, () => repo.undoReplace(added, editing.ref));
       }
       if (mounted) sheet.close();
@@ -531,16 +537,18 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
         ? wallet.cards.where((cv) => cv.card.id == payment.id).firstOrNull
         : null;
     final date = _pickedDate ?? today;
-    final dateLabel = relativeDay(date, today: today);
+    final dateLabel = context.l10n.relativeDay(date, today: today);
     final amount = _amountKurus;
     final canSave = amount > 0 && category != null && payment != null;
 
     final sectionLabelStyle = walletText(context, 12, color: c.muted);
     final saveLabel = amount <= 0
-        ? 'Tutar gir'
+        ? context.l10n.entryEnterAmount
         : _hiddenAmount
-        ? 'Kaydet · ₺***'
-        : 'Kaydet · ${formatMoney(amount)}';
+        ? context.l10n.entrySaveHidden
+        : context.l10n.entrySaveAmount(
+            formatMoney(amount, numerals: prefs.numerals),
+          );
     final editing = widget.editing;
 
     return SubmitOnEnter(
@@ -574,8 +582,8 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                   children: [
                     Expanded(
                       child: MTextField(
-                        label: 'Not',
-                        hint: 'Not: migros, kahve…',
+                        label: context.l10n.labelNote,
+                        hint: context.l10n.entryNoteHint,
                         controller: _note,
                         focusNode: _noteFocus,
                         maxLength: 60,
@@ -605,7 +613,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                       const SizedBox(width: 8),
                       MIconButton(
                         icon: Lu.repeat,
-                        label: 'Tekrarlayan yap',
+                        label: context.l10n.entryMakeRecurring,
                         onPressed: category == null || payment == null
                             ? null
                             : () => _repeat(category, payment, date),
@@ -641,7 +649,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Kategori',
+                              context.l10n.labelCategory,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: sectionLabelStyle,
@@ -657,7 +665,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerEnd,
                                 child: Text(
-                                  'Nottan seçildi',
+                                  context.l10n.entryGuessedFromNote,
                                   maxLines: 1,
                                   style: sectionLabelStyle.copyWith(
                                     color: c.accent,
@@ -684,8 +692,8 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Text(
                       _kind == EntryKind.expense
-                          ? 'Neyle ödedin?'
-                          : 'Nereye geldi?',
+                          ? context.l10n.entryPaidWith
+                          : context.l10n.entryReceivedIn,
                       style: sectionLabelStyle,
                     ),
                   ),
@@ -737,8 +745,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: FormNote(
-                  'Değişiklik alışverişin ${editing!.installments} '
-                  'taksidine birden uygulanır.',
+                  context.l10n.entryAppliesToAll(editing!.installments),
                 ),
               ),
             Padding(

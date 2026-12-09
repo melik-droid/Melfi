@@ -80,4 +80,32 @@ void main() {
     expect(shortAmount(12500000), '125 B');
     expect(shortAmount(85000, hidden: true), '***');
   });
+
+  group('English numerals', () {
+    test('group with commas and use a point for cents', () {
+      expect(formatMoney(125050, numerals: Numerals.en), '₺1,250.50');
+      expect(formatMoney(500000, numerals: Numerals.en), '₺5,000');
+      expect(groupThousands(1234567, Numerals.en), '1,234,567');
+    });
+
+    test('typed amounts are read and written the English way', () {
+      expect(moneyInput(-125050, Numerals.en), '-1,250.50');
+      expect(parseMoney('1,250.50', Numerals.en), 125050);
+      expect(parseMoney('1.250,50', Numerals.en), isNull);
+      for (final x in [-125050, 0, 500000, 5, 123456789]) {
+        expect(parseMoney(moneyInput(x, Numerals.en), Numerals.en), x);
+      }
+    });
+
+    test('short amounts say K', () {
+      expect(shortAmount(1240000, numerals: Numerals.en), '12.4K');
+      expect(shortAmount(85000, numerals: Numerals.en), '850');
+    });
+
+    test('anything but Turkish gets the English numerals', () {
+      expect(Numerals.of('tr'), Numerals.tr);
+      expect(Numerals.of('en'), Numerals.en);
+      expect(Numerals.of('de'), Numerals.en);
+    });
+  });
 }

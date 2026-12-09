@@ -13,6 +13,8 @@ import '../ledger/ledger_model.dart';
 import '../recurring/recurring_model.dart';
 import '../wallet/wallet_model.dart';
 import 'notice_plan.dart';
+import '../../l10n/l10n.dart';
+import '../../app/language.dart';
 
 /// Budget notices already shown, one key per line.
 const _sentKey = 'budget_notices_sent';
@@ -54,6 +56,7 @@ final noticeSyncProvider = Provider<void>((ref) {
   final gateway = ref.watch(notificationGatewayProvider);
   if (!gateway.supported) return;
   final prefs = ref.watch(prefsProvider);
+  final l10n = ref.watch(l10nProvider);
   final today = ref.watch(todayProvider);
   final wallet = ref.watch(walletProvider).value;
   final moves = ref.watch(allMovesProvider).value;
@@ -76,6 +79,7 @@ final noticeSyncProvider = Provider<void>((ref) {
   }
   final now = ref.read(clockProvider)();
   List<Notice> plan(DateTime from) => planNotices(
+    l10n: l10n,
     now: from,
     prefs: prefs,
     wallet: wallet,
@@ -94,7 +98,7 @@ final noticeSyncProvider = Provider<void>((ref) {
   ref.read(_queueProvider).submit(() async {
     await gateway.replace(planned, overdue: overdue);
     if (budget != null) {
-      await _tell(db, gateway, budget, month, prefs);
+      await _tell(db, gateway, budget, month, prefs, l10n);
     }
   });
 });
@@ -106,10 +110,11 @@ Future<void> _tell(
   Budget budget,
   YearMonth month,
   AppPrefs prefs,
+  AppLocalizations l10n,
 ) async {
   final stored = (await db.readSettings())[_sentKey]?.split('\n') ?? const [];
   final sent = stored.toSet();
-  final due = budgetNotices(budget, month, sent, prefs);
+  final due = budgetNotices(l10n, budget, month, sent, prefs);
   if (due.isEmpty || !await gateway.allowed()) return;
   for (final notice in due) {
     await gateway.show(notice);

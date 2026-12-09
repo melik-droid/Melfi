@@ -182,8 +182,7 @@ void undoToast(
 }) => toast.show(message, haptic: haptic, onUndo: () => unawaited(undo()));
 
 /// Says a save failed.
-void failedToast(ToastNotifier toast) =>
-    toast.show('Kaydedilemedi.', haptic: Haptic.error);
+void failedToast(ToastNotifier toast) => toast.showSaveFailed();
 
 /// Reads a typed amount; blank is [blank]. Returns `(value, ok)`.
 (int?, bool) readAmount(String text, {int? blank}) {

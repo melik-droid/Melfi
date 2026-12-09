@@ -16,10 +16,10 @@ void main() {
     t,
   ) async {
     await pumpWebApp(t, location: '/ayarlar');
-    final app = t.getRect(group('Uygulama'));
-    final records = t.getRect(group('Kayıtlar'));
-    final wallet = t.getRect(group('Cüzdan'));
-    final data = t.getRect(group('Veri'));
+    final app = t.getRect(group('app'));
+    final records = t.getRect(group('records'));
+    final wallet = t.getRect(group('wallet'));
+    final data = t.getRect(group('data'));
     expect(records.top, app.top);
     expect(wallet.left, app.left);
     expect(data.left, records.left);
@@ -64,11 +64,11 @@ void main() {
     await pumpWebApp(t, location: '/ayarlar');
     expect(
       [
-        orderOf(t, group('Uygulama')),
-        orderOf(t, group('Kayıtlar')),
+        orderOf(t, group('app')),
+        orderOf(t, group('records')),
         orderOf(t, find.byKey(const Key('appearanceTile'))),
-        orderOf(t, group('Cüzdan')),
-        orderOf(t, group('Veri')),
+        orderOf(t, group('wallet')),
+        orderOf(t, group('data')),
       ],
       [0, 1, 2, 3, 4],
     );
@@ -79,17 +79,14 @@ void main() {
     expect(find.byKey(const Key('sidePane')), findsNothing);
     final tile = t.getRect(find.byKey(const Key('appearanceTile')));
     final tops = [
-      for (final g in ['Uygulama', 'Kayıtlar', 'Cüzdan', 'Veri'])
+      for (final g in ['app', 'records', 'wallet', 'data'])
         t.getRect(group(g)).top,
     ];
     expect(tile.bottom, lessThan(tops.first));
     expect(tops, orderedEquals([...tops]..sort()));
-    expect(
-      t.getRect(group('Kayıtlar')).left,
-      t.getRect(group('Uygulama')).left,
-    );
+    expect(t.getRect(group('records')).left, t.getRect(group('app')).left);
     expect(orderOf(t, find.byKey(const Key('appearanceTile'))), 0);
-    expect(orderOf(t, group('Uygulama')), 1);
+    expect(orderOf(t, group('app')), 1);
   });
 
   for (final width in [720.0, 900.0, 1100.0, 1110.0, 1130.0, 1280.0]) {

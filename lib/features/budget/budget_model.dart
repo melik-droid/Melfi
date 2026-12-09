@@ -9,6 +9,7 @@ import '../../domain/budget.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../ledger/ledger_model.dart';
+import '../../l10n/l10n.dart';
 
 /// The movements a month shows, as Hareketler counts them.
 final _shownProvider = Provider.family<AsyncValue<List<Movement>>, YearMonth>((
@@ -65,10 +66,10 @@ Color budgetBar(BudgetState state, MelfiColors c) =>
     state == BudgetState.over ? c.dangerBar : budgetInk(state, c);
 
 /// `₺150 kaldı`, or `₺150 aşıldı` once over.
-String budgetLeftText(AppPrefs prefs, int leftKurus) {
-  if (leftKurus >= 0) return '${prefs.money(leftKurus)} kaldı';
+String budgetLeftText(AppLocalizations l10n, AppPrefs prefs, int leftKurus) {
+  if (leftKurus >= 0) return l10n.budgetLeftText(prefs.money(leftKurus));
   final over = -leftKurus;
   // With kuruş off, under half a lira would round to over by nothing.
   final shown = over < 50 ? prefs.copyWith(showKurus: true) : prefs;
-  return '${shown.money(over)} aşıldı';
+  return l10n.budgetOverText(shown.money(over));
 }

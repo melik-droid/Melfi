@@ -5,17 +5,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../data/repos/statements_repo.dart';
 import '../../design/design.dart';
 import '../../domain/card_due.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'amount_parts.dart';
+import '../../l10n/l10n.dart';
 
 /// The amount written on a card's last statement.
 SheetPage statementPage(String cardId) => SheetPage(
-  title: 'Ekstre tutarı',
+  titleOf: (l10n) => l10n.statementTitle,
   padded: false,
   placement: SheetPlacement.panel,
   builder: (_) => _Statement(cardId),
@@ -45,13 +45,14 @@ class _StatementState extends ConsumerState<_Statement> {
     setState(() => _saving = true);
     final repo = ref.read(statementsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final cardId = widget.cardId;
     try {
       final previous = await repo.save(cardId, cut, amount);
       undoToast(
         toast,
-        '$name ekstresi kaydedildi',
+        l10n.statementSaved(name),
         () => repo.undoSave(cardId, cut, previous),
       );
       if (mounted) sheet.close();
@@ -85,9 +86,10 @@ class _StatementState extends ConsumerState<_Statement> {
           ? null
           : () => _save(card.name, due.cut, amount),
       child: AmountSheet(
-        line:
-            '$name · ${shortDate(due.cut, today: today)} '
-            'kesimli ekstrede yazan tutar',
+        line: context.l10n.statementLine(
+          name,
+          context.l10n.shortDate(due.cut, today: today),
+        ),
         display: typed.display(hidden: prefs.hideAmounts),
         empty: typed.isEmpty,
         onKey: (key) =>
@@ -95,22 +97,27 @@ class _StatementState extends ConsumerState<_Statement> {
         chips: [
           if (v.debtKurus > 0)
             PickChip(
-              label: 'Borcun tamamı',
+              label: context.l10n.statementAllDebt,
               selected: !typed.isEmpty && amount == v.debtKurus,
               onTap: () => setState(() => typed.set(v.debtKurus)),
             ),
         ],
         rows: [
           (
-            'Son ödeme',
-            '${shortDate(due.due, today: today)} · '
-                '${dayDistance(due.due, today)}',
+            context.l10n.tileDue,
+            context.l10n.dueDistanceAndDate(
+              context.l10n.shortDate(due.due, today: today),
+              context.l10n.dayDistance(due.due, today),
+            ),
           ),
-          ('Bu kesimden sonra ödenen', prefs.money(due.paidKurus)),
-          ('Ödenecek kalan', prefs.money(math.max(0, amount - due.paidKurus))),
+          (context.l10n.statementPaidAfter, prefs.money(due.paidKurus)),
+          (
+            context.l10n.statementToPay,
+            prefs.money(math.max(0, amount - due.paidKurus)),
+          ),
         ],
         button: MButton(
-          label: 'Ekstreyi kaydet',
+          label: context.l10n.statementSave,
           onPressed: _saving || typed.isEmpty
               ? null
               : () => _save(card.name, due.cut, amount),

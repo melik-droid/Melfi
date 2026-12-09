@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
-import '../../core/format/dates.dart';
 import '../../core/format/keypad.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/recurring_repo.dart';
@@ -12,10 +11,11 @@ import '../ledger/entry_parts.dart';
 import '../ledger/move_detail.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
+import '../../l10n/l10n.dart';
 
 /// A record waiting to be confirmed with its real amount, or skipped.
 SheetPage pendingPage(String movementId) => SheetPage(
-  title: 'Onay bekliyor',
+  titleOf: (l10n) => l10n.pendingTitle,
   padded: false,
   placement: SheetPlacement.panel,
   builder: (_) => _Pending(movementId),
@@ -110,7 +110,7 @@ class _PendingState extends ConsumerState<_Pending> {
           ? null
           : () => _answer(
               m,
-              '$name yazıldı',
+              context.l10n.pendingPosted(name),
               (repo) => repo.approve(m.id, amount),
             ),
       focusNode: _focus,
@@ -148,7 +148,7 @@ class _PendingState extends ConsumerState<_Pending> {
                     style: walletText(context, 16, weight: FontWeight.w600),
                   ),
                   Text(
-                    longDate(m.date),
+                    context.l10n.longDate(m.date),
                     style: walletText(context, 13, color: c.muted),
                   ),
                 ],
@@ -164,13 +164,13 @@ class _PendingState extends ConsumerState<_Pending> {
                 children: [
                   Expanded(
                     child: MButton(
-                      label: 'Atla',
+                      label: context.l10n.pendingSkip,
                       kind: MButtonKind.outline,
                       onPressed: _answered
                           ? null
                           : () => _answer(
                               m,
-                              '$name atlandı',
+                              context.l10n.pendingSkipped(name),
                               (repo) => repo.skip(m.id),
                               haptic: Haptic.warning,
                             ),
@@ -181,14 +181,15 @@ class _PendingState extends ConsumerState<_Pending> {
                     flex: 2,
                     child: MButton(
                       label: amount <= 0
-                          ? 'Tutar gir'
-                          : 'Onayla · '
-                                '${hidden ? '₺***' : prefs.money(amount)}',
+                          ? context.l10n.pendingEnterAmount
+                          : context.l10n.pendingApproveAmount(
+                              hidden ? '₺***' : prefs.money(amount),
+                            ),
                       onPressed: _answered || amount <= 0
                           ? null
                           : () => _answer(
                               m,
-                              '$name yazıldı',
+                              context.l10n.pendingPosted(name),
                               (repo) => repo.approve(m.id, amount),
                             ),
                     ),

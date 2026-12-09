@@ -7,17 +7,20 @@ import '../ledger/transfer_sheet.dart';
 import 'account_sheets.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Opens the new-account form.
 void openNewAccount(BuildContext context) =>
     showMelfiSheet<void>(context, accountFormPage(AccountFormMode.create));
 
 /// "Ek hesaptan ₺X · limit ₺Y" when the overdraft is in use, else the bank.
-String? accountSub(AccountView v, AppPrefs prefs) {
+String? accountSub(AppLocalizations l10n, AccountView v, AppPrefs prefs) {
   final limit = v.account.overdraftLimitKurus;
   if (v.balanceKurus < 0 && limit != null && limit > 0) {
-    return 'Ek hesaptan ${prefs.money(v.overdraftUsedKurus)} · '
-        'limit ${prefs.money(limit)}';
+    return l10n.accountOverdraftSub(
+      prefs.money(v.overdraftUsedKurus),
+      prefs.money(limit),
+    );
   }
   return v.account.bankName;
 }
@@ -43,7 +46,7 @@ class AccountsSection extends ConsumerWidget {
       children: [
         Expanded(
           child: Figure(
-            label: 'Toplam bakiye',
+            label: context.l10n.accountTotalBalance,
             value: prefs.money(total),
             size: 32,
             color: total < 0 ? c.danger : null,
@@ -52,7 +55,7 @@ class AccountsSection extends ConsumerWidget {
         if (canTransfer) ...[
           const SizedBox(width: 12),
           MButton(
-            label: 'Aktar',
+            label: context.l10n.transferTitle,
             icon: Lu.arrowLeftRight,
             kind: MButtonKind.outline,
             expand: false,
@@ -115,7 +118,7 @@ class _AccountRow extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider);
     final c = context.colors;
     final negative = v.balanceKurus < 0;
-    final sub = accountSub(v, prefs);
+    final sub = accountSub(context.l10n, v, prefs);
     final hasLimit = (v.account.overdraftLimitKurus ?? 0) > 0;
 
     return Pressable(

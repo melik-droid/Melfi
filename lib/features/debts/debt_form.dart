@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
+import '../../core/format/money.dart';
 import '../../data/repos/debts_repo.dart';
 import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
@@ -12,10 +12,11 @@ import '../ledger/move_row.dart';
 import '../wallet/wallet_ui.dart';
 import 'debts_model.dart';
 import 'loan_form.dart';
+import '../../l10n/l10n.dart';
 
 /// Adds a loan or a personal debt.
 SheetPage newDebtPage() => SheetPage(
-  title: 'Yeni borç',
+  titleOf: (l10n) => l10n.debtNew,
   padded: false,
   builder: (_) => const _NewDebt(),
 );
@@ -48,10 +49,10 @@ class _NewDebtState extends State<_NewDebt> {
       Padding(
         padding: _side.copyWith(bottom: 14),
         child: MSegmented<bool>(
-          semanticLabel: 'Borç türü',
-          segments: const [
-            MSegment(false, 'Kredi'),
-            MSegment(true, 'Şahsi borç'),
+          semanticLabel: context.l10n.debtKind,
+          segments: [
+            MSegment(false, context.l10n.debtKindLoan),
+            MSegment(true, context.l10n.debtKindPersonal),
           ],
           value: _personal,
           onChanged: (value) => setState(() => _personal = value),
@@ -125,14 +126,18 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     );
     final totalGood = totalOk && total != null && total > 0;
     setState(() {
-      _nameError = name.isEmpty ? 'Bir ad yaz.' : null;
-      _totalError = totalGood ? null : 'Tutarı 1.250,50 gibi yaz.';
+      _nameError = name.isEmpty ? context.l10n.debtNameRequired : null;
+      _totalError = totalGood
+          ? null
+          : context.l10n.errorAmountExample(
+              moneyInput(125050, _prefs.numerals),
+            );
       _paidError = !paidOk || paid! < 0
-          ? 'Tutarı 1.250,50 gibi yaz.'
+          ? context.l10n.errorAmountExample(moneyInput(125050, _prefs.numerals))
           : paid < _recorded
-          ? 'Kayıtlı ödemeler ${_prefs.money(_recorded)}; daha az olamaz.'
+          ? context.l10n.debtRecordedMin(_prefs.money(_recorded))
           : totalGood && paid > total
-          ? 'Ödenen toplamdan fazla olamaz.'
+          ? context.l10n.debtPaidTooMuch
           : null;
     });
     if ([_nameError, _totalError, _paidError].any((e) => e != null)) {
@@ -143,6 +148,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final before = _editing?.debt;
     try {
@@ -152,7 +158,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
           totalKurus: total!,
           paidKurus: paid!,
         );
-        undoToast(toast, '$name kaydedildi', () => repo.removeDebt(id));
+        undoToast(toast, l10n.debtSaved(name), () => repo.removeDebt(id));
       } else {
         await repo.updateDebt(
           before.id,
@@ -161,7 +167,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
           // Stored apart from the recorded payments, which count themselves.
           paidKurus: paid! - _recorded,
         );
-        undoToast(toast, '$name kaydedildi', () => repo.restoreDebt(before));
+        undoToast(toast, l10n.debtSaved(name), () => repo.restoreDebt(before));
       }
       // The user may have closed the sheet while it saved.
       if (mounted) sheet.close();
@@ -176,13 +182,14 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final debt = editing.debt;
     try {
       await repo.removeDebt(debt.id);
       undoToast(
         toast,
-        '${debt.personName} kaldırıldı',
+        l10n.debtRemoved(debt.personName),
         () => repo.restoreDebt(debt),
         haptic: Haptic.warning,
       );
@@ -198,30 +205,30 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     final editing = _editing;
     final fields = <Widget>[
       MTextField(
-        label: 'Kime borçlusun?',
+        label: context.l10n.debtWhoTo,
         controller: _name,
         maxLength: 40,
         errorText: _nameError,
       ),
       MTextField(
-        label: 'Toplam borç (₺)',
+        label: context.l10n.debtTotal,
         controller: _total,
         hint: amountHint(editing?.debt.totalKurus, _prefs, null),
         keyboardType: _amountKeys,
         errorText: _totalError,
       ),
       MTextField(
-        label: 'Şimdiye kadar ödenen, isteğe bağlı (₺)',
+        label: context.l10n.debtPaidSoFar,
         controller: _paid,
         hint: amountHint(_paidSoFar, _prefs, '0'),
         keyboardType: _amountKeys,
         errorText: _paidError,
       ),
-      const FormNote(
-        'Borç alırken para hesabına girdiyse Cüzdan’da '
-        '“Bakiyeyi düzelt”i kullan.',
+      FormNote(context.l10n.debtBalanceNote),
+      MButton(
+        label: context.l10n.actionSave,
+        onPressed: _saving ? null : _save,
       ),
-      MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
     ];
 
     return SubmitOnEnter(
@@ -240,7 +247,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
               if (editing.payments.isNotEmpty) _Payments(editing),
               const SizedBox(height: 16),
               MButton(
-                label: 'Borcu kaldır',
+                label: context.l10n.debtRemove,
                 kind: MButtonKind.danger,
                 onPressed: _saving ? null : () => _remove(editing),
               ),
@@ -270,15 +277,15 @@ class _Payments extends ConsumerWidget {
       children: [
         const SizedBox(height: 20),
         Text(
-          'Ödemeler',
+          context.l10n.debtPayments,
           style: walletText(context, 15, weight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         MoveList([
           for (final m in debt.payments)
             MoveRow(
-              view: moveView(m, lookup),
-              sub: relativeDay(m.date, today: today),
+              view: moveView(context.l10n, m, lookup),
+              sub: context.l10n.relativeDay(m.date, today: today),
               onTap: () => sheet.push(moveDetailPage(m.id)),
             ),
         ]),

@@ -79,7 +79,9 @@ class AccountsRepo {
   /// default and the old stored value is returned for [restore].
   Future<String?> archive(String id) => db.transaction(() async {
     final row = await _byId(id).getSingle();
-    if (row.kind == 'cash') throw StateError('Nakit arşivlenemez.');
+    if (row.kind == 'cash') {
+      throw StateError('The cash account cannot be archived.');
+    }
     await _write(id, AccountsCompanion(archivedAt: Value(db.now())));
     return releaseDefault(db, PaymentRef(PaymentKind.account, id));
   });

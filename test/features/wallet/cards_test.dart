@@ -24,6 +24,7 @@ import 'package:melfi/features/wallet/wallet_motion.dart';
 import '../../support/host.dart';
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
+import '../../support/l10n.dart';
 
 void main() {
   late FakeCards repo;
@@ -322,8 +323,8 @@ void main() {
     await pump(t);
     await openForm(t);
     for (final label in [
-      ...cardSkins.map((s) => s.label),
-      ...cardPatternLabels,
+      for (var i = 0; i < cardSkins.length; i++) cardSkinName(l10nTr, i),
+      for (var i = 0; i < cardPatternCount; i++) cardPatternName(l10nTr, i),
     ]) {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
       expect(find.text(label), findsNothing, reason: label);
@@ -365,7 +366,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Kartı düzenle'));
     await t.pumpAndSettle();
-    final picked = find.bySemanticsLabel(cardPatternLabels[art]);
+    final picked = find.bySemanticsLabel(cardPatternName(l10nTr, art));
     expect(
       t.getSemantics(picked).flagsCollection.isSelected.toBoolOrNull(),
       isTrue,

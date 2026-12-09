@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/platform.dart';
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
+import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/recurring_repo.dart';
 import '../../data/repos/wallet_settings.dart';
@@ -22,25 +22,16 @@ import '../wallet/wallet_motion.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
 import 'toggle_rule.dart';
+import '../../l10n/l10n.dart';
 
 /// Adds a rule, or edits [rule]. [prefill] fills a new one.
 SheetPage ruleFormPage({RecurringRule? rule, RuleDraft? prefill}) => SheetPage(
-  title: rule?.name ?? 'Yeni tekrarlayan',
+  titleOf: (l10n) => rule?.name ?? l10n.ruleNew,
   padded: false,
   builder: (_) => _RuleForm(rule: rule, prefill: prefill),
 );
 
 const _side = EdgeInsets.symmetric(horizontal: 20);
-const _weekdayShort = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
-const _weekdayLong = [
-  'Pazartesi',
-  'Salı',
-  'Çarşamba',
-  'Perşembe',
-  'Cuma',
-  'Cumartesi',
-  'Pazar',
-];
 
 class _RuleForm extends ConsumerStatefulWidget {
   const _RuleForm({required this.rule, required this.prefill});
@@ -204,8 +195,12 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     );
     final amountOk = ok && amount != null && amount > 0;
     setState(() {
-      _nameError = name.isEmpty ? 'Bir ad ver.' : null;
-      _amountError = amountOk ? null : 'Tutarı 1.250,50 gibi yaz.';
+      _nameError = name.isEmpty ? context.l10n.ruleNameRequired : null;
+      _amountError = amountOk
+          ? null
+          : context.l10n.errorAmountExample(
+              moneyInput(125050, ref.read(prefsProvider).numerals),
+            );
     });
     if (name.isEmpty || !amountOk || category == null || payment == null) {
       Haptics.play(Haptic.error);
@@ -227,7 +222,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
       categoryId: category.id,
     );
     final rule = _rule;
-    await _run('$name kaydedildi', (repo) async {
+    await _run(context.l10n.ruleSaved(name), (repo) async {
       if (rule == null) {
         final id = await repo.add(draft);
         return () => repo.undoAdd(id);
@@ -261,10 +256,10 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
   }
 
   Future<void> _togglePause(RecurringRule rule) =>
-      _run(pauseMessage(rule), (repo) => flipPause(repo, rule));
+      _run(pauseMessage(context.l10n, rule), (repo) => flipPause(repo, rule));
 
   Future<void> _delete(RecurringRule rule) =>
-      _run('${rule.name} silindi', (repo) async {
+      _run(context.l10n.ruleDeleted(rule.name), (repo) async {
         final removal = await repo.delete(rule.id);
         return () => repo.undoDelete(removal);
       }, haptic: Haptic.warning);
@@ -293,8 +288,9 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     final preview = _preview(today);
     final monthly = amount == null || amount <= 0
         ? ''
-        : ' · aylık ortalama '
-              '${prefs.money(monthlyKurus(amount, _schedule))}';
+        : context.l10n.ruleMonthlyAverage(
+            prefs.money(monthlyKurus(amount, _schedule)),
+          );
 
     return SubmitOnEnter(
       onSubmit: _saving ? null : () => _save(category, payment),
@@ -308,10 +304,10 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 MSegmented<String>(
-                  semanticLabel: 'Tür',
-                  segments: const [
-                    MSegment('expense', 'Gider'),
-                    MSegment('income', 'Gelir'),
+                  semanticLabel: context.l10n.ruleKind,
+                  segments: [
+                    MSegment('expense', context.l10n.kindExpense),
+                    MSegment('income', context.l10n.kindIncome),
                   ],
                   value: _kind,
                   onChanged: (value) => setState(() {
@@ -322,8 +318,8 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                 ),
                 const SizedBox(height: 14),
                 MTextField(
-                  label: 'Ad',
-                  hint: 'Kira, Netflix…',
+                  label: context.l10n.ruleName,
+                  hint: context.l10n.ruleNameHint,
                   controller: _name,
                   maxLength: 40,
                   errorText: _nameError,
@@ -333,7 +329,9 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                 ),
                 const SizedBox(height: 12),
                 MTextField(
-                  label: _variable ? 'Tahmini tutar (₺)' : 'Tutar (₺)',
+                  label: _variable
+                      ? context.l10n.ruleEstimatedAmount
+                      : context.l10n.ruleAmountLabel,
                   hint: amountHint(rule?.amountKurus ?? _prefilled, prefs, '0'),
                   controller: _amount,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -346,8 +344,8 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                 MCard(
                   padding: EdgeInsets.zero,
                   child: MSwitchRow(
-                    label: 'Tutar her seferinde değişiyor',
-                    sub: 'Fatura gibi. Gününde tutarı sorar.',
+                    label: context.l10n.ruleVariable,
+                    sub: context.l10n.ruleVariableSub,
                     value: _variable,
                     onChanged: (value) => setState(() {
                       _variable = value;
@@ -355,54 +353,58 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                     }),
                   ),
                 ),
-                const _Heading('Sıklık'),
+                _Heading(context.l10n.ruleFrequency),
                 _Chips<Frequency>(
-                  options: const [
-                    (Frequency.weekly, 'Haftalık', null),
-                    (Frequency.monthly, 'Aylık', null),
-                    (Frequency.quarterly, '3 ayda bir', null),
-                    (Frequency.yearly, 'Yıllık', null),
-                    (Frequency.custom, 'Özel', null),
+                  options: [
+                    (Frequency.weekly, context.l10n.ruleWeekly, null),
+                    (Frequency.monthly, context.l10n.ruleMonthly, null),
+                    (Frequency.quarterly, context.l10n.ruleQuarterly, null),
+                    (Frequency.yearly, context.l10n.ruleYearly, null),
+                    (Frequency.custom, context.l10n.ruleCustom, null),
                   ],
                   selected: _frequency,
                   onSelect: (value) => setState(() => _frequency = value),
                 ),
                 if (_frequency == Frequency.weekly) ...[
-                  const _Heading('Hangi gün'),
+                  _Heading(context.l10n.ruleWhichDay),
                   _Chips<int>(
                     options: [
                       for (var i = 0; i < 7; i++)
-                        (i + 1, _weekdayShort[i], _weekdayLong[i]),
+                        (
+                          i + 1,
+                          context.l10n.weekdayInitial('${i + 1}'),
+                          context.l10n.weekdayName('${i + 1}'),
+                        ),
                     ],
                     selected: _weekday,
                     onSelect: (value) => setState(() => _weekday = value),
                   ),
                 ],
                 if (_frequency == Frequency.custom) ...[
-                  const _Heading('Her'),
+                  _Heading(context.l10n.ruleEvery),
                   _Stepper(
                     text: '$_every',
-                    lessLabel: 'Aralığı azalt',
-                    moreLabel: 'Aralığı artır',
+                    lessLabel: context.l10n.ruleIntervalLess,
+                    moreLabel: context.l10n.ruleIntervalMore,
                     onLess: _every > 1 ? () => setState(() => _every--) : null,
                     onMore: _every < 60 ? () => setState(() => _every++) : null,
                   ),
                   const SizedBox(height: 8),
                   MSegmented<IntervalUnit>(
-                    semanticLabel: 'Aralık birimi',
-                    segments: const [
-                      MSegment(IntervalUnit.day, 'gün'),
-                      MSegment(IntervalUnit.week, 'hafta'),
-                      MSegment(IntervalUnit.month, 'ay'),
+                    semanticLabel: context.l10n.ruleIntervalUnit,
+                    segments: [
+                      MSegment(IntervalUnit.day, context.l10n.ruleUnitDay),
+                      MSegment(IntervalUnit.week, context.l10n.ruleUnitWeek),
+                      MSegment(IntervalUnit.month, context.l10n.ruleUnitMonth),
                     ],
                     value: _unit,
                     onChanged: (value) => setState(() => _unit = value),
                   ),
-                  const _Heading('Başlangıç'),
+                  _Heading(context.l10n.ruleStart),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: DateButton(
-                      label: relativeDay(_start, today: today),
+                      label: context.l10n.relativeDay(_start, today: today),
                       onTap: () =>
                           setState(() => _calendarOpen = !_calendarOpen),
                     ),
@@ -431,13 +433,17 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                     _frequency == Frequency.yearly) ...[
                   _Heading(
                     _frequency == Frequency.yearly
-                        ? 'Hangi ay'
-                        : 'Başlangıç ayı',
+                        ? context.l10n.ruleWhichMonth
+                        : context.l10n.ruleStartMonth,
                   ),
                   _Chips<int>(
                     options: [
                       for (var m = 1; m <= 12; m++)
-                        (m, monthShort(m), monthName(m)),
+                        (
+                          m,
+                          context.l10n.monthAbbr(m),
+                          context.l10n.monthName(m),
+                        ),
                     ],
                     selected: _month,
                     onSelect: (value) => setState(() => _month = value),
@@ -445,19 +451,23 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                 ],
                 if (_frequency != Frequency.weekly &&
                     _frequency != Frequency.custom) ...[
-                  const _Heading('Ayın günü'),
+                  _Heading(context.l10n.ruleDayOfMonth),
                   _DayGrid(
                     selected: _day,
                     onSelect: (value) => setState(() => _day = value),
                   ),
                   const SizedBox(height: 8),
                   _Chips<int>(
-                    options: const [(0, 'Ayın son günü', null)],
+                    options: [(0, context.l10n.ruleLastDay, null)],
                     selected: _day,
                     onSelect: (value) => setState(() => _day = value),
                   ),
                 ],
-                _Heading(expense ? 'Neyle ödenir' : 'Nereye gelir'),
+                _Heading(
+                  expense
+                      ? context.l10n.rulePaidWith
+                      : context.l10n.ruleArrivesIn,
+                ),
               ],
             ),
           ),
@@ -469,7 +479,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
               prefs: prefs,
               onSelect: (value) => setState(() => _payment = value),
             ),
-          const Padding(padding: _side, child: _Heading('Kategori')),
+          Padding(padding: _side, child: _Heading(context.l10n.labelCategory)),
           CategoryStrip(
             categories: categories,
             selectedId: category?.id,
@@ -489,13 +499,13 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Heading('Bitiş'),
+                _Heading(context.l10n.ruleEnd),
                 MSegmented<String>(
-                  semanticLabel: 'Bitiş',
-                  segments: const [
-                    MSegment('never', 'Süresiz'),
-                    MSegment('until', 'Tarihe kadar'),
-                    MSegment('count', 'Sayıyla'),
+                  semanticLabel: context.l10n.ruleEnd,
+                  segments: [
+                    MSegment('never', context.l10n.ruleEndNever),
+                    MSegment('until', context.l10n.ruleEndUntil),
+                    MSegment('count', context.l10n.ruleEndCount),
                   ],
                   value: _endKind,
                   onChanged: (value) => setState(() => _endKind = value),
@@ -503,9 +513,9 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                 if (_endKind == 'count') ...[
                   const SizedBox(height: 8),
                   _Stepper(
-                    text: '$_remaining kez daha',
-                    lessLabel: 'Bir kez az',
-                    moreLabel: 'Bir kez fazla',
+                    text: context.l10n.ruleTimesLeft(_remaining),
+                    lessLabel: context.l10n.ruleOneLess,
+                    moreLabel: context.l10n.ruleOneMore,
                     onLess: _remaining > 1
                         ? () => setState(() => _remaining--)
                         : null,
@@ -527,7 +537,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                   for (var i = 0; i < 24; i++)
                     _Chip(
                       label:
-                          '${monthShort((YearMonth.of(today) + i).month)} '
+                          '${context.l10n.monthAbbr((YearMonth.of(today) + i).month)} '
                           '${(YearMonth.of(today) + i).year}',
                       selected: YearMonth.of(today) + i == _endMonth,
                       onTap: () =>
@@ -546,10 +556,10 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                   MCard(
                     padding: EdgeInsets.zero,
                     child: MSwitchRow(
-                      label: 'Gününde kendiliğinden yaz',
+                      label: context.l10n.ruleAutoPost,
                       sub: _auto
-                          ? 'Listeye o gün eklenir.'
-                          : 'Sen onaylayana kadar bekler.',
+                          ? context.l10n.ruleAutoPostOn
+                          : context.l10n.ruleAutoPostOff,
                       value: _auto,
                       onChanged: (value) => setState(() => _auto = value),
                     ),
@@ -560,7 +570,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                   MCard(
                     padding: EdgeInsets.zero,
                     child: MSwitchRow(
-                      label: '1 gün önce haber ver',
+                      label: context.l10n.ruleRemind,
                       value: _remind,
                       onChanged: (value) => setState(() => _remind = value),
                     ),
@@ -568,12 +578,12 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                 ],
                 const SizedBox(height: 14),
                 Text(
-                  '${describeSchedule(_schedule)}$monthly',
+                  '${describeSchedule(context.l10n, _schedule)}$monthly',
                   style: walletText(context, 13, color: c.muted),
                 ),
                 const SizedBox(height: 8),
                 if (preview.isEmpty)
-                  const FormNote('Bu ayarlarla sıradaki tarih yok.')
+                  FormNote(context.l10n.ruleNoNextDate)
                 else
                   Wrap(
                     spacing: 6,
@@ -593,7 +603,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                             ),
                           ),
                           child: Text(
-                            shortDate(date, today: today),
+                            context.l10n.shortDate(date, today: today),
                             style: walletText(
                               context,
                               12,
@@ -605,14 +615,11 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                   ),
                 if (rule != null && wallet != null && payment == null) ...[
                   const SizedBox(height: 14),
-                  const FormNote(
-                    'Bu kaydın hesabı ya da kartı arşivde. Yeni bir ödeme yolu '
-                    'seç.',
-                  ),
+                  FormNote(context.l10n.ruleArchivedWarning),
                 ],
                 const SizedBox(height: 16),
                 MButton(
-                  label: 'Kaydet',
+                  label: context.l10n.actionSave,
                   onPressed: _saving ? null : () => _save(category, payment),
                 ),
                 if (rule != null) ...[
@@ -622,8 +629,8 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                       Expanded(
                         child: MButton(
                           label: rule.pausedAt != null
-                              ? 'Devam ettir'
-                              : 'Duraklat',
+                              ? context.l10n.ruleResume
+                              : context.l10n.rulePause,
                           kind: MButtonKind.outline,
                           onPressed: _saving ? null : () => _togglePause(rule),
                         ),
@@ -631,7 +638,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: MButton(
-                          label: 'Sil',
+                          label: context.l10n.actionDelete,
                           kind: MButtonKind.danger,
                           onPressed: _saving ? null : () => _delete(rule),
                         ),
@@ -762,7 +769,7 @@ class _DayGrid extends StatelessWidget {
                 padding: const EdgeInsets.all(2),
                 child: _Chip(
                   label: '$day',
-                  semanticLabel: 'Ayın $day. günü',
+                  semanticLabel: context.l10n.ruleDayOfMonthSemantic(day),
                   selected: day == selected,
                   onTap: () => onSelect(day),
                 ),

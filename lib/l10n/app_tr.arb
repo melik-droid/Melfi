@@ -1,8 +1,2031 @@
 {
   "@@locale": "tr",
   "languageLabel": "Dil",
-  "@languageLabel": {"description": "Settings: the row that picks the interface language."},
+  "@languageLabel": {
+    "description": "Settings: the row that picks the interface language."
+  },
   "languageDevice": "Cihaz dili",
   "languageTurkish": "Türkçe",
-  "languageEnglish": "English"
+  "languageEnglish": "English",
+  "monthLong": "{month, select, 1{Ocak} 2{Şubat} 3{Mart} 4{Nisan} 5{Mayıs} 6{Haziran} 7{Temmuz} 8{Ağustos} 9{Eylül} 10{Ekim} 11{Kasım} 12{Aralık} other{}}",
+  "@monthLong": {
+    "description": "Month name; month is 1 to 12.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthShort": "{month, select, 1{Oca} 2{Şub} 3{Mar} 4{Nis} 5{May} 6{Haz} 7{Tem} 8{Ağu} 9{Eyl} 10{Eki} 11{Kas} 12{Ara} other{}}",
+  "@monthShort": {
+    "description": "Month abbreviation; month is 1 to 12.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDay": "{day} {month}",
+  "@dateDay": {
+    "description": "A date without the year: 5 Kasım.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDayYear": "{day} {month} {year}",
+  "@dateDayYear": {
+    "description": "A full date: 5 Kasım 2026.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "monthYear": "{month} {year}",
+  "@monthYear": {
+    "description": "A month with its year, as a heading.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Bugün",
+  "yesterday": "Dün",
+  "tomorrow": "Yarın",
+  "dayGroupToday": "Bugün · {date}",
+  "@dayGroupToday": {
+    "description": "Heading of the day group for today.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayGroupYesterday": "Dün · {date}",
+  "@dayGroupYesterday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "distanceToday": "bugün",
+  "distanceTomorrow": "yarın",
+  "distanceAhead": "{days} gün sonra",
+  "@distanceAhead": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceBehind": "{days} gün önce",
+  "@distanceBehind": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dueChipLate": "Gecikti",
+  "dueChipDays": "{days} gün",
+  "@dueChipDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "weekdayName": "{weekday, select, 1{Pazartesi} 2{Salı} 3{Çarşamba} 4{Perşembe} 5{Cuma} 6{Cumartesi} 7{Pazar} other{}}",
+  "@weekdayName": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleWeekly": "Her hafta {weekday}",
+  "@scheduleWeekly": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleMonthly": "Her ayın {day}",
+  "@scheduleMonthly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleMonthlyLast": "Her ayın son günü",
+  "scheduleQuarterly": "3 ayda bir, ayın {day}",
+  "@scheduleQuarterly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleQuarterlyLast": "3 ayda bir, ayın son günü",
+  "scheduleYearly": "Her yıl {day} {month}",
+  "@scheduleYearly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleYearlyEnd": "Her yıl {month} sonu",
+  "@scheduleYearlyEnd": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleEveryDays": "{count} günde bir",
+  "@scheduleEveryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleEveryWeeks": "{count} haftada bir",
+  "@scheduleEveryWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleEveryMonths": "{count} ayda bir",
+  "@scheduleEveryMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickProblemInstallmentsNeedCard": "Taksit yalnız kartta",
+  "quickProblemInstallmentCount": "Taksit 1–{max} arası olmalı",
+  "@quickProblemInstallmentCount": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "quickProblemAmountBelowCount": "Tutar taksit sayısından küçük",
+  "compareTo": "{target} göre",
+  "@compareTo": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "actionDelete": "Sil",
+  "actionEdit": "Düzenle",
+  "actionSave": "Kaydet",
+  "actionClose": "Kapat",
+  "actionBack": "Geri",
+  "actionUndo": "Geri al",
+  "saveFailed": "Kaydedilemedi.",
+  "labelCategory": "Kategori",
+  "labelNote": "Not",
+  "labelAmount": "Tutar",
+  "labelPayment": "Ödeme",
+  "labelDate": "Tarih",
+  "labelAccount": "Hesap",
+  "labelType": "Tür",
+  "labelRemaining": "Kalan",
+  "labelFrom": "Nereden",
+  "labelTo": "Nereye",
+  "kindExpense": "Gider",
+  "kindIncome": "Gelir",
+  "kindTransfer": "Aktarım",
+  "kindCardPayment": "Kart ödemesi",
+  "kindDebtPayment": "Borç ödemesi",
+  "previousYear": "Önceki yıl",
+  "nextYear": "Sonraki yıl",
+  "previousMonth": "Önceki ay",
+  "nextMonth": "Sonraki ay",
+  "weekdayInitial": "{weekday, select, 1{Pt} 2{Sa} 3{Ça} 4{Pe} 5{Cu} 6{Ct} 7{Pz} other{}}",
+  "@weekdayInitial": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "keypadDelete": "Sil",
+  "keypadNew": "Yeni",
+  "pickDate": "Tarih seç",
+  "installmentOne": "Tek",
+  "installmentOther": "Diğer",
+  "installmentLabel": "Taksit",
+  "installmentCountLabel": "Taksit sayısı",
+  "installmentFewer": "Bir taksit az",
+  "installmentMore": "Bir taksit fazla",
+  "installmentCount": "{count} taksit",
+  "@installmentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entryAddTitle": "Hareket ekle",
+  "entryEditTitle": "Hareketi düzenle",
+  "entrySinglePayment": "Tek çekim",
+  "entryFirstInstallment": "{count} taksit · ilk taksit {cut} ekstresinde",
+  "@entryFirstInstallment": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "entryInstallmentPlan": "{count} × {each} · ilk taksit {cut} ekstresinde",
+  "@entryInstallmentPlan": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "each": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "entryChangeSaved": "Değişiklik kaydedildi",
+  "entryEnterAmount": "Tutar gir",
+  "entrySaveHidden": "Kaydet · ₺***",
+  "entrySaveAmount": "Kaydet · {amount}",
+  "@entrySaveAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "entryNoteHint": "Not: migros, kahve…",
+  "entryMakeRecurring": "Tekrarlayan yap",
+  "entryGuessedFromNote": "Nottan seçildi",
+  "entryPaidWith": "Neyle ödedin?",
+  "entryReceivedIn": "Nereye geldi?",
+  "entryAppliesToAll": "Değişiklik alışverişin {count} taksidine birden uygulanır.",
+  "@entryAppliesToAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entryFirstInstallmentNote": "İlk taksit {month} ekstresine yansıyacak",
+  "@entryFirstInstallmentNote": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "entrySavedExpense": "Gider kaydedildi · {amount}",
+  "@entrySavedExpense": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "entrySavedIncome": "Gelir kaydedildi · {amount}",
+  "@entrySavedIncome": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOver": "{title} eklendi · {category} bütçesi {amount} aştı",
+  "@budgetOver": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLeft": "{title} eklendi · {category} bütçesinde {amount} kaldı",
+  "@budgetLeft": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatLoan": "Kredi taksiti",
+  "repeatRecurring": "Tekrarlayan",
+  "repeatOnce": "Tek seferlik",
+  "detailTitle": "Ayrıntı",
+  "detailStatement": "Ekstre",
+  "detailPurchase": "Alışveriş",
+  "detailInstallments": "Taksitli",
+  "detailFromTo": "Nereden → nereye",
+  "detailTotal": "Toplam {amount}",
+  "@detailTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "detailDeleteAll": "Bu alışverişin {count} taksidinin hepsi silinir.",
+  "@detailDeleteAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDebtGone": "Bu ödemenin borcu kaldırılmış, bu yüzden düzenlenemez.",
+  "detailArchived": "Bu kaydın hesabı ya da kartı arşivde, bu yüzden düzenlenemez.",
+  "detailDeleteAllButton": "Hepsini sil",
+  "detailLastInstallment": "Son taksit.",
+  "detailInstallmentsLeft": "Kalan {count} taksit. Her ay kendiliğinden yazılır.",
+  "@detailInstallmentsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailInstallmentNo": "Taksit {no}/{count}",
+  "@detailInstallmentNo": {
+    "placeholders": {
+      "no": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveAwaiting": "Onay bekliyor",
+  "moveAwaitingIn": "Onay bekliyor · {name}",
+  "@moveAwaitingIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveInstallmentMeta": "Taksit {part} · {cut} ekstresi · {name}",
+  "@moveInstallmentMeta": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monthPickerTitle": "Ay seç",
+  "yearLabel": "Yıl",
+  "yearIncome": "Yıl geliri",
+  "yearExpense": "Yıl gideri",
+  "yearEmpty": "Bu yılda kayıt yok.",
+  "backToThisMonth": "Bu aya dön",
+  "monthSemantics": "{month}, gider {amount}",
+  "@monthSemantics": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tableDescription": "Açıklama",
+  "transferTitle": "Aktar",
+  "transferEditTitle": "Aktarımı düzenle",
+  "transferDone": "{amount} aktarıldı",
+  "@transferDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "navHome": "Özet",
+  "navMoves": "Hareketler",
+  "navWallet": "Cüzdan",
+  "navBudget": "Bütçe",
+  "navRecurring": "Tekrarlayanlar",
+  "navSettings": "Ayarlar",
+  "tabPaymentWarning": "{label}, ödeme uyarısı",
+  "@tabPaymentWarning": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "appName": "Melfi",
+  "shortcutsLabel": "Kısayollar",
+  "shortcutsTitle": "Klavye kısayolları",
+  "shortcutAddExpense": "Gider ekle",
+  "shortcutCommands": "Komutlar",
+  "showAmounts": "Tutarları göster",
+  "hideAmounts": "Tutarları gizle",
+  "searchCommands": "Komut ara",
+  "addExpense": "Gider ekle",
+  "addIncome": "Gelir ekle",
+  "commandPalette": "Komut paleti",
+  "commandGoTo": "{page} sayfasına git",
+  "@commandGoTo": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "commandLightTheme": "Açık temaya geç",
+  "commandDarkTheme": "Koyu temaya geç",
+  "commandGoAndDo": "Git ve yap",
+  "commandNoMatch": "Eşleşen komut yok.",
+  "quickAddHint": "örn. 450 migros maximum 3 taksit dün",
+  "quickAddEmpty": "Tutarı ve ne aldığını yaz.",
+  "quickAddKeys": "Enter ile ekle · Esc kapat",
+  "quickAddDetailed": "Ayrıntılı",
+  "quickAddAdd": "Ekle",
+  "homeMonthPick": "Ay seç, {title}",
+  "@homeMonthPick": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homePastMonth": "Geçmiş bir aya bakıyorsun",
+  "homeCardSemantics": "{name} kartı",
+  "@homeCardSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDebtSemantics": "borç {amount}",
+  "@homeDebtSemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDocumentHint": "Belge oluştur, bir yapay zekâ ile tartış",
+  "homeLeftThisMonth": "Bu ay kalan",
+  "homeLeftOfMonth": "{month} kalanı",
+  "@homeLeftOfMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLoadFailed": "Özet açılamadı.",
+  "homeRecapTitle": "{month} özeti",
+  "@homeRecapTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "tileAccounts": "Hesaplarda",
+  "tileAccountsTotal": "Hesaplarda {total}",
+  "@tileAccountsTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tileBudget": "Bütçe",
+  "tileBudgetEmpty": "Harcamalara sınır koy, burada görünsün.",
+  "tileBudgetSet": "Bütçe koy",
+  "tileBudgetOk": "Hepsi yolunda",
+  "tileBudgetOver": "{count} bütçe aşıldı",
+  "@tileBudgetOver": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tileCards": "Kartlar",
+  "tileDebt": "Borç {amount}",
+  "@tileDebt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tileCardsEmpty": "Kartlarını ekle, borcu ve son ödemeyi burada gör.",
+  "tileAddCard": "Kart ekle",
+  "tileEnterPayment": "Ödeme gir",
+  "tileEnterStatement": "Ekstreyi gir",
+  "tilePay": "Öde",
+  "tileLimitShare": "Limitin %{share}",
+  "@tileLimitShare": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "tileStatementCut": "Hesap kesim",
+  "tileStatement": "Ekstre",
+  "tileDue": "Son ödeme",
+  "tileToday": "Bugün",
+  "tileRecent": "Son hareketler",
+  "tileAll": "Tümü",
+  "tileTodayEmpty": "Bugün kayıt yok.",
+  "tileMonthEmpty": "Bu ayda kayıt yok.",
+  "tileNext": "Sıradaki",
+  "tileWhere": "Nereye gitti",
+  "tileRecap": "Ay özeti",
+  "tileNoExpense": "Bu ay gider yok.",
+  "chartThisMonth": "Bu ay {amount}",
+  "@chartThisMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chartDifference": "fark {amount}",
+  "@chartDifference": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chartPickDay": "Gün seç",
+  "monthIncoming": "Gelen",
+  "monthOutgoing": "Giden",
+  "chartDailySpending": "Günlük harcama",
+  "chartCumulativeNet": "Birikimli net",
+  "chartLabel": "Grafik",
+  "chartDaily": "Günlük",
+  "chartCumulative": "Birikimli",
+  "chartCompareNote": "Geçen ayın aynı günüyle kıyaslanır, ayın tamamıyla değil.",
+  "thisMonth": "Bu ay",
+  "scopeLabel": "Arama kapsamı",
+  "scopeAllTime": "Tüm zamanlar",
+  "filterLabel": "Filtre",
+  "filterAll": "Tümü",
+  "filterRecurring": "Tekrarlayan",
+  "movesTitle": "Hareketler",
+  "movesAdd": "Hareket ekle",
+  "movesNoMatch": "Eşleşen hareket yok.",
+  "movesClearSearch": "Aramayı temizle",
+  "movesShowAll": "Tümünü göster",
+  "movesNoExpense": "Bu ayda gider yok.",
+  "movesNoRecurring": "Bu ayda tekrarlayan kayıt yok.",
+  "movesNoIncome": "Bu ayda gelir yok.",
+  "movesNoRecords": "Bu ayda kayıt yok.",
+  "movesSearch": "Hareket ara",
+  "movesSearchHint": "migros, yemek, maximum…",
+  "netLabel": "Net",
+  "dueNoteStatementPaid": "Ekstrenin tamamı ödendi",
+  "dueNotePaymentEntered": "Bu dönem için ödeme girildi",
+  "dueNoteLate": "Son ödeme geçti",
+  "dueNoteNoDebt": "Borç yok",
+  "dueNoteSoon": "Son ödeme yaklaşıyor",
+  "dueTitleAsk": "{name} ekstresi kesildi",
+  "@dueTitleAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTitleLate": "{name} son ödemesi geçti",
+  "@dueTitleLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTitleSoon": "{name} son ödemesi {distance}",
+  "@dueTitleSoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSubAsk": "{cut} kesimi · son ödeme {due}",
+  "@dueSubAsk": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSubRemaining": "{due} · ekstreden {amount} kaldı",
+  "@dueSubRemaining": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSubDebt": "{due} · borç {amount}",
+  "@dueSubDebt": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueEnterAmount": "Tutarı gir",
+  "dueStatementMissing": "{cut} ekstresinin tutarı girilmedi",
+  "@dueStatementMissing": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "dueStatementLine": "{cut} ekstresi · {amount}",
+  "@dueStatementLine": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueLeft": "{amount} kaldı",
+  "@dueLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "duePaid": "Ödenen {amount}",
+  "@duePaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dueFixAmount": "Tutarı düzelt",
+  "payCardTitle": "Kart ödemesi",
+  "payDebtTitle": "Borç ödemesi",
+  "payEditTitle": "Ödemeyi düzenle",
+  "payOverpaid": "fazla ödeme {amount}",
+  "@payOverpaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payDebt": "borç {amount}",
+  "@payDebt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payPresetStatement": "Ekstre kalanı",
+  "payPresetAll": "Tüm borç",
+  "payWillOverpay": "Fazla ödeme olacak",
+  "payRemainingAfter": "Kalan borç şu olacak",
+  "payStatementAfter": "Ekstreden kalacak",
+  "payPersonLeft": "{name} · kalan {amount}",
+  "@payPersonLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payPresetFull": "Tamamı",
+  "payTooMuch": "Kalandan fazla olamaz.",
+  "paySaved": "{amount} ödeme kaydedildi",
+  "@paySaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payFrom": "Nereden ödedin?",
+  "payAccountAfter": "{name} hesabında kalacak",
+  "@payAccountAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payDone": "Ödedim",
+  "statementTitle": "Ekstre tutarı",
+  "statementSaved": "{name} ekstresi kaydedildi",
+  "@statementSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statementLine": "{name} · {cut} kesimli ekstrede yazan tutar",
+  "@statementLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "statementAllDebt": "Borcun tamamı",
+  "statementPaidAfter": "Bu kesimden sonra ödenen",
+  "statementToPay": "Ödenecek kalan",
+  "statementSave": "Ekstreyi kaydet",
+  "dueDistanceAndDate": "{date} · {distance}",
+  "@dueDistanceAndDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "cardColorName": "{index, select, 0{Siyah} 1{Kobalt} 2{Gümüş} 3{Orman} 4{Mürdüm} 5{Kum} 6{Bordo} 7{Gül} 8{Grafit} 9{Altın} 10{Kırmızı} 11{Mavi} 12{Lacivert} 13{Açık mavi} 14{Yeşil} 15{Açık yeşil} 16{Sarı} 17{Turuncu} 18{Erik} 19{Mor} 20{Turkuaz} other{}}",
+  "@cardColorName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPatternName": "{index, select, 0{Yaylar} 1{Çaprazlar} 2{Dalgalar} 3{Noktalar} 4{Çizgiler} 5{Kareler} 6{Kıvrımlar} 7{Halkalar} 8{Zikzak} 9{Düz} other{}}",
+  "@cardPatternName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "errorAmountExample": "Tutarı {example} gibi yaz.",
+  "@errorAmountExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "cashName": "Nakit",
+  "accountTitle": "Hesap",
+  "accountArchived": "{name} arşivlendi",
+  "@accountArchived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOverdraftUse": "Ek hesap: {used} kullanımda, {left} kaldı",
+  "@accountOverdraftUse": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOverdraftOver": "Ek hesap limiti {amount} aşıldı",
+  "@accountOverdraftOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accountFixBalance": "Bakiyeyi düzelt",
+  "accountEdit": "Hesabı düzenle",
+  "accountArchive": "Hesabı arşivle",
+  "accountNew": "Yeni hesap",
+  "accountNoMoves": "Bu ay bu hesaptan hareket yok.",
+  "errorAccountName": "Hesap adını yaz.",
+  "errorNegativeLimit": "Limit eksi olamaz.",
+  "accountAdded": "Hesap eklendi",
+  "accountUpdated": "Hesap güncellendi",
+  "accountBalanceFixed": "{name} bakiyesi düzeltildi",
+  "@accountBalanceFixed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNameLabel": "Hesap adı",
+  "accountBankLabel": "Banka ve hesap türü",
+  "accountBankHint": "Örneğin Garanti BBVA vadesiz",
+  "accountBalanceNow": "{name} hesabında şu an ne var? (₺)",
+  "@accountBalanceNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountBalanceLabel": "Güncel bakiye (₺)",
+  "accountOverdraftLabel": "Ek hesap limiti, isteğe bağlı (₺)",
+  "accountOverdraftNone": "Ek hesap yok",
+  "accountNoteCreate": "Bu bakiye şu ana kadarki her şeyi kapsar. Eski tarihli kayıtlar onu değiştirmez.",
+  "accountNoteEdit": "Bakiye için “Bakiyeyi düzelt”i kullan.",
+  "accountNoteBalance": "Yazdığın tutar şu anki bakiye olur. Eski kayıtlar listede kalır.",
+  "accountAddButton": "Hesabı ekle",
+  "accountOverdraftSub": "Ek hesaptan {used} · limit {limit}",
+  "@accountOverdraftSub": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "accountTotalBalance": "Toplam bakiye",
+  "cardNew": "Yeni kart",
+  "cardEdit": "Kartı düzenle",
+  "errorBank": "Banka adını yaz.",
+  "errorCardName": "Kart adını yaz.",
+  "errorLast4": "Son 4 haneyi rakamla yaz ya da boş bırak.",
+  "errorLimit": "Limiti yaz.",
+  "errorDays": "Kesim ve son ödeme gününü seç.",
+  "cardAdded": "Kart cüzdana eklendi",
+  "cardUpdated": "{name} güncellendi",
+  "@cardUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardNameLabel": "Kart adı",
+  "cardBankLabel": "Banka",
+  "cardOverpaid": "fazla ödeme",
+  "cardDebtWord": "borç",
+  "cardLimitLine": "Limit {amount}",
+  "@cardLimitLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDaysLine": "Kesim {cut} · Son ödeme {due}",
+  "@cardDaysLine": {
+    "placeholders": {
+      "cut": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPick": "Seç",
+  "cardDayOfMonth": "Ayın {day}. günü",
+  "@cardDayOfMonth": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cardColorLabel": "Kart rengi",
+  "cardPatternLabel": "Kart deseni",
+  "cardLast4Label": "Son 4 hane",
+  "cardOptional": "İsteğe bağlı",
+  "cardLimitLabel": "Limit (₺)",
+  "cardDebtLabel": "Güncel borç (₺)",
+  "cardDebtNote": "Kalan taksitler dahil toplam borç.",
+  "cardCutDay": "Hesap kesim günü",
+  "cardDueDay": "Son ödeme günü",
+  "cardAddButton": "Kartı ekle",
+  "cardFixDebt": "Borcu düzelt",
+  "cardDebtFixed": "{name} borcu düzeltildi",
+  "@cardDebtFixed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtNow": "{name} kartında şu an ne kadar borç var? (₺)",
+  "@cardDebtNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebtFixNote": "Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.",
+  "cardDefaultSuffix": "{bank} · Varsayılan",
+  "@cardDefaultSuffix": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "cardSemantics": "{name} kartı",
+  "@cardSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardMovedTo": "{name} {position}. sırada",
+  "@cardMovedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "cardMoveUp": "Yukarı taşı",
+  "cardMoveDown": "Aşağı taşı",
+  "cardOverLimit": "Limit aşımı {amount}",
+  "@cardOverLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardLeft": "Kalan {amount}",
+  "@cardLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDueText": "Son ödeme {date}",
+  "@cardDueText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardOrderChanged": "Sıra değişti",
+  "cardOrderManual": "Sıra elle ayarlandı",
+  "cardsEmpty": "Henüz kart eklemedin.",
+  "cardsTotalDebt": "Toplam borç",
+  "cardsLeftLimit": "Kalan limit",
+  "cardsTapForDetail": "Ayrıntı için bir karta dokun",
+  "cardLimitOver": "Limit aşımı",
+  "cardOverpaidSummary": "{amount} fazla ödeme",
+  "@cardOverpaidSummary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardFullSummary": "{amount} dolu",
+  "@cardFullSummary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardEnterPayment": "Ödeme gir",
+  "cardAddSpending": "Harcama ekle",
+  "cardOngoing": "Süren taksitler",
+  "cardFromThis": "Bu karttan",
+  "cardNoMoves": "Bu ay bu karttan hareket yok.",
+  "cardArchive": "Kartı arşivle",
+  "cardFirstStatement": "İlk taksit {date} ekstresine yansıyacak",
+  "@cardFirstStatement": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardInstallmentProgress": "{shown}/{count} · kalan {left} taksit, {amount}",
+  "@cardInstallmentProgress": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "perMonth": " / ay",
+  "orderTitle": "Kart sırası",
+  "orderSort": "Sıralama",
+  "orderManual": "Elle",
+  "orderByDebt": "Borca göre",
+  "orderByLimit": "Limite göre",
+  "orderNote": "Tutup sürükleyerek sırala. Yıldız, gider eklerken seçili gelen kartı belirler.",
+  "orderReset": "Eklenme sırasına dön",
+  "orderDefaultPayment": "Varsayılan ödeme",
+  "orderDebtSemantics": "{amount} borç",
+  "@orderDebtSemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "orderMakeDefault": "{name} kartını varsayılan yap",
+  "@orderMakeDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderMoveHandle": "{name} kartını taşı, ok tuşlarıyla da taşınır",
+  "@orderMoveHandle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderDefaultNote": "Gider eklerken bu seçili gelir.",
+  "walletAllCards": "Tüm kartlar",
+  "walletSort": "Sırala",
+  "walletAddAccount": "Hesap ekle",
+  "walletAddDebt": "Borç ekle",
+  "walletPartLabel": "Cüzdan bölümü",
+  "walletAccounts": "Hesaplar",
+  "walletDebts": "Borçlar",
+  "walletLoadFailed": "Cüzdan açılamadı.",
+  "settingNotSaved": "Ayar kaydedilemedi.",
+  "docQSaving1": "En çok nerede tasarruf edebilirim? Tutar vererek somut öneriler sun.",
+  "docQSaving2": "Önceki aya göre dikkat çeken değişimleri açıkla.",
+  "docQSaving3": "Gelecek ay için 3 küçük hedef öner.",
+  "docQBudget1": "Gelecek ay için kategori kategori bütçe öner ve gerekçesini yaz.",
+  "docQBudget2": "Hangi bütçelerim gerçekçi değil?",
+  "docQDebt1": "Kart ve kredi borçlarımı hangi sırayla, ayda ne kadarla kapatmalıyım?",
+  "docQDebt2": "Bu planın bütçeme etkisini göster. Varsayımlarını açıkça yaz.",
+  "docQOverview": "Ayımı 5 maddede özetle.",
+  "docFileName": "melfi-{year}-{month}.md",
+  "@docFileName": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "docAccountAlias": "Hesap",
+  "docCardAlias": "Kart",
+  "docLoanAlias": "Kredi",
+  "docTitle": "# Melfi · {month} özeti",
+  "@docTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "docIntro": "Kişisel gelir-gider kayıtlarım. Tutarlar Türk lirası.",
+  "docAsOf": " Veriler {date} itibarıyla.",
+  "@docAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docRules": "Kart ve borç ödemeleri ile hesaplar arası aktarımlar gider sayılmaz. Taksit, yansıdığı ekstrenin ayında giderdir.",
+  "docGeneral": "Genel",
+  "docThisMonth": "Bu ay",
+  "docPreviousMonth": "Önceki ay",
+  "docDifference": "Fark",
+  "docIncome": "Gelir",
+  "docExpense": "Gider",
+  "docLeft": "Kalan",
+  "docSavingsRate": "Tasarruf oranı",
+  "docByCategory": "Kategorilere göre gider",
+  "docCategory": "Kategori",
+  "docAmount": "Tutar",
+  "docShare": "Pay",
+  "docBudget": "Bütçe",
+  "docExceeded": " (aşıldı)",
+  "docLargest": "En büyük 5 gider",
+  "docNoRecords": "Kayıt yok.",
+  "docRecurringTitle": "Tekrarlayan gelir ve giderler{asOf}",
+  "@docRecurringTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docName": "Ad",
+  "docType": "Tür",
+  "docFrequency": "Sıklık",
+  "docVariable": " (değişken)",
+  "docAccountsTitle": "Hesaplar ve bakiyeler{asOf}",
+  "@docAccountsTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docAccount": "Hesap",
+  "docBalance": "Bakiye",
+  "docOverdraftLimit": "Ek hesap limiti",
+  "docCardsTitle": "Kartlar{asOf}",
+  "@docCardsTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docCard": "Kart",
+  "docDebt": "Borç",
+  "docLimit": "Limit",
+  "docLimitLeft": "Kalan limit",
+  "docLastStatement": "Son ekstre",
+  "docStatementLeft": "Ekstreden kalan",
+  "docCutDay": "Hesap kesim",
+  "docDueDay": "Son ödeme",
+  "docDebtsTitle": "Krediler ve borçlar{asOf}",
+  "@docDebtsTitle": {
+    "placeholders": {
+      "asOf": {
+        "type": "String"
+      }
+    }
+  },
+  "docMonthlyInstallment": "Aylık taksit",
+  "docInstallmentsLeft": "Kalan taksit",
+  "docPersonalDebt": "Şahsi borç",
+  "docLastMonths": "Son aylar",
+  "docMonth": "Ay",
+  "docRecordsTitle": "Bu ayın hareketleri",
+  "docDay": "Gün",
+  "docDescription": "Açıklama",
+  "docPayment": "Ödeme",
+  "docInstallmentPart": " (taksit {no}/{count})",
+  "@docInstallmentPart": {
+    "placeholders": {
+      "no": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docAsks": "Senden istediğim",
+  "docNote": "Ek notum: {note}",
+  "@docNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "docAskFirst": "Eksik bilgi varsa tahmin yürütme, önce bana sor.",
+  "docAsOfToday": " (güncel, {date})",
+  "@docAsOfToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docLargestItem": "{no}. {description} ({category}): {amount}",
+  "@docLargestItem": {
+    "placeholders": {
+      "no": {
+        "type": "int"
+      },
+      "description": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryTitle": "Ay sonu özeti",
+  "summaryGoalSaving": "Tasarruf",
+  "summaryGoalBudget": "Bütçe önerisi",
+  "summaryGoalDebt": "Borç planı",
+  "summaryGoalOverview": "Sadece özet",
+  "summaryCopy": "Belgeyi kopyala",
+  "summaryCopied": "Belge kopyalandı",
+  "summaryCopyFailed": "Kopyalanamadı. Metni seçip kopyala.",
+  "summarySaveMd": ".md kaydet",
+  "summarySaved": "Belge kaydedildi",
+  "summaryShare": "Paylaş",
+  "summaryShareFailed": "Paylaşılamadı.",
+  "summaryWhatToAsk": "Ne konuşmak istiyorsun?",
+  "summaryExtra": "Ek sorun ya da notun",
+  "summaryInclude": "Belgeye girsin",
+  "summaryMoveList": "Hareket listesi",
+  "summaryCardsDebts": "Kart ve borç durumu",
+  "summaryAccounts": "Hesaplar ve bakiyeler",
+  "summaryRecurring": "Tekrarlayanlar",
+  "summaryPrivacy": "Gizlilik",
+  "summaryHideShops": "Satıcı adlarını gizle",
+  "summaryHideShopsSub": "Yerine kategori yazılır.",
+  "summaryHideNames": "Kart ve hesap adlarını gizle",
+  "summaryHideNamesSub": "Kart 1, Hesap 1 diye geçer.",
+  "summaryRound": "Tutarları yuvarla",
+  "summaryRoundSub": "En yakın 100 liraya.",
+  "summaryWarning": "Bu belge mali bilgilerini içerir. Gönderdiğin servis bunu saklayabilir.",
+  "summaryPreview": "Önizleme · {name}",
+  "@summaryPreview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryTokens": "≈ {count} token",
+  "@summaryTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryRate": "{sign}%{value}",
+  "@summaryRate": {
+    "placeholders": {
+      "sign": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "summarySaving": "Tasarruf",
+  "pendingTitle": "Onay bekliyor",
+  "pendingPosted": "{name} yazıldı",
+  "@pendingPosted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingSkipped": "{name} atlandı",
+  "@pendingSkipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingSkip": "Atla",
+  "pendingEnterAmount": "Tutar gir",
+  "pendingApprove": "Onayla",
+  "pendingApproveAmount": "Onayla · {amount}",
+  "@pendingApproveAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingTileHead": "Onay bekleyenler",
+  "ruleTagEnded": "Bitti",
+  "ruleTagPaused": "Duraklatıldı",
+  "ruleTagArchived": "Ödeme yolu arşivde",
+  "ruleTagVariable": "Tutar değişken",
+  "ruleTagAsks": "Onay ister",
+  "ruleNew": "Yeni tekrarlayan",
+  "ruleNameRequired": "Bir ad ver.",
+  "ruleSaved": "{name} kaydedildi",
+  "@ruleSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleDeleted": "{name} silindi",
+  "@ruleDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleMonthlyAverage": " · aylık ortalama {amount}",
+  "@ruleMonthlyAverage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleKind": "Tür",
+  "ruleName": "Ad",
+  "ruleNameHint": "Kira, Netflix…",
+  "ruleEstimatedAmount": "Tahmini tutar (₺)",
+  "ruleAmountLabel": "Tutar (₺)",
+  "ruleVariable": "Tutar her seferinde değişiyor",
+  "ruleVariableSub": "Fatura gibi. Gününde tutarı sorar.",
+  "ruleFrequency": "Sıklık",
+  "ruleWeekly": "Haftalık",
+  "ruleMonthly": "Aylık",
+  "ruleQuarterly": "3 ayda bir",
+  "ruleYearly": "Yıllık",
+  "ruleCustom": "Özel",
+  "ruleWhichDay": "Hangi gün",
+  "ruleEvery": "Her",
+  "ruleIntervalLess": "Aralığı azalt",
+  "ruleIntervalMore": "Aralığı artır",
+  "ruleIntervalUnit": "Aralık birimi",
+  "ruleUnitDay": "gün",
+  "ruleUnitWeek": "hafta",
+  "ruleUnitMonth": "ay",
+  "ruleStart": "Başlangıç",
+  "ruleWhichMonth": "Hangi ay",
+  "ruleStartMonth": "Başlangıç ayı",
+  "ruleDayOfMonth": "Ayın günü",
+  "ruleLastDay": "Ayın son günü",
+  "rulePaidWith": "Neyle ödenir",
+  "ruleArrivesIn": "Nereye gelir",
+  "ruleEnd": "Bitiş",
+  "ruleEndNever": "Süresiz",
+  "ruleEndUntil": "Tarihe kadar",
+  "ruleEndCount": "Sayıyla",
+  "ruleTimesLeft": "{count} kez daha",
+  "@ruleTimesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleOneLess": "Bir kez az",
+  "ruleOneMore": "Bir kez fazla",
+  "ruleAutoPost": "Gününde kendiliğinden yaz",
+  "ruleAutoPostOn": "Listeye o gün eklenir.",
+  "ruleAutoPostOff": "Sen onaylayana kadar bekler.",
+  "ruleRemind": "1 gün önce haber ver",
+  "ruleNoNextDate": "Bu ayarlarla sıradaki tarih yok.",
+  "ruleArchivedWarning": "Bu kaydın hesabı ya da kartı arşivde. Yeni bir ödeme yolu seç.",
+  "ruleResume": "Devam ettir",
+  "rulePause": "Duraklat",
+  "ruleDayOfMonthSemantic": "Ayın {day}. günü",
+  "@ruleDayOfMonthSemantic": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePaused": "{name} duraklatıldı",
+  "@rulePaused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleResumed": "{name} devam ediyor",
+  "@ruleResumed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleOn": "{name} açık",
+  "@ruleOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleColNext": "Sıradaki",
+  "ruleColOn": "Açık",
+  "rulesTitle": "Tekrarlayanlar",
+  "rulesPerYear": "yılda {amount}",
+  "@rulesPerYear": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rulesFixedExpense": "Aylık sabit gider",
+  "rulesRegularIncome": "Aylık düzenli gelir",
+  "rulesEmpty": "Henüz tekrarlayan kaydın yok.",
+  "upcomingRecurring": "Tekrarlayan · {payment}",
+  "@upcomingRecurring": {
+    "placeholders": {
+      "payment": {
+        "type": "String"
+      }
+    }
+  },
+  "upcomingHead": "Yaklaşan · {date}",
+  "@upcomingHead": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "upcomingTomorrow": "yarın",
+  "pendingPostedNote": "{note} yazıldı",
+  "@pendingPostedNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLoadFailed": "Bütçe açılamadı.",
+  "budgetTitle": "Bütçe",
+  "budgetIntro": "Sınır koyduğun kategoriler burada görünür. Yandaki listeden bir kategoriye bütçe koy.",
+  "budgetSpent": "Harcanan",
+  "budgetIncludes": "Taksitler ve tekrarlayanlar dahildir.",
+  "budgetNoLimits": "Bütçesiz",
+  "budgetNoLimitsHint": "Harcamalara sınır koy, ilerlemesi burada görünsün.",
+  "budgetSetLimit": "Bütçe koy",
+  "limitTitle": "Bütçe sınırı",
+  "limitAdd": "Sınır ekle",
+  "limitRemoved": "{name} sınırı kaldırıldı",
+  "@limitRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "limitSaved": "{name} sınırı kaydedildi",
+  "@limitSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "limitSpentThisMonth": "{month}: {amount} harcandı",
+  "@limitSpentThisMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitDecrease": "500 azalt",
+  "limitIncrease": "500 artır",
+  "limitMonthly": "aylık sınır",
+  "limitRemove": "Sınırı kaldır",
+  "limitSpentAmount": "{amount} harcandı",
+  "@limitSpentAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtNew": "Yeni borç",
+  "debtKind": "Borç türü",
+  "debtKindLoan": "Kredi",
+  "debtKindPersonal": "Şahsi borç",
+  "debtNameRequired": "Bir ad yaz.",
+  "debtRecordedMin": "Kayıtlı ödemeler {amount}; daha az olamaz.",
+  "@debtRecordedMin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtPaidTooMuch": "Ödenen toplamdan fazla olamaz.",
+  "debtSaved": "{name} kaydedildi",
+  "@debtSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtRemoved": "{name} kaldırıldı",
+  "@debtRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "debtWhoTo": "Kime borçlusun?",
+  "debtTotal": "Toplam borç (₺)",
+  "debtPaidSoFar": "Şimdiye kadar ödenen, isteğe bağlı (₺)",
+  "debtBalanceNote": "Borç alırken para hesabına girdiyse Cüzdan’da “Bakiyeyi düzelt”i kullan.",
+  "debtRemove": "Borcu kaldır",
+  "debtPayments": "Ödemeler",
+  "debtsLoadFailed": "Borçlar açılamadı.",
+  "debtsEmpty": "Takip ettiğin borç yok.",
+  "debtsAdd": "Borç ekle",
+  "debtsLeft": "Kalan borç",
+  "debtsEnterPayment": "Ödeme gir",
+  "debtsPerMonth": "ayda {amount}",
+  "@debtsPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsClosed": "Kapandı",
+  "debtsInstallmentsPaid": "{paid}/{total} taksit ödendi",
+  "@debtsInstallmentsPaid": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "debtsArchived": "Ödeme yolu arşivde",
+  "debtsPersonalTotal": "Şahsi · toplam {amount}",
+  "@debtsPersonalTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsPaidOff": "Ödendi",
+  "debtsAmountPaid": "{amount} ödendi",
+  "@debtsAmountPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanLeft": "Kalan borç {amount}",
+  "@loanLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loanNextInstallment": "{owed} · sıradaki taksit {date}",
+  "@loanNextInstallment": {
+    "placeholders": {
+      "owed": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "loanNameRequired": "Bir ad ver.",
+  "loanTotalRange": "1 ile 360 arasında bir sayı yaz.",
+  "loanPaidRange": "0 ile 360 arasında bir sayı yaz.",
+  "loanWrittenMin": "{count} taksit zaten yazıldı, daha az olamaz.",
+  "@loanWrittenMin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loanPaidBelowTotal": "Ödenen sayı toplamdan küçük olmalı.",
+  "loanPaidAboveTotal": "Ödenen sayı toplamı geçemez.",
+  "loanPickDay": "Ödeme gününü seç.",
+  "loanPickPayment": "Neyle ödendiğini seç.",
+  "loanName": "Ad",
+  "loanNameHint": "İhtiyaç kredisi",
+  "loanBank": "Banka, isteğe bağlı",
+  "loanInstallment": "Aylık taksit (₺)",
+  "loanTotalCount": "Toplam taksit sayısı",
+  "loanPaidCount": "Ödenen taksit sayısı",
+  "loanDay": "Ödeme günü",
+  "loanPaidWith": "Neyle ödenir",
+  "loanTodayCounted": "Bugünkü taksit ödenen sayısında",
+  "loanAutoNote": "Her ay taksit gider olarak kendiliğinden yazılır. Faiz hesaplanmaz.",
+  "loanRemove": "Krediyi kaldır",
+  "loanKeepNote": "Yazılmış taksitler listede kalır.",
+  "budgetLeftText": "{amount} kaldı",
+  "@budgetLeftText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOverText": "{amount} aşıldı",
+  "@budgetOverText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryIconName": "{index, select, 0{Market} 1{Yemek} 2{Ulaşım} 3{Fatura} 4{Giyim} 5{Sağlık} 6{Elektronik} 7{Maaş} 8{Ek iş} 9{Hediye} 10{Diğer} 11{Kira} 12{Abonelik} 13{Eğlence} 14{Kahve} 15{Evcil} 16{Spor} 17{Kitap} 18{Oyun} 19{Yatırım} 20{Faiz} 21{Telefon} 22{Eğitim} 23{Seyahat} other{}}",
+  "@categoryIconName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryColorName": "{index, select, 0{Nötr} 1{Kobalt} 2{Yeşil} 3{Hardal} 4{Turuncu} 5{Pembe} 6{Mor} 7{Camgöbeği} other{}}",
+  "@categoryColorName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesTitle": "Kategoriler",
+  "categoriesKind": "Kategori türü",
+  "categoriesHint": "Not alanına bu kelimelerden birini yazınca kategori kendiliğinden seçilir.",
+  "categoriesNew": "Yeni kategori",
+  "categoriesNoKeywords": "Tanıma kelimesi yok",
+  "categoriesLimitSub": "{limit} sınır · {words}",
+  "@categoriesLimitSub": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryNewIncome": "Yeni gelir kategorisi",
+  "categoryNewExpense": "Yeni gider kategorisi",
+  "categoryNameRequired": "Kategoriye bir ad ver.",
+  "categoryLimitNegative": "Sınır eksi olamaz.",
+  "categoryAdded": "{name} eklendi",
+  "@categoryAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categorySaved": "{name} kaydedildi",
+  "@categorySaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryExists": "Bu adla bir kategori zaten var.",
+  "categoryDeleted": "{name} silindi",
+  "@categoryDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryFallbackNote": "“Diğer” yeniden adlandırılamaz ve silinemez.",
+  "categoryName": "Ad",
+  "categoryNameHint": "Kategori adı",
+  "categoryLimitLabel": "Aylık sınır, isteğe bağlı (₺)",
+  "categoryNoLimit": "Sınır yok",
+  "categoryColor": "Renk",
+  "categoryIcon": "Simge",
+  "categoryKeywords": "Tanıma kelimeleri",
+  "categoryNewKeyword": "Yeni kelime",
+  "categoryKeywordHint": "Örn. carrefour",
+  "categoryKeywordAdd": "Ekle",
+  "categoryDelete": "Kategoriyi sil",
+  "categoryRemoveKeyword": "{keyword} kelimesini kaldır",
+  "@categoryRemoveKeyword": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "csvDate": "Tarih",
+  "csvType": "Tür",
+  "csvAmount": "Tutar",
+  "csvCategory": "Kategori",
+  "csvPayment": "Ödeme",
+  "csvTarget": "Hedef",
+  "csvNote": "Not",
+  "csvInstallment": "Taksit",
+  "backupFileName": "melfi-yedek-{date}.json",
+  "@backupFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "csvFileName": "melfi-hareketler-{date}.csv",
+  "@csvFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dataTitle": "Verilerim",
+  "backupNotBackup": "Bu dosya Melfi yedeği değil.",
+  "backupNewer": "Bu yedek daha yeni bir sürümden.",
+  "backupBroken": "Yedek bozuk; hiçbir şey değişmedi.",
+  "backupRestoreFailed": "Geri yüklenemedi.",
+  "dataCsvSaved": "CSV kaydedildi",
+  "dataBackupSaved": "Yedek kaydedildi",
+  "dataRestored": "Yedek geri yüklendi",
+  "dataWiped": "Tüm veriler silindi",
+  "dataWipeFailed": "Silinemedi.",
+  "dataExportCsv": "CSV olarak dışa aktar",
+  "dataBackup": "Yedek indir",
+  "dataRestore": "Yedekten geri yükle",
+  "dataRestoreNote": "{date} tarihli yedek · {count} hareket. Şimdiki veriler bununla değişir.",
+  "@dataRestoreNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataRestoreButton": "Geri yükle",
+  "dataTapAgain": "Silmek için tekrar dokun",
+  "dataWipe": "Tüm verileri sil",
+  "dataWipeNote": "Önce yedek indir. Geri al yalnız birkaç saniye durur.",
+  "percentValue": "%{value}",
+  "@percentValue": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceTitle": "Görünüm",
+  "themeLabel": "Tema",
+  "themeLight": "Açık",
+  "themeDark": "Koyu",
+  "themeSystem": "Sistem",
+  "showKurus": "Kuruşları göster",
+  "hideAmountsSub": "Rakamlar *** görünür.",
+  "livelyIntro": "Canlı açılış",
+  "livelyIntroSub": "Sayfalar açılırken karolar sırayla gelir.",
+  "hapticsLabel": "Dokunsal geri bildirim",
+  "hapticsSub": "Tuşlara basınca hafif titreşim.",
+  "budgetSettingsWhen": "Ne zaman uyarsın",
+  "budgetWarnThreshold": "Uyarı eşiği",
+  "budgetEditLimits": "Kategori sınırlarını düzenle",
+  "cardWarningsTitle": "Kart uyarıları",
+  "cardWarningsAsk": "Son ödemeye kaç gün kala uyarılsın?",
+  "cardWarningsOff": "Kapalı",
+  "cardWarningsDays": "{count} gün",
+  "@cardWarningsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardWarningsNote": "Geciken ödeme her zaman gösterilir.",
+  "generalTitle": "Genel",
+  "generalDefaultPayment": "Varsayılan ödeme",
+  "generalOpenAdd": "Açılışta gider ekranı",
+  "generalOpenAddSub": "Uygulamayı açınca tuş takımı hazır gelir.",
+  "settingsTitle": "Ayarlar",
+  "settingsGroupApp": "Uygulama",
+  "settingsGroupRecords": "Kayıtlar",
+  "settingsGroupWallet": "Cüzdan",
+  "settingsGroupData": "Veri",
+  "settingsNoticesOff": "Kapalı",
+  "settingsOrder": "Kart sırası ve varsayılan",
+  "settingsSummary": "Ay sonu özeti",
+  "noticesTitle": "Bildirimler",
+  "noticesOpenSettings": "İzni telefonun ayarlarından açabilirsin.",
+  "noticesDenied": "Telefon bildirimlere izin vermiyor.",
+  "noticesAllow": "İzin ver",
+  "noticesStatement": "Ekstre",
+  "noticesStatementAsk": "Kesim gününde tutarı sor",
+  "noticesDue": "Kart son ödemesi",
+  "noticesDueWarn": "Yaklaşınca uyar",
+  "noticesDueNote": "Kaç gün kala uyarılacağı Kart uyarıları’nda.",
+  "noticesEvening": "Akşam hatırlatması",
+  "noticesEveningRemind": "Hatırlat",
+  "noticesEveningSub": "Yalnızca o gün hiç kayıt girmediysen.",
+  "noticesEveningHour": "Hatırlatma saati",
+  "noticesOther": "Diğer bildirimler",
+  "noticesWritten": "Tekrarlayan yazıldığında",
+  "noticesBudget": "Bütçe uyarısı",
+  "noticeEveningTitle": "Bugün kayıt yok",
+  "noticeEveningBody": "Harcamanı eklemek birkaç saniye sürer.",
+  "noticeStatementTitle": "{card} ekstresi kesildi",
+  "@noticeStatementTitle": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeStatementBody": "Tutarı gir, kalanı izle.",
+  "noticeDueToday": "{card} son ödeme bugün",
+  "@noticeDueToday": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeDueIn": "{card} son ödeme {days} gün sonra",
+  "@noticeDueIn": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeNoStatement": "Ekstre tutarı girilmedi.",
+  "noticeStatementLeft": "Ekstreden {amount} kaldı.",
+  "@noticeStatementLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRuleToday": "{name} bugün",
+  "@noticeRuleToday": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRulePosts": "{amount} · Açınca yazılır.",
+  "@noticeRulePosts": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeRuleWaits": "Onayını bekliyor.",
+  "noticeRuleTomorrow": "Yarın: {name}",
+  "@noticeRuleTomorrow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeBudgetOver": "{name} sınırı aşıldı",
+  "@noticeBudgetOver": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeBudgetNear": "{name} sınıra yaklaşıyor",
+  "@noticeBudgetNear": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferWillBe": "{name} şu olacak",
+  "@transferWillBe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

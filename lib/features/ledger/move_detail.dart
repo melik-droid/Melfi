@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
-import '../../core/format/dates.dart';
 import '../../data/db/database.dart';
 import '../../design/design.dart';
 import '../debts/debts_model.dart';
@@ -14,13 +13,14 @@ import 'delete_move.dart';
 import 'ledger_model.dart';
 import 'move_mark.dart';
 import 'transfer_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// What kind of income or expense [m] is.
-String _repeatKind(Movement m) => m.loanId != null
-    ? 'Kredi taksiti'
+String _repeatKind(AppLocalizations l10n, Movement m) => m.loanId != null
+    ? l10n.repeatLoan
     : m.ruleId != null
-    ? 'Tekrarlayan'
-    : 'Tek seferlik';
+    ? l10n.repeatRecurring
+    : l10n.repeatOnce;
 
 /// A movement's details: amount, metadata, installment progress, edit and
 /// delete.
@@ -29,7 +29,7 @@ String _repeatKind(Movement m) => m.loanId != null
 /// one more press removes the whole purchase.
 SheetPage moveDetailPage(String movementId, {bool confirmDelete = false}) =>
     SheetPage(
-      title: 'Ayrıntı',
+      titleOf: (l10n) => l10n.detailTitle,
       placement: SheetPlacement.panel,
       builder: (_) => _MoveDetail(movementId, confirmDelete),
     );
@@ -87,7 +87,7 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
 
     final prefs = ref.watch(prefsProvider);
     final c = context.colors;
-    final view = moveView(move, lookup);
+    final view = moveView(context.l10n, move, lookup);
     final purchase = view.purchase;
     final isInstallment = move.purchaseId != null;
 
@@ -101,32 +101,35 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
 
     final rows = <(String, String)>[
       if (isInstallment) ...[
-        ('Kategori', view.category?.name ?? '—'),
-        ('Ekstre', longDate(move.date)),
-        ('Alışveriş', purchase != null ? longDate(purchase.purchaseDate) : '—'),
-        ('Ödeme', name(move.cardId)),
-        ('Tür', 'Taksitli'),
+        (context.l10n.labelCategory, view.category?.name ?? '—'),
+        (context.l10n.detailStatement, context.l10n.longDate(move.date)),
+        (
+          context.l10n.detailPurchase,
+          purchase != null ? context.l10n.longDate(purchase.purchaseDate) : '—',
+        ),
+        (context.l10n.labelPayment, name(move.cardId)),
+        (context.l10n.labelType, context.l10n.detailInstallments),
       ] else if (move.kind == 'expense') ...[
-        ('Kategori', view.category?.name ?? '—'),
-        ('Tarih', longDate(move.date)),
-        ('Ödeme', name(move.cardId ?? move.accountId)),
-        ('Tür', _repeatKind(move)),
+        (context.l10n.labelCategory, view.category?.name ?? '—'),
+        (context.l10n.labelDate, context.l10n.longDate(move.date)),
+        (context.l10n.labelPayment, name(move.cardId ?? move.accountId)),
+        (context.l10n.labelType, _repeatKind(context.l10n, move)),
       ] else if (move.kind == 'income') ...[
-        ('Kategori', view.category?.name ?? '—'),
-        ('Tarih', longDate(move.date)),
-        ('Hesap', name(move.accountId)),
-        ('Tür', _repeatKind(move)),
+        (context.l10n.labelCategory, view.category?.name ?? '—'),
+        (context.l10n.labelDate, context.l10n.longDate(move.date)),
+        (context.l10n.labelAccount, name(move.accountId)),
+        (context.l10n.labelType, _repeatKind(context.l10n, move)),
       ] else if (move.kind == 'transfer') ...[
         (
-          'Nereden → nereye',
+          context.l10n.detailFromTo,
           '${name(move.accountId)} → ${name(move.toAccountId)}',
         ),
-        ('Tarih', longDate(move.date)),
-        ('Tür', 'Aktarım'),
+        (context.l10n.labelDate, context.l10n.longDate(move.date)),
+        (context.l10n.labelType, context.l10n.kindTransfer),
       ] else ...[
-        ('Nereden → nereye', view.meta),
-        ('Tarih', longDate(move.date)),
-        ('Tür', view.title),
+        (context.l10n.detailFromTo, view.meta),
+        (context.l10n.labelDate, context.l10n.longDate(move.date)),
+        (context.l10n.labelType, view.title),
       ],
     ];
 
@@ -209,22 +212,21 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
           _InstallmentPanel(
             no: move.installmentNo ?? 1,
             count: purchase.installmentCount,
-            totalText: 'Toplam ${prefs.money(purchase.totalKurus)}',
+            totalText: context.l10n.detailTotal(
+              prefs.money(purchase.totalKurus),
+            ),
           ),
         ],
         if (_confirmDelete && isInstallment && purchase != null) ...[
           const SizedBox(height: 14),
-          FormNote(
-            'Bu alışverişin ${purchase.installmentCount} taksidinin hepsi silinir.',
-          ),
+          FormNote(context.l10n.detailDeleteAll(purchase.installmentCount)),
         ],
         if (editable && (archived || debtGone)) ...[
           const SizedBox(height: 14),
           FormNote(
             debtGone
-                ? 'Bu ödemenin borcu kaldırılmış, bu yüzden düzenlenemez.'
-                : 'Bu kaydın hesabı ya da kartı arşivde, '
-                      'bu yüzden düzenlenemez.',
+                ? context.l10n.detailDebtGone
+                : context.l10n.detailArchived,
           ),
         ],
         SizedBox(height: _confirmDelete ? 12 : 16),
@@ -235,7 +237,7 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: MButton(
-                    label: 'Düzenle',
+                    label: context.l10n.actionEdit,
                     kind: MButtonKind.outline,
                     onPressed: _deleting ? null : () => _edit(context, view),
                   ),
@@ -247,7 +249,9 @@ class _MoveDetailState extends ConsumerState<_MoveDetail> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: MButton(
-                  label: _confirmDelete ? 'Hepsini sil' : 'Sil',
+                  label: _confirmDelete
+                      ? context.l10n.detailDeleteAllButton
+                      : context.l10n.actionDelete,
                   kind: MButtonKind.danger,
                   onPressed: _deleting ? null : () => _remove(context, view),
                 ),
@@ -319,8 +323,8 @@ class _InstallmentPanel extends StatelessWidget {
     final c = context.colors;
     final remaining = count - no;
     final note = remaining <= 0
-        ? 'Son taksit.'
-        : 'Kalan $remaining taksit. Her ay kendiliğinden yazılır.';
+        ? context.l10n.detailLastInstallment
+        : context.l10n.detailInstallmentsLeft(remaining);
 
     return MCard(
       padding: const EdgeInsets.all(14),
@@ -334,7 +338,7 @@ class _InstallmentPanel extends StatelessWidget {
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
                   child: Text(
-                    'Taksit $no/$count',
+                    context.l10n.detailInstallmentNo(no, count),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: walletText(context, 14, weight: FontWeight.w600),

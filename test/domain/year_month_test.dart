@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/domain/year_month.dart';
 
+import '../support/l10n.dart';
+
 void main() {
   test('the constructor normalises the month', () {
     expect(YearMonth(2026, 13), YearMonth(2027, 1));
@@ -43,6 +45,6 @@ void main() {
   });
 
   test('title', () {
-    expect(YearMonth(2026, 11).title, 'Kasım 2026');
+    expect(YearMonth(2026, 11).title(l10nTr), 'Kasım 2026');
   });
 }

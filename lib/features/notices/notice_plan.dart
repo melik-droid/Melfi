@@ -9,6 +9,7 @@ import '../../domain/recurrence.dart';
 import '../../domain/year_month.dart';
 import '../recurring/recurring_model.dart';
 import '../wallet/wallet_model.dart';
+import '../../l10n/l10n.dart';
 
 /// One notification to be.
 @immutable
@@ -19,6 +20,7 @@ class Notice {
     required this.title,
     required this.body,
     required this.route,
+    this.channel = '',
   });
 
   /// Names what it is about and when, such as `due:<card>:<date>:0`.
@@ -31,6 +33,10 @@ class Notice {
 
   /// Where a tap leads: `add`, `card:<id>`, `budget` or `home`.
   final String route;
+
+  /// The name of the channel it goes to, in the language of the app: the
+  /// phone lists it in its notification settings.
+  final String channel;
 
   /// A 31-bit number that is the same for [key] on every run (FNV-1a), so a
   /// scheduled notice can be replaced.
@@ -46,6 +52,16 @@ class Notice {
   String toString() => 'Notice($key at $at: $title / $body)';
 }
 
+/// The channel a notice goes to, by what it is about: the user can mute each
+/// in the phone's settings.
+String noticeChannel(AppLocalizations l10n, String key) =>
+    switch (key.split(':').first) {
+      'evening' => l10n.noticesEvening,
+      'statement' || 'due' => l10n.cardWarningsTitle,
+      'budget' => l10n.noticesBudget,
+      _ => l10n.rulesTitle,
+    };
+
 /// How far ahead notices are scheduled, in days.
 const _horizonDays = 35;
 const _eveningDays = 14;
@@ -60,6 +76,7 @@ String _day(DateTime d) =>
 /// Everything to schedule from [now] on, soonest first and at most [limit].
 /// [written] counts the records each rule has written.
 List<Notice> planNotices({
+  required AppLocalizations l10n,
   required DateTime now,
   required AppPrefs prefs,
   required Wallet wallet,
@@ -86,7 +103,16 @@ List<Notice> planNotices({
   }) {
     final at = DateTime(day.year, day.month, day.day, hour);
     if (!at.isAfter(now) || day.isAfter(until)) return;
-    out.add(Notice(key: key, at: at, title: title, body: body, route: route));
+    out.add(
+      Notice(
+        key: key,
+        at: at,
+        title: title,
+        body: body,
+        route: route,
+        channel: noticeChannel(l10n, key),
+      ),
+    );
   }
 
   final choice = prefs.notices;
@@ -103,8 +129,8 @@ List<Notice> planNotices({
       add(
         'evening:${_day(day)}',
         day,
-        'Bugün kayıt yok',
-        'Harcamanı eklemek birkaç saniye sürer.',
+        l10n.noticeEveningTitle,
+        l10n.noticeEveningBody,
         'add',
         hour: choice.eveningHour,
       );
@@ -129,8 +155,8 @@ List<Notice> planNotices({
         add(
           'statement:${card.id}:${_day(cut)}',
           cut,
-          '${card.name} ekstresi kesildi',
-          'Tutarı gir, kalanı izle.',
+          l10n.noticeStatementTitle(card.name),
+          l10n.noticeStatementBody,
           route,
         );
       }
@@ -146,21 +172,21 @@ List<Notice> planNotices({
           'due:${card.id}:${_day(due)}:$before',
           day,
           before == 0
-              ? '${card.name} son ödeme bugün'
-              : '${card.name} son ödeme $before gün sonra',
+              ? l10n.noticeDueToday(card.name)
+              : l10n.noticeDueIn(card.name, before),
           body,
           route,
         );
       }
     }
 
-    const unknown = 'Ekstre tutarı girilmedi.';
+    final unknown = l10n.noticeNoStatement;
     final left = v.due.remainingKurus;
     if (left == null ? owes : left > 0) {
       payment(
         v.due.cut,
         v.due.due,
-        left == null ? unknown : 'Ekstreden ${prefs.money(left)} kaldı.',
+        left == null ? unknown : l10n.noticeStatementLeft(prefs.money(left)),
       );
     }
     if (owes) {
@@ -184,10 +210,10 @@ List<Notice> planNotices({
         add(
           'written:${rule.id}:${_day(date)}',
           date,
-          '${rule.name} bugün',
+          l10n.noticeRuleToday(rule.name),
           rule.autoPost && !rule.isVariable
-              ? '$amount · Açınca yazılır.'
-              : 'Onayını bekliyor.',
+              ? l10n.noticeRulePosts(amount)
+              : l10n.noticeRuleWaits,
           'home',
         );
       }
@@ -195,7 +221,7 @@ List<Notice> planNotices({
         add(
           'remind:${rule.id}:${_day(date)}',
           later(-1, date),
-          'Yarın: ${rule.name}',
+          l10n.noticeRuleTomorrow(rule.name),
           amount,
           'home',
         );
@@ -216,6 +242,7 @@ String budgetKeyPrefix(YearMonth month) =>
 
 /// Budget notices not in [sent] yet, one per category, month and level.
 List<Notice> budgetNotices(
+  AppLocalizations l10n,
   Budget budget,
   YearMonth month,
   Set<String> sent,
@@ -231,12 +258,13 @@ List<Notice> budgetNotices(
           Notice(
             key: key,
             title: line.state == BudgetState.over
-                ? '${line.category.name} sınırı aşıldı'
-                : '${line.category.name} sınıra yaklaşıyor',
+                ? l10n.noticeBudgetOver(line.category.name)
+                : l10n.noticeBudgetNear(line.category.name),
             body:
                 '${prefs.money(line.spentKurus)} / '
                 '${prefs.money(line.limitKurus)}',
             route: 'budget',
+            channel: noticeChannel(l10n, key),
           ),
   ];
 }

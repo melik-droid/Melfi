@@ -10,8 +10,10 @@ import '../wallet/wallet_model.dart';
 import 'setting_row.dart';
 
 /// What a new record is paid with, and where the app starts.
-SheetPage generalPage() =>
-    SheetPage(title: 'Genel', builder: (_) => const _General());
+SheetPage generalPage() => SheetPage(
+  titleOf: (l10n) => l10n.generalTitle,
+  builder: (_) => const _General(),
+);
 
 class _General extends ConsumerWidget {
   const _General();
@@ -50,15 +52,15 @@ class _General extends ConsumerWidget {
   ) {
     return SettingCard([
       SettingRow(
-        label: 'Varsayılan ödeme',
+        label: context.l10n.generalDefaultPayment,
         value: wallet == null
             ? null
-            : paymentName(wallet, wallet.defaultPayment),
+            : paymentName(context.l10n, wallet, wallet.defaultPayment),
         onTap: () => SheetController.of(context).push(defaultPaymentPage()),
       ),
       MSwitchRow(
-        label: 'Açılışta gider ekranı',
-        sub: 'Uygulamayı açınca tuş takımı hazır gelir.',
+        label: context.l10n.generalOpenAdd,
+        sub: context.l10n.generalOpenAddSub,
         value: open,
         onChanged: ref.read(prefsProvider.notifier).setOpenAddOnLaunch,
       ),

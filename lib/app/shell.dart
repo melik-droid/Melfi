@@ -7,15 +7,16 @@ import '../features/tab_reselect.dart';
 import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_view.dart';
 import 'web_shell.dart';
+import '../l10n/l10n.dart';
 
 /// The widest the phone layout gets.
 const double _maxWidth = 560;
 
-const List<(String, IconData)> _tabs = [
-  ('Özet', Lu.house),
-  ('Hareketler', Lu.arrowLeftRight),
-  ('Cüzdan', Lu.wallet),
-  ('Bütçe', Lu.chartPie),
+final List<(String Function(AppLocalizations), IconData)> _tabs = [
+  ((l10n) => l10n.navHome, Lu.house),
+  ((l10n) => l10n.navMoves, Lu.arrowLeftRight),
+  ((l10n) => l10n.navWallet, Lu.wallet),
+  ((l10n) => l10n.navBudget, Lu.chartPie),
 ];
 
 const int _home = tabHome;
@@ -95,7 +96,7 @@ class _BottomBar extends ConsumerWidget {
                   for (final (index, (label, icon)) in _tabs.indexed)
                     Expanded(
                       child: _Tab(
-                        label: label,
+                        label: label(context.l10n),
                         icon: icon,
                         selected: index == shell.currentIndex,
                         dot: index == _walletTab && urgent,
@@ -186,7 +187,9 @@ class _Tab extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     label,
-                    semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
+                    semanticsLabel: dot
+                        ? context.l10n.tabPaymentWarning(label)
+                        : null,
                     maxLines: 1,
                     style: Theme.of(context).textTheme.labelSmall!.copyWith(
                       fontSize: 11,

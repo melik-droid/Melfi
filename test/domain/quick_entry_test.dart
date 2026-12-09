@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/domain/quick_entry.dart';
 
+import '../support/l10n.dart';
+
 const maximum = QuickPayee(key: 'max', name: 'Maximum', isCard: true);
 const gold = QuickPayee(key: 'gold', name: 'Maximum Gold', isCard: true);
 const bank = QuickPayee(key: 'is', name: 'İş Bankası', isCard: false);
@@ -140,7 +142,7 @@ void main() {
 
   group('quickProblem', () {
     String? problem(String text, QuickPayee payee) =>
-        quickProblem(parseQuickEntry(text, payees)!, payee);
+        quickProblem(l10nTr, parseQuickEntry(text, payees)!, payee);
 
     test('installments need a card', () {
       expect(problem('600 tv 3 taksit', cash), 'Taksit yalnız kartta');
@@ -162,6 +164,35 @@ void main() {
     test('a plain entry is fine anywhere', () {
       expect(problem('450 migros', cash), isNull);
       expect(problem('450 migros 1 taksit', cash), isNull);
+    });
+  });
+
+  group('English words', () {
+    test('installments, with the capital I Turkish lowercasing would bend', () {
+      expect(read('450 groceries 3 installments'), (
+        45000,
+        'Groceries',
+        null,
+        3,
+      ));
+      expect(read('450 Groceries 3 Installments'), (
+        45000,
+        'Groceries',
+        null,
+        3,
+      ));
+      expect(read('450 groceries 1 installment'), (
+        45000,
+        'Groceries',
+        null,
+        1,
+      ));
+    });
+
+    test('yesterday and today', () {
+      expect(parseQuickEntry('450 groceries yesterday', payees)!.daysAgo, 1);
+      expect(parseQuickEntry('450 groceries today', payees)!.daysAgo, 0);
+      expect(parseQuickEntry('450 groceries Yesterday', payees)!.daysAgo, 1);
     });
   });
 }

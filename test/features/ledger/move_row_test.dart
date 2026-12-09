@@ -10,6 +10,7 @@ import 'package:melfi/features/ledger/move_table.dart';
 
 import '../../support/host.dart';
 import '../../support/ledger.dart';
+import '../../support/l10n.dart';
 
 void main() {
   final lookup = LedgerLookup(
@@ -38,7 +39,7 @@ void main() {
   }
 
   group('inner', () {
-    final view = moveView(mv('m1', amount: 500, note: 'A'), lookup);
+    final view = moveView(l10nTr, mv('m1', amount: 500, note: 'A'), lookup);
 
     testWidgets('an inner list sits on an InnerCard', (t) async {
       await pump(
@@ -60,6 +61,7 @@ void main() {
 
   testWidgets('amount sits at the right edge with short text', (t) async {
     final view = moveView(
+      l10nTr,
       mv(
         'm1',
         kind: 'transfer',
@@ -82,6 +84,7 @@ void main() {
     (t) async {
       final long = 'Çok uzun bir harcama açıklaması '.padRight(60, 'x');
       final view = moveView(
+        l10nTr,
         mv(
           'm1',
           amount: 999999999,
@@ -105,16 +108,26 @@ void main() {
     t,
   ) async {
     final views = [
-      moveView(mv('e', note: 'Taksi', category: 'ulasim', card: 'max'), lookup),
       moveView(
+        l10nTr,
+        mv('e', note: 'Taksi', category: 'ulasim', card: 'max'),
+        lookup,
+      ),
+      moveView(
+        l10nTr,
         mv('t', kind: 'transfer', account: cashAccountId, toAccount: 'is'),
         lookup,
       ),
       moveView(
+        l10nTr,
         mv('c', kind: 'card_payment', account: 'is', card: 'max'),
         lookup,
       ),
-      moveView(mv('d', kind: 'debt_payment', account: 'is', debt: 'x'), lookup),
+      moveView(
+        l10nTr,
+        mv('d', kind: 'debt_payment', account: 'is', debt: 'x'),
+        lookup,
+      ),
     ];
     await pump(t, MoveList([for (final v in views) MoveRow(view: v)]));
 
@@ -136,6 +149,7 @@ void main() {
 
   testWidgets('hidden amounts', (t) async {
     final view = moveView(
+      l10nTr,
       mv('m1', amount: 45000, note: 'Migros', category: 'market', card: 'max'),
       lookup,
     );
@@ -153,6 +167,7 @@ void main() {
 
   testWidgets('colours by tone', (t) async {
     final income = moveView(
+      l10nTr,
       mv(
         'm1',
         kind: 'income',
@@ -163,10 +178,12 @@ void main() {
       lookup,
     );
     final expense = moveView(
+      l10nTr,
       mv('m2', amount: 45000, note: 'Migros', category: 'market', card: 'max'),
       lookup,
     );
     final transfer = moveView(
+      l10nTr,
       mv(
         'm3',
         kind: 'transfer',
@@ -215,6 +232,7 @@ void main() {
     final handle = t.ensureSemantics();
     try {
       final view = moveView(
+        l10nTr,
         mv(
           'm1',
           amount: 45000,

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../debts/loan_form.dart';
 import '../ledger/ledger_model.dart';
@@ -11,6 +10,7 @@ import '../ledger/move_mark.dart';
 import '../tile_parts.dart';
 import '../wallet/wallet_ui.dart';
 import 'recurring_model.dart';
+import '../../l10n/l10n.dart';
 
 String _signed(AppPrefs prefs, int kurus) =>
     prefs.money(kurus, plusSign: kurus > 0);
@@ -72,7 +72,7 @@ class UpcomingGroup extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Tekrarlayan · ${v.payment}',
+                        context.l10n.upcomingRecurring(v.payment),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: walletText(context, 12, color: c.muted),
@@ -114,9 +114,11 @@ class UpcomingGroup extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TileHead(
-            'Yaklaşan · ${shortDate(day, today: today)}',
+            context.l10n.upcomingHead(
+              context.l10n.shortDate(day, today: today),
+            ),
             trailing: _isTomorrow(day, today)
-                ? Text('yarın', style: muted)
+                ? Text(context.l10n.upcomingTomorrow, style: muted)
                 : null,
           ),
           const SizedBox(height: 8),

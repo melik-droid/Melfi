@@ -14,6 +14,7 @@ import 'package:melfi/data/repos/statements_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 
 import '../support/db.dart';
+import '../support/l10n.dart';
 
 void main() {
   late AppDatabase db;
@@ -127,7 +128,7 @@ void main() {
       expect(value, isNotEmpty, reason: key);
       expect(tables[key], hasLength(value.length), reason: key);
     }
-    expect(backupFileName(now), 'melfi-yedek-2026-12-01.json');
+    expect(backupFileName(l10nTr, now), 'melfi-yedek-2026-12-01.json');
   });
 
   test('parse tells the day and the records', () async {

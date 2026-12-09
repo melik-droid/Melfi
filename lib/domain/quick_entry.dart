@@ -3,6 +3,7 @@ library;
 
 import '../core/format/money.dart';
 import '../core/format/text.dart';
+import '../l10n/l10n.dart';
 import 'installments.dart';
 
 /// A card or account that can be named in the line.
@@ -54,11 +55,16 @@ class QuickEntry {
   final List<QuickToken> tokens;
 }
 
-// "3 taksit", also with a common suffix or a mark after it.
-final _installments = RegExp(r'(?<!\S)(\d+)\s*taksit(?:li|le)?[.,;:!]?(?!\S)');
+// "3 taksit" or "3 installments", also with a common suffix or a mark after
+// it. Both languages work whatever the app's language is. The text is
+// lowercased the Turkish way, which turns I into ı, so the English word takes
+// either.
+final _installments = RegExp(
+  r'(?<!\S)(\d+)\s*(?:taksit(?:li|le)?|[iı]nstallments?)[.,;:!]?(?!\S)',
+);
 final _spaces = RegExp(r'\s+');
-// "dün" or "bugün" as a word of its own.
-final _day = RegExp(r'(?<!\S)(dün|bugün)(?!\S)');
+// "dün" or "bugün", or "yesterday" or "today", as a word of its own.
+final _day = RegExp(r'(?<!\S)(dün|bugün|yesterday|today)(?!\S)');
 final _word = RegExp(r'\S+');
 
 /// The movement in [text], or null when it has no amount above zero.
@@ -98,7 +104,7 @@ QuickEntry? parseQuickEntry(String text, List<QuickPayee> payees) {
 
   var daysAgo = 0;
   if (_day.firstMatch(trLower(rest)) case final match?) {
-    daysAgo = match[1] == 'dün' ? 1 : 0;
+    daysAgo = match[1] == 'dün' || match[1] == 'yesterday' ? 1 : 0;
     tokens.add(QuickToken(QuickTokenKind.day, match.start, match.end));
     cut(match.start, match.end);
   }
@@ -133,13 +139,19 @@ String _capitalised(String text) {
 }
 
 /// Why [entry] cannot be saved with [payee], or null.
-String? quickProblem(QuickEntry entry, QuickPayee payee) {
-  if (entry.installments > 1 && !payee.isCard) return 'Taksit yalnız kartta';
+String? quickProblem(
+  AppLocalizations l10n,
+  QuickEntry entry,
+  QuickPayee payee,
+) {
+  if (entry.installments > 1 && !payee.isCard) {
+    return l10n.quickProblemInstallmentsNeedCard;
+  }
   if (entry.installments < 1 || entry.installments > maxInstallments) {
-    return 'Taksit 1–$maxInstallments arası olmalı';
+    return l10n.quickProblemInstallmentCount(maxInstallments);
   }
   if (entry.amountKurus < entry.installments) {
-    return 'Tutar taksit sayısından küçük';
+    return l10n.quickProblemAmountBelowCount;
   }
   return null;
 }

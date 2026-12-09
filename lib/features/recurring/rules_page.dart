@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../../domain/ledger.dart';
 import '../../domain/recurrence.dart';
@@ -15,10 +14,13 @@ import 'pending_tile.dart';
 import 'recurring_model.dart';
 import 'rule_form.dart';
 import 'rule_table.dart';
+import '../../l10n/l10n.dart';
 
 /// Every recurring rule, with what they add up to.
-SheetPage rulesPage() =>
-    SheetPage(title: 'Tekrarlayanlar', builder: (_) => const RulesBody());
+SheetPage rulesPage() => SheetPage(
+  titleOf: (l10n) => l10n.rulesTitle,
+  builder: (_) => const RulesBody(),
+);
 
 /// Which part of Tekrarlayanlar a [RulesBody] draws: on the web's two panes
 /// the rules sit in the main area, the figures and the waiting records in
@@ -73,7 +75,7 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
     final waiting = [...?ref.watch(pendingProvider).value]..sort(compareMoves);
     final pending = [
       if (lookup != null)
-        for (final m in waiting) moveView(m, lookup),
+        for (final m in waiting) moveView(context.l10n, m, lookup),
     ];
     if (pending.isNotEmpty) _pendingSlot = true;
     final gap = Gaps.tile(context);
@@ -102,7 +104,7 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
           ),
           const SizedBox(height: 2),
           Text(
-            'yılda ${prefs.money(total(kind, yearlyKurus))}',
+            context.l10n.rulesPerYear(prefs.money(total(kind, yearlyKurus))),
             style: walletText(context, 12, color: c.muted),
           ),
         ],
@@ -116,9 +118,9 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (views.isNotEmpty) ...[
-            figure('Aylık sabit gider', 'expense', 1),
+            figure(context.l10n.rulesFixedExpense, 'expense', 1),
             SizedBox(height: gap),
-            figure('Aylık düzenli gelir', 'income', 2),
+            figure(context.l10n.rulesRegularIncome, 'income', 2),
             if (_pendingSlot) SizedBox(height: gap),
           ],
           // The pending tile carries no space under it here: nothing follows.
@@ -141,18 +143,18 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Text(
-                'Henüz tekrarlayan kaydın yok.',
+                context.l10n.rulesEmpty,
                 textAlign: TextAlign.center,
                 style: walletText(context, 14, color: c.muted),
               ),
             )
           else ...[
             MSegmented<String?>(
-              semanticLabel: 'Filtre',
-              segments: const [
-                MSegment(null, 'Tümü'),
-                MSegment('expense', 'Gider'),
-                MSegment('income', 'Gelir'),
+              semanticLabel: context.l10n.filterLabel,
+              segments: [
+                MSegment(null, context.l10n.filterAll),
+                MSegment('expense', context.l10n.kindExpense),
+                MSegment('income', context.l10n.kindIncome),
               ],
               value: _kind,
               onChanged: (value) => setState(() => _kind = value),
@@ -194,7 +196,7 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
           ],
           const SizedBox(height: 12),
           MButton(
-            label: 'Yeni tekrarlayan',
+            label: context.l10n.ruleNew,
             kind: MButtonKind.outline,
             icon: Lu.plus,
             onPressed: () => sheet.push(ruleFormPage()),
@@ -211,8 +213,8 @@ class _RulesBodyState extends ConsumerState<RulesBody> {
         if (_pendingSlot) PendingTile(order: 0, views: pending, gap: gap),
         if (views.isNotEmpty) ...[
           TilePair(
-            start: figure('Aylık sabit gider', 'expense', 1),
-            end: figure('Aylık düzenli gelir', 'income', 2),
+            start: figure(context.l10n.rulesFixedExpense, 'expense', 1),
+            end: figure(context.l10n.rulesRegularIncome, 'income', 2),
           ),
           SizedBox(height: gap),
         ],
@@ -239,8 +241,9 @@ class _RuleRow extends StatelessWidget {
     final c = context.colors;
     final rule = view.rule;
     final next = view.next;
-    final sub = '${describeSchedule(Schedule.of(rule))} · ${view.payment}';
-    final tag = view.tag;
+    final sub =
+        '${describeSchedule(context.l10n, Schedule.of(rule))} · ${view.payment}';
+    final tag = view.tag(context.l10n);
 
     return MergeSemantics(
       child: Pressable(
@@ -269,7 +272,7 @@ class _RuleRow extends StatelessWidget {
                           ),
                           if (next != null)
                             Text(
-                              _capitals(monthShort(next.month)),
+                              _capitals(context.l10n.monthAbbr(next.month)),
                               style: walletText(context, 10, color: c.muted),
                             ),
                         ],

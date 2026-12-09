@@ -15,6 +15,7 @@ import '../tile_parts.dart';
 import '../wallet/wallet_ui.dart';
 import 'budget_model.dart';
 import 'limit_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// Bütçe: the month's spending against the category limits.
 class BudgetScreen extends ConsumerWidget {
@@ -84,11 +85,11 @@ class BudgetScreen extends ConsumerWidget {
         ],
       ];
       final error = budget == null && value.hasError
-          ? const Tile(
+          ? Tile(
               kind: TileKind.tray,
               order: 0,
               padding: EdgeInsets.all(12),
-              child: EmptyState(message: 'Bütçe açılamadı.'),
+              child: EmptyState(message: context.l10n.budgetLoadFailed),
             )
           : null;
 
@@ -136,10 +137,10 @@ class BudgetScreen extends ConsumerWidget {
         children: [
           // The web layout's top bar has the title and the month.
           if (!wide) ...[
-            const ScreenTitle('Bütçe'),
+            ScreenTitle(context.l10n.budgetTitle),
             const SizedBox(height: 8),
             MonthSwitcher(
-              title: viewed.title,
+              title: viewed.title(context.l10n),
               onPrev: viewed > first
                   ? () => ref.read(selectedMonthProvider.notifier).step(-1)
                   : null,
@@ -168,8 +169,7 @@ class _BudgetIntro extends StatelessWidget {
     key: const Key('budgetIntro'),
     order: 0,
     child: Text(
-      'Sınır koyduğun kategoriler burada görünür. Yandaki listeden bir '
-      'kategoriye bütçe koy.',
+      context.l10n.budgetIntro,
       style: walletText(context, 15, color: context.colors.muted),
     ),
   );
@@ -191,7 +191,10 @@ class _TotalTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Harcanan', style: walletText(context, 13, color: c.muted)),
+          Text(
+            context.l10n.budgetSpent,
+            style: walletText(context, 13, color: c.muted),
+          ),
           // Large amounts shrink rather than lose digits.
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -226,7 +229,7 @@ class _TotalTile extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Taksitler ve tekrarlayanlar dahildir.',
+            context.l10n.budgetIncludes,
             style: walletText(context, 12, color: c.muted),
           ),
         ],
@@ -324,7 +327,7 @@ class BudgetCategoryTile extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              budgetLeftText(prefs, line.leftKurus),
+              budgetLeftText(context.l10n, prefs, line.leftKurus),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: walletText(context, 12, color: ink),
@@ -367,11 +370,11 @@ class _Unbudgeted extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const TileHead('Bütçesiz'),
+          TileHead(context.l10n.budgetNoLimits),
           if (noLimits) ...[
             const SizedBox(height: 6),
             Text(
-              'Harcamalara sınır koy, ilerlemesi burada görünsün.',
+              context.l10n.budgetNoLimitsHint,
               style: walletText(context, 13, color: c.text),
             ),
           ],
@@ -416,7 +419,7 @@ class _Unbudgeted extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         TileLink(
-                          'Bütçe koy',
+                          context.l10n.budgetSetLimit,
                           key: Key('setLimit-${cat.id}'),
                           onTap: () => onSet(cat.id),
                         ),

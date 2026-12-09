@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../../domain/card_due.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'payment_sheet.dart';
 import 'statement_sheet.dart';
+import '../../l10n/l10n.dart';
 
 /// The text colour of a due date: red once late, amber while it warns.
 Color dueColor(MelfiColors c, CardDue due) => due.status == DueStatus.late
@@ -29,38 +29,43 @@ Color dueFill(MelfiColors c, CardDue due, Color otherwise) =>
     : otherwise;
 
 /// The line under a card's dates.
-String dueNote(CardDue due) => switch (due.status) {
+String dueNote(AppLocalizations l10n, CardDue due) => switch (due.status) {
   DueStatus.paid =>
     due.statementKurus != null
-        ? 'Ekstrenin tamamı ödendi'
-        : 'Bu dönem için ödeme girildi',
-  DueStatus.late => 'Son ödeme geçti',
-  DueStatus.none => 'Borç yok',
-  _ => due.warns ? 'Son ödeme yaklaşıyor' : '',
+        ? l10n.dueNoteStatementPaid
+        : l10n.dueNotePaymentEntered,
+  DueStatus.late => l10n.dueNoteLate,
+  DueStatus.none => l10n.dueNoteNoDebt,
+  _ => due.warns ? l10n.dueNoteSoon : '',
 };
 
 /// The headline of a card's reminder, as the strip and Özet's label say it.
-String dueTitle(CardView v, DateTime today) {
+String dueTitle(AppLocalizations l10n, CardView v, DateTime today) {
   final due = v.due;
   final name = v.card.name;
   return switch (due.status) {
-    DueStatus.ask => '$name ekstresi kesildi',
-    DueStatus.late => '$name son ödemesi geçti',
-    _ => '$name son ödemesi ${dayDistance(due.due, today)}',
+    DueStatus.ask => l10n.dueTitleAsk(name),
+    DueStatus.late => l10n.dueTitleLate(name),
+    _ => l10n.dueTitleSoon(name, l10n.dayDistance(due.due, today)),
   };
 }
 
 /// The line under [dueTitle]: the dates, and what is left to pay.
-String dueSub(CardView v, AppPrefs prefs, DateTime today) {
+String dueSub(
+  AppLocalizations l10n,
+  CardView v,
+  AppPrefs prefs,
+  DateTime today,
+) {
   final due = v.due;
-  final payBy = shortDate(due.due, today: today);
+  final payBy = l10n.shortDate(due.due, today: today);
   final remaining = due.remainingKurus;
   if (due.status == DueStatus.ask) {
-    return '${shortDate(due.cut, today: today)} kesimi · son ödeme $payBy';
+    return l10n.dueSubAsk(l10n.shortDate(due.cut, today: today), payBy);
   }
   return remaining != null
-      ? '$payBy · ekstreden ${prefs.money(remaining)} kaldı'
-      : '$payBy · borç ${prefs.money(v.debtKurus)}';
+      ? l10n.dueSubRemaining(payBy, prefs.money(remaining))
+      : l10n.dueSubDebt(payBy, prefs.money(v.debtKurus));
 }
 
 /// The amber label a warning card carries on its face.
@@ -158,8 +163,8 @@ class DueStrip extends ConsumerWidget {
     final card = view.card;
     final ask = due.status == DueStatus.ask;
     final late = due.status == DueStatus.late;
-    final title = dueTitle(view, today);
-    final sub = dueSub(view, prefs, today);
+    final title = dueTitle(context.l10n, view, today);
+    final sub = dueSub(context.l10n, view, prefs, today);
 
     return Container(
       key: Key('dueStrip-${card.id}'),
@@ -217,7 +222,9 @@ class DueStrip extends ConsumerWidget {
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.34),
               child: _SmallButton(
-                label: ask ? 'Tutarı gir' : 'Ödeme gir',
+                label: ask
+                    ? context.l10n.dueEnterAmount
+                    : context.l10n.tileEnterPayment,
                 onTap: () => ask
                     ? openStatement(context, card.id)
                     : openCardPayment(context, card.id),
@@ -244,7 +251,7 @@ class StatementBlock extends ConsumerWidget {
     final c = context.colors;
     final due = view.due;
     final amount = due.statementKurus;
-    final cut = shortDate(due.cut, today: today);
+    final cut = context.l10n.shortDate(due.cut, today: today);
 
     if (amount == null) {
       if (due.status == DueStatus.none || due.status == DueStatus.untracked) {
@@ -261,7 +268,7 @@ class StatementBlock extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '$cut ekstresinin tutarı girilmedi',
+                      context.l10n.dueStatementMissing(cut),
                       style: walletText(context, 13),
                     ),
                   ),
@@ -269,7 +276,7 @@ class StatementBlock extends ConsumerWidget {
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
                     child: _SmallButton(
-                      label: 'Tutarı gir',
+                      label: context.l10n.dueEnterAmount,
                       filled: true,
                       onTap: () => openStatement(context, view.card.id),
                     ),
@@ -299,11 +306,11 @@ class StatementBlock extends ConsumerWidget {
                 children: [
                   _Ends(
                     start: Text(
-                      '$cut ekstresi · ${prefs.money(amount)}',
+                      context.l10n.dueStatementLine(cut, prefs.money(amount)),
                       style: muted,
                     ),
                     end: Text(
-                      '${prefs.money(due.remainingKurus!)} kaldı',
+                      context.l10n.dueLeft(prefs.money(due.remainingKurus!)),
                       maxLines: 1,
                       style: walletText(context, 15, weight: FontWeight.w600),
                     ),
@@ -316,9 +323,12 @@ class StatementBlock extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   _Ends(
-                    start: Text('Ödenen ${prefs.money(paid)}', style: muted),
+                    start: Text(
+                      context.l10n.duePaid(prefs.money(paid)),
+                      style: muted,
+                    ),
                     end: Text(
-                      'Tutarı düzelt',
+                      context.l10n.dueFixAmount,
                       maxLines: 1,
                       style: walletText(
                         context,

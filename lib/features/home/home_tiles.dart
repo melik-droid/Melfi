@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../data/db/database.dart';
 import '../../design/design.dart';
 import '../../domain/budget.dart';
@@ -25,6 +24,7 @@ import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import '../tile_parts.dart';
 import 'home_parts.dart';
+import '../../l10n/l10n.dart';
 
 /// A whole tile that opens one place.
 Widget _pressableTile({
@@ -76,7 +76,7 @@ class AccountsTile extends StatelessWidget {
       half: half,
       onTap: onOpen,
       semanticLabel: [
-        'Hesaplarda $totalText',
+        context.l10n.tileAccountsTotal(totalText),
         for (final a in wallet.accounts)
           '${a.account.name} ${prefs.money(a.balanceKurus)}',
       ].join(', '),
@@ -87,7 +87,7 @@ class AccountsTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const TileHead('Hesaplarda'),
+            TileHead(context.l10n.tileAccounts),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -196,14 +196,14 @@ class BudgetTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const TileHead('Bütçe'),
+            TileHead(context.l10n.tileBudget),
             const SizedBox(height: 8),
             Text(
-              'Harcamalara sınır koy, burada görünsün.',
+              context.l10n.tileBudgetEmpty,
               style: walletText(context, 13, color: c.muted),
             ),
             const SizedBox(height: 12),
-            TileButton('Bütçe koy', onTap: onOpen),
+            TileButton(context.l10n.tileBudgetSet, onTap: onOpen),
           ],
         ),
       );
@@ -230,7 +230,7 @@ class BudgetTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const TileHead('Bütçe'),
+            TileHead(context.l10n.tileBudget),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,7 +256,7 @@ class BudgetTile extends StatelessWidget {
                         ),
                         if (large)
                           Text(
-                            budgetLeftText(prefs, l.leftKurus),
+                            budgetLeftText(context.l10n, prefs, l.leftKurus),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
@@ -274,7 +274,9 @@ class BudgetTile extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              overs == 0 ? 'Hepsi yolunda' : '$overs bütçe aşıldı',
+              overs == 0
+                  ? context.l10n.tileBudgetOk
+                  : context.l10n.tileBudgetOver(overs),
               textAlign: large ? TextAlign.start : TextAlign.center,
               style: walletText(
                 context,
@@ -376,16 +378,16 @@ class _CardsTileState extends State<CardsTile> {
         children: [
           pad(
             TileHead(
-              'Kartlar',
+              context.l10n.tileCards,
               trailing: cards.isEmpty
                   ? null
                   : widget.onAll != null
                   ? TileLink(
-                      'Borç ${prefs.money(wallet.totalDebt)}',
+                      context.l10n.tileDebt(prefs.money(wallet.totalDebt)),
                       onTap: widget.onAll!,
                     )
                   : Text(
-                      'Borç ${prefs.money(wallet.totalDebt)}',
+                      context.l10n.tileDebt(prefs.money(wallet.totalDebt)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: walletText(context, 13, weight: FontWeight.w600),
@@ -395,11 +397,14 @@ class _CardsTileState extends State<CardsTile> {
           const SizedBox(height: 10),
           if (cards.isEmpty) ...[
             Text(
-              'Kartlarını ekle, borcu ve son ödemeyi burada gör.',
+              context.l10n.tileCardsEmpty,
               style: walletText(context, 13, color: c.muted),
             ),
             const SizedBox(height: 12),
-            TileButton('Kart ekle', onTap: () => openNewCard(context)),
+            TileButton(
+              context.l10n.tileAddCard,
+              onTap: () => openNewCard(context),
+            ),
           ] else ...[
             if (widget.stack)
               _stack(context)
@@ -439,7 +444,12 @@ class _CardsTileState extends State<CardsTile> {
             ],
             if (warnings.isEmpty) ...[
               const SizedBox(height: 12),
-              pad(TileButton('Ödeme gir', onTap: () => _pay(context))),
+              pad(
+                TileButton(
+                  context.l10n.tileEnterPayment,
+                  onTap: () => _pay(context),
+                ),
+              ),
             ],
           ],
         ],
@@ -470,12 +480,12 @@ class _CardsTileState extends State<CardsTile> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    dueTitle(v, widget.today),
+                    dueTitle(context.l10n, v, widget.today),
                     style: walletText(context, 13, weight: FontWeight.w600),
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    dueSub(v, widget.prefs, widget.today),
+                    dueSub(context.l10n, v, widget.prefs, widget.today),
                     style: walletText(context, 12, color: c.muted),
                   ),
                 ],
@@ -483,7 +493,9 @@ class _CardsTileState extends State<CardsTile> {
             ),
             const SizedBox(width: 8),
             TileLink(
-              v.due.status == DueStatus.ask ? 'Ekstreyi gir' : 'Öde',
+              v.due.status == DueStatus.ask
+                  ? context.l10n.tileEnterStatement
+                  : context.l10n.tilePay,
               onTap: () => _pay(context, v),
             ),
           ],
@@ -528,9 +540,10 @@ class _CardsTileState extends State<CardsTile> {
                     onTap: isFront
                         ? () => widget.onOpen(v.card.id)
                         : () => setState(() => _front = v.card.id),
-                    semanticLabel: '${v.card.name} kartı',
+                    semanticLabel: context.l10n.homeCardSemantics(v.card.name),
                     child: CardFace(
                       data: faceData(
+                        context.l10n,
                         v,
                         prefs,
                         widget.today,
@@ -558,20 +571,26 @@ class _CardsTileState extends State<CardsTile> {
         MeterBar(share: front.usedShare, color: c.accent),
         const SizedBox(height: 6),
         Text(
-          'Limitin %${numberPossessive(share)}',
+          context.l10n.tileLimitShare(context.l10n.numberWithEnding(share)),
           style: walletText(context, 12, color: c.muted),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            _Fact('Hesap kesim', shortDate(front.nextCut, today: widget.today)),
             _Fact(
-              'Ekstre',
+              context.l10n.tileStatementCut,
+              context.l10n.shortDate(front.nextCut, today: widget.today),
+            ),
+            _Fact(
+              context.l10n.tileStatement,
               front.due.statementKurus == null
                   ? '—'
                   : prefs.money(front.due.statementKurus!),
             ),
-            _Fact('Son ödeme', shortDate(front.due.due, today: widget.today)),
+            _Fact(
+              context.l10n.tileDue,
+              context.l10n.shortDate(front.due.due, today: widget.today),
+            ),
           ],
         ),
       ],
@@ -692,15 +711,17 @@ class TodayTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TileHead(
-            current ? 'Bugün' : 'Son hareketler',
-            trailing: TileLink('Tümü', onTap: onAll),
+            current ? context.l10n.tileToday : context.l10n.tileRecent,
+            trailing: TileLink(context.l10n.tileAll, onTap: onAll),
           ),
           const SizedBox(height: 4),
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                current ? 'Bugün kayıt yok.' : 'Bu ayda kayıt yok.',
+                current
+                    ? context.l10n.tileTodayEmpty
+                    : context.l10n.tileMonthEmpty,
                 style: walletText(context, 13, color: c.muted),
               ),
             )
@@ -756,7 +777,7 @@ class NextTile extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const TileHead('Sıradaki'),
+          TileHead(context.l10n.tileNext),
           const SizedBox(height: 6),
           for (final v in rules.take(count))
             MergeSemantics(
@@ -785,8 +806,11 @@ class NextTile extends ConsumerWidget {
                             if (v.next case final next?)
                               Text(
                                 next == tomorrow
-                                    ? 'Yarın'
-                                    : shortDate(next, today: today),
+                                    ? context.l10n.tomorrow
+                                    : context.l10n.shortDate(
+                                        next,
+                                        today: today,
+                                      ),
                                 maxLines: 1,
                                 style: walletText(context, 12, color: c.muted),
                               ),
@@ -953,15 +977,15 @@ class WhereTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TileHead(
-            'Nereye gitti',
-            trailing: TileLink('Ay özeti', onTap: onRecap),
+            context.l10n.tileWhere,
+            trailing: TileLink(context.l10n.tileRecap, onTap: onRecap),
           ),
           const SizedBox(height: 6),
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'Bu ay gider yok.',
+                context.l10n.tileNoExpense,
                 style: walletText(context, 13, color: c.muted),
               ),
             )

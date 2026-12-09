@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/prefs.dart';
+import '../../core/format/money.dart';
 import '../../core/format/text.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/categories_repo.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'category_style.dart';
+import '../../l10n/l10n.dart';
 
 /// Adds a new category or edits an existing one.
 ///
@@ -21,13 +23,13 @@ SheetPage categoryFormPage({
   bool kindFixed = false,
   ValueChanged<String>? onSaved,
 }) {
-  final title = category != null
+  String title(AppLocalizations l10n) => category != null
       ? category.name
       : kindFixed
-      ? (kind == 'income' ? 'Yeni gelir kategorisi' : 'Yeni gider kategorisi')
-      : 'Yeni kategori';
+      ? (kind == 'income' ? l10n.categoryNewIncome : l10n.categoryNewExpense)
+      : l10n.categoriesNew;
   return SheetPage(
-    title: title,
+    titleOf: title,
     builder: (_) => _CategoryForm(
       category: category,
       kind: category?.kind ?? kind,
@@ -101,7 +103,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     final existing = widget.category;
     final name = _isFallback ? existing!.name : _name.text.trim();
     final nameError = !_isFallback && name.isEmpty
-        ? 'Kategoriye bir ad ver.'
+        ? context.l10n.categoryNameRequired
         : null;
     // Income categories have no limit, whatever the hidden field holds.
     final (typed, typedOk) = _kind == 'expense'
@@ -111,9 +113,9 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           )
         : (null, true);
     final limitError = !typedOk
-        ? 'Tutarı 1.250,50 gibi yaz.'
+        ? context.l10n.errorAmountExample(moneyInput(125050, _prefs.numerals))
         : (typed ?? 0) < 0
-        ? 'Sınır eksi olamaz.'
+        ? context.l10n.categoryLimitNegative
         : null;
     if (nameError != null || limitError != null) {
       Haptics.play(Haptic.error);
@@ -133,6 +135,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
 
     final repo = ref.read(categoriesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final keywords = List<String>.unmodifiable(_keywords);
 
@@ -147,7 +150,10 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           keywords: keywords,
           monthlyLimitKurus: limit,
         );
-        toast.show('$name eklendi', onUndo: () => unawaited(repo.delete(id)));
+        toast.show(
+          l10n.categoryAdded(name),
+          onUndo: () => unawaited(repo.delete(id)),
+        );
       } else {
         await repo.update(
           existing.id,
@@ -159,7 +165,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
         );
         id = existing.id;
         toast.show(
-          '$name kaydedildi',
+          l10n.categorySaved(name),
           onUndo: () => unawaited(repo.restore(existing)),
         );
       }
@@ -172,12 +178,12 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _nameError = 'Bu adla bir kategori zaten var.';
+          _nameError = l10n.categoryExists;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      toast.show('Kaydedilemedi.', haptic: Haptic.error);
+      toast.show(l10n.saveFailed, haptic: Haptic.error);
     }
   }
 
@@ -189,19 +195,20 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     setState(() => _saving = true);
     final repo = ref.read(categoriesRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
 
     try {
       final removal = await repo.delete(existing.id);
       toast.show(
-        '${existing.name} silindi',
+        l10n.categoryDeleted(existing.name),
         haptic: Haptic.warning,
         onUndo: () => unawaited(repo.undoDelete(removal)),
       );
       if (mounted) sheet.pop();
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      toast.show('Kaydedilemedi.', haptic: Haptic.error);
+      toast.show(l10n.saveFailed, haptic: Haptic.error);
     }
   }
 
@@ -232,10 +239,10 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           if (!_isEdit && !widget.kindFixed) ...[
             const SizedBox(height: 16),
             MSegmented<String>(
-              semanticLabel: 'Kategori türü',
-              segments: const [
-                MSegment('expense', 'Gider'),
-                MSegment('income', 'Gelir'),
+              semanticLabel: context.l10n.categoriesKind,
+              segments: [
+                MSegment('expense', context.l10n.kindExpense),
+                MSegment('income', context.l10n.kindIncome),
               ],
               value: _kind,
               onChanged: (value) => setState(() {
@@ -253,13 +260,13 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             ),
             const SizedBox(height: 4),
             Text(
-              '“Diğer” yeniden adlandırılamaz ve silinemez.',
+              context.l10n.categoryFallbackNote,
               style: text.bodySmall!.copyWith(color: c.muted),
             ),
           ] else
             MTextField(
-              label: 'Ad',
-              hint: 'Kategori adı',
+              label: context.l10n.categoryName,
+              hint: context.l10n.categoryNameHint,
               controller: _name,
               maxLength: 40,
               errorText: _nameError,
@@ -270,11 +277,11 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           if (_kind == 'expense') ...[
             const SizedBox(height: 16),
             MTextField(
-              label: 'Aylık sınır, isteğe bağlı (₺)',
+              label: context.l10n.categoryLimitLabel,
               hint: amountHint(
                 widget.category?.monthlyLimitKurus,
                 _prefs,
-                'Sınır yok',
+                context.l10n.categoryNoLimit,
               ),
               controller: _limit,
               keyboardType: const TextInputType.numberWithOptions(
@@ -288,19 +295,19 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             ),
           ],
           const SizedBox(height: 16),
-          Text('Renk', style: sectionStyle),
+          Text(context.l10n.categoryColor, style: sectionStyle),
           const SizedBox(height: 8),
           Semantics(
             container: true,
             explicitChildNodes: true,
-            label: 'Renk',
+            label: context.l10n.categoryColor,
             child: Wrap(
               runSpacing: 4,
               children: [
-                for (final (color, label) in categoryColors)
+                for (final (index, color) in categoryColors.indexed)
                   _ColorDot(
                     color: color,
-                    label: label,
+                    label: categoryColorLabel(context.l10n, index),
                     selected: _color == color,
                     onTap: () {
                       if (color != _color) Haptics.play(Haptic.select);
@@ -311,18 +318,18 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Simge', style: sectionStyle),
+          Text(context.l10n.categoryIcon, style: sectionStyle),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final (name, label) in categoryIcons)
+              for (final name in categoryIconNames)
                 MergeSemantics(
                   child: Semantics(
                     selected: _icon == name,
                     child: Pressable(
-                      semanticLabel: label,
+                      semanticLabel: categoryIconLabel(context.l10n, name),
                       borderRadius: BorderRadius.circular(44 * 0.32),
                       onTap: () {
                         if (name != _icon) Haptics.play(Haptic.select);
@@ -340,7 +347,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             ],
           ),
           const SizedBox(height: 16),
-          Text('Tanıma kelimeleri', style: sectionStyle),
+          Text(context.l10n.categoryKeywords, style: sectionStyle),
           if (_keywords.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(
@@ -358,7 +365,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           const SizedBox(height: 8),
           ExcludeSemantics(
             child: Text(
-              'Yeni kelime',
+              context.l10n.categoryNewKeyword,
               style: text.bodySmall!.copyWith(color: c.muted),
             ),
           ),
@@ -372,14 +379,14 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
                   claimsFocus: false,
                   onSubmit: _addKeyword,
                   child: Semantics(
-                    label: 'Yeni kelime',
+                    label: context.l10n.categoryNewKeyword,
                     child: TextField(
                       controller: _kw,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _addKeyword(),
                       style: text.bodyLarge,
                       decoration: InputDecoration(
-                        hintText: 'Örn. carrefour',
+                        hintText: context.l10n.categoryKeywordHint,
                         hintStyle: text.bodyLarge!.copyWith(color: c.muted),
                         filled: true,
                         fillColor: c.card,
@@ -397,7 +404,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
               ),
               const SizedBox(width: 8),
               MButton(
-                label: 'Ekle',
+                label: context.l10n.categoryKeywordAdd,
                 kind: MButtonKind.outline,
                 expand: false,
                 onPressed: _addKeyword,
@@ -405,11 +412,14 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
             ],
           ),
           const SizedBox(height: 16),
-          MButton(label: 'Kaydet', onPressed: _saving ? null : _save),
+          MButton(
+            label: context.l10n.actionSave,
+            onPressed: _saving ? null : _save,
+          ),
           if (_isEdit && !_isFallback) ...[
             const SizedBox(height: 10),
             MButton(
-              label: 'Kategoriyi sil',
+              label: context.l10n.categoryDelete,
               kind: MButtonKind.danger,
               onPressed: _saving ? null : _delete,
             ),
@@ -487,7 +497,7 @@ class _KeywordChip extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return Pressable(
-      semanticLabel: '$keyword kelimesini kaldır',
+      semanticLabel: context.l10n.categoryRemoveKeyword(keyword),
       borderRadius: BorderRadius.circular(999),
       onTap: onRemove,
       child: ConstrainedBox(

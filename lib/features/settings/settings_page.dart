@@ -17,10 +17,13 @@ import 'general_page.dart';
 import 'notices_page.dart';
 import '../tile_parts.dart';
 import 'setting_row.dart';
+import '../../l10n/l10n.dart';
 
 /// The root Ayarlar sheet page.
-SheetPage settingsPage() =>
-    SheetPage(title: 'Ayarlar', builder: (_) => const SettingsBody());
+SheetPage settingsPage() => SheetPage(
+  titleOf: (l10n) => l10n.settingsTitle,
+  builder: (_) => const SettingsBody(),
+);
 
 /// The grouped settings rows, in the sheet and on the web page.
 class SettingsBody extends ConsumerWidget {
@@ -43,47 +46,54 @@ class SettingsBody extends ConsumerWidget {
     SettingRow row(String label, SheetPage Function() page, [String? value]) =>
         SettingRow(label: label, value: value, onTap: () => sheet.push(page()));
 
+    final l10n = context.l10n;
     final groups = [
       (
-        'Uygulama',
+        'app',
+        l10n.settingsGroupApp,
         [
-          row('Görünüm', appearancePage, switch (theme) {
-            ThemeMode.light => 'Açık',
-            ThemeMode.dark => 'Koyu',
-            ThemeMode.system => 'Sistem',
+          row(l10n.appearanceTitle, appearancePage, switch (theme) {
+            ThemeMode.light => l10n.themeLight,
+            ThemeMode.dark => l10n.themeDark,
+            ThemeMode.system => l10n.themeSystem,
           }),
-          row('Genel', generalPage),
+          row(l10n.generalTitle, generalPage),
         ],
       ),
       (
-        'Kayıtlar',
+        'records',
+        l10n.settingsGroupRecords,
         [
-          row('Tekrarlayanlar', rulesPage),
-          row('Kategoriler', categoriesPage),
-          row('Bütçe', budgetPage),
+          row(l10n.rulesTitle, rulesPage),
+          row(l10n.categoriesTitle, categoriesPage),
+          row(l10n.budgetTitle, budgetPage),
           if (phone)
             row(
-              'Bildirimler',
+              l10n.noticesTitle,
               noticesPage,
-              notices.evening ? '${notices.eveningHour}:00' : 'Kapalı',
+              notices.evening
+                  ? '${notices.eveningHour}:00'
+                  : l10n.settingsNoticesOff,
             ),
         ],
       ),
       (
-        'Cüzdan',
+        'wallet',
+        l10n.settingsGroupWallet,
         [
-          row('Kart sırası ve varsayılan', orderPage),
-          row('Kart uyarıları', cardWarningsPage),
+          row(l10n.settingsOrder, orderPage),
+          row(l10n.cardWarningsTitle, cardWarningsPage),
         ],
       ),
       (
-        'Veri',
+        'data',
+        l10n.settingsGroupData,
         [
           row(
-            'Ay sonu özeti',
+            l10n.settingsSummary,
             () => summaryPage(ref.read(viewedMonthProvider)),
           ),
-          row('Verilerim', dataPage),
+          row(l10n.dataTitle, dataPage),
         ],
       ),
     ];
@@ -93,9 +103,9 @@ class SettingsBody extends ConsumerWidget {
     // column's tile, then the second row.
     int orderOf(int i) => flowing ? const [0, 1, 3, 4][i] : firstOrder + i;
     final blocks = [
-      for (final (i, (title, rows)) in groups.indexed)
+      for (final (i, (id, title, rows)) in groups.indexed)
         Tile(
-          key: Key('settingsGroup-$title'),
+          key: Key('settingsGroup-$id'),
           kind: TileKind.tray,
           order: orderOf(i),
           padding: const EdgeInsets.all(12),

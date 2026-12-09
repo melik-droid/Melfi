@@ -26,6 +26,7 @@ import '../tile_parts.dart';
 import '../tab_reselect.dart';
 import '../wallet/wallet_ui.dart';
 import 'move_groups.dart';
+import '../../l10n/l10n.dart';
 
 enum _SearchScope { month, all }
 
@@ -105,8 +106,8 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
         final filtered =
             <MoveView>[
                   for (final m in allMoves)
-                    if (isShown(m, today)) moveView(m, lookup),
-                  for (final m in pending) moveView(m, lookup),
+                    if (isShown(m, today)) moveView(context.l10n, m, lookup),
+                  for (final m in pending) moveView(context.l10n, m, lookup),
                 ]
                 .where(
                   (v) =>
@@ -114,30 +115,30 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
                       matchesQuery(v, _query, lookup),
                 )
                 .toList();
-        groups = groupByMonth(filtered);
+        groups = groupByMonth(context.l10n, filtered);
       }
     } else if (ledger != null && lookup != null) {
       final filtered = [
         for (final v in [
           ...ledger.moves,
           for (final m in pending)
-            if (viewed.contains(m.date)) moveView(m, lookup),
+            if (viewed.contains(m.date)) moveView(context.l10n, m, lookup),
         ])
           if (matchesFilter(v, _filter) &&
               (!hasQuery || matchesQuery(v, _query, lookup)))
             v,
       ];
-      groups = groupByDay(filtered, today);
+      groups = groupByDay(context.l10n, filtered, today);
     }
 
-    final totals = ledger?.totals ?? const MonthTotals();
+    final totals = ledger?.totals ?? MonthTotals();
     final isCurrentMonth = viewed == YearMonth.of(today);
     final upcoming =
         isCurrentMonth &&
             !hasQuery &&
             (_filter == MoveFilter.all || _filter == MoveFilter.recurring)
         ? upcomingRules(ruleViews, today)
-        : const <RuleView>[];
+        : <RuleView>[];
 
     // The web layout's top bar has the title, month and add button.
     final wide = context.isWide;
@@ -149,21 +150,21 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
       onClear: _clearQueryOnly,
     );
     final scope = MSegmented<_SearchScope>(
-      semanticLabel: 'Arama kapsamı',
-      segments: const [
-        MSegment(_SearchScope.month, 'Bu ay'),
-        MSegment(_SearchScope.all, 'Tüm zamanlar'),
+      semanticLabel: context.l10n.scopeLabel,
+      segments: [
+        MSegment(_SearchScope.month, context.l10n.thisMonth),
+        MSegment(_SearchScope.all, context.l10n.scopeAllTime),
       ],
       value: _scope,
       onChanged: (v) => setState(() => _scope = v),
     );
     final filter = MSegmented<MoveFilter>(
-      semanticLabel: 'Filtre',
-      segments: const [
-        MSegment(MoveFilter.all, 'Tümü'),
-        MSegment(MoveFilter.expense, 'Gider'),
-        MSegment(MoveFilter.income, 'Gelir'),
-        MSegment(MoveFilter.recurring, 'Tekrarlayan'),
+      semanticLabel: context.l10n.filterLabel,
+      segments: [
+        MSegment(MoveFilter.all, context.l10n.filterAll),
+        MSegment(MoveFilter.expense, context.l10n.kindExpense),
+        MSegment(MoveFilter.income, context.l10n.kindIncome),
+        MSegment(MoveFilter.recurring, context.l10n.filterRecurring),
       ],
       value: _filter,
       onChanged: (v) => setState(() => _filter = v),
@@ -233,7 +234,9 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
           : (-1, 0, 1, hasUpcoming ? 2 : 1);
 
       final month = _MonthFigures(
-        title: isCurrentMonth ? 'Bu ay' : viewed.title,
+        title: isCurrentMonth
+            ? context.l10n.thisMonth
+            : viewed.title(context.l10n),
         totals: totals,
         prefs: prefs,
         order: monthOrder,
@@ -350,18 +353,18 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
           if (!wide) ...[
             Row(
               children: [
-                const Expanded(child: ScreenTitle('Hareketler')),
+                Expanded(child: ScreenTitle(context.l10n.movesTitle)),
                 const SizedBox(width: 8),
                 MIconButton(
                   icon: Lu.plus,
-                  label: 'Hareket ekle',
+                  label: context.l10n.movesAdd,
                   onPressed: () => openEntry(context),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             _MonthBar(
-              title: viewed.title,
+              title: viewed.title(context.l10n),
               totals: totals,
               prefs: prefs,
               onPrev: viewed > first
@@ -423,35 +426,35 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
   }) {
     if (hasQuery) {
       return EmptyState(
-        message: 'Eşleşen hareket yok.',
-        actionLabel: 'Aramayı temizle',
+        message: context.l10n.movesNoMatch,
+        actionLabel: context.l10n.movesClearSearch,
         onAction: _clearQueryAndFilter,
       );
     }
     if (_filter == MoveFilter.expense) {
       return EmptyState(
-        message: 'Bu ayda gider yok.',
-        actionLabel: 'Tümünü göster',
+        message: context.l10n.movesNoExpense,
+        actionLabel: context.l10n.movesShowAll,
         onAction: () => setState(() => _filter = MoveFilter.all),
       );
     }
     if (_filter == MoveFilter.recurring) {
       return EmptyState(
-        message: 'Bu ayda tekrarlayan kayıt yok.',
-        actionLabel: 'Tümünü göster',
+        message: context.l10n.movesNoRecurring,
+        actionLabel: context.l10n.movesShowAll,
         onAction: () => setState(() => _filter = MoveFilter.all),
       );
     }
     if (_filter == MoveFilter.income) {
       return EmptyState(
-        message: 'Bu ayda gelir yok.',
-        actionLabel: 'Tümünü göster',
+        message: context.l10n.movesNoIncome,
+        actionLabel: context.l10n.movesShowAll,
         onAction: () => setState(() => _filter = MoveFilter.all),
       );
     }
     return EmptyState(
-      message: 'Bu ayda kayıt yok.',
-      actionLabel: isCurrentMonth ? 'Gider ekle' : null,
+      message: context.l10n.movesNoRecords,
+      actionLabel: isCurrentMonth ? context.l10n.addExpense : null,
       onAction: isCurrentMonth ? () => openEntry(context) : null,
     );
   }
@@ -547,14 +550,14 @@ class _SearchField extends StatelessWidget {
         );
 
     return Semantics(
-      label: 'Hareket ara',
+      label: context.l10n.movesSearch,
       child: TextField(
         controller: controller,
         onChanged: onChanged,
         textInputAction: TextInputAction.search,
         style: style,
         decoration: InputDecoration(
-          hintText: 'migros, yemek, maximum…',
+          hintText: context.l10n.movesSearchHint,
           hintStyle: style.copyWith(color: c.muted),
           filled: true,
           fillColor: c.card,
@@ -576,7 +579,7 @@ class _SearchField extends StatelessWidget {
           ),
           suffixIcon: hasText
               ? Pressable(
-                  semanticLabel: 'Aramayı temizle',
+                  semanticLabel: context.l10n.movesClearSearch,
                   borderRadius: BorderRadius.circular(10),
                   onTap: onClear,
                   child: SizedBox(
@@ -705,7 +708,10 @@ class _MonthFigures extends StatelessWidget {
         children: [
           TileHead(title),
           const SizedBox(height: 8),
-          Text('Net', style: walletText(context, 12, color: c.muted)),
+          Text(
+            context.l10n.netLabel,
+            style: walletText(context, 12, color: c.muted),
+          ),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -716,9 +722,17 @@ class _MonthFigures extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          line('Gelen', prefs.money(totals.income, plusSign: true), c.income),
+          line(
+            context.l10n.monthIncoming,
+            prefs.money(totals.income, plusSign: true),
+            c.income,
+          ),
           Divider(height: 1, thickness: 1, color: c.line),
-          line('Giden', prefs.money(-totals.expense), c.text),
+          line(
+            context.l10n.monthOutgoing,
+            prefs.money(-totals.expense),
+            c.text,
+          ),
         ],
       ),
     );

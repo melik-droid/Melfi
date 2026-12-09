@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
-import '../../core/format/dates.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/categories_repo.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
+import '../../app/language.dart';
+import '../../l10n/l10n.dart';
 
 /// Reference tables needed to format movements into view models.
 class LedgerLookup {
@@ -68,7 +69,7 @@ class MoveView {
 }
 
 /// Builds a [MoveView] from a database row and lookup tables.
-MoveView moveView(Movement m, LedgerLookup l) {
+MoveView moveView(AppLocalizations l10n, Movement m, LedgerLookup l) {
   final category = m.categoryId == null ? null : l.categories[m.categoryId];
   final purchase = m.purchaseId == null ? null : l.purchases[m.purchaseId];
   String name(String? id) => (id != null ? l.names[id] : null) ?? '—';
@@ -79,9 +80,9 @@ MoveView moveView(Movement m, LedgerLookup l) {
       ? trimmedNote
       : category?.name ??
             switch (m.kind) {
-              'transfer' => 'Aktarım',
-              'card_payment' => 'Kart ödemesi',
-              'debt_payment' => 'Borç ödemesi',
+              'transfer' => l10n.kindTransfer,
+              'card_payment' => l10n.kindCardPayment,
+              'debt_payment' => l10n.kindDebtPayment,
               _ => '—',
             };
 
@@ -100,14 +101,14 @@ MoveView moveView(Movement m, LedgerLookup l) {
 
   final String meta;
   if (m.status == 'pending') {
-    meta = 'Onay bekliyor · ${name(m.cardId ?? m.accountId)}';
+    meta = l10n.moveAwaitingIn(name(m.cardId ?? m.accountId));
   } else if (m.purchaseId != null) {
     final count = purchase?.installmentCount;
     final part = count != null
         ? '${m.installmentNo}/$count'
         : '${m.installmentNo ?? '—'}';
-    final cut = '${m.date.day} ${monthShort(m.date.month)}';
-    meta = 'Taksit $part · $cut ekstresi · ${name(m.cardId)}';
+    final cut = l10n.dateDay('${m.date.day}', l10n.monthAbbr(m.date.month));
+    meta = l10n.moveInstallmentMeta(part, cut, name(m.cardId));
   } else {
     meta = switch (m.kind) {
       'expense' => '$catName · ${name(m.cardId ?? m.accountId)}',
@@ -142,13 +143,10 @@ class MonthCompare {
   final MonthTotals previous;
 }
 
-/// `Ekim'in 28'ine göre`, or `Ekim'e göre` for a whole month.
-String compareLabel(MonthCompare c) {
-  final day = c.day;
-  return day == null
-      ? '${monthDative(c.month.month)} göre'
-      : '${monthGenitive(c.month.month)} ${dayDative(day)} göre';
-}
+/// `Ekim'in 28'ine göre`, or `Ekim'e göre` for a whole month; in English
+/// `vs October 28`, or `vs October`.
+String compareLabel(AppLocalizations l10n, MonthCompare c) =>
+    l10n.compareTo(l10n.compareTarget(c.month.month, c.day));
 
 /// Everything a month view needs: shown movements, totals, the comparison
 /// with the month before, and the series the chart draws.
@@ -180,6 +178,7 @@ class MonthLedger {
 
 /// Filters [moves] by [isShown], sorts newest first, and summarises [month].
 MonthLedger buildMonth({
+  required AppLocalizations l10n,
   required YearMonth month,
   required List<Movement> moves,
   required LedgerLookup lookup,
@@ -212,7 +211,7 @@ MonthLedger buildMonth({
         );
   return MonthLedger(
     month: month,
-    moves: [for (final m in shown) moveView(m, lookup)],
+    moves: [for (final m in shown) moveView(l10n, m, lookup)],
     totals: totalsOf(shown),
     daily: daily,
     compare: compare,
@@ -351,6 +350,7 @@ final monthLedgerProvider = Provider.family<AsyncValue<MonthLedger>, YearMonth>(
     }
     return AsyncData(
       buildMonth(
+        l10n: ref.watch(l10nProvider),
         month: month,
         moves: m,
         previousMoves: b,

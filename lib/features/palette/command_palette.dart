@@ -14,6 +14,7 @@ import '../../design/design.dart';
 import '../ledger/entry_sheet.dart';
 import '../quick_add/quick_add.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 final _openPalettes = Expando<bool>();
 
@@ -24,12 +25,16 @@ void openPalette(BuildContext context) {
   _openPalettes[navigator] = true;
   unawaited(
     navigator
-        .push<void>(_PaletteRoute())
+        .push<void>(_PaletteRoute(context.l10n.actionClose))
         .whenComplete(() => _openPalettes[navigator] = false),
   );
 }
 
 class _PaletteRoute extends PopupRoute<void> {
+  _PaletteRoute(this.closeLabel);
+
+  final String closeLabel;
+
   @override
   Color get barrierColor => const Color(0x73000000); // black at 45 %
 
@@ -37,7 +42,7 @@ class _PaletteRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  String get barrierLabel => 'Kapat';
+  String get barrierLabel => closeLabel;
 
   @override
   Duration get transitionDuration => Motion.press;
@@ -59,7 +64,7 @@ class _PaletteRoute extends PopupRoute<void> {
             scopesRoute: true,
             namesRoute: true,
             explicitChildNodes: true,
-            label: 'Komut paleti',
+            label: context.l10n.commandPalette,
             child: const _Palette(),
           ),
         ),
@@ -100,24 +105,25 @@ class _PaletteState extends ConsumerState<_Palette> {
 
   List<_Command> _commands({required bool dark, required bool hidden}) {
     final prefs = ref.read(prefsProvider.notifier);
+    final l10n = context.l10n;
     return [
       for (final (i, (path, label, _)) in webPages.indexed)
         _Command(
-          '$label sayfasına git',
+          l10n.commandGoTo(label(l10n)),
           (context) => GoRouter.of(context).go(path),
           ['${i + 1}'],
         ),
-      _Command('Gider ekle', openQuickAdd, const ['N']),
+      _Command(l10n.addExpense, openQuickAdd, const ['N']),
       _Command(
-        'Gelir ekle',
+        l10n.addIncome,
         (context) => openEntry(context, kind: EntryKind.income),
       ),
       _Command(
-        dark ? 'Açık temaya geç' : 'Koyu temaya geç',
+        dark ? l10n.commandLightTheme : l10n.commandDarkTheme,
         (_) => prefs.setThemeMode(dark ? ThemeMode.light : ThemeMode.dark),
       ),
       _Command(
-        hidden ? 'Tutarları göster' : 'Tutarları gizle',
+        hidden ? l10n.showAmounts : l10n.hideAmounts,
         (_) => prefs.setHideAmounts(!hidden),
       ),
     ];
@@ -204,7 +210,7 @@ class _PaletteState extends ConsumerState<_Palette> {
                 onEditingComplete: submit,
                 onChanged: (_) => setState(() => _selected = 0),
                 decoration: InputDecoration(
-                  hintText: 'Komut ara',
+                  hintText: context.l10n.searchCommands,
                   hintStyle: walletText(context, 16, color: c.muted),
                   border: InputBorder.none,
                 ),
@@ -220,7 +226,7 @@ class _PaletteState extends ConsumerState<_Palette> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                       child: Text(
-                        'Git ve yap',
+                        context.l10n.commandGoAndDo,
                         style: walletText(context, 12, color: c.muted),
                       ),
                     ),
@@ -234,7 +240,7 @@ class _PaletteState extends ConsumerState<_Palette> {
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        'Eşleşen komut yok.',
+                        context.l10n.commandNoMatch,
                         style: walletText(context, 14, color: c.muted),
                       ),
                     ),

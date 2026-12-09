@@ -4,6 +4,7 @@ import '../../core/format/dates.dart';
 import '../../design/design.dart';
 import '../../domain/year_month.dart';
 import '../wallet/wallet_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// A month grid for picking a past or current date, with year/month navigation
 /// and Bugün / Dün shortcuts. With [forward] it picks today or a later date
@@ -27,8 +28,6 @@ class MonthCalendar extends StatefulWidget {
 }
 
 class _MonthCalendarState extends State<MonthCalendar> {
-  static const _heads = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
-
   late YearMonth _month;
 
   YearMonth get _currentMonth => YearMonth.of(widget.today);
@@ -71,7 +70,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
           children: [
             _NavButton(
               icon: Lu.chevronsLeft,
-              label: 'Önceki yıl',
+              label: context.l10n.previousYear,
               color: c.muted,
               onTap: canGoPrevious
                   ? () => setState(() => _month = _clamp(_month + -12))
@@ -79,7 +78,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
             ),
             _NavButton(
               icon: Lu.chevronLeft,
-              label: 'Önceki ay',
+              label: context.l10n.previousMonth,
               color: c.text,
               onTap: canGoPrevious
                   ? () => setState(() => _month = _month + -1)
@@ -90,7 +89,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    _month.title,
+                    _month.title(context.l10n),
                     maxLines: 1,
                     style: walletText(context, 16, weight: FontWeight.w600),
                   ),
@@ -99,7 +98,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
             ),
             _NavButton(
               icon: Lu.chevronRight,
-              label: 'Sonraki ay',
+              label: context.l10n.nextMonth,
               color: c.text,
               onTap: canGoNext
                   ? () => setState(() => _month = _month + 1)
@@ -107,7 +106,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
             ),
             _NavButton(
               icon: Lu.chevronsRight,
-              label: 'Sonraki yıl',
+              label: context.l10n.nextYear,
               color: c.muted,
               onTap: canGoNext
                   ? () => setState(() => _month = _clamp(_month + 12))
@@ -125,7 +124,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      _heads[i],
+                      context.l10n.weekdayInitial('${i + 1}'),
                       maxLines: 1,
                       style: walletText(context, 11, color: c.muted),
                     ),
@@ -164,7 +163,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
           children: [
             Expanded(
               child: MButton(
-                label: 'Bugün',
+                label: context.l10n.today,
                 kind: MButtonKind.outline,
                 haptic: Haptic.select,
                 onPressed: () => widget.onPick(todayDay),
@@ -173,7 +172,9 @@ class _MonthCalendarState extends State<MonthCalendar> {
             const SizedBox(width: 10),
             Expanded(
               child: MButton(
-                label: widget.forward ? 'Yarın' : 'Dün',
+                label: widget.forward
+                    ? context.l10n.tomorrow
+                    : context.l10n.yesterday,
                 kind: MButtonKind.outline,
                 haptic: Haptic.select,
                 onPressed: () => widget.onPick(
@@ -292,7 +293,7 @@ class _DayCell extends StatelessWidget {
         button: true,
         enabled: false,
         selected: false,
-        label: longDate(day),
+        label: context.l10n.longDate(day),
         excludeSemantics: true,
         child: cell,
       );
@@ -303,7 +304,7 @@ class _DayCell extends StatelessWidget {
         selected: isSelected,
         enabled: true,
         child: Pressable(
-          semanticLabel: longDate(day),
+          semanticLabel: context.l10n.longDate(day),
           borderRadius: BorderRadius.circular(Radii.field),
           onTap: () => onPick(day),
           haptic: Haptic.select,

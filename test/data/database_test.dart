@@ -183,6 +183,26 @@ void main() {
     expect(income.first.keywords, isEmpty);
   });
 
+  test('seeds English names for an English device', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final en = AppDatabase(NativeDatabase.memory(), DateTime.now, 'en');
+    addTearDown(en.close);
+    expect((await en.select(en.accounts).getSingle()).name, 'Cash');
+    final categories = await en.select(en.categories).get();
+    final expense = categories.where((c) => c.kind == 'expense').toList();
+    expect(expense.first.name, 'Groceries');
+    expect(expense.first.id, seedId('cat-exp-0'));
+    expect(expense.first.nameKey, 'groceries');
+    expect(expense.where((c) => c.isFallback).single.name, 'Other');
+    expect(categories.where((c) => c.kind == 'income').map((c) => c.name), [
+      'Salary',
+      'Side income',
+      'Gift',
+      'Other',
+    ]);
+    expect(categories.where((c) => c.isFallback), hasLength(2));
+  });
+
   test('every seeded icon is in the icon list', () async {
     final listed = File('tool/lucide/icons.txt').readAsLinesSync().toSet();
     for (final c in await db.select(db.categories).get()) {

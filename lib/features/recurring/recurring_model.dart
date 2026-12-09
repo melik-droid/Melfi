@@ -6,6 +6,7 @@ import '../../data/repos/recurring_repo.dart';
 import '../../domain/recurrence.dart';
 import '../ledger/ledger_model.dart';
 import '../wallet/wallet_model.dart';
+import '../../l10n/l10n.dart';
 
 final rulesProvider = StreamProvider<List<RecurringRule>>(
   (ref) => ref.watch(recurringRepoProvider).watchRules(),
@@ -51,12 +52,12 @@ class RuleView {
   bool get running => !paused && payable && next != null;
 
   /// Why the rule behaves differently, if it does.
-  String? get tag {
-    if (next == null) return 'Bitti';
-    if (paused) return 'Duraklatıldı';
-    if (!payable) return 'Ödeme yolu arşivde';
-    if (rule.isVariable) return 'Tutar değişken';
-    return rule.autoPost ? null : 'Onay ister';
+  String? tag(AppLocalizations l10n) {
+    if (next == null) return l10n.ruleTagEnded;
+    if (paused) return l10n.ruleTagPaused;
+    if (!payable) return l10n.ruleTagArchived;
+    if (rule.isVariable) return l10n.ruleTagVariable;
+    return rule.autoPost ? null : l10n.ruleTagAsks;
   }
 }
 

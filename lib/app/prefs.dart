@@ -6,6 +6,7 @@ import '../core/format/money.dart';
 import '../data/db/providers.dart';
 import '../design/components/toast.dart';
 import '../design/haptics.dart';
+import '../l10n/l10n.dart';
 import 'language.dart';
 
 const _themeKey = 'theme_mode';
@@ -193,6 +194,12 @@ class AppPrefs {
 }
 
 extension MoneyPrefs on AppPrefs {
+  /// The language the interface is in now.
+  Locale get locale => resolveLocale(language, currentDeviceLocales());
+
+  /// How numbers are written in that language.
+  Numerals get numerals => Numerals.of(locale.languageCode);
+
   /// [kurus] formatted the way the user asked: kuruş shown or not, digits
   /// hidden or not.
   String money(int kurus, {bool plusSign = false}) => formatMoney(
@@ -200,6 +207,7 @@ extension MoneyPrefs on AppPrefs {
     showKurus: showKurus,
     hidden: hideAmounts,
     plusSign: plusSign,
+    numerals: numerals,
   );
 }
 
@@ -281,9 +289,13 @@ class PrefsNotifier extends Notifier<AppPrefs> {
     } catch (_) {
       if (!ref.mounted) return;
       state = previous;
+      // Not l10nProvider: it depends on this provider.
+      final l10n = l10nFor(
+        resolveLocale(state.language, currentDeviceLocales()),
+      );
       ref
           .read(toastProvider.notifier)
-          .show('Ayar kaydedilemedi.', haptic: Haptic.error);
+          .show(l10n.settingNotSaved, haptic: Haptic.error);
     }
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/domain/recurrence.dart';
 
+import '../support/l10n.dart';
+
 DateTime d(int y, int m, int day) => DateTime(y, m, day);
 
 Schedule monthly(int day, {DateTime? start}) => Schedule(
@@ -189,11 +191,11 @@ void main() {
     ];
     for (var day = 1; day <= 31; day++) {
       expect(
-        describeSchedule(monthly(day)),
+        describeSchedule(l10nTr, monthly(day)),
         'Her ayın $day’${suffixes[day - 1]}',
       );
     }
-    expect(describeSchedule(monthly(0)), 'Her ayın son günü');
+    expect(describeSchedule(l10nTr, monthly(0)), 'Her ayın son günü');
     String of(
       Frequency f, {
       int? weekday,
@@ -202,6 +204,7 @@ void main() {
       int? n,
       IntervalUnit? unit,
     }) => describeSchedule(
+      l10nTr,
       Schedule(
         frequency: f,
         weekday: weekday,

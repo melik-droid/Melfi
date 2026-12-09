@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../core/format/dates.dart';
+import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/debts_repo.dart';
 import '../../data/repos/wallet_settings.dart';
@@ -16,6 +17,7 @@ import '../wallet/day_grid.dart';
 import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import 'debts_model.dart';
+import '../../l10n/l10n.dart';
 
 /// A saved loan.
 SheetPage loanFormPage(LoanView loan) => SheetPage(
@@ -184,7 +186,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       return null;
     }
     final left = total - paid;
-    final owed = 'Kalan borç ${prefs.money(left * amount)}';
+    final owed = context.l10n.loanLeft(prefs.money(left * amount));
     final day = _day;
     if (day == null || left == 0) return owed;
     final next = occurrencesFrom(
@@ -196,7 +198,10 @@ class _LoanFormState extends ConsumerState<LoanForm> {
         todayCounted: _todayCounted,
       ),
     ).first;
-    return '$owed · sıradaki taksit ${shortDate(next, today: today)}';
+    return context.l10n.loanNextInstallment(
+      owed,
+      context.l10n.shortDate(next, today: today),
+    );
   }
 
   Future<void> _save(PaymentRef? payment) async {
@@ -207,22 +212,24 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     final paid = _paidCount;
     final written = _editing?.writtenCount ?? 0;
     setState(() {
-      _nameError = name.isEmpty ? 'Bir ad ver.' : null;
-      _amountError = amount == null ? 'Tutarı 1.250,50 gibi yaz.' : null;
-      _totalError = total == null ? '1 ile 360 arasında bir sayı yaz.' : null;
+      _nameError = name.isEmpty ? context.l10n.loanNameRequired : null;
+      _amountError = amount == null
+          ? context.l10n.errorAmountExample(moneyInput(125050, _prefs.numerals))
+          : null;
+      _totalError = total == null ? context.l10n.loanTotalRange : null;
       _paidError = paid == null
-          ? '0 ile 360 arasında bir sayı yaz.'
+          ? context.l10n.loanPaidRange
           : total == null
           ? null
           : paid < written
-          ? '$written taksit zaten yazıldı, daha az olamaz.'
+          ? context.l10n.loanWrittenMin(written)
           : _editing == null && paid >= total
-          ? 'Ödenen sayı toplamdan küçük olmalı.'
+          ? context.l10n.loanPaidBelowTotal
           : paid > total
-          ? 'Ödenen sayı toplamı geçemez.'
+          ? context.l10n.loanPaidAboveTotal
           : null;
-      _dayError = _day == null ? 'Ödeme gününü seç.' : null;
-      _paymentError = payment == null ? 'Neyle ödendiğini seç.' : null;
+      _dayError = _day == null ? context.l10n.loanPickDay : null;
+      _paymentError = payment == null ? context.l10n.loanPickPayment : null;
     });
     if ([
       _nameError,
@@ -239,6 +246,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final editing = _editing;
     final draft = LoanDraft(
@@ -255,12 +263,12 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     try {
       if (editing == null) {
         final id = await repo.addLoan(draft);
-        undoToast(toast, '$name kaydedildi', () => repo.undoAddLoan(id));
+        undoToast(toast, l10n.debtSaved(name), () => repo.undoAddLoan(id));
       } else {
         final wrote = await repo.updateLoan(editing.loan.id, draft);
         undoToast(
           toast,
-          '$name kaydedildi',
+          l10n.debtSaved(name),
           () => repo.restoreLoan(editing.loan, editing.rule, remove: wrote),
         );
       }
@@ -277,13 +285,14 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final loan = editing.loan;
     try {
       await repo.removeLoan(loan.id);
       undoToast(
         toast,
-        '${loan.name} kaldırıldı',
+        l10n.debtRemoved(loan.name),
         () => repo.undoRemoveLoan(loan.id),
         haptic: Haptic.warning,
       );
@@ -310,33 +319,33 @@ class _LoanFormState extends ConsumerState<LoanForm> {
 
     final fields = <Widget>[
       MTextField(
-        label: 'Ad',
-        hint: 'İhtiyaç kredisi',
+        label: context.l10n.loanName,
+        hint: context.l10n.loanNameHint,
         controller: _name,
         maxLength: 40,
         errorText: _nameError,
       ),
       MTextField(
-        label: 'Banka, isteğe bağlı',
+        label: context.l10n.loanBank,
         controller: _bank,
         maxLength: 40,
       ),
       MTextField(
-        label: 'Aylık taksit (₺)',
+        label: context.l10n.loanInstallment,
         controller: _amount,
         hint: amountHint(editing?.loan.installmentKurus, _prefs, null),
         keyboardType: _amountKeys,
         errorText: _amountError,
       ),
       MTextField(
-        label: 'Toplam taksit sayısı',
+        label: context.l10n.loanTotalCount,
         controller: _total,
         keyboardType: TextInputType.number,
         maxLength: 3,
         errorText: _totalError,
       ),
       MTextField(
-        label: 'Ödenen taksit sayısı',
+        label: context.l10n.loanPaidCount,
         controller: _paid,
         hint: '0',
         keyboardType: TextInputType.number,
@@ -346,7 +355,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Ödeme günü', style: label),
+          Text(context.l10n.loanDay, style: label),
           const SizedBox(height: 6),
           DayGrid(
             selected: _day,
@@ -370,7 +379,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
             Padding(padding: _side.copyWith(bottom: 12), child: f),
           Padding(
             padding: _side,
-            child: Text('Neyle ödenir', style: label),
+            child: Text(context.l10n.loanPaidWith, style: label),
           ),
           if (wallet != null)
             PaymentStrip(
@@ -392,7 +401,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
               child: MCard(
                 padding: EdgeInsets.zero,
                 child: MSwitchRow(
-                  label: 'Bugünkü taksit ödenen sayısında',
+                  label: context.l10n.loanTodayCounted,
                   value: _todayCounted,
                   onChanged: (value) => setState(() => _todayCounted = value),
                 ),
@@ -406,18 +415,12 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                 style: walletText(context, 14, weight: FontWeight.w600),
               ),
             ),
-          const Padding(
-            padding: _side,
-            child: FormNote(
-              'Her ay taksit gider olarak kendiliğinden yazılır. '
-              'Faiz hesaplanmaz.',
-            ),
-          ),
+          Padding(padding: _side, child: FormNote(context.l10n.loanAutoNote)),
           const SizedBox(height: 12),
           Padding(
             padding: _side,
             child: MButton(
-              label: 'Kaydet',
+              label: context.l10n.actionSave,
               onPressed: _saving ? null : () => _save(payment),
             ),
           ),
@@ -426,16 +429,13 @@ class _LoanFormState extends ConsumerState<LoanForm> {
             Padding(
               padding: _side,
               child: MButton(
-                label: 'Krediyi kaldır',
+                label: context.l10n.loanRemove,
                 kind: MButtonKind.danger,
                 onPressed: _saving ? null : () => _remove(editing),
               ),
             ),
             const SizedBox(height: 6),
-            const Padding(
-              padding: _side,
-              child: FormNote('Yazılmış taksitler listede kalır.'),
-            ),
+            Padding(padding: _side, child: FormNote(context.l10n.loanKeepNote)),
           ],
         ],
       ),

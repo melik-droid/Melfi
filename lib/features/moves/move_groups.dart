@@ -3,6 +3,7 @@ import '../../core/format/text.dart';
 import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../ledger/ledger_model.dart';
+import '../../l10n/l10n.dart';
 
 enum MoveFilter { all, expense, income, recurring }
 
@@ -48,7 +49,11 @@ bool matchesQuery(MoveView v, String query, LedgerLookup l) {
 }
 
 /// Groups [views] by calendar day, newest first.
-List<MoveGroup> groupByDay(List<MoveView> views, DateTime today) {
+List<MoveGroup> groupByDay(
+  AppLocalizations l10n,
+  List<MoveView> views,
+  DateTime today,
+) {
   if (views.isEmpty) return const [];
   final sorted = [...views]..sort((a, b) => compareMoves(a.move, b.move));
   final byDay = <DateTime, List<MoveView>>{};
@@ -58,7 +63,7 @@ List<MoveGroup> groupByDay(List<MoveView> views, DateTime today) {
   return [
     for (final entry in byDay.entries)
       MoveGroup(
-        label: dayGroupLabel(entry.key, today: today),
+        label: l10n.dayGroupLabel(entry.key, today: today),
         expenseKurus: _sumExpenses(entry.value),
         items: entry.value,
       ),
@@ -66,7 +71,7 @@ List<MoveGroup> groupByDay(List<MoveView> views, DateTime today) {
 }
 
 /// Groups [views] by calendar month (`Ekim 2026`), newest first.
-List<MoveGroup> groupByMonth(List<MoveView> views) {
+List<MoveGroup> groupByMonth(AppLocalizations l10n, List<MoveView> views) {
   if (views.isEmpty) return const [];
   final sorted = [...views]..sort((a, b) => compareMoves(a.move, b.move));
   final byMonth = <YearMonth, List<MoveView>>{};
@@ -76,7 +81,7 @@ List<MoveGroup> groupByMonth(List<MoveView> views) {
   return [
     for (final entry in byMonth.entries)
       MoveGroup(
-        label: entry.key.title,
+        label: entry.key.title(l10n),
         expenseKurus: _sumExpenses(entry.value),
         items: entry.value,
       ),

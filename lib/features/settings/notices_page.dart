@@ -8,10 +8,13 @@ import '../../data/platform/notification_gateway.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'setting_row.dart';
+import '../../l10n/l10n.dart';
 
 /// Which notifications the phone shows.
-SheetPage noticesPage() =>
-    SheetPage(title: 'Bildirimler', builder: (_) => const _Notices());
+SheetPage noticesPage() => SheetPage(
+  titleOf: (l10n) => l10n.noticesTitle,
+  builder: (_) => const _Notices(),
+);
 
 class _Notices extends ConsumerStatefulWidget {
   const _Notices();
@@ -52,6 +55,7 @@ class _NoticesState extends ConsumerState<_Notices> {
   Future<void> _ask() async {
     final gateway = ref.read(notificationGatewayProvider);
     final toast = ref.read(toastProvider.notifier);
+    final l10n = context.l10n;
     var granted = false;
     try {
       granted = await gateway.requestPermission();
@@ -60,10 +64,7 @@ class _NoticesState extends ConsumerState<_Notices> {
     }
     // A phone that was refused once does not ask again.
     if (!granted) {
-      toast.show(
-        'İzni telefonun ayarlarından açabilirsin.',
-        haptic: Haptic.warning,
-      );
+      toast.show(l10n.noticesOpenSettings, haptic: Haptic.warning);
     }
     if (mounted) setState(() => _allowed = granted);
   }
@@ -94,36 +95,36 @@ class _NoticesState extends ConsumerState<_Notices> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Telefon bildirimlere izin vermiyor.',
+                  context.l10n.noticesDenied,
                   style: walletText(context, 14, weight: FontWeight.w500),
                 ),
                 const SizedBox(height: 10),
                 MButton(
-                  label: 'İzin ver',
+                  label: context.l10n.noticesAllow,
                   kind: MButtonKind.outline,
                   onPressed: _ask,
                 ),
               ],
             ),
           ),
-        ...group('Ekstre', [
+        ...group(context.l10n.noticesStatement, [
           MSwitchRow(
-            label: 'Kesim gününde tutarı sor',
+            label: context.l10n.noticesStatementAsk,
             value: notices.statement,
             onChanged: (v) => save(notices.copyWith(statement: v)),
           ),
         ]),
-        ...group('Kart son ödemesi', [
+        ...group(context.l10n.noticesDue, [
           MSwitchRow(
-            label: 'Yaklaşınca uyar',
+            label: context.l10n.noticesDueWarn,
             value: notices.due,
             onChanged: (v) => save(notices.copyWith(due: v)),
           ),
-        ], 'Kaç gün kala uyarılacağı Kart uyarıları’nda.'),
-        ...group('Akşam hatırlatması', [
+        ], context.l10n.noticesDueNote),
+        ...group(context.l10n.noticesEvening, [
           MSwitchRow(
-            label: 'Hatırlat',
-            sub: 'Yalnızca o gün hiç kayıt girmediysen.',
+            label: context.l10n.noticesEveningRemind,
+            sub: context.l10n.noticesEveningSub,
             value: notices.evening,
             onChanged: (v) => save(notices.copyWith(evening: v)),
           ),
@@ -131,7 +132,7 @@ class _NoticesState extends ConsumerState<_Notices> {
             Padding(
               padding: const EdgeInsets.all(10),
               child: MSegmented<int>(
-                semanticLabel: 'Hatırlatma saati',
+                semanticLabel: context.l10n.noticesEveningHour,
                 segments: [
                   for (final hour in eveningHours) MSegment(hour, '$hour:00'),
                 ],
@@ -140,14 +141,14 @@ class _NoticesState extends ConsumerState<_Notices> {
               ),
             ),
         ]),
-        ...group('Diğer bildirimler', [
+        ...group(context.l10n.noticesOther, [
           MSwitchRow(
-            label: 'Tekrarlayan yazıldığında',
+            label: context.l10n.noticesWritten,
             value: notices.written,
             onChanged: (v) => save(notices.copyWith(written: v)),
           ),
           MSwitchRow(
-            label: 'Bütçe uyarısı',
+            label: context.l10n.noticesBudget,
             value: notices.budget,
             onChanged: (v) => save(notices.copyWith(budget: v)),
           ),

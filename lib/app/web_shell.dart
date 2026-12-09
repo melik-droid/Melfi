@@ -14,15 +14,19 @@ import '../features/wallet/wallet_model.dart';
 import '../features/wallet/wallet_ui.dart';
 import 'prefs.dart';
 import 'shortcuts.dart';
+import '../l10n/l10n.dart';
 
 /// The web layout's pages, in branch order; the number keys follow it.
-const List<(String path, String label, IconData icon)> webPages = [
-  ('/', 'Özet', Lu.house),
-  ('/hareketler', 'Hareketler', Lu.arrowLeftRight),
-  ('/cuzdan', 'Cüzdan', Lu.wallet),
-  ('/butce', 'Bütçe', Lu.chartPie),
-  ('/tekrarlayanlar', 'Tekrarlayanlar', Lu.repeat),
-  ('/ayarlar', 'Ayarlar', Lu.slidersHorizontal),
+final List<
+  (String path, String Function(AppLocalizations) label, IconData icon)
+>
+webPages = [
+  ('/', (l10n) => l10n.navHome, Lu.house),
+  ('/hareketler', (l10n) => l10n.navMoves, Lu.arrowLeftRight),
+  ('/cuzdan', (l10n) => l10n.navWallet, Lu.wallet),
+  ('/butce', (l10n) => l10n.navBudget, Lu.chartPie),
+  ('/tekrarlayanlar', (l10n) => l10n.navRecurring, Lu.repeat),
+  ('/ayarlar', (l10n) => l10n.navSettings, Lu.slidersHorizontal),
 ];
 
 const int _walletPage = 2;
@@ -90,7 +94,7 @@ class WebSidebar extends ConsumerWidget {
                 child: Image.asset(
                   'assets/brand/lockup-${dark ? 'dark' : 'light'}.png',
                   height: 24,
-                  semanticLabel: 'Melfi',
+                  semanticLabel: context.l10n.appName,
                 ),
               ),
             ),
@@ -104,7 +108,7 @@ class WebSidebar extends ConsumerWidget {
                       for (final (index, (_, label, icon)) in webPages.indexed)
                         _SideItem(
                           key: ValueKey('sideItem$index'),
-                          label: label,
+                          label: label(context.l10n),
                           icon: icon,
                           selected: index == shell.currentIndex,
                           dot: index == _walletPage && urgent,
@@ -119,7 +123,7 @@ class WebSidebar extends ConsumerWidget {
             // The theme lives in Ayarlar > Görünüm, with Sistem.
             _SideItem(
               key: const Key('sideShortcuts'),
-              label: 'Kısayollar',
+              label: context.l10n.shortcutsLabel,
               icon: Lu.keyboard,
               selected: false,
               dot: false,
@@ -283,7 +287,9 @@ class _SideItem extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    semanticsLabel: dot ? '$label, ödeme uyarısı' : null,
+                    semanticsLabel: dot
+                        ? context.l10n.tabPaymentWarning(label)
+                        : null,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: walletText(
@@ -322,7 +328,8 @@ class WebTopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (path, label, _) = webPages[index];
+    final (path, labelOf, _) = webPages[index];
+    final label = labelOf(context.l10n);
     final hidden = ref.watch(prefsProvider.select((p) => p.hideAmounts));
     final viewed = ref.watch(viewedMonthProvider);
     final (:first, :last) = ref.watch(monthRangeProvider);
@@ -359,7 +366,7 @@ class WebTopBar extends ConsumerWidget {
                 // The switcher fills what it is given; here it shares a row.
                 IntrinsicWidth(
                   child: MonthSwitcher(
-                    title: viewed.title,
+                    title: viewed.title(context.l10n),
                     onPrev: viewed > first ? () => month.step(-1) : null,
                     onNext: viewed < last ? () => month.step(1) : null,
                     onPick: () => openMonthPicker(context),
@@ -375,7 +382,9 @@ class WebTopBar extends ConsumerWidget {
               _PaletteField(onTap: () => openPalette(context)),
               MIconButton(
                 icon: hidden ? Lu.eyeOff : Lu.eye,
-                label: hidden ? 'Tutarları göster' : 'Tutarları gizle',
+                label: hidden
+                    ? context.l10n.showAmounts
+                    : context.l10n.hideAmounts,
                 onPressed: () =>
                     ref.read(prefsProvider.notifier).setHideAmounts(!hidden),
               ),
@@ -401,12 +410,16 @@ class _PaletteField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.sizeOf(context).width < _full) {
-      return MIconButton(icon: Lu.search, label: 'Komut ara', onPressed: onTap);
+      return MIconButton(
+        icon: Lu.search,
+        label: context.l10n.searchCommands,
+        onPressed: onTap,
+      );
     }
     final c = context.colors;
     const radius = BorderRadius.all(Radius.circular(Radii.field));
     return Pressable(
-      semanticLabel: 'Komut ara',
+      semanticLabel: context.l10n.searchCommands,
       borderRadius: radius,
       onTap: onTap,
       child: Container(
@@ -423,7 +436,7 @@ class _PaletteField extends StatelessWidget {
             Icon(Lu.search, size: 16, color: c.muted),
             const SizedBox(width: 8),
             Text(
-              'Komut ara',
+              context.l10n.searchCommands,
               maxLines: 1,
               style: walletText(context, 13, color: c.muted),
             ),
@@ -447,7 +460,7 @@ class _AddExpense extends StatelessWidget {
     final c = context.colors;
     const radius = BorderRadius.all(Radius.circular(Radii.field));
     return Pressable(
-      semanticLabel: 'Gider ekle',
+      semanticLabel: context.l10n.addExpense,
       borderRadius: radius,
       onTap: onTap,
       child: Container(
@@ -460,7 +473,7 @@ class _AddExpense extends StatelessWidget {
             Icon(Lu.plus, size: 18, color: c.onAccent),
             const SizedBox(width: 6),
             Text(
-              'Gider ekle',
+              context.l10n.addExpense,
               maxLines: 1,
               style: walletText(
                 context,
