@@ -52,7 +52,7 @@ Rules for the ARB files:
 - Dates, month names and weekdays are `select` strings; `lib/core/format/dates.dart` builds on them. Turkish suffixes that depend on a number or month (`Ocak'ın`, `5'ine`) live in `lib/l10n/grammar.dart`.
 - Amounts follow the language: `Numerals.tr` writes `1.250,50`, `Numerals.en` writes `1,250.50`. The currency stays ₺ in both: it is a fact about the data, not the language.
 
-Data the user wrote is never translated. The starter categories are written once, in the device language of the first launch (`lib/data/db/seed.dart`).
+Data the user wrote is never translated. The exception is the starter rows: the cash account and the starter categories are written in the device language at the first launch, and `localizeSeed` (`lib/data/db/seed.dart`) moves them to the app's language whenever it changes. It only touches a row whose name is still a starter name, found by its fixed id, so a renamed row stays. A new language adds its names to the seed lists there.
 
 `test/app/english_test.dart` opens the main screens and sheets in English and fails if a Turkish letter shows up. When it fails, a string was never moved into the ARB files.
 

@@ -203,6 +203,78 @@ void main() {
     expect(categories.where((c) => c.isFallback), hasLength(2));
   });
 
+  group('localizeSeed', () {
+    Future<Map<String, String>> names() async => {
+      for (final c in await db.select(db.categories).get()) c.id: c.name,
+    };
+
+    test('turns untouched starter rows English and back', () async {
+      await localizeSeed(db, 'en');
+      expect((await db.select(db.accounts).getSingle()).name, 'Cash');
+      var all = await db.select(db.categories).get();
+      final groceries = all.firstWhere((c) => c.id == seedId('cat-exp-0'));
+      expect(groceries.name, 'Groceries');
+      expect(groceries.nameKey, 'groceries');
+      expect(groceries.keywords, contains('walmart'));
+      expect(all.where((c) => c.name == 'Other'), hasLength(2));
+
+      await localizeSeed(db, 'tr');
+      expect((await db.select(db.accounts).getSingle()).name, 'Nakit');
+      all = await db.select(db.categories).get();
+      final market = all.firstWhere((c) => c.id == seedId('cat-exp-0'));
+      expect(market.name, 'Market');
+      expect(market.keywords, contains('migros'));
+    });
+
+    test('leaves what the user renamed or edited', () async {
+      await (db.update(db.categories)
+            ..where((c) => c.id.equals(seedId('cat-exp-1'))))
+          .write(const CategoriesCompanion(name: Value('Lokanta')));
+      await (db.update(db.categories)
+            ..where((c) => c.id.equals(seedId('cat-exp-0'))))
+          .write(const CategoriesCompanion(keywords: Value(['carrefour'])));
+      await (db.update(db.accounts)..where((a) => a.id.equals(cashAccountId)))
+          .write(const AccountsCompanion(name: Value('Cüzdanım')));
+      await localizeSeed(db, 'en');
+      final byId = await names();
+      expect(byId[seedId('cat-exp-1')], 'Lokanta');
+      expect(byId[seedId('cat-exp-0')], 'Groceries');
+      expect(
+        (await db.select(db.categories).get())
+            .firstWhere((c) => c.id == seedId('cat-exp-0'))
+            .keywords,
+        ['carrefour'],
+      );
+      expect((await db.select(db.accounts).getSingle()).name, 'Cüzdanım');
+    });
+
+    test('skips a name another category already has', () async {
+      final now = db.now();
+      await db
+          .into(db.categories)
+          .insert(
+            CategoriesCompanion.insert(
+              name: 'Dining',
+              nameKey: 'dining',
+              kind: 'expense',
+              icon: 'utensils',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await localizeSeed(db, 'en');
+      expect((await names())[seedId('cat-exp-1')], 'Yemek');
+    });
+
+    test('does nothing for a language it has no rows for, or twice', () async {
+      await localizeSeed(db, 'de');
+      expect((await names())[seedId('cat-exp-0')], 'Market');
+      await localizeSeed(db, 'en');
+      await localizeSeed(db, 'en');
+      expect((await names())[seedId('cat-exp-0')], 'Groceries');
+    });
+  });
+
   test('every seeded icon is in the icon list', () async {
     final listed = File('tool/lucide/icons.txt').readAsLinesSync().toSet();
     for (final c in await db.select(db.categories).get()) {

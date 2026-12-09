@@ -5,6 +5,7 @@ import 'package:melfi/app/app.dart';
 import 'package:melfi/app/language.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/app/router.dart';
+import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 
 import '../support/db.dart';
@@ -22,6 +23,8 @@ const _userWords = {'Ulaşım', 'Diğer', 'Türkçe'};
 void main() {
   const english = AppPrefs(language: AppLanguage.en);
 
+  late AppDatabase db;
+
   Future<void> pumpApp(
     WidgetTester t,
     String location, {
@@ -30,7 +33,7 @@ void main() {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final db = testDb();
+    db = testDb();
     await t.runAsync(db.readSettings);
     final router = buildRouter(initialLocation: location);
     addTearDown(router.dispose);
@@ -151,5 +154,15 @@ void main() {
       await t.pumpAndSettle();
     }
     handle.dispose();
+  });
+
+  testWidgets('the starter rows follow the language', (t) async {
+    await pumpApp(t, '/ayarlar');
+    // The test database was seeded in Turkish; the app is English.
+    final account = await t.runAsync(() => db.select(db.accounts).getSingle());
+    expect(account!.name, 'Cash');
+    final names = await t.runAsync(() => db.select(db.categories).get());
+    expect(names!.map((c) => c.name), contains('Groceries'));
+    expect(names.map((c) => c.name), isNot(contains('Market')));
   });
 }

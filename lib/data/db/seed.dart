@@ -34,6 +34,77 @@ Future<void> seedDatabase(AppDatabase db, [String language = 'tr']) async {
   await _categories(db, now, 'income', 'inc', english ? _incomeEn : _income);
 }
 
+const _languages = ['tr', 'en'];
+
+/// The cash account's name and the starter categories in [language].
+const _cashNames = {'tr': 'Nakit', 'en': 'Cash'};
+
+/// The starter rows by language, in the order they are stored: the kind and
+/// id prefix, then the seeds.
+Map<String, List<_Seed>> _seedsOf(String prefix) => switch (prefix) {
+  'exp' => {'tr': _expense, 'en': _expenseEn},
+  _ => {'tr': _income, 'en': _incomeEn},
+};
+
+/// Puts the starter rows into [language], for rows still as they were
+/// seeded: the cash account and the categories the user has not renamed. A
+/// row the user renamed is theirs and stays. So does a category whose new name
+/// another category of the kind already has. Keywords change with the name,
+/// but only if the user has not edited them.
+///
+/// Safe to run at every launch: a row already in [language] is left alone.
+Future<void> localizeSeed(AppDatabase db, String language) async {
+  if (!_languages.contains(language)) return;
+  final now = db.now();
+  await db.transaction(() async {
+    final cash = await (db.select(
+      db.accounts,
+    )..where((a) => a.id.equals(cashAccountId))).getSingleOrNull();
+    final cashName = _cashNames[language]!;
+    if (cash != null &&
+        cash.name != cashName &&
+        _cashNames.values.contains(cash.name)) {
+      await (db.update(
+        db.accounts,
+      )..where((a) => a.id.equals(cashAccountId))).write(
+        AccountsCompanion(name: Value(cashName), updatedAt: Value(now)),
+      );
+    }
+    for (final (kind, prefix) in [('expense', 'exp'), ('income', 'inc')]) {
+      final seeds = _seedsOf(prefix);
+      final target = seeds[language]!;
+      final live = await (db.select(
+        db.categories,
+      )..where((c) => c.kind.equals(kind) & c.deletedAt.isNull())).get();
+      for (final (index, seed) in target.indexed) {
+        final id = seedId('cat-$prefix-$index');
+        final row = live.where((c) => c.id == id).firstOrNull;
+        if (row == null || row.name == seed.$1) continue;
+        // Still the starter name in another language?
+        final other = [
+          for (final entry in seeds.entries)
+            if (entry.key != language) entry.value[index],
+        ];
+        final from = other.where((o) => o.$1 == row.name).firstOrNull;
+        if (from == null) continue;
+        final key = trLower(seed.$1);
+        if (live.any((c) => c.id != id && c.nameKey == key)) continue;
+        final untouched =
+            row.keywords.length == from.$3.length &&
+            row.keywords.every(from.$3.contains);
+        await (db.update(db.categories)..where((c) => c.id.equals(id))).write(
+          CategoriesCompanion(
+            name: Value(seed.$1),
+            nameKey: Value(key),
+            keywords: untouched ? Value(seed.$3) : const Value.absent(),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    }
+  });
+}
+
 typedef _Seed = (String name, String icon, List<String> keywords);
 
 const List<_Seed> _expense = [

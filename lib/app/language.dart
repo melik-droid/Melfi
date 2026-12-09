@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../data/db/providers.dart';
+import '../data/db/seed.dart';
 import 'prefs.dart';
 
 /// Which language the user asked for.
@@ -58,4 +60,14 @@ final localeProvider = Provider<Locale>(
 /// The strings for [localeProvider], for code that has no [BuildContext].
 final l10nProvider = Provider<AppLocalizations>(
   (ref) => l10nFor(ref.watch(localeProvider)),
+);
+
+/// Puts the starter categories and the cash account into the language of the
+/// app, when the user has not renamed them. Runs at launch and whenever the
+/// language changes.
+final seedLanguageProvider = FutureProvider<void>(
+  (ref) => localizeSeed(
+    ref.watch(databaseProvider),
+    ref.watch(localeProvider).languageCode,
+  ),
 );

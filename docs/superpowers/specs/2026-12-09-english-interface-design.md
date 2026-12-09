@@ -18,7 +18,7 @@ Melfi was Turkish only, with Turkish text written into the code. The owner wants
 ## Non-goals
 
 - Languages other than Turkish and English. A device in any other language gets English.
-- Translating what the user wrote. Category names, card names and notes stay as they were typed.
+- Translating what the user wrote. Card names, notes and categories the user added or renamed stay as typed.
 - Changing the currency. It is ₺ in both languages.
 - English web addresses. The paths (`/hareketler`, `/butce`) stay Turkish.
 - Right-to-left layouts.
@@ -36,7 +36,7 @@ Turkish is the template language (`app_tr.arb`): the app was written in it.
 - **Device language by default.** `AppLanguage.system` follows `PlatformDispatcher.locales`, and the app listens for changes.
 - **Strings travel as an `AppLocalizations` argument** into code that has no `BuildContext` (domain, models, notices), so that code stays testable in either language. Code that runs after an `await` takes the strings first, because a widget may be gone by then.
 - **Turkish suffixes are code.** Turkish adds endings that depend on a number or month name (`Ocak'ın`, `5'ine`). `lib/l10n/grammar.dart` holds them. English uses ICU `plural` and ordinals instead.
-- **Starter categories use the device language of the first launch.** The database stores names, so a later language change does not rename them. This is deliberate: the names belong to the user.
+- **Starter rows follow the language.** The database stores names, so a first version wrote them once and a later language change left them behind. `localizeSeed` now renames the cash account and the starter categories (found by their fixed ids) when the language changes and at every launch. It renames only a row whose name is still a starter name in the other language, skips a name another category already has, and replaces keywords only if the user has not edited them. What the user typed is never translated.
 - **CSV follows the language.** Turkish spreadsheets expect `;` and decimal commas; English ones expect `,` and decimal points. Dates are `dd.mm.yyyy` in Turkish and ISO in English.
 - **Notification channel names** are written in the language of the app when the notice is planned, and notices are planned again when the language changes.
 - **The app regenerates nothing at runtime.** The generated `lib/l10n/gen/` is committed, and CI runs `flutter gen-l10n` then fails on a diff.
@@ -44,6 +44,7 @@ Turkish is the template language (`app_tr.arb`): the app was written in it.
 ## Testing
 
 - `test/app/english_test.dart` opens each main screen on a phone and in a wide window, the settings pages and some forms in English, and fails if any text holds a Turkish letter. Test data the user would have written is allowed.
+- `localizeSeed` has unit tests for switching both ways, renamed and edited rows, a name clash and repeated runs; an app test checks the starter rows follow the app's language.
 - Unit tests cover English dates, amounts, quick-add words, the CSV, the summary document and the seeded categories next to the Turkish ones.
 - Tests run in Turkish by default (`test/flutter_test_config.dart`).
 

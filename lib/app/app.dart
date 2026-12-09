@@ -137,6 +137,7 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
     ref.listen(generationProvider, (_, _) {});
     // Keeps the phone's notifications in step with the data.
     ref.listen(noticeSyncProvider, (_, _) {});
+    ref.listen(seedLanguageProvider, (_, _) {});
     final web = !ref.watch(phoneProvider);
     return MaterialApp.router(
       title: 'Melfi',

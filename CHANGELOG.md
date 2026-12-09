@@ -7,7 +7,7 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 ### Added
 
 - English as an interface language. The app follows the device language (Turkish on a Turkish device, English otherwise) and Settings > General has a language choice: device language, Türkçe or English. Dates, amounts (`₺1,250.50`), the month-end summary, the CSV export, notifications and the quick-add words (`yesterday`, `3 installments`) follow the language. The quick-add line understands both languages' words whatever the app is set to.
-- A new device gets the starter categories in its own language. Categories already stored keep their names: they are the user's data, and changing the language does not rename them.
+- The starter categories and the cash account follow the language, at launch and when the language changes. A name the user changed is theirs and stays, and so do keywords they edited. A category is also left alone if another one already has the new name.
 - Localization setup: strings live in `lib/l10n/app_tr.arb` and `lib/l10n/app_en.arb` and are generated with `flutter gen-l10n`.
 
 ### Changed
