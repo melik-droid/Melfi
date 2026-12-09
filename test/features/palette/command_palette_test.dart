@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/prefs.dart';
-import 'package:melfi/data/db/seed.dart';
 
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
@@ -10,9 +9,7 @@ import '../../support/web.dart';
 
 void main() {
   const palette = Key('palette');
-  const preview = Key('quickPreview');
   late FakeMoves moves;
-  final cash = 'account:$cashAccountId';
 
   Future<void> open(
     WidgetTester t, {
@@ -33,7 +30,7 @@ void main() {
         settings: settings,
       ),
     );
-    await t.tap(find.bySemanticsLabel('Ara veya yaz'));
+    await t.tap(find.bySemanticsLabel('Komut ara'));
     await t.pumpAndSettle();
   }
 
@@ -57,87 +54,6 @@ void main() {
 
   String title(WidgetTester t) =>
       t.widget<Text>(find.byKey(const Key('pageTitle'))).data!;
-
-  testWidgets('quick entry saves and shows Geri al', (t) async {
-    await open(t);
-    await type(t, '450 migros maximum');
-    expect(find.text('Hızlı giriş'), findsOneWidget);
-    for (final tag in ['Migros', 'Market', 'Maximum']) {
-      expect(
-        find.descendant(of: find.byKey(preview), matching: find.text(tag)),
-        findsOneWidget,
-        reason: tag,
-      );
-    }
-    await enter(t);
-    expect(moves.calls, [
-      'add expense 45000 2026-11-30 Migros market card:max 1',
-    ]);
-    expect(find.byKey(palette), findsNothing);
-    expect(find.text('Gider kaydedildi · ₺450'), findsOneWidget);
-    expect(find.text('Geri al'), findsOneWidget);
-  });
-
-  testWidgets('undo removes it', (t) async {
-    await open(t);
-    await type(t, '450 migros');
-    await enter(t);
-    await t.tap(find.text('Geri al'));
-    await t.pumpAndSettle();
-    expect(moves.calls.last, startsWith('remove '));
-  });
-
-  testWidgets('three installments on a card write a purchase', (t) async {
-    await open(t);
-    await type(t, '450 migros maximum 3 taksit');
-    expect(find.text('3 taksit'), findsOneWidget);
-    await enter(t);
-    expect(moves.calls, [
-      'add expense 45000 2026-11-30 Migros market card:max 3',
-    ]);
-  });
-
-  testWidgets('default payment when none named', (t) async {
-    await open(t, settings: {'default_payment': 'card:max'});
-    await type(t, '90 kahve');
-    await enter(t);
-    expect(moves.calls, ['add expense 9000 2026-11-30 Kahve yemek card:max 1']);
-  });
-
-  testWidgets('taksit with cash shows the problem and saves nothing', (
-    t,
-  ) async {
-    await open(t);
-    await type(t, '600 tv nakit 3 taksit');
-    expect(find.text('Taksit yalnız kartta'), findsOneWidget);
-    await enter(t);
-    expect(moves.calls, isEmpty);
-    expect(find.byKey(palette), findsOneWidget);
-  });
-
-  testWidgets('two enters save one record', (t) async {
-    await open(t);
-    await type(t, '450 migros');
-    await t.sendKeyEvent(LogicalKeyboardKey.enter);
-    await t.sendKeyEvent(LogicalKeyboardKey.enter);
-    await t.testTextInput.receiveAction(TextInputAction.done);
-    await t.pumpAndSettle();
-    expect(moves.calls, hasLength(1));
-  });
-
-  testWidgets('category guessed from the note, else fallback', (t) async {
-    await open(t);
-    await type(t, '75 shell');
-    await enter(t);
-    await t.tap(find.bySemanticsLabel('Ara veya yaz'));
-    await t.pumpAndSettle();
-    await type(t, '75');
-    await enter(t);
-    expect(moves.calls, [
-      'add expense 7500 2026-11-30 Shell ulasim $cash 1',
-      'add expense 7500 2026-11-30 - diger $cash 1',
-    ]);
-  });
 
   testWidgets('page commands show their number key', (t) async {
     await open(t);
@@ -175,20 +91,12 @@ void main() {
     expect(title(t), 'Özet');
   });
 
-  testWidgets('Gider ekle opens the dialog', (t) async {
-    await open(t);
-    await type(t, 'gider');
-    await enter(t);
-    expect(find.byKey(palette), findsNothing);
-    expect(find.byKey(const Key('sheet')), findsOneWidget);
-  });
-
   testWidgets('theme and hide commands act', (t) async {
     await open(t);
     await type(t, 'tutarları');
     await enter(t);
     expect(find.bySemanticsLabel('Tutarları göster'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel('Ara veya yaz'));
+    await t.tap(find.bySemanticsLabel('Komut ara'));
     await t.pumpAndSettle();
     await type(t, 'koyu');
     await t.tap(find.text('Koyu temaya geç'));
@@ -206,6 +114,32 @@ void main() {
     expect(find.byKey(palette), findsOneWidget);
     expect(moves.calls, isEmpty);
     expect(title(t), 'Özet');
+  });
+
+  testWidgets('a typed amount line saves nothing', (t) async {
+    await open(t);
+    await type(t, '450 migros');
+    expect(find.text('Eşleşen komut yok.'), findsOneWidget);
+    await enter(t);
+    expect(moves.calls, isEmpty);
+    expect(find.byKey(palette), findsOneWidget);
+  });
+
+  testWidgets('Gelir ekle opens the sheet on Gelir', (t) async {
+    await open(t);
+    await type(t, 'gelir');
+    await enter(t);
+    expect(find.byKey(palette), findsNothing);
+    expect(find.byKey(const Key('sheet')), findsOneWidget);
+    expect(find.byKey(const Key('quickAdd')), findsNothing);
+  });
+
+  testWidgets('Gider ekle opens the quick add dialog', (t) async {
+    await open(t);
+    await type(t, 'gider');
+    await enter(t);
+    expect(find.byKey(palette), findsNothing);
+    expect(find.byKey(const Key('quickAdd')), findsOneWidget);
   });
 
   testWidgets('escape closes', (t) async {
@@ -232,28 +166,6 @@ void main() {
     expect(t.getTopLeft(find.byKey(palette)).dy, 96);
   });
 
-  testWidgets('hidden amounts show no digit in the preview', (t) async {
-    await open(t, prefs: const AppPrefs(hideAmounts: true));
-    await type(t, '450 migros');
-    expect(
-      find.descendant(
-        of: find.byKey(preview),
-        matching: find.textContaining('450'),
-      ),
-      findsNothing,
-    );
-    expect(find.text('₺***'), findsWidgets);
-  });
-
-  testWidgets('no overflow at 720 with text scale 1.6', (t) async {
-    await open(t, size: const Size(720, 600), textScale: 1.6);
-    await type(
-      t,
-      '1.234.567,89 çok uzun bir açıklama metni burada durur maximum 36 taksit',
-    );
-    expect(t.takeException(), isNull);
-  });
-
   Future<void> focusRow(WidgetTester t, String label) async {
     Focus.of(t.element(find.text(label))).requestFocus();
     await t.pump();
@@ -263,15 +175,6 @@ void main() {
     await open(t);
     await focusRow(t, 'Cüzdan sayfasına git');
     await enter(t);
-    expect(title(t), 'Cüzdan');
-  });
-
-  testWidgets('enter on a focused command saves nothing typed', (t) async {
-    await open(t);
-    await type(t, '450 migros');
-    await focusRow(t, 'Cüzdan sayfasına git');
-    await enter(t);
-    expect(moves.calls, isEmpty);
     expect(title(t), 'Cüzdan');
   });
 }

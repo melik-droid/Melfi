@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
-import '../features/ledger/entry_sheet.dart';
+import '../features/quick_add/quick_add.dart';
 import 'platform.dart';
 import 'web_shell.dart';
 
@@ -97,7 +97,7 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
     }
     final letter = (event.character ?? event.logicalKey.keyLabel).toLowerCase();
     if (letter == 'n') {
-      openEntry(navigator.context);
+      openQuickAdd(navigator.context);
       return true;
     }
     return false;
@@ -140,7 +140,7 @@ SheetPage shortcutsPage() => SheetPage(
       for (final (i, (_, label, _)) in webPages.indexed)
         row(Key('shortcut-${i + 1}'), label, ['${i + 1}']),
       row(const Key('shortcut-N'), 'Gider ekle', const ['N']),
-      row(const Key('shortcut-palette'), 'Ara veya hızlı kayıt', paletteKeys),
+      row(const Key('shortcut-palette'), 'Komutlar', paletteKeys),
     ];
     return MCard(
       padding: EdgeInsets.zero,

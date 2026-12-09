@@ -18,12 +18,26 @@ class QuickPayee {
   final bool isCard;
 }
 
+/// What a recognised part of the line is.
+enum QuickTokenKind { amount, payee, installments, day }
+
+/// A recognised part of the typed line: [start] to [end] in the text.
+class QuickToken {
+  const QuickToken(this.kind, this.start, this.end);
+
+  final QuickTokenKind kind;
+  final int start;
+  final int end;
+}
+
 class QuickEntry {
   const QuickEntry({
     required this.amountKurus,
     required this.note,
     required this.payeeKey,
     required this.installments,
+    this.daysAgo = 0,
+    this.tokens = const [],
   });
 
   final int amountKurus;
@@ -32,11 +46,20 @@ class QuickEntry {
   /// The named payee, or null when the line names none.
   final String? payeeKey;
   final int installments;
+
+  /// 1 when the line says `dün`, else 0.
+  final int daysAgo;
+
+  /// The recognised parts, in text order.
+  final List<QuickToken> tokens;
 }
 
 // "3 taksit", also with a common suffix or a mark after it.
 final _installments = RegExp(r'(?<!\S)(\d+)\s*taksit(?:li|le)?[.,;:!]?(?!\S)');
 final _spaces = RegExp(r'\s+');
+// "dün" or "bugün" as a word of its own.
+final _day = RegExp(r'(?<!\S)(dün|bugün)(?!\S)');
+final _word = RegExp(r'\S+');
 
 /// The movement in [text], or null when it has no amount above zero.
 QuickEntry? parseQuickEntry(String text, List<QuickPayee> payees) {
@@ -45,10 +68,12 @@ QuickEntry? parseQuickEntry(String text, List<QuickPayee> payees) {
   void cut(int start, int end) =>
       rest = rest.replaceRange(start, end, ' ' * (end - start));
 
+  final tokens = <QuickToken>[];
   var count = 1;
   if (_installments.firstMatch(trLower(rest)) case final match?) {
     // A count too long to read is still out of range, not one.
     count = int.tryParse(match[1]!) ?? maxInstallments + 1;
+    tokens.add(QuickToken(QuickTokenKind.installments, match.start, match.end));
     cut(match.start, match.end);
   }
 
@@ -66,18 +91,34 @@ QuickEntry? parseQuickEntry(String text, List<QuickPayee> payees) {
       at = found;
     }
   }
-  if (at != null) cut(at.start, at.end);
+  if (at != null) {
+    tokens.add(QuickToken(QuickTokenKind.payee, at.start, at.end));
+    cut(at.start, at.end);
+  }
 
-  final words = rest.trim().split(_spaces);
-  final amountAt = words.indexWhere((w) => (parseMoney(w) ?? 0) > 0);
+  var daysAgo = 0;
+  if (_day.firstMatch(trLower(rest)) case final match?) {
+    daysAgo = match[1] == 'dün' ? 1 : 0;
+    tokens.add(QuickToken(QuickTokenKind.day, match.start, match.end));
+    cut(match.start, match.end);
+  }
+
+  final words = _word.allMatches(rest).toList();
+  final amountAt = words.indexWhere((w) => (parseMoney(w[0]!) ?? 0) > 0);
   if (amountAt < 0) return null;
-  final amount = parseMoney(words.removeAt(amountAt))!;
+  final amountWord = words.removeAt(amountAt);
+  final amount = parseMoney(amountWord[0]!)!;
+  tokens
+    ..add(QuickToken(QuickTokenKind.amount, amountWord.start, amountWord.end))
+    ..sort((a, b) => a.start.compareTo(b.start));
 
   return QuickEntry(
     amountKurus: amount,
-    note: _capitalised(words.join(' ')),
+    note: _capitalised(words.map((w) => w[0]!).join(' ')),
     payeeKey: named?.key,
     installments: count,
+    daysAgo: daysAgo,
+    tokens: tokens,
   );
 }
 
