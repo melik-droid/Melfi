@@ -300,6 +300,14 @@
       }
     }
   },
+  "entryBeforeOpeningNote": "Saved. The purchase is dated before the day you set this card''s debt ({date}), so it was not added to the debt.",
+  "@entryBeforeOpeningNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "entryFirstInstallmentNote": "The first installment will show on the {month} statement",
   "@entryFirstInstallmentNote": {
     "placeholders": {
@@ -979,8 +987,9 @@
   "cardLast4Label": "Last 4 digits",
   "cardOptional": "Optional",
   "cardLimitLabel": "Limit (₺)",
-  "cardDebtLabel": "Current debt (₺)",
-  "cardDebtNote": "Total debt, remaining installments included.",
+  "cardDebtLabel": "Total debt (₺)",
+  "cardDebtNote": "What counts against the limit, unbilled installments included. A bank''s current debt often leaves them out. If you are unsure, type the available limit below.",
+  "cardLeftLabel": "Or available limit (₺)",
   "cardCutDay": "Statement day",
   "cardDueDay": "Due day",
   "cardAddButton": "Add the card",
@@ -993,7 +1002,7 @@
       }
     }
   },
-  "cardDebtNow": "How much do you owe on {name} right now? (₺)",
+  "cardDebtNow": "Total debt on {name} (₺)",
   "@cardDebtNow": {
     "placeholders": {
       "name": {
@@ -1001,7 +1010,7 @@
       }
     }
   },
-  "cardDebtFixNote": "What you type becomes the debt now. Older records stay in the list.",
+  "cardDebtFixNote": "What you type becomes the total debt now: what counts against the limit, unbilled installments included. Older records stay in the list.",
   "cardDefaultSuffix": "{bank} · Default",
   "@cardDefaultSuffix": {
     "placeholders": {

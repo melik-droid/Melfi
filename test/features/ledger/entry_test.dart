@@ -24,6 +24,13 @@ import '../../support/ledger.dart';
 import '../../support/wallet.dart';
 import '../../support/l10n.dart';
 
+/// The default wallet, with the card's debt set long before "today".
+Wallet openedEarlier() => testWallet(
+  accounts: [cashAcc()],
+  cards: [cardRow('max', name: 'Maximum', opened: DateTime(2026, 1, 1, 9))],
+  settings: const {defaultPaymentKey: 'card:max'},
+);
+
 void main() {
   late FakeMoves moves;
   late FakeCategories categories;
@@ -1028,7 +1035,7 @@ void main() {
   testWidgets(
     'a past-month purchase whose first cut already passed keeps usual toast',
     (t) async {
-      await openSheet(t);
+      await openSheet(t, wallet: openedEarlier());
 
       await t.tap(find.bySemanticsLabel('Tarih seç'));
       await t.pumpAndSettle();
@@ -1048,6 +1055,35 @@ void main() {
       expect(find.text('Gider kaydedildi · ₺1.000'), findsOneWidget);
     },
   );
+
+  testWidgets('a card purchase from before the debt was set says it is not '
+      'added', (t) async {
+    // The card's debt was set on 1 November.
+    await openSheet(t);
+
+    await t.tap(find.bySemanticsLabel('Tarih seç'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Önceki ay'));
+    await t.pump();
+    await t.tap(find.text('28'));
+    await t.pumpAndSettle();
+
+    await tapKeys(t, ['1', '0', '0', '0']);
+    await t.tap(installmentOption('3'));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.text('Kaydet · ₺1.000'));
+    await t.tap(find.text('Kaydet · ₺1.000'));
+    await t.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Kaydedildi. Alım tarihi kartın borcunu girdiğin günden '
+        '(1 Kasım 2026) önce, bu yüzden borca eklenmedi.',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Diğer steps between 2 and 36', (t) async {
     await withSemantics(t, () async {

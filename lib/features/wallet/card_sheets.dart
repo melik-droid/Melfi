@@ -26,6 +26,87 @@ SheetPage cardFormPage({CardView? card}) => SheetPage(
 
 enum _DayField { cut, due }
 
+enum _Typed { debt, left }
+
+/// A card's total debt, typed as the debt or as the limit that is left. Typing
+/// in one fills the other, except while amounts are hidden.
+class _DebtInput {
+  _DebtInput({required this.limit, required this.hidden, String debt = ''})
+    : debt = TextEditingController(text: debt) {
+    _debtText = this.debt.text;
+    this.debt.addListener(() => _changed(_Typed.debt));
+    left.addListener(() => _changed(_Typed.left));
+  }
+
+  /// The card's limit now, null while it is not a valid amount.
+  final int? Function() limit;
+  final bool hidden;
+  final TextEditingController debt;
+  final left = TextEditingController();
+
+  _Typed? _source;
+  String _debtText = '';
+  String _leftText = '';
+  bool _mirroring = false;
+
+  /// Whether the limit that is left is what was typed last.
+  bool get typedLeft => _source == _Typed.left && left.text.trim().isNotEmpty;
+
+  void dispose() {
+    debt.dispose();
+    left.dispose();
+  }
+
+  // Controllers also notify on a moved cursor: only a new text counts.
+  void _changed(_Typed which) {
+    if (_mirroring) return;
+    final field = which == _Typed.debt ? debt : left;
+    final before = which == _Typed.debt ? _debtText : _leftText;
+    if (field.text == before) return;
+    if (which == _Typed.debt) {
+      _debtText = field.text;
+    } else {
+      _leftText = field.text;
+    }
+    _source = which;
+    _mirror();
+  }
+
+  /// The limit was edited: the field that was not typed in follows it.
+  void limitChanged() {
+    if (_source != null) _mirror();
+  }
+
+  void _mirror() {
+    final limit = this.limit();
+    if (hidden || limit == null) return;
+    _mirroring = true;
+    final typed = _source == _Typed.debt ? debt : left;
+    final other = _source == _Typed.debt ? left : debt;
+    final kurus = typed.text.trim().isEmpty
+        ? null
+        : parseMoney(typed.text.trim());
+    other.text = kurus == null ? '' : moneyInput(limit - kurus);
+    if (_source == _Typed.debt) {
+      _leftText = other.text;
+    } else {
+      _debtText = other.text;
+    }
+    _mirroring = false;
+  }
+
+  /// The total debt typed as `(value, ok)`; [blank] when nothing was typed.
+  (int?, bool) read({required int? limit, required int? blank}) {
+    if (typedLeft) {
+      final (left, ok) = readAmount(this.left.text);
+      if (!ok || left == null) return (null, false);
+      // Without a valid limit the limit field shows the error.
+      return (limit == null ? 0 : limit - left, true);
+    }
+    return readAmount(debt.text, blank: blank);
+  }
+}
+
 class _CardForm extends ConsumerStatefulWidget {
   const _CardForm(this.card);
 
@@ -46,7 +127,10 @@ class _CardFormState extends ConsumerState<_CardForm> {
   late final _limit = TextEditingController(
     text: amountPrefill(_editing?.card.limitKurus, _prefs),
   );
-  final _debt = TextEditingController();
+  late final _input = _DebtInput(
+    limit: () => parseMoney(_limit.text.trim()),
+    hidden: _prefs.hideAmounts,
+  );
 
   late int _theme = _editing?.card.theme ?? 0;
 
@@ -64,18 +148,20 @@ class _CardFormState extends ConsumerState<_CardForm> {
   void initState() {
     super.initState();
     _prefs = ref.read(prefsProvider);
-    for (final c in [_bank, _name, _limit, _debt, _last4]) {
+    for (final c in [_bank, _name, _limit, _input.debt, _input.left, _last4]) {
       c.addListener(_redraw);
     }
+    _limit.addListener(_input.limitChanged);
   }
 
   void _redraw() => setState(() {});
 
   @override
   void dispose() {
-    for (final c in [_bank, _name, _last4, _limit, _debt]) {
+    for (final c in [_bank, _name, _last4, _limit]) {
       c.dispose();
     }
+    _input.dispose();
     super.dispose();
   }
 
@@ -98,7 +184,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
       _limit.text,
       blank: blankMeans(_editing?.card.limitKurus, _prefs, null),
     );
-    final (debt, debtOk) = readAmount(_debt.text, blank: 0);
+    final (debt, debtOk) = _input.read(limit: limit, blank: 0);
     setState(() {
       _bankError = bank.isEmpty ? context.l10n.errorBank : null;
       _nameError = name.isEmpty ? context.l10n.errorCardName : null;
@@ -184,7 +270,8 @@ class _CardFormState extends ConsumerState<_CardForm> {
 
   CardFaceData _preview(AppPrefs prefs) {
     final limit = parseMoney(_limit.text.trim()) ?? 0;
-    final debt = _editing?.debtKurus ?? parseMoney(_debt.text.trim()) ?? 0;
+    final debt =
+        _editing?.debtKurus ?? _input.read(limit: limit, blank: 0).$1 ?? 0;
     final name = _name.text.trim();
     final bank = _bank.text.trim();
     return CardFaceData(
@@ -369,10 +456,16 @@ class _CardFormState extends ConsumerState<_CardForm> {
       if (_editing == null) ...[
         MTextField(
           label: context.l10n.cardDebtLabel,
-          controller: _debt,
+          controller: _input.debt,
           hint: '0',
           keyboardType: _amountKeys,
-          errorText: _debtError,
+          errorText: _input.typedLeft ? null : _debtError,
+        ),
+        MTextField(
+          label: context.l10n.cardLeftLabel,
+          controller: _input.left,
+          keyboardType: _amountKeys,
+          errorText: _input.typedLeft ? _debtError : null,
         ),
         FormNote(context.l10n.cardDebtNote),
       ],
@@ -428,8 +521,10 @@ class _DebtForm extends ConsumerStatefulWidget {
 class _DebtFormState extends ConsumerState<_DebtForm> {
   // Read in initState: controllers may first be touched in dispose.
   late final AppPrefs _prefs;
-  late final _debt = TextEditingController(
-    text: amountPrefill(widget.v.debtKurus, _prefs),
+  late final _input = _DebtInput(
+    limit: () => widget.v.card.limitKurus,
+    hidden: _prefs.hideAmounts,
+    debt: amountPrefill(widget.v.debtKurus, _prefs),
   );
   String? _error;
   bool _saving = false;
@@ -442,14 +537,14 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
 
   @override
   void dispose() {
-    _debt.dispose();
+    _input.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (_saving) return;
-    final (debt, ok) = readAmount(
-      _debt.text,
+    final (debt, ok) = _input.read(
+      limit: widget.v.card.limitKurus,
       blank: blankMeans(widget.v.debtKurus, _prefs, 0),
     );
     setState(
@@ -489,11 +584,18 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       children: [
         MTextField(
           label: context.l10n.cardDebtNow(widget.v.card.name),
-          controller: _debt,
+          controller: _input.debt,
           hint: amountHint(widget.v.debtKurus, _prefs, null),
           keyboardType: _amountKeys,
-          errorText: _error,
+          errorText: _input.typedLeft ? null : _error,
           autofocus: true,
+        ),
+        const SizedBox(height: 12),
+        MTextField(
+          label: context.l10n.cardLeftLabel,
+          controller: _input.left,
+          keyboardType: _amountKeys,
+          errorText: _input.typedLeft ? _error : null,
         ),
         const SizedBox(height: 12),
         FormNote(context.l10n.cardDebtFixNote),

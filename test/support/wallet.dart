@@ -46,6 +46,7 @@ CardRow cardRow(
   int due = 5,
   int order = 0,
   DateTime? created,
+  DateTime? opened,
 }) => CardRow(
   id: id,
   createdAt: created ?? _t0,
@@ -57,7 +58,7 @@ CardRow cardRow(
   pattern: pattern,
   limitKurus: limit,
   openingDebtKurus: debt,
-  openingAt: _t0,
+  openingAt: opened ?? _t0,
   statementDay: cut,
   dueDay: due,
   sortOrder: order,

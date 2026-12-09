@@ -498,8 +498,10 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
       if (editing == null) {
         await saveEntry(ref, draft, statementDay: statementDay);
       } else {
+        final openingAt = cardOpeningAt(ref, draft);
         final added = await repo.replace(editing.ref, draft);
         final message =
+            beforeOpeningNote(l10n, draft, openingAt: openingAt) ??
             firstInstallmentNote(
               l10n,
               draft,

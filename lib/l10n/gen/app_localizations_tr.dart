@@ -375,6 +375,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String entryBeforeOpeningNote(String date) {
+    return 'Kaydedildi. Alım tarihi kartın borcunu girdiğin günden ($date) önce, bu yüzden borca eklenmedi.';
+  }
+
+  @override
   String entryFirstInstallmentNote(String month) {
     return 'İlk taksit $month ekstresine yansıyacak';
   }
@@ -1201,10 +1206,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cardLimitLabel => 'Limit (₺)';
 
   @override
-  String get cardDebtLabel => 'Güncel borç (₺)';
+  String get cardDebtLabel => 'Toplam borç (₺)';
 
   @override
-  String get cardDebtNote => 'Kalan taksitler dahil toplam borç.';
+  String get cardDebtNote =>
+      'Limitten düşen tutar: kesilmemiş taksitler dahil. Bankadaki güncel borç genelde bunu içermez. Emin değilsen aşağıya kullanılabilir limiti yaz.';
+
+  @override
+  String get cardLeftLabel => 'Ya da kullanılabilir limit (₺)';
 
   @override
   String get cardCutDay => 'Hesap kesim günü';
@@ -1225,12 +1234,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String cardDebtNow(String name) {
-    return '$name kartında şu an ne kadar borç var? (₺)';
+    return '$name kartının toplam borcu (₺)';
   }
 
   @override
   String get cardDebtFixNote =>
-      'Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.';
+      'Yazdığın tutar şu anki toplam borç olur: limitten düşen tutar, kesilmemiş taksitler dahil. Eski kayıtlar listede kalır.';
 
   @override
   String cardDefaultSuffix(String bank) {

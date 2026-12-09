@@ -309,6 +309,14 @@
       }
     }
   },
+  "entryBeforeOpeningNote": "Kaydedildi. Alım tarihi kartın borcunu girdiğin günden ({date}) önce, bu yüzden borca eklenmedi.",
+  "@entryBeforeOpeningNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "entryFirstInstallmentNote": "İlk taksit {month} ekstresine yansıyacak",
   "@entryFirstInstallmentNote": {
     "placeholders": {
@@ -988,8 +996,9 @@
   "cardLast4Label": "Son 4 hane",
   "cardOptional": "İsteğe bağlı",
   "cardLimitLabel": "Limit (₺)",
-  "cardDebtLabel": "Güncel borç (₺)",
-  "cardDebtNote": "Kalan taksitler dahil toplam borç.",
+  "cardDebtLabel": "Toplam borç (₺)",
+  "cardDebtNote": "Limitten düşen tutar: kesilmemiş taksitler dahil. Bankadaki güncel borç genelde bunu içermez. Emin değilsen aşağıya kullanılabilir limiti yaz.",
+  "cardLeftLabel": "Ya da kullanılabilir limit (₺)",
   "cardCutDay": "Hesap kesim günü",
   "cardDueDay": "Son ödeme günü",
   "cardAddButton": "Kartı ekle",
@@ -1002,7 +1011,7 @@
       }
     }
   },
-  "cardDebtNow": "{name} kartında şu an ne kadar borç var? (₺)",
+  "cardDebtNow": "{name} kartının toplam borcu (₺)",
   "@cardDebtNow": {
     "placeholders": {
       "name": {
@@ -1010,7 +1019,7 @@
       }
     }
   },
-  "cardDebtFixNote": "Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.",
+  "cardDebtFixNote": "Yazdığın tutar şu anki toplam borç olur: limitten düşen tutar, kesilmemiş taksitler dahil. Eski kayıtlar listede kalır.",
   "cardDefaultSuffix": "{bank} · Varsayılan",
   "@cardDefaultSuffix": {
     "placeholders": {

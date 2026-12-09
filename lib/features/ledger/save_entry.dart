@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/prefs.dart';
 import '../../app/today.dart';
+import '../../core/format/dates.dart';
+import '../../data/repos/wallet_settings.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../design/design.dart';
 import '../../domain/budget.dart';
 import '../../domain/installments.dart';
 import '../../domain/year_month.dart';
 import '../budget/budget_model.dart';
+import '../wallet/wallet_model.dart';
 import '../wallet/wallet_ui.dart';
 import '../../app/language.dart';
 import '../../l10n/l10n.dart';
@@ -32,6 +35,33 @@ String? firstInstallmentNote(
     return null;
   }
   return l10n.entryFirstInstallmentNote(l10n.monthName(cut.month));
+}
+
+/// What to say when a card expense is dated before the day the card's debt
+/// was set, so the debt already covers it and it is not added again. Else null.
+String? beforeOpeningNote(
+  AppLocalizations l10n,
+  EntryDraft draft, {
+  required DateTime? openingAt,
+}) {
+  if (draft.kind != EntryKind.expense ||
+      draft.payment.kind != PaymentKind.card ||
+      openingAt == null) {
+    return null;
+  }
+  if (!dateOnly(draft.date).isBefore(dateOnly(openingAt))) return null;
+  return l10n.entryBeforeOpeningNote(l10n.longDate(dateOnly(openingAt)));
+}
+
+/// When the debt of the card [draft] is paid with was set, else null.
+DateTime? cardOpeningAt(WidgetRef ref, EntryDraft draft) {
+  if (draft.payment.kind != PaymentKind.card) return null;
+  final cards = ref.read(walletProvider).value?.cards ?? const [];
+  return cards
+      .where((c) => c.card.id == draft.payment.id)
+      .firstOrNull
+      ?.card
+      .openingAt;
 }
 
 /// What an expense adds to a month's budget: the whole amount on its date,
@@ -106,13 +136,16 @@ Future<void> saveEntry(
   final prefs = ref.read(prefsProvider);
   final today = ref.read(todayProvider);
   final l10n = ref.read(l10nProvider);
+  // Read before the write: the widget may be gone once it is done.
+  final openingAt = cardOpeningAt(ref, draft);
   final charge = budgetCharge(draft, statementDay: statementDay);
   final budget = charge == null ? null : await _budgetOf(ref, charge.$2);
   final added = await repo.add(draft);
   final amount = prefs.money(draft.amountKurus);
   undoToast(
     toast,
-    firstInstallmentNote(
+    beforeOpeningNote(l10n, draft, openingAt: openingAt) ??
+        firstInstallmentNote(
           l10n,
           draft,
           statementDay: statementDay,

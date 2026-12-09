@@ -620,6 +620,12 @@ abstract class AppLocalizations {
   /// **'Değişiklik alışverişin {count} taksidine birden uygulanır.'**
   String entryAppliesToAll(int count);
 
+  /// No description provided for @entryBeforeOpeningNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydedildi. Alım tarihi kartın borcunu girdiğin günden ({date}) önce, bu yüzden borca eklenmedi.'**
+  String entryBeforeOpeningNote(String date);
+
   /// No description provided for @entryFirstInstallmentNote.
   ///
   /// In tr, this message translates to:
@@ -1961,14 +1967,20 @@ abstract class AppLocalizations {
   /// No description provided for @cardDebtLabel.
   ///
   /// In tr, this message translates to:
-  /// **'Güncel borç (₺)'**
+  /// **'Toplam borç (₺)'**
   String get cardDebtLabel;
 
   /// No description provided for @cardDebtNote.
   ///
   /// In tr, this message translates to:
-  /// **'Kalan taksitler dahil toplam borç.'**
+  /// **'Limitten düşen tutar: kesilmemiş taksitler dahil. Bankadaki güncel borç genelde bunu içermez. Emin değilsen aşağıya kullanılabilir limiti yaz.'**
   String get cardDebtNote;
+
+  /// No description provided for @cardLeftLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ya da kullanılabilir limit (₺)'**
+  String get cardLeftLabel;
 
   /// No description provided for @cardCutDay.
   ///
@@ -2003,13 +2015,13 @@ abstract class AppLocalizations {
   /// No description provided for @cardDebtNow.
   ///
   /// In tr, this message translates to:
-  /// **'{name} kartında şu an ne kadar borç var? (₺)'**
+  /// **'{name} kartının toplam borcu (₺)'**
   String cardDebtNow(String name);
 
   /// No description provided for @cardDebtFixNote.
   ///
   /// In tr, this message translates to:
-  /// **'Yazdığın tutar şu anki borç olur. Eski kayıtlar listede kalır.'**
+  /// **'Yazdığın tutar şu anki toplam borç olur: limitten düşen tutar, kesilmemiş taksitler dahil. Eski kayıtlar listede kalır.'**
   String get cardDebtFixNote;
 
   /// No description provided for @cardDefaultSuffix.

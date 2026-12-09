@@ -12,6 +12,8 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ### Changed
 
+- Card forms ask for the **total debt**, the amount that counts against the limit with installments not yet billed included, and name it that way. A bank's "current debt" often leaves those installments out. A new card and "Borcu düzelt" also take the **available limit** instead: type one and the other is filled in (total debt = limit − available limit).
+- Saving a card expense dated before the day the card's debt was set now says the debt already covers it and the purchase was not added. It used to say nothing.
 - Web: N and the top bar's "Gider ekle" open a quick-add dialog. Type a line such as `450 migros maximum 3 taksit dün`; the amount, card or account, installments and day are highlighted and shown as chips, and Enter adds it. "Ayrıntılı" opens the full form.
 - Web: the command palette (⌘K or Ctrl K) only runs commands and no longer saves a typed line. It gains "Gelir ekle".
 

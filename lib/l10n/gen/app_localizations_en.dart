@@ -418,6 +418,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String entryBeforeOpeningNote(String date) {
+    return 'Saved. The purchase is dated before the day you set this card\'s debt ($date), so it was not added to the debt.';
+  }
+
+  @override
   String entryFirstInstallmentNote(String month) {
     return 'The first installment will show on the $month statement';
   }
@@ -1257,10 +1262,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardLimitLabel => 'Limit (₺)';
 
   @override
-  String get cardDebtLabel => 'Current debt (₺)';
+  String get cardDebtLabel => 'Total debt (₺)';
 
   @override
-  String get cardDebtNote => 'Total debt, remaining installments included.';
+  String get cardDebtNote =>
+      'What counts against the limit, unbilled installments included. A bank\'s current debt often leaves them out. If you are unsure, type the available limit below.';
+
+  @override
+  String get cardLeftLabel => 'Or available limit (₺)';
 
   @override
   String get cardCutDay => 'Statement day';
@@ -1281,12 +1290,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cardDebtNow(String name) {
-    return 'How much do you owe on $name right now? (₺)';
+    return 'Total debt on $name (₺)';
   }
 
   @override
   String get cardDebtFixNote =>
-      'What you type becomes the debt now. Older records stay in the list.';
+      'What you type becomes the total debt now: what counts against the limit, unbilled installments included. Older records stay in the list.';
 
   @override
   String cardDefaultSuffix(String bank) {

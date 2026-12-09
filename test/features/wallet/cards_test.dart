@@ -378,7 +378,7 @@ void main() {
     await openForm(t);
     await type(t, 'Son 4 hane', '12a');
     await type(t, 'Limit (₺)', '0');
-    await type(t, 'Güncel borç (₺)', '1,234');
+    await type(t, 'Toplam borç (₺)', '1,234');
     await t.ensureVisible(find.text('Kartı ekle'));
     await t.pumpAndSettle();
     await t.tap(find.text('Kartı ekle'));
@@ -405,7 +405,7 @@ void main() {
     await type(t, 'Kart adı', 'Axess');
     await type(t, 'Son 4 hane', '7730');
     await type(t, 'Limit (₺)', '30.000');
-    await type(t, 'Güncel borç (₺)', '1.250,50');
+    await type(t, 'Toplam borç (₺)', '1.250,50');
     await t.ensureVisible(find.bySemanticsLabel('Orman'));
     await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('Orman'));
@@ -454,7 +454,7 @@ void main() {
     await t.tap(find.text('Kartı düzenle'));
     await t.pumpAndSettle();
     expect(find.text('Kartı düzenle'), findsWidgets);
-    expect(field('Güncel borç (₺)'), findsNothing);
+    expect(field('Toplam borç (₺)'), findsNothing);
     expect(find.text('Ayın 25. günü'), findsOneWidget);
     await type(t, 'Kart adı', 'Maximum Gold');
     await t.ensureVisible(find.text('Kaydet'));
@@ -476,12 +476,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Borcu düzelt'));
     await t.pumpAndSettle();
-    expect(
-      find.text('Maximum kartında şu an ne kadar borç var? (₺)'),
-      findsOneWidget,
-    );
+    expect(find.text('Maximum kartının toplam borcu (₺)'), findsOneWidget);
     expect(find.text('12.300'), findsOneWidget);
-    await t.enterText(find.byType(TextField), '10.000');
+    await t.enterText(find.byType(TextField).first, '10.000');
     await t.tap(find.text('Kaydet'));
     await t.pumpAndSettle();
     expect(repo.calls, ['correctDebt max 1000000']);
@@ -492,6 +489,56 @@ void main() {
     container(t).read(toastProvider.notifier).undo();
     await t.pump();
     expect(repo.calls.last, 'restore max null');
+  });
+
+  testWidgets('debt fix from the available limit saves limit minus it', (
+    t,
+  ) async {
+    await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    // The limit is 60.000 ₺.
+    await t.enterText(find.byType(TextField).last, '45.000');
+    await t.pump();
+    expect(find.text('15.000'), findsOneWidget);
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.calls, ['correctDebt max 1500000']);
+  });
+
+  testWidgets('typing the debt fills the available limit', (t) async {
+    await pump(t, initial: 'max');
+    await t.ensureVisible(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Borcu düzelt'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, '10.000');
+    await t.pump();
+    expect(find.text('50.000'), findsOneWidget);
+  });
+
+  testWidgets('a new card takes the available limit as its debt', (t) async {
+    await pump(t);
+    await openForm(t);
+    await type(t, 'Banka', 'Akbank');
+    await type(t, 'Kart adı', 'Axess');
+    await type(t, 'Limit (₺)', '30.000');
+    await type(t, 'Ya da kullanılabilir limit (₺)', '25.000');
+    await t.pump();
+    expect(
+      t
+          .widget<TextField>(
+            find.descendant(
+              of: field('Toplam borç (₺)'),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      '5.000',
+    );
   });
 
   testWidgets('archive shows the undo toast and deselects', (t) async {
@@ -985,7 +1032,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Borcu düzelt'));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField), '10.000');
+    await t.enterText(find.byType(TextField).first, '10.000');
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.pumpAndSettle();
