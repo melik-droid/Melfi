@@ -8,10 +8,12 @@ const initialLang = () => {
   return (navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en';
 };
 
+const initialDark = () => typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+
 const CAT_ICON = { Market: 'shopping-cart', Yemek: 'utensils', Ulaşım: 'car', Fatura: 'receipt', Giyim: 'shirt', Sağlık: 'heart-pulse', Elektronik: 'tv', Eğlence: 'ticket', Abonelik: 'repeat', Kira: 'house', Diğer: 'ellipsis' };
 
 export class Page extends Component {
-  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, dark: false, hidden: false, mode: 'daily', entries: [], front: 0,
+  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, logOpen: false,
@@ -25,6 +27,19 @@ export class Page extends Component {
     document.documentElement.lang = lang;
     this.setState({ lang });
   };
+  // The theme is the whole page's: the window, the phone and the page around them switch together.
+  setTheme = (dark, remember = true) => {
+    if (remember) { try { localStorage.setItem('melfi-site-theme', dark ? 'dark' : 'light'); } catch (e) { /* storage may be blocked */ } }
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', dark ? '#0E0F12' : '#FCFCFD');
+    this.setState({ dark });
+  };
+  onSystemTheme = (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem('melfi-site-theme'); } catch (err) { /* storage may be blocked */ }
+    if (saved !== 'dark' && saved !== 'light') this.setTheme(e.matches, false);
+  };
   flash(text) {
     const id = Date.now() + Math.random();
     this.setState({ toast: { id, text, undo: false } });
@@ -32,13 +47,16 @@ export class Page extends Component {
   }
   componentDidMount() {
     document.documentElement.lang = this.state.lang;
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onSystemTheme);
     this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     document.addEventListener('scroll', this.onScroll, true);
     window.addEventListener('resize', this.onScroll);
-    if (this.rm) { this.setState({ introOn: true, introDone: true, ph: { ...this.state.ph, on: true } }); return; }
+    if (this.rm) { this.setState({ introOn: true, introDone: true, markOn: true, ph: { ...this.state.ph, on: true } }); return; }
     this.setState({ ready: true });
     requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ introOn: true })));
     this.later(() => this.setState({ introDone: true }), 3000);
+    this.later(() => this.setState({ markOn: true }), 1000);
     const els = Array.from(document.querySelectorAll('[data-reveal]'));
     if (els.length && 'IntersectionObserver' in window) {
       this.io = new IntersectionObserver((list) => {
@@ -61,6 +79,7 @@ export class Page extends Component {
   }
   componentWillUnmount() {
     this.timers.forEach(clearTimeout); if (this.io) this.io.disconnect();
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onSystemTheme);
     document.removeEventListener('scroll', this.onScroll, true); window.removeEventListener('resize', this.onScroll);
   }
   // ----- the month strip: the page is the month, the strip follows the entry the reader is on
@@ -98,7 +117,7 @@ export class Page extends Component {
   onCut = (e) => { const v = +e.target.value; this.setTk({ cut: v }); };
   // ----- quick add
   stopAuto = () => { this.auto = false; };
-  focusSoon(id) { this.later(() => { const el = document.getElementById(id); if (el) el.focus(); }, 60); }
+  focusSoon(id) { this.later(() => { const el = document.getElementById(id); if (el) el.focus({ preventScroll: true }); }, 60); }
   openQa = () => { this.auto = false; this.setState({ qa: true, pal: false }); this.focusSoon('qa-input'); };
   openPal = () => { this.auto = false; this.setState({ pal: true, qa: false, palText: '', palSel: 0 }); this.focusSoon('pal-input'); };
   closeAll = () => this.setState({ qa: false, pal: false });
@@ -122,24 +141,25 @@ export class Page extends Component {
     if (!(q.amount > 0) || q.problem) return;
     this.typing = null; this.auto = false;
     const id = Date.now() + Math.random();
-    const name = q.note ? q.note.charAt(0).toLocaleUpperCase('tr') + q.note.slice(1) : 'Gider';
+    const u = TEXT[this.state.lang].u;
+    const name = q.note ? q.note.charAt(0).toLocaleUpperCase(this.state.lang) + q.note.slice(1) : u.exp;
     const entry = { id, name, cat: q.cat, amount: q.amount, payee: (q.payee || CASH).name, card: !!(q.payee && q.payee.card), inst: q.inst, day: q.day, open: false };
-    this.setState((s) => ({ entries: [entry, ...s.entries].slice(0, 6), qa: false, qaText: '', toast: { id, undo: true, text: (q.day === 'dün' ? 'Dün’e eklendi · ' : 'Gider eklendi · ') + money(q.amount) + ' ' + q.cat } }));
+    this.setState((s) => ({ entries: [entry, ...s.entries].slice(0, 6), qa: false, qaText: '', toast: { id, undo: true, text: (q.day === 'dün' ? u.addedYesterday : u.added) + money(q.amount) + ' ' + (u.cat[q.cat] || q.cat) } }));
     requestAnimationFrame(() => requestAnimationFrame(() => this.setState((s) => ({ entries: s.entries.map((x) => (x.id === id ? { ...x, open: true } : x)) }))));
     this.later(() => this.setState((s) => (s.toast && s.toast.id === id ? { toast: null } : null)), 5000);
   };
   undo = () => this.setState((s) => (s.toast ? { entries: s.entries.filter((x) => x.id !== s.toast.id), toast: null } : null));
   // ----- palette
   cmdList() {
-    const s = this.state, q = s.palText.trim().toLocaleLowerCase('tr');
+    const s = this.state, u = TEXT[s.lang].u, q = s.palText.trim().toLocaleLowerCase(s.lang);
     const all = [
-      { id: 'add', label: 'Gider ekle', key: 'N', run: () => this.openQa() },
-      { id: 'income', label: 'Gelir ekle', key: '', run: () => { this.setState({ pal: false }); this.flash('Uygulamada burada gelir formu açılır.'); } },
-      { id: 'theme', label: s.dark ? 'Açık temaya geç' : 'Koyu temaya geç', key: '', run: () => { this.setState({ dark: !s.dark, pal: false }); } },
-      { id: 'hide', label: s.hidden ? 'Tutarları göster' : 'Tutarları gizle', key: '', run: () => { this.setState({ hidden: !s.hidden, pal: false }); } },
-      { id: 'reset', label: 'Demo verisini sıfırla', key: '', run: () => { this.setState({ entries: [], toast: null, pal: false }); } }
+      { id: 'add', label: u.addExpense, key: 'N', run: () => this.openQa() },
+      { id: 'income', label: u.addIncome, key: '', run: () => { this.setState({ pal: false }); this.flash(u.flashIncome); } },
+      { id: 'theme', label: s.dark ? u.cmdLight : u.cmdDark, key: '', run: () => { this.setTheme(!s.dark); this.setState({ pal: false }); } },
+      { id: 'hide', label: s.hidden ? u.cmdShow : u.cmdHide, key: '', run: () => { this.setState({ hidden: !s.hidden, pal: false }); } },
+      { id: 'reset', label: u.cmdReset, key: '', run: () => { this.setState({ entries: [], toast: null, pal: false }); } }
     ];
-    return q ? all.filter((c) => c.label.toLocaleLowerCase('tr').includes(q)) : all;
+    return q ? all.filter((c) => c.label.toLocaleLowerCase(s.lang).includes(q)) : all;
   }
   onPal = (e) => this.setState({ palText: e.target.value, palSel: 0 });
   palKey = (e) => {
@@ -205,10 +225,9 @@ export class Page extends Component {
   }
   renderVals() {
     const s = this.state, rm = this.rm, ph = s.ph;
-    const t = TEXT[s.lang], d = t.d;
+    const t = TEXT[s.lang], d = t.d, u = t.u, cn = (n) => u.cat[n] || n, dm = (day, mi) => u.dm(day, t.short[mi]);
     const pn = (n) => ({ 'Kart 1': d.card1, 'Kart 2': d.card2, 'Nakit': d.cash, 'Maaş hesabı': d.salary }[n] || n);
     const p = s.dark ? DARK : LIGHT;
-    const p0 = LIGHT;
     const hid = s.hidden;
     const m = (n) => (hid ? '₺***' : money(n));
     const vw = s.vw, vh = s.vh, showWin = vw >= 800, winScale = Math.min(1, (Math.min(vw, 1168) - 48) / 1120), winVisible = Math.max(480, Math.min(1000, vh - 230));
@@ -231,16 +250,16 @@ export class Page extends Component {
     const spentBy = (name) => BUDGETS.find((b) => b.name === name).spent + eff.filter((e) => e.cat === name).reduce((a, e) => a + e.month, 0);
     const rings = BUDGETS.map((b, i) => {
       const spent = spentBy(b.name), frac = Math.min(1, spent / b.limit), over = spent > b.limit, near = !over && frac >= 0.85;
-      return { name: b.name, off: s.introOn ? 163.4 * (1 - frac) : 163.4, color: over ? p.danger : near ? p.warnInk : p.text, ink: over ? p.dangerInk : near ? p.warnInk : p.text, label: hid ? '₺***' : over ? money(spent - b.limit) + ' aşıldı' : money(b.limit - spent) + ' kaldı', delay: (s.introDone || rm ? 0 : 450) + i * 60 };
+      return { name: cn(b.name), off: s.introOn ? 163.4 * (1 - frac) : 163.4, color: over ? p.danger : near ? p.warnInk : p.text, ink: over ? p.dangerInk : near ? p.warnInk : p.text, label: hid ? '₺***' : over ? u.over(money(spent - b.limit)) : u.leftOf(money(b.limit - spent)), delay: (s.introDone || rm ? 0 : 450) + i * 60 };
     });
-    const rows = eff.filter((e) => e.day === 'bugün').map((e) => ({ name: e.name, icon: CAT_ICON[e.cat] || 'ellipsis', sub: e.cat + ' · ' + pn(e.payee), amount: hid ? '−₺***' : '−' + money(e.amount), maxH: e.open ? 64 : 0, op: e.open ? 1 : 0 }))
-      .concat([{ name: d.coffee, icon: 'utensils', sub: 'Yemek · ' + d.cash, amount: hid ? '−₺***' : '−₺95', maxH: 64, op: 1 }]);
+    const rows = eff.filter((e) => e.day === 'bugün').map((e) => ({ name: e.name, icon: CAT_ICON[e.cat] || 'ellipsis', sub: cn(e.cat) + ' · ' + pn(e.payee), amount: hid ? '−₺***' : '−' + money(e.amount), maxH: e.open ? 64 : 0, op: e.open ? 1 : 0 }))
+      .concat([{ name: d.coffee, icon: 'utensils', sub: cn('Yemek') + ' · ' + d.cash, amount: hid ? '−₺***' : '−₺95', maxH: 64, op: 1 }]);
 
     const catBase = { Kira: 15000, Market: 5420, Elektronik: 2000, Giyim: 1690, Yemek: 1665, Ulaşım: 1180, Eğlence: 460, Fatura: 449, Sağlık: 380, Abonelik: 99 };
     eff.forEach((e) => { catBase[e.cat] = (catBase[e.cat] || 0) + e.month; });
     const catSorted = Object.entries(catBase).sort((x, y) => y[1] - x[1]).slice(0, 10);
     const catMax = catSorted[0][1];
-    const catRows = catSorted.map(([name, amt]) => ({ name, amount: m(amt), frac: s.introOn ? Math.max(0.02, amt / catMax) : 0 }));
+    const catRows = catSorted.map(([name, amt]) => ({ name: cn(name), amount: m(amt), frac: s.introOn ? Math.max(0.02, amt / catMax) : 0 }));
     const overN = BUDGETS.filter((b) => spentBy(b.name) > b.limit).length;
 
     // ----- quick add
@@ -252,12 +271,12 @@ export class Page extends Component {
     const chipOn = (k) => ({ bg: tn[k][0], ink: tn[k][1] });
     const chipOff = { bg: p.tray, ink: p.muted };
     const qaChips = [
-      { label: q.amount > 0 ? '₺' + fmt(q.amount) : 'Tutar', ...(q.amount > 0 ? chipOn('amt') : chipOff) },
-      { label: q.cat, ...(q.explicitCat ? chipOn('cat') : chipOff) },
+      { label: q.amount > 0 ? '₺' + fmt(q.amount) : u.amount, ...(q.amount > 0 ? chipOn('amt') : chipOff) },
+      { label: cn(q.cat), ...(q.explicitCat ? chipOn('cat') : chipOff) },
       { label: q.payee ? pn(q.payee.name) : d.cash, ...(q.hasPayee ? chipOn('pay') : chipOff) },
-      { label: q.day === 'dün' ? 'Dün' : 'Bugün', ...(q.hasDay ? chipOn('day') : chipOff) }
+      { label: q.day === 'dün' ? u.yesterday : u.today, ...(q.hasDay ? chipOn('day') : chipOff) }
     ];
-    if (q.inst > 1) qaChips.push({ label: q.inst + ' taksit', ...chipOn('inst') });
+    if (q.inst > 1) qaChips.push({ label: u.inst(q.inst), ...chipOn('inst') });
     if (q.problem) qaChips.push({ label: q.problem === 'card' ? d.probCard : d.probBig, bg: s.dark ? '#34191C' : '#FDECEC', ink: p.dangerInk });
     const canAdd = q.amount > 0 && !q.problem;
 
@@ -270,9 +289,9 @@ export class Page extends Component {
     const meterOn = !s.sr || s.seen.more;
     const meters = BUDGETS.map((b, i) => {
       const frac = Math.min(1, b.spent / b.limit), over = b.spent > b.limit, near = !over && frac >= 0.85;
-      return { name: b.name, text: over ? '₺' + (b.spent - b.limit) + ' aşıldı' : '₺' + fmt(b.limit - b.spent) + ' kaldı', ink: over ? '#B4262C' : near ? '#865600' : '#16171B', color: over ? '#E5484D' : near ? '#865600' : '#16171B', v: meterOn ? frac : 0, delay: 500 + i * 60 };
+      return { name: cn(b.name), text: over ? u.over('₺' + (b.spent - b.limit)) : u.leftOf('₺' + fmt(b.limit - b.spent)), ink: over ? 'var(--danger)' : near ? 'var(--warn)' : 'var(--text)', color: over ? 'var(--danger-bar)' : near ? 'var(--warn)' : 'var(--text)', v: meterOn ? frac : 0, delay: 500 + i * 60 };
     });
-    const debts = [{ name: 'Banka kredisi · 12/24', text: '₺18.000', v: meterOn ? 0.5 : 0, delay: 500 }, { name: 'Kişisel borç', text: '₺1.500', v: meterOn ? 0.3 : 0, delay: 560 }];
+    const debts = [{ name: u.bankLoan, text: '₺18.000', v: meterOn ? 0.5 : 0, delay: 500 }, { name: u.personal, text: '₺1.500', v: meterOn ? 0.3 : 0, delay: 560 }];
 
     // ----- phone
     const pOn = ph.on || !s.sr;
@@ -280,27 +299,27 @@ export class Page extends Component {
     const phv = { h: pStyle(0), a: pStyle(1), b: pStyle(2), c: pStyle(3), d: pStyle(4), e: pStyle(5) };
     const pLeft = 20157 - ph.exp + ph.inc;
     const pDaily = BASE.map((h, i) => (i === TODAY ? h + Math.min(30, ph.exp / 14) : h));
-    const phBars = pDaily.map((h, i) => ({ h: pOn ? Math.max(2, Math.round(h * 0.95)) : 0, c: i === TODAY ? p0.accent : p0.bar, delay: (rm ? 0 : 250) + i * 22 }));
+    const phBars = pDaily.map((h, i) => ({ h: pOn ? Math.max(2, Math.round(h * 0.95)) : 0, c: i === TODAY ? p.accent : p.bar, delay: (rm ? 0 : 250) + i * 22 }));
     const phRings = BUDGETS.map((b, i) => {
       const spent = b.spent + this.phSpentBy(b.name), frac = Math.min(1, spent / b.limit), over = spent > b.limit, near = !over && frac >= 0.85;
-      return { name: b.name, color: over ? p0.danger : near ? p0.warnInk : p0.text, off: pOn ? 163.4 * (1 - frac) : 163.4, delay: (rm ? 0 : 500) + i * 60, over };
+      return { name: cn(b.name), color: over ? p.danger : near ? p.warnInk : p.text, off: pOn ? 163.4 * (1 - frac) : 163.4, delay: (rm ? 0 : 500) + i * 60, over };
     });
     const phOverN = phRings.filter((r) => r.over).length;
     const phAmtStr = (() => { const [i, d] = ph.amt.split(','); const g = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return d === undefined ? g : g + ',' + d; })();
     const incomeKind = ph.kind === 'Gelir';
     const EXP_CATS = [['Market', 'shopping-cart'], ['Yemek', 'utensils'], ['Ulaşım', 'car'], ['Fatura', 'receipt'], ['Giyim', 'shirt'], ['Sağlık', 'heart-pulse'], ['Elektronik', 'tv'], ['Eğlence', 'ticket']];
     const INC_CATS = [['Maaş', 'briefcase'], ['Serbest', 'laptop'], ['Hediye', 'gift'], ['Diğer', 'ellipsis']];
-    const phCats = (incomeKind ? INC_CATS : EXP_CATS).map(([name, icon]) => ({ name, icon, on: ph.cat === name, run: () => this.setPh({ cat: name }) }));
+    const phCats = (incomeKind ? INC_CATS : EXP_CATS).map(([name, icon]) => ({ name: cn(name), icon, on: ph.cat === name, run: () => this.setPh({ cat: name }) }));
     const SKIN = { 'Kart 1': ['linear-gradient(to bottom right, #2B2D34, #121317 58%, #1E2026)', '#fff', '•• 4821', '#34363E'], 'Kart 2': ['linear-gradient(to bottom right, #2A6355, #163D34 60%, #215145)', '#fff', '•• 0937', '#2A5A4E'] };
     const phPays = [PAYEES[1], PAYEES[2], PAYEES[0], PAYEES[3]].filter((x) => !(incomeKind && x.card)).map((x) => {
       const sk = SKIN[x.name], balText = x.name === 'Maaş hesabı' ? '₺76.765' : '₺705';
       return { name: pn(x.name), sub: sk ? sk[2] : balText, on: ph.pay === x.name, run: () => this.setPh({ pay: x.name }),
-        style: sk ? 'background: ' + sk[0] + '; color: ' + sk[1] + '; border: 1px solid ' + sk[3] : 'background: #fff; color: #16171B; border: 1px solid #E4E5E9' };
+        style: sk ? 'background: ' + sk[0] + '; color: ' + sk[1] + '; border: 1px solid ' + sk[3] : 'background: ' + p.card + '; color: ' + p.text + '; border: 1px solid ' + p.line };
     });
     const phAmtN = this.phAmtNum();
     // ----- month strip
     const sd = s.strip.day;
-    const stripBars = BASE.map((h, i) => { const d = i + 1, fut = d > 24; return { h: fut ? 5 : Math.max(3, Math.round(h * 0.5)), c: d === sd ? '#2D5BE3' : d < sd ? '#B4B7BF' : fut ? '#EEF0F4' : '#E4E5E9' }; });
+    const stripBars = BASE.map((h, i) => { const d = i + 1, fut = d > 24; return { h: fut ? 5 : Math.max(3, Math.round(h * 0.5)), c: d === sd ? 'var(--accent)' : d < sd ? 'var(--disabled)' : fut ? 'var(--tray)' : 'var(--line)' }; });
 
     // ----- taksit and ekstre
     const tk = s.tk;
@@ -308,7 +327,7 @@ export class Page extends Component {
     const tkCols = plan.months.map((m, j) => {
       const has = m.part >= 0;
       return { name: t.short[m.month], cx: ((m.cutDay - 1) / (m.days - 1)) * 100, bx: ((tk.buy - 1) / 29) * 100, bo: j === 0 ? 1 : 0, cutText: t.tkCutOn(m.cutDay, t.short[m.month]),
-        amt: has ? '₺' + fmt(1200 / tk.n) : '', sub: has ? (tk.n > 1 ? (m.part + 1) + '. ' + t.tkPart : t.tkOnce) : '', bg: has ? '#E9EEFC' : 'transparent', ink: has ? '#2D5BE3' : '#9A9DA6', bd: has ? 'transparent' : '#E4E5E9', tf: has ? 'none' : 'scale(.96)' };
+        amt: has ? '₺' + fmt(1200 / tk.n) : '', sub: has ? (tk.n > 1 ? (m.part + 1) + '. ' + t.tkPart : t.tkOnce) : '', bg: has ? 'var(--accent-soft)' : 'transparent', ink: has ? 'var(--accent)' : 'var(--placeholder)', bd: has ? 'transparent' : 'var(--line)', tf: has ? 'none' : 'scale(.96)' };
     });
     const firstMon = t.months[plan.firstMonth];
     const tkCounts = [1, 3, 6].map((n) => ({ label: String(n), on: tk.n === n, run: () => this.setTk({ n }) }));
@@ -319,7 +338,7 @@ export class Page extends Component {
     Object.keys(SECTION_ORDER).forEach((id) => SECTION_ORDER[id].forEach((k, i) => { rv[k] = this.rvStyle(!!s.seen[id], i, s.sr); }));
 
     return {
-      t, d, p, rv, phv, note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
+      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
       isTr: s.lang === 'tr', isEn: s.lang === 'en', langX: s.lang === 'tr' ? '0px' : '44px',
       setTr: () => this.setLang('tr'), setEn: () => this.setLang('en'),
       // hero art
@@ -330,13 +349,13 @@ export class Page extends Component {
       winKey: this.winKey, stopAuto: this.stopAuto, openQa: this.openQa, openPal: this.openPal, closeAll: this.closeAll,
       chips: SAMPLES[s.lang].map((label) => ({ label, run: () => { this.auto = false; this.demo(label, false); } })),
       hasEntries: s.entries.length > 0, reset: () => this.setState({ entries: [], toast: null }),
-      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, phPad: pad, showWin, winVisible, winScale, phScale, stub: () => this.flash('Uygulamada burada ilgili ekran açılır.'),
+      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, phPad: pad, showWin, winVisible, winScale, phScale, stub: () => this.flash(u.flashScreen),
       toggleHidden: () => this.setState({ hidden: !hid }), eyeOpen: hid ? 0 : 1, eyeShut: hid ? 1 : 0,
-      dark: s.dark, toggleDark: () => this.setState({ dark: !s.dark }),
+      dark: s.dark, toggleDark: () => this.setTheme(!s.dark),
       leftDigits: this.digits(left, 160 + 4 * 70, s.introOn, hid, s.introDone), acctDigits: this.digits(acct, 160 + 5 * 70, s.introOn, hid, s.introDone),
-      inc: m(48500), outc: m(28343 + sum), vs: 'Ekim’in 25’ine göre ' + (hid ? '−₺***' : '−' + money(1453 + sum)), gelenDelta: '+' + m(6500), gidenDelta: '+' + m(7953 + sum),
-      overNote: overN ? overN + ' bütçe aşıldı' : '', catRows, onayH: s.wOnay ? 0 : 120, onayOp: s.wOnay ? 0 : 1, onayDone: s.wOnay, confirmOnay: () => { this.setState({ wOnay: true }); this.flash(d.electric + ' onaylandı · ' + money(910)); },
-      detailed: () => { this.closeAll(); this.flash('Uygulamada burada ayrıntılı form açılır.'); },
+      inc: m(48500), outc: m(28343 + sum), vs: u.vs(hid ? '−₺***' : '−' + money(1453 + sum)), gelenDelta: '+' + m(6500), gidenDelta: '+' + m(7953 + sum),
+      overNote: overN ? u.exceeded(overN) : '', catRows, onayH: s.wOnay ? 0 : 120, onayOp: s.wOnay ? 0 : 1, onayDone: s.wOnay, confirmOnay: () => { this.setState({ wOnay: true }); this.flash(d.electric + ' ' + u.confirmed + ' · ' + money(910)); },
+      detailed: () => { this.closeAll(); this.flash(u.flashDetailed); },
       isDaily: s.mode === 'daily', isCum: s.mode === 'cum', modeX: s.mode === 'daily' ? '0px' : '82px',
       setDaily: () => this.setState({ mode: 'daily' }), setCum: () => this.setState({ mode: 'cum' }),
       bars, rings, rows, acctBar: s.introOn ? 0.97 : 0, maas: m(maas), nakit: m(nakit),
@@ -356,13 +375,13 @@ export class Page extends Component {
       tkBuy: tk.buy, tkCut: tk.cut, tkBuyText: tk.buy + ' ' + t.mo, tkCutText: t.tkDay(tk.cut), onBuy: this.onBuy, onCut: this.onCut, tkCounts, tkPillX: ([1, 3, 6].indexOf(tk.n) * 48) + 'px', tkCols,
       tkNote1: tk.n > 1 ? t.tkFirst(firstMon) : t.tkSingle(firstMon), tkNote2: tk.n > 1 ? t.tkBudget(firstMon) : t.tkBudget1,
       // features
-      segsI, instText: s.paid >= 6 ? '6/6 · bitti' : s.paid + '/6 · kalan ' + (6 - s.paid) + ' taksit, ' + money((6 - s.paid) * 2000),
+      segsI, instText: s.paid >= 6 ? u.instDone : u.instLeft(s.paid, 6 - s.paid) + money((6 - s.paid) * 2000),
       instBtn: s.paid >= 6 ? t.again : t.pay, payInst: () => this.setState({ paid: s.paid >= 6 ? 1 : s.paid + 1 }),
       recH: s.confirmed ? 0 : 70, recOp: s.confirmed ? 0 : 1, rtH: s.confirmed ? 56 : 0, rtOp: s.confirmed ? 1 : 0,
       confirmRec: () => this.setState({ confirmed: true }), undoRec: () => this.setState({ confirmed: false }),
       meters, debts,
       // phone
-      phDigits: this.digits(pLeft, 160 + 3 * 70, pOn, false, s.introDone && !!(ph.exp || ph.inc)), phBars, phRings, phOver: phOverN ? phOverN + ' bütçe aşıldı' : '',
+      phDigits: this.digits(pLeft, 160 + 3 * 70, pOn, false, s.introDone && !!(ph.exp || ph.inc)), phBars, phRings, phOver: phOverN ? u.exceeded(phOverN) : '',
       phIn: fmt(48500 + ph.inc), phInDelta: fmt(6500 + ph.inc), phOut: fmt(28343 + ph.exp), phOutDelta: fmt(7953 + ph.exp),
       phAcctDigits: this.digits(77470 + ph.acct, 160 + 4 * 70, pOn, false, s.introDone && !!ph.acct), phBar: pOn ? 0.97 : 0,
       phMaas: fmt(76765), phNakit: fmt(705),

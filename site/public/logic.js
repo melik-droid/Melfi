@@ -12,10 +12,10 @@ export const BASE = [54, 30, 15, 2, 29, 18, 2, 8, 25, 2, 20, 2, 17, 2, 35, 2, 38
 export const TODAY = 23;
 export const BUDGETS = [{ name: 'Yemek', spent: 1665, limit: 1500 }, { name: 'Market', spent: 5420, limit: 6000 }, { name: 'Ulaşım', spent: 1180, limit: 2500 }];
 export const CATS = [
-  [/^(migros|bim|a101|şok|sok|market|carrefour|groceries|grocery|supermarket)$/, 'Market'],
-  [/^(kahve|starbucks|yemek|restoran|burger|döner|doner|pizza|coffee|lunch|dinner|restaurant|food)$/, 'Yemek'],
-  [/^(shell|opet|benzin|taksi|uber|otobüs|otobus|metro|akaryakıt|fuel|petrol|gas|taxi|bus|train)$/, 'Ulaşım'],
-  [/^(netflix|spotify|youtube|abonelik|subscription)$/, 'Abonelik']
+  [/^(market|groceries|grocery|supermarket)$/, 'Market'],
+  [/^(kahve|yemek|restoran|burger|döner|doner|pizza|coffee|lunch|dinner|restaurant|food)$/, 'Yemek'],
+  [/^(benzin|taksi|otobüs|otobus|metro|akaryakıt|fuel|petrol|gas|taxi|bus|train)$/, 'Ulaşım'],
+  [/^(abonelik|subscription)$/, 'Abonelik']
 ];
 export const PAYEES = [
   { name: 'Maaş hesabı', words: [['maaş', 'hesabı'], ['salary', 'account']], card: false },
@@ -30,7 +30,7 @@ export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how
 // The month the page walks through: every entry that makes 20.157 at the 24th, then what is still to come.
 export const EVENTS = [[1, 48500], [3, -14000], [4, -450], [7, -2970], [9, -1665], [11, -2000], [13, -1180], [16, -2000], [18, -2078], [20, -2000], [25, -910]];
 export const bal = (d) => EVENTS.reduce((a, e) => a + (e[0] <= d ? e[1] : 0), 0);
-export const SAMPLES = { tr: ['450 migros', '95 kahve dün', '1200 shell 3 taksit kart 2'], en: ['450 groceries', '95 coffee yesterday', '1200 fuel 3 installments card 2'] };
+export const SAMPLES = { tr: ['450 market', '95 kahve dün', '1200 benzin 3 taksit kart 2'], en: ['450 groceries', '95 coffee yesterday', '1200 fuel 3 installments card 2'] };
 
 // What the quick-add dialog reads from a typed line.
 export function parseQuick(text) {

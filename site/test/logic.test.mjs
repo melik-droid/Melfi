@@ -42,7 +42,7 @@ test('a day above November\'s 30 still counts as before a cut on the 31st', () =
 });
 
 test('the quick line reads amount, card, installments and day', () => {
-  const q = parseQuick('1200 shell kart 2 3 taksit dün');
+  const q = parseQuick('1200 benzin kart 2 3 taksit dün');
   assert.equal(q.amount, 1200);
   assert.equal(q.cat, 'Ulaşım');
   assert.equal(q.payee.name, 'Kart 2');
