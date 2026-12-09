@@ -4,6 +4,8 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - English as an interface language. The app follows the device language (Turkish on a Turkish device, English otherwise) and Settings > General has a language choice: device language, Türkçe or English. Dates, amounts (`₺1,250.50`), the month-end summary, the CSV export, notifications and the quick-add words (`yesterday`, `3 installments`) follow the language. The quick-add line understands both languages' words whatever the app is set to.
