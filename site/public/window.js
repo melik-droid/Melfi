@@ -2,7 +2,7 @@
 import { html, icon, keycap, figure } from './ui.js';
 import { cardFace } from './ui.js';
 
-const W = 1120, H = 1000;
+const W = 1120;
 
 const MARK = html`<svg width="30" height="30" viewBox="7.5 8 241 241" aria-hidden="true"><path fill="#2D5BE3" d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg>`;
 
@@ -168,15 +168,15 @@ const paletteDialog = (V, p) => html`<div role="dialog" aria-label="Komut paleti
 /** The window with its Dene: row and note, as one section. */
 export const demoSection = (V) => {
   const p = V.p;
-  const s = V.winScale;
-  return html`<section aria-label="Melfi" class="demo" style="position: relative; max-width: 1168px; margin: 0 auto; padding: 56px 24px 0">
+  const s = V.winScale, H = Math.round(V.winVisible / s);
+  return html`<section aria-label="Melfi" class="demo screen" style="position: relative; width: 100%; max-width: 1168px; margin: 0 auto; box-sizing: border-box; padding: 0 24px">
     <div style=${`display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 14px; font-size: 14px; color: #62656D; ${V.rv.chips}`}>
       <span style="margin-right: 4px">${V.t.tryIt}</span>
       ${V.chips.map((c) => html`<button class="press" onClick=${c.run} style="border: 1px solid #E4E5E9; background: #fff; border-radius: 10px; padding: 8px 12px; font: 500 13px 'Geist Mono', monospace; color: #16171B; cursor: pointer; min-height: 36px">${c.label}</button>`)}
       <button class="press" onClick=${V.toggleDark} aria-pressed=${V.dark} style=${`border: 1px solid ${V.dark ? '#16171B' : '#E4E5E9'}; background: ${V.dark ? '#16171B' : '#fff'}; border-radius: 10px; padding: 8px 12px; font: 500 13px Geist, Inter, sans-serif; color: ${V.dark ? '#fff' : '#16171B'}; cursor: pointer; min-height: 36px; transition: background 250ms, color 250ms`}>${V.t.dark}</button>
       ${V.hasEntries ? html`<button class="press" onClick=${V.reset} style="border: 0; background: transparent; color: #2D5BE3; font: 600 14px Geist, Inter, sans-serif; cursor: pointer; padding: 8px 6px; min-height: 36px">${V.t.reset}</button>` : null}
     </div>
-    <div style=${`width: ${Math.round(W * s)}px; height: ${Math.round(H * s)}px; margin: 0 auto; position: relative`}>
+    <div style=${`width: ${Math.round(W * s)}px; height: ${V.winVisible}px; margin: 0 auto; position: relative`}>
       <div tabIndex="0" onKeyDown=${V.winKey} onClick=${V.stopAuto} aria-label="Melfi demo penceresi" style=${`position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; box-sizing: border-box; transform: scale(${s}); transform-origin: 0 0; background: ${p.bg}; color: ${p.text}; border: 1px solid ${p.line}; border-radius: 22px; box-shadow: 0 30px 60px -30px rgba(22,23,27,0.32); padding: 12px 24px 12px 12px; display: flex; gap: 24px; overflow: hidden; transition: background 300ms, border-color 300ms; ${V.rv.tA}`}>
         ${sidebar(V, p)}
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">

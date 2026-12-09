@@ -68,7 +68,7 @@ ${header(V)}
 
 <div style="position: relative; overflow: hidden">
   <div class="dots" aria-hidden="true" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%); mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%)"></div>
-  <section style="position: relative; max-width: 1120px; margin: 0 auto; padding: 56px 24px 0; display: flex; gap: 32px; flex-wrap: wrap; align-items: center">
+  <section style="position: relative; max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; min-height: calc(100vh - 162px); min-height: calc(100svh - 162px); display: flex; gap: 32px; flex-wrap: wrap; align-items: center">
     <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
       <h1 style="margin: 0; font-size: clamp(40px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; max-width: 13ch; ${V.rv.h1}">${V.t.h1}</h1>
       <p style="margin: 0; font-size: 19px; line-height: 1.55; color: #62656D; max-width: 46ch; ${V.rv.lead}">${V.t.lead}</p>
@@ -100,12 +100,12 @@ ${header(V)}
   ${V.showWin ? demoSection(V) : null}
 </div>
 
-<section data-reveal="why" data-day="1" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 18px">
+<section class="screen" data-reveal="why" data-day="1" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 18px">
   <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.whyA}">${V.t.whyH}</h2>
   <p style="margin: 0; font-size: 22px; line-height: 1.55; color: #3E4048; border: 1px dashed #B4B7BF; border-radius: 16px; padding: 20px; ${V.rv.whyB}">${V.t.why}</p>
 </section>
 
-<section data-reveal="how" data-day="4" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 36px">
+<section class="screen" data-reveal="how" data-day="4" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 36px">
   <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; max-width: 20ch; ${V.rv.how0}">${V.t.howH}</h2>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
     <div style="display: flex; flex-direction: column; gap: 14px; ${V.rv.how1}">
@@ -136,7 +136,7 @@ ${header(V)}
   </div>
 </section>
 
-<section data-reveal="tak" data-day="15" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 32px">
+<section class="screen" data-reveal="tak" data-day="15" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 32px">
   <div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start">
     <div style="flex: 1 1 300px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
       <h2 style="margin: 0; font-size: 40px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 600; ${V.rv.tk0}">${V.t.tkH}</h2>
@@ -184,10 +184,10 @@ ${header(V)}
   </div>
 </section>
 
-<section data-reveal="more" data-day="24" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 32px">
+<section class="screen" data-reveal="more" data-day="24" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 24px">
   <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.m0}">${V.t.moreH}</h2>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px">
-    <div style="flex: 2 1 520px; min-width: 0; background: #F3F4F6; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 18px; ${V.rv.m1}">
+  <div class="g3">
+    <div class="span2" style="min-width: 0; background: #F3F4F6; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 18px; ${V.rv.m1}">
       <div><h3 style="margin: 0 0 6px; font-size: 19px">${V.t.f1h}</h3><p style="margin: 0; font-size: 15px; color: #62656D; line-height: 1.55">${V.t.f1}</p></div>
       <div style="background: #fff; border-radius: 14px; padding: 18px">
         <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Telefon</span><span><b>₺2.000</b> / ay</span></div>
@@ -230,8 +230,8 @@ ${header(V)}
   </div>
 </section>
 
-<section data-reveal="phone" data-day="25" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px">
-  <div style="background-color: #E9EEFC; background-image: radial-gradient(circle,#C9D5F7 1.3px,transparent 1.4px); background-size: 22px 22px; border-radius: 32px; padding: 64px ${V.phPad}px; display: flex; gap: 56px; flex-wrap: wrap; align-items: center; justify-content: center">
+<section class="screen" data-reveal="phone" data-day="25" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px">
+  <div style="background-color: #E9EEFC; background-image: radial-gradient(circle,#C9D5F7 1.3px,transparent 1.4px); background-size: 22px 22px; border-radius: 32px; padding: 40px ${V.phPad}px; display: flex; gap: 56px; flex-wrap: wrap; align-items: center; justify-content: center">
     <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; ${V.rv.phA}">
       <h2 style="margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600">${V.t.phoneH}</h2>
       <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #3E4048">${V.t.phone}</p>
@@ -241,7 +241,7 @@ ${header(V)}
   </div>
 </section>
 
-<section data-reveal="log" data-day="28" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 22px">
+<section class="screen" data-reveal="log" data-day="28" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 22px">
   <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.log0}">${V.t.logH}</h2>
   <div style="border-top: 1px solid #E4E5E9; padding-top: 22px; display: flex; gap: 32px; flex-wrap: wrap; ${V.rv.log1}">
     <div style="flex: 0 0 140px"><div style="font-size: 20px; font-weight: 600">v0.1.0</div><div style="font-size: 13px; color: #62656D">${V.t.date}</div></div>
@@ -260,7 +260,7 @@ ${header(V)}
   <a href="https://github.com/melik-droid/Melfi/releases" style="font-weight: 600; padding: 8px 0; ${V.rv.log2}">${V.t.allLog}</a>
 </section>
 
-<section data-reveal="end" data-day="30" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px 96px">
+<section class="screen" data-reveal="end" data-day="30" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px 96px">
   <div style="position: relative; overflow: hidden; background: #16171B; color: #EDEEF1; border-radius: 32px; padding: 88px 40px; display: flex; flex-direction: column; gap: 28px; align-items: flex-start">
     <svg width="520" height="520" viewBox="7.5 8 241 241" aria-hidden="true" style="position: absolute; right: -90px; bottom: -150px"><path fill="#1F2127" d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg>
     <h2 style="position: relative; margin: 0; font-size: clamp(34px, 5vw, 60px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 600; max-width: 14ch; ${V.rv.end0}">${V.t.endH}</h2>

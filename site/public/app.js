@@ -15,7 +15,7 @@ export class Page extends Component {
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, logOpen: false,
-    wOnay: false, navPill: false, vw: typeof window === 'undefined' ? 1280 : window.innerWidth,
+    wOnay: false, navPill: false, vw: typeof window === 'undefined' ? 1280 : window.innerWidth, vh: typeof window === 'undefined' ? 800 : window.innerHeight,
     ph: { on: false, sheet: false, kind: 'Gider', amt: '', cat: 'Market', pay: 'Nakit', exp: 0, inc: 0, acct: 0, cats: {}, confirmed: false } };
   timers = [];
   later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
@@ -72,7 +72,7 @@ export class Page extends Component {
     this.scrolled = true;
     const pill = window.scrollY > 24;
     if (pill !== this.state.navPill) this.setState({ navPill: pill });
-    if (window.innerWidth !== this.state.vw) this.setState({ vw: window.innerWidth });
+    if (window.innerWidth !== this.state.vw || window.innerHeight !== this.state.vh) this.setState({ vw: window.innerWidth, vh: window.innerHeight });
     // A section the reader jumped past still has to appear.
     document.querySelectorAll('[data-reveal]').forEach((el) => {
       const id = el.getAttribute('data-reveal');
@@ -210,8 +210,8 @@ export class Page extends Component {
     const p0 = LIGHT;
     const hid = s.hidden;
     const m = (n) => (hid ? '₺***' : money(n));
-    const vw = s.vw, showWin = vw >= 800, winScale = Math.min(1, (Math.min(vw, 1168) - 48) / 1120);
-    const pad = vw <= 520 ? 12 : 40, phScale = Math.max(0.55, Math.min(0.88, (Math.min(vw, 1120) - 48 - 2 * pad - 18) / 390));
+    const vw = s.vw, vh = s.vh, showWin = vw >= 800, winScale = Math.min(1, (Math.min(vw, 1168) - 48) / 1120), winVisible = Math.max(480, Math.min(1000, vh - 230));
+    const pad = vw <= 520 ? 12 : 40, phScale = Math.max(0.55, Math.min(0.88, (Math.min(vw, 1120) - 48 - 2 * pad - 18) / 390, Math.max(0.7, (vh - 242) / 844)));
 
     // ----- hero window figures. A card purchase does not touch the accounts; an instalment purchase counts its first part this month.
     const eff = s.entries.map((e) => ({ ...e, month: e.inst > 1 ? Math.round(e.amount / e.inst) : e.amount }));
@@ -329,7 +329,7 @@ export class Page extends Component {
       winKey: this.winKey, stopAuto: this.stopAuto, openQa: this.openQa, openPal: this.openPal, closeAll: this.closeAll,
       chips: SAMPLES.map((label) => ({ label, run: () => { this.auto = false; this.demo(label, false); } })),
       hasEntries: s.entries.length > 0, reset: () => this.setState({ entries: [], toast: null }),
-      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, phPad: pad, showWin, winScale, phScale, stub: () => this.flash('Uygulamada burada ilgili ekran açılır.'),
+      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, phPad: pad, showWin, winVisible, winScale, phScale, stub: () => this.flash('Uygulamada burada ilgili ekran açılır.'),
       toggleHidden: () => this.setState({ hidden: !hid }), eyeOpen: hid ? 0 : 1, eyeShut: hid ? 1 : 0,
       dark: s.dark, toggleDark: () => this.setState({ dark: !s.dark }),
       leftDigits: this.digits(left, 160 + 4 * 70, s.introOn, hid, s.introDone), acctDigits: this.digits(acct, 160 + 5 * 70, s.introOn, hid, s.introDone),
