@@ -1,6 +1,7 @@
 // The words on the page, in Turkish and English.
 export const TEXT = {
   tr: {
+    d: { card1: 'Kart 1', card2: 'Kart 2', bank: 'Demo Banka', bank2: 'Örnek Banka', salary: 'Maaş hesabı', salaryShort: 'Maaş …', cash: 'Nakit', coffee: 'Kahve', electric: 'Elektrik', phone: 'Telefon', rent: 'Kira', music: 'Müzik', perMonth: '/ ay', debt: 'borç', qaPh: 'örn. 450 migros 3 taksit kart 2 dün', exA: 'migros', exB: 'kart 2', exC: '3 taksit', exCard: 'Kart 2', exInst: '3 taksit', probCard: 'Taksit yalnız kartta', probBig: 'Tutar çok büyük' },
     open: 'Uygulamayı aç', openBrowser: 'Tarayıcıda aç', android: 'Android için indir', early: 'v0.1.0, erken sürüm',
     h1: 'Ay sonunda ne kalacağını şimdiden gör.',
     lead: 'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
@@ -15,7 +16,7 @@ export const TEXT = {
     whyH: 'Neden yaptım',
     why: '[Senin cümlelerin: Melfi’yi neden yapmaya başladın? İki üç cümle yeter.]',
     howH: 'Yaz, nereden çıktığını seç, kalanı gör.',
-    s1h: 'Bir cümleyle ekle', s1: 'N’ye bas, olduğu gibi yaz: “450 migros seyahat 3 taksit”. Tutar, kategori, kart, taksit ve gün satırdan seçilir. ⌘K ayrı: komut paleti.',
+    s1h: 'Bir cümleyle ekle', s1: 'N’ye bas, olduğu gibi yaz: “450 migros 3 taksit kart 2”. Tutar, kategori, kart, taksit ve gün satırdan seçilir. ⌘K ayrı: komut paleti.',
     s2h: 'Hesap ve kartlar yerli yerinde', s2: 'Nakit, banka hesabı, kredi kartı. Her harcama doğru bakiyeden ya da kart borcundan düşer.',
     s3h: 'Ayı tek bakışta gör', s3: 'Bu ay kalan para, geçen ayın aynı gününe göre fark ve paranın nereye gittiği.',
     moreH: 'Ayın geri kalanı da hesapta',
@@ -33,6 +34,7 @@ export const TEXT = {
     endH: 'Bu ayı yazmaya başla.'
   },
   en: {
+    d: { card1: 'Card 1', card2: 'Card 2', bank: 'Demo Bank', bank2: 'Sample Bank', salary: 'Salary account', salaryShort: 'Salary …', cash: 'Cash', coffee: 'Coffee', electric: 'Electricity', phone: 'Phone', rent: 'Rent', music: 'Music', perMonth: '/ mo', debt: 'debt', qaPh: 'e.g. 450 groceries 3 instalments card 2 yesterday', exA: 'groceries', exB: 'card 2', exC: '3 instalments', exCard: 'Card 2', exInst: '3 instalments', probCard: 'Instalments need a card', probBig: 'Amount too large' },
     open: 'Open the app', openBrowser: 'Open in browser', android: 'Download for Android', early: 'v0.1.0, early release. The app is in Turkish for now.',
     h1: 'Know what you will have left at month end.',
     lead: 'Melfi keeps your income, spending, cards and debts in one place.',
@@ -47,7 +49,7 @@ export const TEXT = {
     whyH: 'Why I built it',
     why: '[Your words: why did you start building Melfi? Two or three sentences.]',
     howH: 'Type it, pick where it came from, see what is left.',
-    s1h: 'Add it in one sentence', s1: 'Press N and write it the way you would say it: “450 migros seyahat 3 taksit”. Amount, category, card, instalments and day are picked from the line. ⌘K is separate: the command palette.',
+    s1h: 'Add it in one sentence', s1: 'Press N and write it the way you would say it: “450 groceries 3 instalments card 2”. Amount, category, card, instalments and day are picked from the line. ⌘K is separate: the command palette.',
     s2h: 'Accounts and cards in place', s2: 'Cash, bank account, credit card. Every expense comes out of the right balance or card debt.',
     s3h: 'The month at a glance', s3: 'What is left, how it compares with the same day last month, and where the money went.',
     moreH: 'The rest of the month is counted too',

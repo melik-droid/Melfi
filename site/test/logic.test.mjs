@@ -42,19 +42,31 @@ test('a day above November\'s 30 still counts as before a cut on the 31st', () =
 });
 
 test('the quick line reads amount, card, instalments and day', () => {
-  const q = parseQuick('1200 shell seyahat 3 taksit dün');
+  const q = parseQuick('1200 shell kart 2 3 taksit dün');
   assert.equal(q.amount, 1200);
   assert.equal(q.cat, 'Ulaşım');
-  assert.equal(q.payee.name, 'Seyahat');
+  assert.equal(q.payee.name, 'Kart 2');
   assert.equal(q.inst, 3);
   assert.equal(q.day, 'dün');
   assert.equal(q.problem, '');
 });
 
 test('instalments only on a card', () => {
-  assert.equal(parseQuick('600 tv nakit 3 taksit').problem, 'Taksit yalnız kartta');
+  assert.equal(parseQuick('600 tv nakit 3 taksit').problem, 'card');
 });
 
 test('a dotted amount with a decimal comma', () => {
   assert.equal(parseQuick('1.250 kira').amount, 1250);
+});
+
+test('the quick line also reads English', () => {
+  const q = parseQuick('1200 fuel 3 instalments card 2 yesterday');
+  assert.equal(q.amount, 1200);
+  assert.equal(q.cat, 'Ulaşım');
+  assert.equal(q.payee.name, 'Kart 2');
+  assert.equal(q.inst, 3);
+  assert.equal(q.day, 'dün');
+  assert.equal(q.problem, '');
+  assert.equal(parseQuick('95 coffee cash').cat, 'Yemek');
+  assert.equal(parseQuick('450 groceries').cat, 'Market');
 });

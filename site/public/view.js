@@ -80,10 +80,10 @@ ${header(V)}
     </div>
     <div style="flex: 1 1 380px; min-width: 0; position: relative; height: 380px; max-width: 460px; margin: 0 auto">
       <div style="position: absolute; left: 0; top: 56px; z-index: ${V.zA}; ${V.rv.artA}">
-        <button class="press" onClick=${V.swapCards} aria-label="Demo Kart" style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfA}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'black', art: 0, name: 'Demo Kart', bank: 'Demo Banka', chip: '5 gün', debt: '₺22.833', last4: '4821', due: 'Son ödeme 30 Kas', left: 'Kalan ₺17.167' }, 280)}</button>
+        <button class="press" onClick=${V.swapCards} aria-label=${V.d.card1} style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfA}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'black', art: 0, name: V.d.card1, bank: V.d.bank, chip: '5 gün', debt: '₺22.833', last4: '4821', due: 'Son ödeme 30 Kas', left: 'Kalan ₺17.167' }, 280)}</button>
       </div>
       <div style="position: absolute; left: 118px; top: 150px; z-index: ${V.zB}; ${V.rv.artB}">
-        <button class="press" onClick=${V.swapCards} aria-label="Seyahat" style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfB}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'forest', art: 1, name: 'Seyahat', bank: 'Örnek Banka', chip: 'Gecikti', debt: '₺7.470', last4: '0937', due: 'Son ödeme 12 Kas', left: '' }, 280)}</button>
+        <button class="press" onClick=${V.swapCards} aria-label=${V.d.card2} style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfB}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'forest', art: 1, name: V.d.card2, bank: V.d.bank2, chip: 'Gecikti', debt: '₺7.470', last4: '0937', due: 'Son ödeme 12 Kas', left: '' }, 280)}</button>
       </div>
       <div style="position: absolute; right: 0; top: 0; z-index: 4; ${V.rv.artC}">
         <div style="background: #fff; border: 1px solid #E4E5E9; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 14px 28px -16px rgba(22,23,27,0.35); font-size: 12px; line-height: 1.3">
@@ -92,7 +92,7 @@ ${header(V)}
         </div>
       </div>
       <div style="position: absolute; left: 6px; top: 308px; z-index: 4; ${V.rv.artD}">
-        <div style="background: #fff; border: 1px solid #E4E5E9; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 290px; box-sizing: border-box; box-shadow: 0 14px 28px -16px rgba(22,23,27,0.35); font-size: 13px; line-height: 1.35"><span><b style="font-weight: 600">Seyahat son ödemesi geçti</b><br/><span style="color: #62656D; font-size: 12px">12 Kas · borç ₺7.470</span></span><span style="color: #2D5BE3; font-weight: 600">Öde</span></div>
+        <div style="background: #fff; border: 1px solid #E4E5E9; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 290px; box-sizing: border-box; box-shadow: 0 14px 28px -16px rgba(22,23,27,0.35); font-size: 13px; line-height: 1.35"><span><b style="font-weight: 600">${V.d.card2} son ödemesi geçti</b><br/><span style="color: #62656D; font-size: 12px">12 Kas · borç ₺7.470</span></span><span style="color: #2D5BE3; font-weight: 600">Öde</span></div>
       </div>
     </div>
   </section>
@@ -110,16 +110,16 @@ ${header(V)}
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
     <div style="display: flex; flex-direction: column; gap: 14px; ${V.rv.how1}">
       <div style="height: 150px; background: #F3F4F6; border-radius: 22px; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 20px">
-        <div style="background: #fff; border: 1px solid #2D5BE3; border-radius: 12px; padding: 12px 14px; font-size: 15px; white-space: nowrap; overflow: hidden"><span style="background: #E9EEFC; color: #2D5BE3; border-radius: 4px; box-shadow: 0 0 0 2px #E9EEFC">450</span> <span style="background: #FFF3D6; color: #865600; border-radius: 4px; box-shadow: 0 0 0 2px #FFF3D6">migros</span> <span style="background: #E8F6EE; color: #0F7A47; border-radius: 4px; box-shadow: 0 0 0 2px #E8F6EE">seyahat</span> <span style="background: #F3F4F6; color: #3E4048; border-radius: 4px; box-shadow: 0 0 0 2px #F3F4F6">3 taksit</span></div>
-        <div style="display: flex; gap: 6px; font-size: 12px; font-weight: 600"><span style="background: #E9EEFC; color: #2D5BE3; border-radius: 8px; padding: 5px 9px">₺450</span><span style="background: #FFF3D6; color: #865600; border-radius: 8px; padding: 5px 9px">Market</span><span style="background: #E8F6EE; color: #0F7A47; border-radius: 8px; padding: 5px 9px">Seyahat</span><span style="background: #fff; color: #3E4048; border-radius: 8px; padding: 5px 9px">3 taksit</span></div>
+        <div style="background: #fff; border: 1px solid #2D5BE3; border-radius: 12px; padding: 12px 14px; font-size: 15px; white-space: nowrap; overflow: hidden"><span style="background: #E9EEFC; color: #2D5BE3; border-radius: 4px; box-shadow: 0 0 0 2px #E9EEFC">450</span> <span style="background: #FFF3D6; color: #865600; border-radius: 4px; box-shadow: 0 0 0 2px #FFF3D6">${V.d.exA}</span> <span style="background: #E8F6EE; color: #0F7A47; border-radius: 4px; box-shadow: 0 0 0 2px #E8F6EE">${V.d.exB}</span> <span style="background: #F3F4F6; color: #3E4048; border-radius: 4px; box-shadow: 0 0 0 2px #F3F4F6">${V.d.exC}</span></div>
+        <div style="display: flex; gap: 6px; font-size: 12px; font-weight: 600"><span style="background: #E9EEFC; color: #2D5BE3; border-radius: 8px; padding: 5px 9px">₺450</span><span style="background: #FFF3D6; color: #865600; border-radius: 8px; padding: 5px 9px">Market</span><span style="background: #E8F6EE; color: #0F7A47; border-radius: 8px; padding: 5px 9px">${V.d.exCard}</span><span style="background: #fff; color: #3E4048; border-radius: 8px; padding: 5px 9px">${V.d.exInst}</span></div>
       </div>
       <h3 style="margin: 0; font-size: 19px; font-weight: 600">${V.t.s1h}</h3>
       <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #62656D">${V.t.s1}</p>
     </div>
     <div style="display: flex; flex-direction: column; gap: 14px; ${V.rv.how2}">
       <div style="height: 150px; background: #F3F4F6; border-radius: 22px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 24px; font-size: 14px">
-        <div style="background: #fff; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between"><span>Maaş hesabı</span><b>₺76.765</b></div>
-        <div style="background: #fff; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between"><span>Demo Kart · borç</span><b>₺22.833</b></div>
+        <div style="background: #fff; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between"><span>${V.d.salary}</span><b>₺76.765</b></div>
+        <div style="background: #fff; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between"><span>${V.d.card1} · ${V.d.debt}</span><b>₺22.833</b></div>
       </div>
       <h3 style="margin: 0; font-size: 19px; font-weight: 600">${V.t.s2h}</h3>
       <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #62656D">${V.t.s2}</p>
@@ -190,7 +190,7 @@ ${header(V)}
     <div class="span2" style="min-width: 0; background: #F3F4F6; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 18px; ${V.rv.m1}">
       <div><h3 style="margin: 0 0 6px; font-size: 19px">${V.t.f1h}</h3><p style="margin: 0; font-size: 15px; color: #62656D; line-height: 1.55">${V.t.f1}</p></div>
       <div style="background: #fff; border-radius: 14px; padding: 18px">
-        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Telefon</span><span><b>₺2.000</b> / ay</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>${V.d.phone}</span><span><b>₺2.000</b> ${V.d.perMonth}</span></div>
         <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 12px 0 8px">
           ${V.segsI.map((s) => html`<div style="height: 8px; background: #E4E5E9; border-radius: 4px; overflow: hidden"><div style="height: 8px; background: #16171B; transform-origin: left; transform: scaleX(${s.v}); transition: transform 700ms cubic-bezier(.45,0,.1,1) ${s.delay}ms"></div></div>`)}
         </div>
@@ -204,10 +204,10 @@ ${header(V)}
       <div><h3 style="margin: 0 0 6px; font-size: 19px">${V.t.f2h}</h3><p style="margin: 0; font-size: 15px; color: #3E4048; line-height: 1.55">${V.t.f2}</p></div>
       <div>
         <div style="overflow: hidden; max-height: ${V.recH}px; opacity: ${V.recOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 250ms ease-out">
-          <div style="background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span>Elektrik<br/><span style="font-size: 12px; color: #62656D">25 Kas · ₺910</span></span><button class="press" onClick=${V.confirmRec} style="border: 0; background: #2D5BE3; color: #fff; border-radius: 10px; padding: 10px 14px; font: 600 13px Geist, sans-serif; cursor: pointer; min-height: 40px">Onayla</button></div>
+          <div style="background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span>${V.d.electric}<br/><span style="font-size: 12px; color: #62656D">25 Kas · ₺910</span></span><button class="press" onClick=${V.confirmRec} style="border: 0; background: #2D5BE3; color: #fff; border-radius: 10px; padding: 10px 14px; font: 600 13px Geist, sans-serif; cursor: pointer; min-height: 40px">Onayla</button></div>
         </div>
         <div style="overflow: hidden; max-height: ${V.rtH}px; opacity: ${V.rtOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms">
-          <div style="background: #16171B; color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span>Elektrik onaylandı</span><button class="press" onClick=${V.undoRec} style="border: 0; background: transparent; color: #7D9BFF; font: 600 13px Geist, sans-serif; cursor: pointer; padding: 8px; min-height: 40px">Geri al</button></div>
+          <div style="background: #16171B; color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span>${V.d.electric} onaylandı</span><button class="press" onClick=${V.undoRec} style="border: 0; background: transparent; color: #7D9BFF; font: 600 13px Geist, sans-serif; cursor: pointer; padding: 8px; min-height: 40px">Geri al</button></div>
         </div>
       </div>
     </div>

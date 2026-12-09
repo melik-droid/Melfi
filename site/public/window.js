@@ -94,8 +94,8 @@ const accountsTile = (V, p) => html`<div style=${`background: ${p.tray}; border:
   <div style=${`color: ${p.text}`}>${figure(V, V.acctDigits, 28)}</div>
   <div style=${`height: 8px; background: ${p.track}; border-radius: 4px; overflow: hidden; transition: background 300ms`}><div style=${`height: 8px; background: ${p.accent}; border-radius: 4px; transform-origin: left; transform: scaleX(${V.acctBar}); transition: transform 700ms cubic-bezier(.45,0,.1,1) 500ms, background 300ms`}></div></div>
   <div style=${`background: ${p.card}; border: 1px solid ${p.tileLine}; box-shadow: ${p.shadow}; border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; row-gap: 10px; font-size: 13px; transition: background 300ms`}>
-    <span style=${`color: ${p.muted}`}>Maaş hesabı</span><b style="font-weight: 500">${V.maas}</b>
-    <span style=${`color: ${p.muted}`}>Nakit</span><b style="font-weight: 500">${V.nakit}</b>
+    <span style=${`color: ${p.muted}`}>${V.d.salary}</span><b style="font-weight: 500">${V.maas}</b>
+    <span style=${`color: ${p.muted}`}>${V.d.cash}</span><b style="font-weight: 500">${V.nakit}</b>
   </div>
 </div>`;
 
@@ -108,7 +108,7 @@ const cardsTile = (V, p) => html`<div style=${`background: ${p.card}; border: 1p
   <div style="display: flex; justify-content: space-between; align-items: center">${label(p, 'Kartlar')}${link(p, V.hid ? 'Borç ₺***' : 'Borç ₺30.303', V.stub)}</div>
   <div style="position: relative; padding-top: 12px">
     <div style="position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 18px; background: linear-gradient(to bottom right, #2A6355, #163D34); border: 1px solid #2A5A4E" aria-hidden="true"></div>
-    <div style="position: relative">${cardFace({ skin: 'black', art: 0, name: 'Demo Kart', bank: 'Demo Banka', chip: '5 gün', debt: V.hid ? '₺***' : '₺22.833', last4: '4821', due: 'Son ödeme 30 Kas', left: V.hid ? 'Kalan ₺***' : 'Kalan ₺17.167' }, 264, p)}</div>
+    <div style="position: relative">${cardFace({ skin: 'black', art: 0, name: V.d.card1, bank: V.d.bank, chip: '5 gün', debt: V.hid ? '₺***' : '₺22.833', last4: '4821', due: 'Son ödeme 30 Kas', left: V.hid ? 'Kalan ₺***' : 'Kalan ₺17.167' }, 264, p)}</div>
   </div>
   <div style=${`height: 6px; border-radius: 3px; background: ${p.track}; overflow: hidden`}><div style=${`height: 6px; width: 57%; background: ${p.accent}; border-radius: 3px`}></div></div>
   <div style=${`font-size: 12px; color: ${p.muted}; margin-top: -6px`}>Limitin %57’si</div>
@@ -117,15 +117,15 @@ const cardsTile = (V, p) => html`<div style=${`background: ${p.card}; border: 1p
     <div style=${`color: ${p.muted}`}>Ekstre<div style=${`font-size: 14px; font-weight: 600; color: ${p.text}; margin-top: 3px`}>—</div></div>
     <div style=${`color: ${p.muted}`}>Son ödeme<div style=${`font-size: 14px; font-weight: 600; color: ${p.text}; margin-top: 3px`}>30 Kas</div></div>
   </div>
-  ${alertRow(p, p.dangerSoft, 'Seyahat son ödemesi geçti', V.hid ? '12 Kas · borç ₺***' : '12 Kas · borç ₺7.470', 'Öde', V.stub)}
-  ${alertRow(p, p.warnSoft, 'Demo Kart ekstresi kesildi', '20 Kas kesimi · son ödeme 30 Kas', 'Ekstreyi gir', V.stub)}
+  ${alertRow(p, p.dangerSoft, V.d.card2 + ' son ödemesi geçti', V.hid ? '12 Kas · borç ₺***' : '12 Kas · borç ₺7.470', 'Öde', V.stub)}
+  ${alertRow(p, p.warnSoft, V.d.card1 + ' ekstresi kesildi', '20 Kas kesimi · son ödeme 30 Kas', 'Ekstreyi gir', V.stub)}
 </div>`;
 
 const onayTile = (V, p) => html`<div style=${`overflow: hidden; max-height: ${V.onayH}px; opacity: ${V.onayOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 250ms ease-out`}>
   <div style=${`background: ${p.accentSoft}; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; transition: background 300ms`}>
     ${label(p, 'Onay bekleyenler')}
     <div style="display: flex; align-items: center; gap: 10px">
-      <span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow: hidden">Elektrik<br/><span style=${`display: block; font-size: 12px; font-weight: 400; color: ${p.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis`}>25 Kas · Onay bekliyor</span></span>
+      <span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow: hidden">${V.d.electric}<br/><span style=${`display: block; font-size: 12px; font-weight: 400; color: ${p.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis`}>25 Kas · Onay bekliyor</span></span>
       <b style="font-size: 16px; font-weight: 600">${V.hid ? '₺***' : '₺910'}</b>
       <button type="button" class="press" onClick=${V.confirmOnay} style=${`height: 40px; border: 0; border-radius: 12px; padding: 0 18px; background: ${p.inner}; color: ${p.accent}; font: 600 14px Geist, Inter, sans-serif; cursor: pointer; transition: background 300ms`}>Onayla</button>
     </div>
@@ -134,7 +134,7 @@ const onayTile = (V, p) => html`<div style=${`overflow: hidden; max-height: ${V.
 
 const nextTile = (V, p) => html`<div style=${`background: ${p.card}; border: 1px solid ${p.tileLine}; box-shadow: ${p.shadow}; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: background 300ms`}>
   ${label(p, 'Sıradaki')}
-  ${[['Kira', '1 Ara', '₺15.000', 1], ['Müzik', '8 Ara', '₺99', 1], ['Elektrik', '25 Ara', '₺910', V.onayDone ? 0 : 1]].map(([n, d, a, on]) => html`<div style=${`overflow: hidden; max-height: ${on ? 60 : 0}px; opacity: ${on}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 250ms ease-out`}><div style="display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 500">${n}<b style="font-size: 16px; font-weight: 600">${V.hid ? '−₺***' : '−' + a}</b></div><div style=${`font-size: 12px; color: ${p.muted}`}>${d}</div></div>`)}
+  ${[[V.d.rent, '1 Ara', '₺15.000', 1], [V.d.music, '8 Ara', '₺99', 1], [V.d.electric, '25 Ara', '₺910', V.onayDone ? 0 : 1]].map(([n, d, a, on]) => html`<div style=${`overflow: hidden; max-height: ${on ? 60 : 0}px; opacity: ${on}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 250ms ease-out`}><div style="display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 500">${n}<b style="font-size: 16px; font-weight: 600">${V.hid ? '−₺***' : '−' + a}</b></div><div style=${`font-size: 12px; color: ${p.muted}`}>${d}</div></div>`)}
 </div>`;
 
 const quickDialog = (V, p) => html`<div role="dialog" aria-label="Gider ekle" style=${`position: absolute; left: 0; right: 0; margin: 0 auto; top: 96px; z-index: 9; width: 580px; box-sizing: border-box; background: ${p.card}; color: ${p.text}; border: 1px solid ${p.line}; border-radius: 16px; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.5); padding: 16px 20px; opacity: ${V.qaOp}; transform: ${V.qaTf}; visibility: ${V.qaVis}; pointer-events: ${V.qaPe}; transition: opacity ${V.panMs}ms ease-out, transform ${V.panMs}ms cubic-bezier(.3,.75,.1,1), visibility 0s linear ${V.qaVd}ms, background 300ms`}>
@@ -144,7 +144,7 @@ const quickDialog = (V, p) => html`<div role="dialog" aria-label="Gider ekle" st
       <div aria-hidden="true" style="position: absolute; inset: 0; white-space: pre; font: 400 20px/34px Geist, Inter, sans-serif; overflow: hidden; pointer-events: none">
         ${V.segs.map((sg) => html`<span style=${`background: ${sg.bg}; color: ${sg.ink}; box-shadow: 0 0 0 2px ${sg.bg}; border-radius: 4px`}>${sg.text}</span>`)}
       </div>
-      <input id="qa-input" class="qa" type="text" value=${V.qaText} onInput=${V.onQa} onKeyDown=${V.qaKey} placeholder="örn. 450 migros maximum 3 taksit dün" autoComplete="off" aria-label="Gider" style=${`position: absolute; inset: 0; width: 100%; box-sizing: border-box; border: 0; outline: 0; padding: 0; background: transparent; font: 400 20px/34px Geist, Inter, sans-serif; color: transparent; caret-color: ${p.text}`}/>
+      <input id="qa-input" class="qa" type="text" value=${V.qaText} onInput=${V.onQa} onKeyDown=${V.qaKey} placeholder=${V.d.qaPh} autoComplete="off" aria-label="Gider" style=${`position: absolute; inset: 0; width: 100%; box-sizing: border-box; border: 0; outline: 0; padding: 0; background: transparent; font: 400 20px/34px Geist, Inter, sans-serif; color: transparent; caret-color: ${p.text}`}/>
     </div>
     <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; min-height: 28px">
       ${V.qaChips.map((c) => html`<span style=${`background: ${c.bg}; color: ${c.ink}; border-radius: 8px; padding: 4px 8px; font-size: 12px; transition: background 250ms, color 250ms`}>${c.label}</span>`)}

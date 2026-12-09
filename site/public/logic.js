@@ -12,16 +12,16 @@ export const BASE = [54, 30, 15, 2, 29, 18, 2, 8, 25, 2, 20, 2, 17, 2, 35, 2, 38
 export const TODAY = 23;
 export const BUDGETS = [{ name: 'Yemek', spent: 1665, limit: 1500 }, { name: 'Market', spent: 5420, limit: 6000 }, { name: 'Ulaşım', spent: 1180, limit: 2500 }];
 export const CATS = [
-  [/^(migros|bim|a101|şok|sok|market|carrefour)$/, 'Market'],
-  [/^(kahve|starbucks|yemek|restoran|burger|döner|doner|pizza)$/, 'Yemek'],
-  [/^(shell|opet|benzin|taksi|uber|otobüs|otobus|metro|akaryakıt)$/, 'Ulaşım'],
-  [/^(netflix|spotify|youtube|abonelik)$/, 'Abonelik']
+  [/^(migros|bim|a101|şok|sok|market|carrefour|groceries|grocery|supermarket)$/, 'Market'],
+  [/^(kahve|starbucks|yemek|restoran|burger|döner|doner|pizza|coffee|lunch|dinner|restaurant|food)$/, 'Yemek'],
+  [/^(shell|opet|benzin|taksi|uber|otobüs|otobus|metro|akaryakıt|fuel|petrol|gas|taxi|bus|train)$/, 'Ulaşım'],
+  [/^(netflix|spotify|youtube|abonelik|subscription)$/, 'Abonelik']
 ];
 export const PAYEES = [
-  { name: 'Maaş hesabı', words: ['maaş', 'hesabı'], card: false },
-  { name: 'Demo Kart', words: ['demo', 'kart'], card: true },
-  { name: 'Seyahat', words: ['seyahat'], card: true },
-  { name: 'Nakit', words: ['nakit'], card: false }
+  { name: 'Maaş hesabı', words: [['maaş', 'hesabı'], ['salary', 'account']], card: false },
+  { name: 'Kart 1', words: [['kart', '1'], ['card', '1']], card: true },
+  { name: 'Kart 2', words: [['kart', '2'], ['card', '2']], card: true },
+  { name: 'Nakit', words: [['nakit'], ['cash']], card: false }
 ];
 export const CASH = PAYEES[3];
 export const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -30,7 +30,7 @@ export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how
 // The month the page walks through: every entry that makes 20.157 at the 24th, then what is still to come.
 export const EVENTS = [[1, 48500], [3, -14000], [4, -450], [7, -2970], [9, -1665], [11, -2000], [13, -1180], [16, -2000], [18, -2078], [20, -2000], [25, -910]];
 export const bal = (d) => EVENTS.reduce((a, e) => a + (e[0] <= d ? e[1] : 0), 0);
-export const SAMPLES = ['450 migros', '95 kahve dün', '1200 shell seyahat 3 taksit'];
+export const SAMPLES = { tr: ['450 migros', '95 kahve dün', '1200 shell 3 taksit kart 2'], en: ['450 groceries', '95 coffee yesterday', '1200 fuel 3 instalments card 2'] };
 
 // What the quick-add dialog reads from a typed line.
 export function parseQuick(text) {
@@ -40,19 +40,19 @@ export function parseQuick(text) {
   const mark = (a, b, type) => { for (let k = a; k <= b; k++) toks[k].type = type; };
   let inst = 1;
   for (let i = 0; i < toks.length - 1; i++) {
-    if (/^\d+$/.test(toks[i].lw) && /^taksit(li|le)?$/.test(toks[i + 1].lw)) { inst = +toks[i].lw; mark(i, i + 1, 'inst'); break; }
+    if (/^\d+$/.test(toks[i].lw) && /^(taksit(li|le)?|install?ments?)$/.test(toks[i + 1].lw)) { inst = +toks[i].lw; mark(i, i + 1, 'inst'); break; }
   }
   let payee = null;
-  const byLen = PAYEES.slice().sort((a, b) => b.words.length - a.words.length);
-  for (const p of byLen) {
-    for (let i = 0; i + p.words.length <= toks.length && !payee; i++) {
-      if (p.words.every((w, k) => !toks[i + k].type && toks[i + k].lw === w)) { payee = p; mark(i, i + p.words.length - 1, 'pay'); }
+  const variants = PAYEES.flatMap((p) => p.words.map((w) => ({ p, w }))).sort((a, b) => b.w.length - a.w.length);
+  for (const { p, w } of variants) {
+    for (let i = 0; i + w.length <= toks.length && !payee; i++) {
+      if (w.every((x, k) => !toks[i + k].type && toks[i + k].lw === x)) { payee = p; mark(i, i + w.length - 1, 'pay'); }
     }
     if (payee) break;
   }
   let day = 'bugün';
-  const di = toks.findIndex((t) => !t.type && (t.lw === 'dün' || t.lw === 'bugün'));
-  if (di >= 0) { day = toks[di].lw; mark(di, di, 'day'); }
+  const di = toks.findIndex((t) => !t.type && ['dün', 'bugün', 'yesterday', 'today'].includes(t.lw));
+  if (di >= 0) { day = toks[di].lw === 'dün' || toks[di].lw === 'yesterday' ? 'dün' : 'bugün'; mark(di, di, 'day'); }
   let amount = 0;
   const ai = toks.findIndex((t) => !t.type && /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(t.w));
   if (ai >= 0) { amount = Math.round(parseFloat(toks[ai].w.replace(/\./g, '').replace(',', '.'))); mark(ai, ai, 'amt'); }
@@ -60,7 +60,7 @@ export function parseQuick(text) {
   const ci = toks.findIndex((t) => !t.type && CATS.some((c) => c[0].test(t.lw)));
   if (ci >= 0) { cat = CATS.find((c) => c[0].test(toks[ci].lw))[1]; explicitCat = true; toks[ci].type = 'cat'; }
   const note = toks.filter((t) => !t.type || t.type === 'cat').map((t) => t.w).join(' ');
-  const problem = inst > 1 && !(payee && payee.card) ? 'Taksit yalnız kartta' : amount > 99999 ? 'Tutar çok büyük' : '';
+  const problem = inst > 1 && !(payee && payee.card) ? 'card' : amount > 99999 ? 'big' : '';
   // pieces for the highlight layer
   const segs = [];
   let cur = 0, k = 0;

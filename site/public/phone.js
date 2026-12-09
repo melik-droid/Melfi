@@ -34,7 +34,7 @@ const homeScreen = (V) => {
     <div style=${`overflow: hidden; max-height: ${V.phOnayH}px; opacity: ${V.phOnayOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 250ms ease-out; ${ph.c}`}>
       <div style=${`background: ${p.accentSoft}; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px`}>
         ${lab('Onay bekleyenler')}
-        <div style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3">Elektrik<br/><span style=${`font-size: 12px; font-weight: 400; color: ${p.muted}`}>25 Kas · Onay bek…</span></span><b style="font-size: 16px; font-weight: 600">₺910</b><button type="button" class="press" onClick=${V.phConfirm} style=${`height: 40px; border: 0; border-radius: 12px; padding: 0 18px; background: #fff; color: ${p.accent}; font: 600 14px ${FONT}; cursor: pointer`}>Onayla</button></div>
+        <div style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3">${V.d.electric}<br/><span style=${`font-size: 12px; font-weight: 400; color: ${p.muted}`}>25 Kas · Onay bek…</span></span><b style="font-size: 16px; font-weight: 600">₺910</b><button type="button" class="press" onClick=${V.phConfirm} style=${`height: 40px; border: 0; border-radius: 12px; padding: 0 18px; background: #fff; color: ${p.accent}; font: 600 14px ${FONT}; cursor: pointer`}>Onayla</button></div>
       </div>
     </div>
     <div style="display: flex; gap: 12px; align-items: stretch">
@@ -43,8 +43,8 @@ const homeScreen = (V) => {
         <div>${figure(V, V.phAcctDigits, 28)}</div>
         <div style=${`height: 8px; background: ${p.track}; border-radius: 4px; overflow: hidden`}><div style=${`height: 8px; background: ${p.accent}; border-radius: 4px; transform-origin: left; transform: scaleX(${V.phBar}); transition: transform 700ms cubic-bezier(.45,0,.1,1) 450ms`}></div></div>
         <div style=${`background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px`}>
-          <div style="display: flex; justify-content: space-between; gap: 6px"><span style=${`color: ${p.muted}`}>Maaş …</span><b style="font-weight: 600">${V.phMaas}</b></div>
-          <div style="display: flex; justify-content: space-between; gap: 6px"><span style=${`color: ${p.muted}`}>Nakit</span><b style="font-weight: 600">${V.phNakit}</b></div>
+          <div style="display: flex; justify-content: space-between; gap: 6px"><span style=${`color: ${p.muted}`}>${V.d.salaryShort}</span><b style="font-weight: 600">${V.phMaas}</b></div>
+          <div style="display: flex; justify-content: space-between; gap: 6px"><span style=${`color: ${p.muted}`}>${V.d.cash}</span><b style="font-weight: 600">${V.phNakit}</b></div>
         </div>
       </div>
       <div style=${`flex: 1; min-width: 0; background: ${p.tray}; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px; ${ph.e}`}>
@@ -58,7 +58,7 @@ const homeScreen = (V) => {
     <div style=${`background: #fff; box-shadow: ${p.shadow}; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 14px; ${ph.e}`}>
       <div style="display: flex; justify-content: space-between; align-items: center">${lab('Kartlar')}<span style=${`font-size: 13px; font-weight: 600; color: ${p.accent}`}>Borç ₺30.303</span></div>
       <div style="display: flex; gap: 12px">
-        ${[['Demo Kart', '4821', '₺22.833', 'linear-gradient(to bottom right, #2B2D34, #121317 58%, #1E2026)', '#34363E', 57], ['Seyahat', '0937', '₺7.470', 'linear-gradient(to bottom right, #2A6355, #163D34 60%, #215145)', '#2A5A4E', 30]].map(([n, l, a, bg, edge, pc]) => html`<div style=${`flex: 1; min-width: 0; height: 112px; box-sizing: border-box; border-radius: 14px; border: 1px solid ${edge}; background: ${bg}; color: #fff; padding: 12px; display: flex; flex-direction: column; justify-content: space-between`}><div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>${n}</span><span style="font: 500 10px 'Geist Mono', monospace; opacity: 0.8">•• ${l}</span></div><div><div style="font-size: 18px; font-weight: 600; margin-bottom: 8px">${a}</div><div style="height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px"><div style=${`height: 3px; width: ${pc}%; background: #fff; border-radius: 2px`}></div></div></div></div>`)}
+        ${[[V.d.card1, '4821', '₺22.833', 'linear-gradient(to bottom right, #2B2D34, #121317 58%, #1E2026)', '#34363E', 57], [V.d.card2, '0937', '₺7.470', 'linear-gradient(to bottom right, #2A6355, #163D34 60%, #215145)', '#2A5A4E', 30]].map(([n, l, a, bg, edge, pc]) => html`<div style=${`flex: 1; min-width: 0; height: 112px; box-sizing: border-box; border-radius: 14px; border: 1px solid ${edge}; background: ${bg}; color: #fff; padding: 12px; display: flex; flex-direction: column; justify-content: space-between`}><div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>${n}</span><span style="font: 500 10px 'Geist Mono', monospace; opacity: 0.8">•• ${l}</span></div><div><div style="font-size: 18px; font-weight: 600; margin-bottom: 8px">${a}</div><div style="height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px"><div style=${`height: 3px; width: ${pc}%; background: #fff; border-radius: 2px`}></div></div></div></div>`)}
       </div>
     </div>
   </div>`;
