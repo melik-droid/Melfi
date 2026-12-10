@@ -1,7 +1,7 @@
 // The words on the page, in Turkish and English.
 export const TEXT = {
   tr: {
-    d: { card1: 'Kart 1', card2: 'Kart 2', bank: 'Demo Banka', bank2: 'Örnek Banka', salary: 'Maaş hesabı', salaryShort: 'Maaş …', cash: 'Nakit', coffee: 'Kahve', electric: 'Elektrik', phone: 'Telefon', rent: 'Kira', music: 'Müzik', perMonth: '/ ay', debt: 'borç', qaPh: 'örn. 450 market 3 taksit kart 2 dün', exA: 'market', exB: 'kart 2', exC: '3 taksit', exCard: 'Kart 2', exInst: '3 taksit', probCard: 'Taksit yalnız kartta', probBig: 'Tutar çok büyük' },
+    d: { card1: 'Kart 1', card2: 'Kart 2', bank: 'Demo Banka', bank2: 'Örnek Banka', salary: 'Maaş hesabı', salaryShort: 'Maaş …', cash: 'Nakit', coffee: 'Kahve', electric: 'Elektrik', phone: 'Telefon', rent: 'Kira', music: 'Müzik', perMonth: '/ ay', debt: 'borç', qaPh: 'örn. 450 market 3 taksit kart 2 dün', qaPhShort: 'örn. 450 market dün', exA: 'market', exB: 'kart 2', exC: '3 taksit', exCard: 'Kart 2', exInst: '3 taksit', probCard: 'Taksit yalnız kartta', probBig: 'Tutar çok büyük' },
     u: {
       nav: ['Özet', 'Hareketler', 'Cüzdan', 'Bütçe', 'Tekrarlayanlar', 'Ayarlar'], shortcuts: 'Kısayollar', monthYear: 'Kasım 2026',
       search: 'Komut ara', palette: 'Komut paleti', toggleAmounts: 'Tutarları gizle / göster', win: 'Melfi demo penceresi',
@@ -24,22 +24,23 @@ export const TEXT = {
       note: 'Not: market, kahve…', category: 'Kategori', paidWith: 'Neyle ödedin?', receivedIn: 'Nereye girdi?', type: 'Tür', close: 'Kapat', del: 'Sil', save: 'Kaydet', enterAmount: 'Tutar gir',
       cat: { Market: 'Market', Yemek: 'Yemek', Ulaşım: 'Ulaşım', Fatura: 'Fatura', Giyim: 'Giyim', Sağlık: 'Sağlık', Elektronik: 'Elektronik', Eğlence: 'Eğlence', Abonelik: 'Abonelik', Kira: 'Kira', Diğer: 'Diğer', Maaş: 'Maaş', Serbest: 'Serbest', Hediye: 'Hediye' }
     },
-    open: 'Uygulamayı aç', openBrowser: 'Tarayıcıda aç', android: 'Android için indir', early: 'v0.1.0, erken sürüm',
+    open: 'Uygulamayı aç', openBrowser: 'Tarayıcıda aç', android: 'Android için indir', early: 'v0.2.0, erken sürüm',
     // Parts of the headline; the part with a second item sits on a soft highlighter band.
     h1: [['Ay sonunda '], ['ne kalacağını', 'mark'], [' şimdiden gör.']],
     lead: 'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
     mo: 'Kas', est: 'tahmin', left: 'Kalan', short: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
     months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
     tkH: 'Taksit hangi ekstreye düşer, önceden gör.', tk: 'Hesap kesim gününü ve alışverişin gününü kaydır. Her taksitin hangi ekstreye düştüğü ve bütçende hangi aya yazıldığı hemen görünür. Son ödeme günü yaklaşınca telefon hatırlatır.',
-    tkBuy: 'Alışveriş günü', tkCut: 'Hesap kesim günü', tkCount: 'Taksit', tkDay: (n) => n + '. gün', tkCutOn: (d, m) => 'kesim ' + d + ' ' + m, tkPart: 'taksit', tkOnce: 'tek çekim',
+    tkBuy: 'Alışveriş günü', tkCut: 'Hesap kesim günü', tkCount: 'Taksit', tkDay: (n) => n + '. gün', tkCutOn: (d, m) => 'kesim ' + d + ' ' + m, tkPartOf: (i) => i + '. taksit', tkOnce: 'tek çekim',
     tkFirst: (m) => 'İlk taksit ' + m + ' ekstresine yansıyacak', tkSingle: (m) => 'Tutarın tamamı ' + m + ' ekstresinde.', tkBudget: (m) => 'Bütçede ilk taksit ' + m + ' ayına yazılır.', tkBudget1: 'Tek çekim alışverişin yapıldığı aya yazılır.',
     tryIt: 'Dene:', reset: 'Sıfırla', dark: 'Koyu tema',
     kbdNote: 'Pencereye tıkla, sonra N ile gider ekle ya da ⌘K ile komut çalıştır.',
     demoNote: 'Pencere gerçek uygulamanın ekranı, tutarlar uydurma.',
+    demoNoteMini: 'Tutarlar uydurma. Gerçek uygulama ekranın tamamını gösterir.',
     whyH: 'Neden yaptım',
     why: ['Çoğumuz paramızın nereye gittiğini ay sonunda, çok geç olunca fark ediyoruz. Taksitler sonraki aylara yazılıyor, hesaplar farklı bankalarda dağılıyor ve toplam tablo hiçbir yerde görünmüyor.', 'Melfi, bunu baştan görmek için yaptığım araç.'],
     howH: 'Yaz, nereden çıktığını seç, kalanı gör.',
-    s1h: 'Bir cümleyle ekle', s1: 'N’ye bas, olduğu gibi yaz: “450 market 3 taksit kart 2”. Tutar, kategori, kart, taksit ve gün satırdan seçilir. ⌘K ayrı: komut paleti.',
+    s1h: 'Bir cümleyle ekle', s1: 'N’ye bas, olduğu gibi yaz: “450 market 3 taksit kart 2”. Tutar, kategori, kart, taksit ve gün satırdan seçilir. ⌘K ayrı: komut paleti.', s1m: 'Söyleyeceğin gibi yaz: “450 market 3 taksit kart 2”. Tutar, kategori, kart, taksit ve gün satırdan seçilir.',
     s2h: 'Hesap ve kartlar yerli yerinde', s2: 'Nakit, banka hesabı, kredi kartı. Her harcama doğru bakiyeden ya da kart borcundan düşer.',
     s3h: 'Ayı tek bakışta gör', s3: 'Bu ay kalan para, geçen ayın aynı gününe göre fark ve paranın nereye gittiği.',
     moreH: 'Ayın geri kalanı da hesapta',
@@ -51,13 +52,17 @@ export const TEXT = {
     phoneH: 'Cebinde de aynı Melfi', phone: 'Android uygulaması ve web sürümü aynı ekranları sunar. Açık ve koyu tema ikisinde de var. İkisi arasında otomatik eşitleme henüz yok; yedek dosyasıyla taşınır.',
     phoneHint: 'Telefonda dene: Gider ekle’ye ya da Onayla’ya dokun.',
     source: 'Kaynak kodu GitHub’da',
-    logH: 'Sürüm notları', date: '8 Aralık 2026', l1: 'Hesaplar, nakit ve kredi kartları', l2: 'Gelir, gider, taksit, tekrarlayan kayıtlar', l3: 'Ekstre, ödeme hatırlatması, bütçeler, borçlar', l4: 'Ay özeti, CSV, yedek ve geri yükleme',
-    x1: 'Açık ve koyu tema, çevrimdışı yerel veritabanı', x2: 'Telefon bildirimleri', x3: 'Telefonda hareket: kaydırarak silme, açılan satırlar, dönen tutarlar', x4: 'Geniş ekran web düzeni: yan menü, komut paleti, kısayollar',
+    logH: 'Sürüm notları',
+    releases: [
+      { v: 'v0.2.0', date: '9 Aralık 2026', items: ['Arayüzde İngilizce desteği, cihaz diline göre', 'Kart formları toplam borcu ya da kullanılabilir limiti alır', 'Web: N ile hızlı ekleme penceresi, komut paleti yalnızca komut çalıştırır'] },
+      { v: 'v0.1.0', date: '8 Aralık 2026', items: ['Hesaplar, nakit ve kredi kartları', 'Gelir, gider, taksit, tekrarlayan kayıtlar', 'Ekstre, ödeme hatırlatması, bütçeler, borçlar', 'Ay özeti, CSV, yedek ve geri yükleme'], extra: ['Açık ve koyu tema, çevrimdışı yerel veritabanı', 'Telefon bildirimleri', 'Telefonda hareket: kaydırarak silme, açılan satırlar, dönen tutarlar', 'Geniş ekran web düzeni: yan menü, komut paleti, kısayollar'] }
+    ],
+    skip: 'İçeriğe geç', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
     more: 'Tüm maddeler', less: 'Daha az', allLog: 'Tüm sürümler',
     endH: 'Bu ayı yazmaya başla.'
   },
   en: {
-    d: { card1: 'Card 1', card2: 'Card 2', bank: 'Demo Bank', bank2: 'Sample Bank', salary: 'Salary account', salaryShort: 'Salary …', cash: 'Cash', coffee: 'Coffee', electric: 'Electricity', phone: 'Phone', rent: 'Rent', music: 'Music', perMonth: '/ mo', debt: 'debt', qaPh: 'e.g. 450 groceries 3 installments card 2 yesterday', exA: 'groceries', exB: 'card 2', exC: '3 installments', exCard: 'Card 2', exInst: '3 installments', probCard: 'Installments need a card', probBig: 'Amount too large' },
+    d: { card1: 'Card 1', card2: 'Card 2', bank: 'Demo Bank', bank2: 'Sample Bank', salary: 'Salary account', salaryShort: 'Salary …', cash: 'Cash', coffee: 'Coffee', electric: 'Electricity', phone: 'Phone', rent: 'Rent', music: 'Music', perMonth: '/ mo', debt: 'debt', qaPh: 'e.g. 450 groceries 3 installments card 2 yesterday', qaPhShort: 'e.g. 450 groceries yesterday', exA: 'groceries', exB: 'card 2', exC: '3 installments', exCard: 'Card 2', exInst: '3 installments', probCard: 'Installments need a card', probBig: 'Amount too large' },
     u: {
       nav: ['Overview', 'Transactions', 'Wallet', 'Budget', 'Recurring', 'Settings'], shortcuts: 'Shortcuts', monthYear: 'November 2026',
       search: 'Search commands', palette: 'Command palette', toggleAmounts: 'Hide / show amounts', win: 'Melfi demo window',
@@ -80,21 +85,22 @@ export const TEXT = {
       note: 'Note: groceries, coffee…', category: 'Category', paidWith: 'Paid with?', receivedIn: 'Received in?', type: 'Type', close: 'Close', del: 'Delete', save: 'Save', enterAmount: 'Enter an amount',
       cat: { Market: 'Groceries', Yemek: 'Dining', Ulaşım: 'Transport', Fatura: 'Bills', Giyim: 'Clothing', Sağlık: 'Health', Elektronik: 'Electronics', Eğlence: 'Entertainment', Abonelik: 'Subscriptions', Kira: 'Rent', Diğer: 'Other', Maaş: 'Salary', Serbest: 'Side income', Hediye: 'Gift' }
     },
-    open: 'Open the app', openBrowser: 'Open in browser', android: 'Download for Android', early: 'v0.1.0, early release',
+    open: 'Open the app', openBrowser: 'Open in browser', android: 'Download for Android', early: 'v0.2.0, early release',
     h1: [['Know what you will '], ['have left', 'mark'], [' at month end.']],
     lead: 'Melfi keeps your income, spending, cards and debts in one place.',
     mo: 'Nov', est: 'estimate', left: 'Left', short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     tkH: 'See which statement an installment lands on, ahead of time.', tk: 'Slide the statement day and the day of the purchase. Which statement each installment lands on, and which month your budget counts it in, shows at once. The phone reminds you as the due date gets close.',
-    tkBuy: 'Day of purchase', tkCut: 'Statement day', tkCount: 'Installments', tkDay: (n) => 'day ' + n, tkCutOn: (d, m) => 'cut ' + m + ' ' + d, tkPart: 'inst.', tkOnce: 'one payment',
+    tkBuy: 'Day of purchase', tkCut: 'Statement day', tkCount: 'Installments', tkDay: (n) => 'day ' + n, tkCutOn: (d, m) => 'cut ' + m + ' ' + d, tkPartOf: (i, n) => i + ' of ' + n, tkOnce: 'one payment',
     tkFirst: (m) => 'The first installment will show on the ' + m + ' statement', tkSingle: (m) => 'The whole amount is on the ' + m + ' statement.', tkBudget: (m) => 'The budget counts the first installment in ' + m + '.', tkBudget1: 'One payment counts in the month of the purchase.',
     tryIt: 'Try it:', reset: 'Reset', dark: 'Dark theme',
     kbdNote: 'Click the window, then press N to add an expense or ⌘K to run a command.',
     demoNote: 'The window is the real app’s screen with invented figures.',
+    demoNoteMini: 'Invented figures. The real app shows the whole screen.',
     whyH: 'Why I built it',
     why: ['Most of us only notice where our money went at the end of the month, when it’s too late. Installments land on later statements, accounts are scattered across banks, and the full picture is nowhere.', 'Melfi is the tool I built to see that up front.'],
     howH: 'Type it, pick where it came from, see what is left.',
-    s1h: 'Add it in one sentence', s1: 'Press N and write it the way you would say it: “450 groceries 3 installments card 2”. Amount, category, card, installments and day are picked from the line. ⌘K is separate: the command palette.',
+    s1h: 'Add it in one sentence', s1: 'Press N and write it the way you would say it: “450 groceries 3 installments card 2”. Amount, category, card, installments and day are picked from the line. ⌘K is separate: the command palette.', s1m: 'Write it the way you would say it: “450 groceries 3 installments card 2”. Amount, category, card, installments and day are picked from the line.',
     s2h: 'Accounts and cards in place', s2: 'Cash, bank account, credit card. Every expense comes out of the right balance or card debt.',
     s3h: 'The month at a glance', s3: 'What is left, how it compares with the same day last month, and where the money went.',
     moreH: 'The rest of the month is counted too',
@@ -106,8 +112,12 @@ export const TEXT = {
     phoneH: 'The same Melfi in your pocket', phone: 'The Android app and the web version share the same screens, in light and dark. They do not sync yet; a backup file moves your data between them.',
     phoneHint: 'Try the phone: tap Add expense or Confirm.',
     source: 'Source code on GitHub',
-    logH: 'Release notes', date: 'December 8, 2026', l1: 'Accounts, cash and credit cards', l2: 'Income, expenses, installments, recurring records', l3: 'Statements, payment reminders, budgets, debts', l4: 'Month summary, CSV, backup and restore',
-    x1: 'Light and dark themes, offline local database', x2: 'Phone notifications', x3: 'Motion on the phone: swipe to delete, opening rows, rolling amounts', x4: 'Wide-screen web layout: side menu, command palette, shortcuts',
+    logH: 'Release notes',
+    releases: [
+      { v: 'v0.2.0', date: 'December 9, 2026', items: ['English as an interface language, following the device language', 'Card forms take the total debt or the available limit', 'Web: a quick-add dialog on N; the command palette only runs commands'] },
+      { v: 'v0.1.0', date: 'December 8, 2026', items: ['Accounts, cash and credit cards', 'Income, expenses, installments, recurring records', 'Statements, payment reminders, budgets, debts', 'Month summary, CSV, backup and restore'], extra: ['Light and dark themes, offline local database', 'Phone notifications', 'Motion on the phone: swipe to delete, opening rows, rolling amounts', 'Wide-screen web layout: side menu, command palette, shortcuts'] }
+    ],
+    skip: 'Skip to content', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
     more: 'Show all', less: 'Show less', allLog: 'All releases',
     endH: 'Start writing down this month.'
   }

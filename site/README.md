@@ -8,6 +8,7 @@ site/
     index.html       shell and <noscript> fallback
     main.js          mounts the page
     app.js           state and behaviour (the Page component)
+    mini.js          the demo on a phone-sized screen (the wide window needs 800 px)
     view.js          the markup, as an htm template
     text.js          the words, Turkish and English
     logic.js         pure parts: figures, the quick-add reader, the installment plan
@@ -15,7 +16,9 @@ site/
     theme.js         sets light or dark before the first paint (saved choice, else the system's)
     vendor/          preact and htm, copied as they are (MIT, Apache-2.0)
     fonts/           Geist and Geist Mono, from assets/fonts
+    og.png           the share image, made from ../og.html
     _headers         security and cache headers for Cloudflare
+  og.html            source of public/og.png
   test/logic.test.mjs
   wrangler.jsonc
 ```
@@ -25,6 +28,16 @@ site/
 ```bash
 python3 -m http.server 8000 --directory site/public   # then open http://localhost:8000
 node --test site/test/logic.test.mjs
+```
+
+## Share image
+
+`public/og.png` (1200 x 630) is the picture link previews show. Edit `og.html`, then render it with any Chromium browser, for example:
+
+```bash
+"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" --headless=new --hide-scrollbars \
+  --force-device-scale-factor=1 --window-size=1200,630 \
+  --screenshot="$PWD/site/public/og.png" "file://$PWD/site/og.html"
 ```
 
 ## Deploy

@@ -4,6 +4,7 @@ import htm from './vendor/htm.module.js';
 import { cardFace, icon } from './ui.js';
 import { demoSection } from './window.js';
 import { phoneFrame } from './phone.js';
+import { miniDemo } from './mini.js';
 
 const html = htm.bind(h);
 
@@ -21,7 +22,7 @@ const lang = (V) => html`<div role="group" aria-label="Dil / Language" style="po
 
 const themeBtn = (V) => html`<button type="button" class="press" onClick=${V.toggleDark} aria-pressed=${V.dark} aria-label=${V.t.dark} title=${V.t.dark} style="width: 36px; height: 36px; flex: none; border: 1px solid var(--line); background: var(--inner); color: var(--text); border-radius: 11px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer">${icon(V.dark ? 'sun' : 'moon', 18)}</button>`;
 
-const gh = () => html`<a class="wide" href="https://github.com/melik-droid/Melfi" style="color: var(--muted); font-size: 14px; font-weight: 500">GitHub</a>`;
+const gh = () => html`<a class="wide" href="https://github.com/melik-droid/Melfi" style="display: inline-flex; align-items: center; min-height: 36px; color: var(--muted); font-size: 14px; font-weight: 500">GitHub</a>`;
 const cta = (V) => html`<a class="press" href="https://app.melfi.melik.dev" style="display: inline-flex; align-items: center; height: 36px; box-sizing: border-box; background: var(--accent); color: var(--on-accent); border-radius: 12px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap">${V.t.open}</a>`;
 
 const strip = (V, edge) => html`<div style=${`overflow: hidden; max-height: ${V.stripH}px; opacity: ${V.stripOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms`}>
@@ -50,11 +51,12 @@ const header = (V) => {
   const pill = V.navPill, ms = V.navMs, ease = 'cubic-bezier(.3,.75,.1,1)';
   const tr = (props) => props.map((p) => p + ' ' + ms + 'ms ' + ease).join(', ');
   return html`<header style="position: sticky; top: 0; z-index: 20; height: 0">
+    <a class="skip" href="#main">${V.t.skip}</a>
     <div style=${`position: absolute; left: 0; right: 0; top: 0; padding: ${pill ? '12px 16px 0' : '0 0 0'}; pointer-events: none; transition: ${tr(['padding'])}`}>
       <div style=${`pointer-events: auto; max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; box-sizing: border-box; border: 1px solid ${pill ? 'var(--line)' : 'transparent'}; border-radius: ${pill ? 22 : 0}px; background: ${pill ? 'var(--pill)' : 'transparent'}; box-shadow: ${pill ? '0 12px 30px -18px rgba(22,23,27,0.35)' : '0 0 0 rgba(22,23,27,0)'}; backdrop-filter: blur(${pill ? 14 : 0}px); -webkit-backdrop-filter: blur(${pill ? 14 : 0}px); overflow: hidden; transition: ${tr(['max-width', 'border-color', 'border-radius', 'background', 'box-shadow', 'backdrop-filter'])}`}>
         <div style=${`display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: ${pill ? '7px 7px 7px 16px' : '14px 24px'}; transition: ${tr(['padding'])}`}>
           ${logo(V)}
-          <div style="display: flex; align-items: center; gap: 14px">${gh()}${lang(V)}${themeBtn(V)}${cta(V)}</div>
+          <nav aria-label="Melfi" style="display: flex; align-items: center; gap: 14px">${gh()}${lang(V)}${themeBtn(V)}${cta(V)}</nav>
         </div>
         ${strip(V, 'border-top: 1px solid var(--line)')}
       </div>
@@ -68,9 +70,10 @@ export const view = (V) => html`<div style="font-family: Geist, system-ui, sans-
 
 ${header(V)}
 
+<main id="main" tabIndex="-1" style="outline: none">
 <div style="position: relative; overflow: hidden">
   <div class="dots" aria-hidden="true" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%); mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%)"></div>
-  <section style="position: relative; max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; min-height: calc(100vh - 162px); min-height: calc(100svh - 162px); display: flex; gap: 32px; flex-wrap: wrap; align-items: center">
+  <section class="hero" style="position: relative; max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; min-height: calc(100vh - 162px); min-height: calc(100svh - 162px); display: flex; gap: 32px; flex-wrap: wrap; align-items: center">
     <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
       <h1 style="margin: 0; font-size: clamp(40px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; max-width: 13ch; ${V.rv.h1}">${V.t.h1.map(([text, k]) => (k ? html`<span class=${'mk' + (V.markOn ? ' on' : '')}>${text}</span>` : text))}</h1>
       <p style="margin: 0; font-size: 19px; line-height: 1.55; color: var(--muted); max-width: 46ch; ${V.rv.lead}">${V.t.lead}</p>
@@ -80,7 +83,8 @@ ${header(V)}
       </div>
       <span style="font-size: 13px; color: var(--muted); ${V.rv.cta}">${V.t.early}</span>
     </div>
-    <div style="flex: 1 1 380px; min-width: 0; position: relative; height: 380px; max-width: 460px; margin: 0 auto">
+    <div ref=${V.artRef} style=${`flex: 1 1 380px; min-width: 0; position: relative; height: ${Math.round(380 * V.artScale)}px; max-width: 460px; margin: 0 auto`}>
+      <div style=${`position: absolute; left: 0; top: 0; width: 460px; height: 380px; transform: scale(${V.artScale}); transform-origin: 0 0`}>
       <div style="position: absolute; left: 0; top: 56px; z-index: ${V.zA}; ${V.rv.artA}">
         <button class="press" onClick=${V.swapCards} aria-label=${V.d.card1} style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfA}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'black', art: 0, name: V.d.card1, bank: V.d.bank, chip: V.u.days5, debt: '₺22.833', debtLabel: V.d.debt, last4: '4821', due: V.u.due(V.dm(30, 10)), left: V.u.leftOn('₺17.167') }, 280)}</button>
       </div>
@@ -96,14 +100,15 @@ ${header(V)}
       <div style="position: absolute; left: 6px; top: 308px; z-index: 4; ${V.rv.artD}">
         <div style="background: var(--inner); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 290px; box-sizing: border-box; box-shadow: 0 14px 28px -16px rgba(22,23,27,0.35); font-size: 13px; line-height: 1.35"><span><b style="font-weight: 600">${V.u.lateTitle(V.d.card2)}</b><br/><span style="color: var(--muted); font-size: 12px">${V.u.lateSub(V.dm(12, 10), '₺7.470')}</span></span><span style="color: var(--accent); font-weight: 600">${V.u.pay}</span></div>
       </div>
+      </div>
     </div>
   </section>
 
-  ${V.showWin ? demoSection(V) : null}
+  ${V.showWin ? demoSection(V) : miniDemo(V)}
 </div>
 
 <section class="screen" data-reveal="why" data-day="1" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 18px">
-  <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.whyA}">${V.t.whyH}</h2>
+  <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.whyA}">${V.t.whyH}</h2>
   <div style=${`display: flex; flex-direction: column; gap: 24px; ${V.rv.whyB}`}>
     <p style="margin: 0; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.42; letter-spacing: -0.02em; color: var(--muted); max-width: 40ch">${V.t.why[0]} <span style="color: var(--text)">${V.t.why[1]}</span></p>
     <div style="display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; font-weight: 500">
@@ -114,7 +119,7 @@ ${header(V)}
 </section>
 
 <section class="screen" data-reveal="how" data-day="4" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 36px">
-  <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; max-width: 20ch; ${V.rv.how0}">${V.t.howH}</h2>
+  <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; max-width: 20ch; ${V.rv.how0}">${V.t.howH}</h2>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
     <div style="display: flex; flex-direction: column; gap: 14px; ${V.rv.how1}">
       <div style="height: 150px; background: var(--tray); border-radius: 22px; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 20px">
@@ -122,7 +127,7 @@ ${header(V)}
         <div style="display: flex; gap: 6px; font-size: 12px; font-weight: 600"><span style="background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 5px 9px">₺450</span><span style="background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 5px 9px">${V.cn('Market')}</span><span style="background: var(--income-soft); color: var(--income); border-radius: 8px; padding: 5px 9px">${V.d.exCard}</span><span style="background: var(--inner); color: var(--ink2); border-radius: 8px; padding: 5px 9px">${V.d.exInst}</span></div>
       </div>
       <h3 style="margin: 0; font-size: 19px; font-weight: 600">${V.t.s1h}</h3>
-      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted)">${V.t.s1}</p>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted)">${V.showWin ? V.t.s1 : V.t.s1m}</p>
     </div>
     <div style="display: flex; flex-direction: column; gap: 14px; ${V.rv.how2}">
       <div style="height: 150px; background: var(--tray); border-radius: 22px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 24px; font-size: 14px">
@@ -147,7 +152,7 @@ ${header(V)}
 <section class="screen" data-reveal="tak" data-day="15" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 32px">
   <div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start">
     <div style="flex: 1 1 300px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
-      <h2 style="margin: 0; font-size: 40px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 600; ${V.rv.tk0}">${V.t.tkH}</h2>
+      <h2 class="h2" style="margin: 0; font-size: 40px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 600; ${V.rv.tk0}">${V.t.tkH}</h2>
       <p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted); ${V.rv.tk0}">${V.t.tk}</p>
     </div>
     <div style="flex: 2 1 540px; min-width: 0; background: var(--inner); border: 1px solid var(--line); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 48px -32px rgba(22,23,27,0.3); ${V.rv.tk1}">
@@ -193,7 +198,7 @@ ${header(V)}
 </section>
 
 <section class="screen" data-reveal="more" data-day="24" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 24px">
-  <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.m0}">${V.t.moreH}</h2>
+  <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.m0}">${V.t.moreH}</h2>
   <div class="g3">
     <div class="span2" style="min-width: 0; background: var(--tray); border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 18px; ${V.rv.m1}">
       <div><h3 style="margin: 0 0 6px; font-size: 19px">${V.t.f1h}</h3><p style="margin: 0; font-size: 15px; color: var(--muted); line-height: 1.55">${V.t.f1}</p></div>
@@ -241,7 +246,7 @@ ${header(V)}
 <section class="screen" data-reveal="phone" data-day="25" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px">
   <div style="background-color: var(--accent-soft); background-image: radial-gradient(circle,var(--dot-accent) 1.3px,transparent 1.4px); background-size: 22px 22px; border-radius: 32px; padding: 40px ${V.phPad}px; display: flex; gap: 56px; flex-wrap: wrap; align-items: center; justify-content: center">
     <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; ${V.rv.phA}">
-      <h2 style="margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600">${V.t.phoneH}</h2>
+      <h2 class="h2" style="margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600">${V.t.phoneH}</h2>
       <p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink2)">${V.t.phone}</p>
       <p style="margin: 0; font-size: 14px; color: var(--accent); font-weight: 600">${V.t.phoneHint}</p>
     </div>
@@ -250,20 +255,18 @@ ${header(V)}
 </section>
 
 <section class="screen" data-reveal="log" data-day="28" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 22px">
-  <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.log0}">${V.t.logH}</h2>
-  <div style="border-top: 1px solid var(--line); padding-top: 22px; display: flex; gap: 32px; flex-wrap: wrap; ${V.rv.log1}">
-    <div style="flex: 0 0 140px"><div style="font-size: 20px; font-weight: 600">v0.1.0</div><div style="font-size: 13px; color: var(--muted)">${V.t.date}</div></div>
-    <div style="flex: 1 1 360px; min-width: 0">
-      <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: var(--ink2)">
-        <li>${V.t.l1}</li><li>${V.t.l2}</li><li>${V.t.l3}</li><li>${V.t.l4}</li>
-      </ul>
-      <div style="overflow: hidden; max-height: ${V.logH}px; opacity: ${V.logOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms">
-        <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: var(--ink2)">
-          <li>${V.t.x1}</li><li>${V.t.x2}</li><li>${V.t.x3}</li><li>${V.t.x4}</li>
-        </ul>
+  <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.log0}">${V.t.logH}</h2>
+  <div style=${`display: flex; flex-direction: column; ${V.rv.log1}`}>
+    ${V.t.releases.map((r) => html`<div style="border-top: 1px solid var(--line); padding: 22px 0; display: flex; gap: 12px 32px; flex-wrap: wrap">
+      <div style="flex: 0 0 140px"><div style="font-size: 20px; font-weight: 600">${r.v}</div><div style="font-size: 13px; color: var(--muted)">${r.date}</div></div>
+      <div style="flex: 1 1 280px; min-width: 0">
+        <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: var(--ink2)">${r.items.map((x) => html`<li>${x}</li>`)}</ul>
+        ${r.extra ? html`<div style=${`overflow: hidden; max-height: ${V.logH}px; opacity: ${V.logOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms`}>
+          <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: var(--ink2)">${r.extra.map((x) => html`<li>${x}</li>`)}</ul>
+        </div>
+        <button class="press" onClick=${V.toggleLog} aria-expanded=${V.logOpen} style="margin-top: 10px; border: 0; background: transparent; color: var(--accent); font: 600 15px Geist, sans-serif; cursor: pointer; padding: 10px 0; min-height: 44px">${V.logBtn}</button>` : null}
       </div>
-      <button class="press" onClick=${V.toggleLog} aria-expanded=${V.logOpen} style="margin-top: 10px; border: 0; background: transparent; color: var(--accent); font: 600 15px Geist, sans-serif; cursor: pointer; padding: 10px 0; min-height: 44px">${V.logBtn}</button>
-    </div>
+    </div>`)}
   </div>
   <a href="https://github.com/melik-droid/Melfi/releases" style="font-weight: 600; padding: 8px 0; ${V.rv.log2}">${V.t.allLog}</a>
 </section>
@@ -279,6 +282,8 @@ ${header(V)}
     </div>
   </div>
 </section>
+
+</main>
 
 <footer style="border-top: 1px solid var(--line)">
   <div style="max-width: 1120px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted)">

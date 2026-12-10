@@ -13,7 +13,7 @@ const initialDark = () => typeof document !== 'undefined' && document.documentEl
 const CAT_ICON = { Market: 'shopping-cart', Yemek: 'utensils', Ulaşım: 'car', Fatura: 'receipt', Giyim: 'shirt', Sağlık: 'heart-pulse', Elektronik: 'tv', Eğlence: 'ticket', Abonelik: 'repeat', Kira: 'house', Diğer: 'ellipsis' };
 
 export class Page extends Component {
-  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
+  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, artW: 0, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, logOpen: false,
@@ -24,9 +24,18 @@ export class Page extends Component {
   render() { return view(this.renderVals()); }
   setLang = (lang) => {
     try { localStorage.setItem('melfi-site-lang', lang); } catch (e) { /* storage may be blocked */ }
-    document.documentElement.lang = lang;
+    this.applyLang(lang);
     this.setState({ lang });
   };
+  // The document's language, title and description follow the page's language.
+  applyLang(lang) {
+    const t = TEXT[lang];
+    document.documentElement.lang = lang;
+    document.title = t.metaTitle;
+    const meta = document.querySelector('meta[name=description]');
+    if (meta) meta.setAttribute('content', t.metaDesc);
+  }
+  artRef = (el) => { this.artEl = el; };
   // The theme is the whole page's: the window, the phone and the page around them switch together.
   setTheme = (dark, remember = true) => {
     if (remember) { try { localStorage.setItem('melfi-site-theme', dark ? 'dark' : 'light'); } catch (e) { /* storage may be blocked */ } }
@@ -46,7 +55,14 @@ export class Page extends Component {
     this.later(() => this.setState((t) => (t.toast && t.toast.id === id ? { toast: null } : null)), 4000);
   }
   componentDidMount() {
-    document.documentElement.lang = this.state.lang;
+    this.applyLang(this.state.lang);
+    if (window.ResizeObserver && this.artEl) {
+      this.ro = new ResizeObserver((list) => {
+        const w = Math.round(list[0].contentRect.width);
+        if (w && w !== this.state.artW) this.setState({ artW: w });
+      });
+      this.ro.observe(this.artEl);
+    }
     this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onSystemTheme);
     this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -75,10 +91,18 @@ export class Page extends Component {
     }
     // One demonstration after the entrance, unless the visitor starts interacting.
     this.auto = true;
-    this.later(() => { if (this.auto) this.demo(SAMPLES[this.state.lang][2], true); }, 3800);
+    const mini = document.querySelector('[data-mini]');
+    if (mini && 'IntersectionObserver' in window) {
+      this.demoIo = new IntersectionObserver((list) => {
+        if (!list[0].isIntersecting) return;
+        this.demoIo.disconnect();
+        this.later(() => { if (this.auto) this.demo(SAMPLES[this.state.lang][2], true); }, 600);
+      }, { threshold: 0.6 });
+      this.demoIo.observe(mini);
+    } else this.later(() => { if (this.auto) this.demo(SAMPLES[this.state.lang][2], true); }, 3800);
   }
   componentWillUnmount() {
-    this.timers.forEach(clearTimeout); if (this.io) this.io.disconnect();
+    this.timers.forEach(clearTimeout); if (this.io) this.io.disconnect(); if (this.ro) this.ro.disconnect(); if (this.demoIo) this.demoIo.disconnect();
     if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onSystemTheme);
     document.removeEventListener('scroll', this.onScroll, true); window.removeEventListener('resize', this.onScroll);
   }
@@ -122,7 +146,7 @@ export class Page extends Component {
   openPal = () => { this.auto = false; this.setState({ pal: true, qa: false, palText: '', palSel: 0 }); this.focusSoon('pal-input'); };
   closeAll = () => this.setState({ qa: false, pal: false });
   demo(line, autoEnter) {
-    this.openQa();
+    if (this.state.vw >= 800) this.openQa();
     this.auto = !!autoEnter;
     this.typing = line;
     const step = (i) => {
@@ -327,7 +351,7 @@ export class Page extends Component {
     const tkCols = plan.months.map((m, j) => {
       const has = m.part >= 0;
       return { name: t.short[m.month], cx: ((m.cutDay - 1) / (m.days - 1)) * 100, bx: ((tk.buy - 1) / 29) * 100, bo: j === 0 ? 1 : 0, cutText: t.tkCutOn(m.cutDay, t.short[m.month]),
-        amt: has ? '₺' + fmt(1200 / tk.n) : '', sub: has ? (tk.n > 1 ? (m.part + 1) + '. ' + t.tkPart : t.tkOnce) : '', bg: has ? 'var(--accent-soft)' : 'transparent', ink: has ? 'var(--accent)' : 'var(--placeholder)', bd: has ? 'transparent' : 'var(--line)', tf: has ? 'none' : 'scale(.96)' };
+        amt: has ? '₺' + fmt(1200 / tk.n) : '', sub: has ? (tk.n > 1 ? t.tkPartOf(m.part + 1, tk.n) : t.tkOnce) : '', bg: has ? 'var(--accent-soft)' : 'transparent', ink: has ? 'var(--accent)' : 'var(--placeholder)', bd: has ? 'transparent' : 'var(--line)', tf: has ? 'none' : 'scale(.96)' };
     });
     const firstMon = t.months[plan.firstMonth];
     const tkCounts = [1, 3, 6].map((n) => ({ label: String(n), on: tk.n === n, run: () => this.setTk({ n }) }));
@@ -338,7 +362,7 @@ export class Page extends Component {
     Object.keys(SECTION_ORDER).forEach((id) => SECTION_ORDER[id].forEach((k, i) => { rv[k] = this.rvStyle(!!s.seen[id], i, s.sr); }));
 
     return {
-      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
+      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, artRef: this.artRef, artScale: Math.min(1, (s.artW || Math.min(460, s.vw - 48)) / 460), note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
       isTr: s.lang === 'tr', isEn: s.lang === 'en', langX: s.lang === 'tr' ? '0px' : '44px',
       setTr: () => this.setLang('tr'), setEn: () => this.setLang('en'),
       // hero art
