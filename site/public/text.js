@@ -57,7 +57,7 @@ export const TEXT = {
       { v: 'v0.2.0', date: '9 Aralık 2026', items: ['Arayüzde İngilizce desteği, cihaz diline göre', 'Kart formları toplam borcu ya da kullanılabilir limiti alır', 'Web: N ile hızlı ekleme penceresi, komut paleti yalnızca komut çalıştırır'] },
       { v: 'v0.1.0', date: '8 Aralık 2026', items: ['Hesaplar, nakit ve kredi kartları', 'Gelir, gider, taksit, tekrarlayan kayıtlar', 'Ekstre, ödeme hatırlatması, bütçeler, borçlar', 'Ay özeti, CSV, yedek ve geri yükleme'], extra: ['Açık ve koyu tema, çevrimdışı yerel veritabanı', 'Telefon bildirimleri', 'Telefonda hareket: kaydırarak silme, açılan satırlar, dönen tutarlar', 'Geniş ekran web düzeni: yan menü, komut paleti, kısayollar'] }
     ],
-    skip: 'İçeriğe geç', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
+    skip: 'İçeriğe geç', menu: 'Menü', langLabel: 'Dil', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
     more: 'Tüm maddeler', less: 'Daha az', allLog: 'Tüm sürümler',
     endH: 'Bu ayı yazmaya başla.'
   },
@@ -117,7 +117,7 @@ export const TEXT = {
       { v: 'v0.2.0', date: 'December 9, 2026', items: ['English as an interface language, following the device language', 'Card forms take the total debt or the available limit', 'Web: a quick-add dialog on N; the command palette only runs commands'] },
       { v: 'v0.1.0', date: 'December 8, 2026', items: ['Accounts, cash and credit cards', 'Income, expenses, installments, recurring records', 'Statements, payment reminders, budgets, debts', 'Month summary, CSV, backup and restore'], extra: ['Light and dark themes, offline local database', 'Phone notifications', 'Motion on the phone: swipe to delete, opening rows, rolling amounts', 'Wide-screen web layout: side menu, command palette, shortcuts'] }
     ],
-    skip: 'Skip to content', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
+    skip: 'Skip to content', menu: 'Menu', langLabel: 'Language', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
     more: 'Show all', less: 'Show less', allLog: 'All releases',
     endH: 'Start writing down this month.'
   }

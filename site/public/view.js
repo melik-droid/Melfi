@@ -22,6 +22,23 @@ const lang = (V) => html`<div role="group" aria-label="Dil / Language" style="po
 
 const themeBtn = (V) => html`<button type="button" class="press" onClick=${V.toggleDark} aria-pressed=${V.dark} aria-label=${V.t.dark} title=${V.t.dark} style="width: 36px; height: 36px; flex: none; border: 1px solid var(--line); background: var(--inner); color: var(--text); border-radius: 11px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer">${icon(V.dark ? 'sun' : 'moon', 18)}</button>`;
 
+const menuBtn = (V) => html`<button type="button" class="press hd-menu" data-menu-btn onClick=${V.toggleMenu} aria-expanded=${V.menuOpen} aria-controls="site-menu" aria-label=${V.t.menu} style="width: 36px; height: 36px; flex: none; border: 1px solid var(--line); background: var(--inner); color: var(--text); border-radius: 11px; padding: 0; align-items: center; justify-content: center; cursor: pointer">${icon(V.menuOpen ? 'x' : 'menu', 18)}</button>`;
+
+const menuRow = 'display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: 500 15px Geist, sans-serif; text-align: left; cursor: pointer';
+
+// The phone's version of the controls the wide header shows in a row.
+const menuPanel = (V, pill) => html`<div class="hd-menu" style=${`position: relative; height: 0; max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; pointer-events: none`}>
+  <div id="site-menu" role="group" aria-label=${V.t.menu} style=${`pointer-events: ${V.menuOpen ? 'auto' : 'none'}; position: absolute; right: ${pill ? 0 : 16}px; top: 8px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -24px rgba(22,23,27,0.45); opacity: ${V.menuOpen ? 1 : 0}; transform: ${V.menuOpen ? 'none' : 'translateY(-6px) scale(.98)'}; transform-origin: top right; visibility: ${V.menuOpen ? 'visible' : 'hidden'}; transition: opacity ${V.panMs}ms ease-out, transform ${V.panMs}ms cubic-bezier(.3,.75,.1,1), visibility 0s linear ${V.menuOpen ? 0 : V.panMs}ms`}>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 12px 0 16px; font-size: 15px; font-weight: 500"><span>${V.t.langLabel}</span>${lang(V)}</div>
+    <button type="button" role="switch" aria-checked=${V.dark} onClick=${V.toggleDark} style=${menuRow}>
+      <span>${V.t.dark}</span>
+      <span aria-hidden="true" style=${`position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: ${V.dark ? 'var(--accent)' : 'var(--line)'}; transition: background 200ms`}><span style=${`position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 10px; background: ${V.dark ? 'var(--on-accent)' : '#fff'}; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transform: translateX(${V.dark ? 18 : 0}px); transition: transform 220ms cubic-bezier(.32,.72,0,1), background 200ms`}></span></span>
+    </button>
+    <a href="https://github.com/melik-droid/Melfi" onClick=${V.closeMenu} style=${menuRow + '; text-decoration: none'}>GitHub</a>
+    <a href="https://github.com/melik-droid/Melfi/releases/latest" onClick=${V.closeMenu} style=${menuRow + '; text-decoration: none'}>${V.t.android}</a>
+  </div>
+</div>`;
+
 const gh = () => html`<a class="wide" href="https://github.com/melik-droid/Melfi" style="display: inline-flex; align-items: center; min-height: 36px; color: var(--muted); font-size: 14px; font-weight: 500">GitHub</a>`;
 const cta = (V) => html`<a class="press" href="https://app.melfi.melik.dev" style="display: inline-flex; align-items: center; height: 36px; box-sizing: border-box; background: var(--accent); color: var(--on-accent); border-radius: 12px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap">${V.t.open}</a>`;
 
@@ -56,10 +73,11 @@ const header = (V) => {
       <div style=${`pointer-events: auto; max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; box-sizing: border-box; border: 1px solid ${pill ? 'var(--line)' : 'transparent'}; border-radius: ${pill ? 22 : 0}px; background: ${pill ? 'var(--pill)' : 'transparent'}; box-shadow: ${pill ? '0 12px 30px -18px rgba(22,23,27,0.35)' : '0 0 0 rgba(22,23,27,0)'}; backdrop-filter: blur(${pill ? 14 : 0}px); -webkit-backdrop-filter: blur(${pill ? 14 : 0}px); overflow: hidden; transition: ${tr(['max-width', 'border-color', 'border-radius', 'background', 'box-shadow', 'backdrop-filter'])}`}>
         <div style=${`display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: ${pill ? '7px 7px 7px 16px' : '14px 24px'}; transition: ${tr(['padding'])}`}>
           ${logo(V)}
-          <nav aria-label="Melfi" style="display: flex; align-items: center; gap: 14px">${gh()}${lang(V)}${themeBtn(V)}${cta(V)}</nav>
+          <nav aria-label="Melfi" style="display: flex; align-items: center; gap: 14px"><span class="hd-full">${gh()}${lang(V)}${themeBtn(V)}</span>${cta(V)}${menuBtn(V)}</nav>
         </div>
         ${strip(V, 'border-top: 1px solid var(--line)')}
       </div>
+      ${menuPanel(V, pill)}
     </div>
   </header>
   <div aria-hidden="true" style="height: 74px"></div>`;

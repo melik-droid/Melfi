@@ -13,7 +13,7 @@ const initialDark = () => typeof document !== 'undefined' && document.documentEl
 const CAT_ICON = { Market: 'shopping-cart', Yemek: 'utensils', Ulaşım: 'car', Fatura: 'receipt', Giyim: 'shirt', Sağlık: 'heart-pulse', Elektronik: 'tv', Eğlence: 'ticket', Abonelik: 'repeat', Kira: 'house', Diğer: 'ellipsis' };
 
 export class Page extends Component {
-  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, artW: 0, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
+  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, artW: 0, menu: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, logOpen: false,
@@ -36,6 +36,21 @@ export class Page extends Component {
     if (meta) meta.setAttribute('content', t.metaDesc);
   }
   artRef = (el) => { this.artEl = el; };
+  // The header's menu on a phone: closes on a tap elsewhere, on Escape and on scrolling.
+  toggleMenu = () => this.setState((s) => ({ menu: !s.menu }));
+  closeMenu = () => { if (this.state.menu) this.setState({ menu: false }); };
+  onDocDown = (e) => {
+    if (!this.state.menu) return;
+    const t = e.target;
+    if (t && t.closest && (t.closest('#site-menu') || t.closest('[data-menu-btn]'))) return;
+    this.setState({ menu: false });
+  };
+  onDocKey = (e) => {
+    if (e.key !== 'Escape' || !this.state.menu) return;
+    this.setState({ menu: false });
+    const btn = document.querySelector('[data-menu-btn]');
+    if (btn) btn.focus();
+  };
   // The theme is the whole page's: the window, the phone and the page around them switch together.
   setTheme = (dark, remember = true) => {
     if (remember) { try { localStorage.setItem('melfi-site-theme', dark ? 'dark' : 'light'); } catch (e) { /* storage may be blocked */ } }
@@ -67,6 +82,8 @@ export class Page extends Component {
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onSystemTheme);
     this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     document.addEventListener('scroll', this.onScroll, true);
+    document.addEventListener('pointerdown', this.onDocDown);
+    document.addEventListener('keydown', this.onDocKey);
     window.addEventListener('resize', this.onScroll);
     if (this.rm) { this.setState({ introOn: true, introDone: true, markOn: true, ph: { ...this.state.ph, on: true } }); return; }
     this.setState({ ready: true });
@@ -104,6 +121,7 @@ export class Page extends Component {
   componentWillUnmount() {
     this.timers.forEach(clearTimeout); if (this.io) this.io.disconnect(); if (this.ro) this.ro.disconnect(); if (this.demoIo) this.demoIo.disconnect();
     if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onSystemTheme);
+    document.removeEventListener('pointerdown', this.onDocDown); document.removeEventListener('keydown', this.onDocKey);
     document.removeEventListener('scroll', this.onScroll, true); window.removeEventListener('resize', this.onScroll);
   }
   // ----- the month strip: the page is the month, the strip follows the entry the reader is on
@@ -113,6 +131,7 @@ export class Page extends Component {
   }
   onScroll = () => {
     this.scrolled = true;
+    if (this.state.menu) this.setState({ menu: false });
     const pill = window.scrollY > 24;
     if (pill !== this.state.navPill) this.setState({ navPill: pill });
     if (window.innerWidth !== this.state.vw || window.innerHeight !== this.state.vh) this.setState({ vw: window.innerWidth, vh: window.innerHeight });
@@ -362,7 +381,7 @@ export class Page extends Component {
     Object.keys(SECTION_ORDER).forEach((id) => SECTION_ORDER[id].forEach((k, i) => { rv[k] = this.rvStyle(!!s.seen[id], i, s.sr); }));
 
     return {
-      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, artRef: this.artRef, artScale: Math.min(1, (s.artW || Math.min(460, s.vw - 48)) / 460), note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
+      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, menuOpen: s.menu, toggleMenu: this.toggleMenu, closeMenu: this.closeMenu, artRef: this.artRef, artScale: Math.min(1, (s.artW || Math.min(460, s.vw - 48)) / 460), note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
       isTr: s.lang === 'tr', isEn: s.lang === 'en', langX: s.lang === 'tr' ? '0px' : '44px',
       setTr: () => this.setLang('tr'), setEn: () => this.setLang('en'),
       // hero art
