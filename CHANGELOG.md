@@ -6,6 +6,18 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [0.3.0] - 2026-12-18
 
+### Highlights
+
+- Savings: goals and a wish list, each item a need or a want.
+- Money stays in its account and is only set aside; take it back any time.
+- Buy a wish in one tap: it becomes an ordinary expense.
+
+<!-- tr
+- Birikim: hedefler ve istek listesi, ihtiyaç ve istek ayrımıyla.
+- Para hesabında kalır, sadece ayrılır; istediğinde geri alırsın.
+- İstek listesindeki ürün tek dokunuşla gidere dönüşür.
+-->
+
 ### Added
 
 - Birikim: a new tab (phone) and menu entry (web) for savings goals and a wish list. A goal has a name and a target. A wish item has a price, need or want, an optional link and note, and can be made a goal.
@@ -19,6 +31,18 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 - The database is at schema 3. Backups from earlier versions still restore, with Birikim empty.
 
 ## [0.2.0] - 2026-12-09
+
+### Highlights
+
+- English as an interface language, following the device language.
+- Card forms take the total debt or the available limit.
+- Web: a quick-add dialog on N; the command palette only runs commands.
+
+<!-- tr
+- Arayüzde İngilizce desteği, cihaz diline göre.
+- Kart formları toplam borcu ya da kullanılabilir limiti alır.
+- Web: N ile hızlı ekleme penceresi, komut paleti yalnızca komut çalıştırır.
+-->
 
 ### Added
 
@@ -34,6 +58,18 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 - Web: the command palette (⌘K or Ctrl K) only runs commands and no longer saves a typed line. It gains "Gelir ekle".
 
 ## [0.1.0] - 2026-12-08
+
+### Highlights
+
+- Accounts, cash and credit cards; income, expenses, installments and recurring records.
+- Statements, payment reminders, budgets and debts.
+- Month summary, CSV, backup and restore; light and dark themes, offline.
+
+<!-- tr
+- Hesaplar, nakit ve kredi kartları; gelir, gider, taksit ve tekrarlayan kayıtlar.
+- Ekstre, ödeme hatırlatması, bütçeler ve borçlar.
+- Ay özeti, CSV, yedek ve geri yükleme; açık ve koyu tema, çevrimdışı.
+-->
 
 First release of the rewritten app.
 
