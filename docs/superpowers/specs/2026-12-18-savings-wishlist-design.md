@@ -88,7 +88,8 @@ New synced tables (with `SyncColumns`, soft delete):
 - `wish_items`:
   - `name`, `price_kurus` (> 0), `need` (bool), `link` (nullable), `note` (nullable), `is_goal` (bool);
   - `status` (`active` | `bought` | `dropped`), `closed_at`;
-  - `movement_id` (nullable, the purchase expense).
+  - `bought_kurus` (nullable, the expense amount);
+  - `movement_id` or `purchase_id` (nullable, the purchase expense: a single movement, or an installment purchase).
 - `set_asides`:
   - exactly one of `goal_id` and `wish_item_id`;
   - `account_id`, `amount_kurus` (non-zero; negative = take back), `date`;
@@ -115,7 +116,7 @@ No loops; with reduced motion, nothing slides or scales.
 - The layout of the repositories and providers, and the routes: `/birikim` is a new shell branch, and the tab and web-page indexes shift.
 - The Lucide glyphs that are missing from the generated subset (`piggy-bank`, `undo-2`, `external-link`): add them through `tool/gen_icons.dart`.
 - How the entry sheet takes a prefill for a new entry, and how the purchase save and the item update share one transaction.
-- What happens to a bought item when its expense is later deleted in Hareketler. My call: the item stays in Alındı and its `movement_id` is cleared.
+- What happens to a bought item when its expense is later deleted in Hareketler. My call: nothing; the item stays in Alındı (movements are soft deleted, so the link stays valid).
 - Deleting an account that holds set-asides. My call: the confirm text says so, and those set-asides are released.
 - Editing and deleting (not in the prototype). My call:
   - An edit button in the detail sheet header opens the add form, prefilled.
