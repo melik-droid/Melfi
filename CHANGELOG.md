@@ -4,6 +4,18 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- Birikim: a new tab (phone) and menu entry (web) for savings goals and a wish list. A goal has a name and a target. A wish item has a price, need or want, an optional link and note, and can be made a goal.
+- "Ayır" sets money aside for a goal or an item. The money stays in its account and only counts as reserved; "Başka hesaba aktar" makes a real transfer first. "Geri al" takes money back out of a goal, and each record in a goal's history can be removed (a transfer it made stays in Hareketler).
+- "Satın al" opens the expense form filled in with the item's name, price and the account holding most of its money; the category is guessed from the name (Diğer when nothing matches). Saving moves the item to "Alındı" and releases its money. "Vazgeç" moves it to "Vazgeçtiklerim", which shows what was not spent. "Kullandım" closes a goal.
+- Cüzdan: an account holding reserved money shows "₺X ayrıldı · ₺Y serbest" (or "eksik" when more is reserved than the balance) under its name. The balance stays the bank's number.
+- Web: shortcuts follow the menu, so 4 opens Birikim and Bütçe, Tekrarlayanlar and Ayarlar move to 5–7. The command palette gains "İstek ekle" and "Hedef ekle".
+
+### Changed
+
+- The database is at schema 3. Backups from earlier versions still restore, with Birikim empty.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
