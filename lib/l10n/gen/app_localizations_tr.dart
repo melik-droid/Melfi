@@ -2710,4 +2710,95 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get savingsAddGoal => 'Hedef ekle';
+
+  @override
+  String get savingsTotal => 'Toplam ayrılan';
+
+  @override
+  String savingsCounts(String goals, String items) {
+    return '$goals hedef · $items istek';
+  }
+
+  @override
+  String get savingsGoalsTab => 'Hedefler';
+
+  @override
+  String get savingsWishTab => 'İstek listesi';
+
+  @override
+  String get savingsFilterAll => 'Tümü';
+
+  @override
+  String get savingsNeed => 'İhtiyaç';
+
+  @override
+  String get savingsWant => 'İstek';
+
+  @override
+  String savingsProgress(String saved, String target) {
+    return '$saved / $target';
+  }
+
+  @override
+  String savingsProgressDone(String saved, String target) {
+    return '$saved / $target · Tamamlandı';
+  }
+
+  @override
+  String savingsLeft(String amount) {
+    return '$amount kaldı';
+  }
+
+  @override
+  String get savingsDone => 'Tamamlandı';
+
+  @override
+  String savingsPercent(String pct) {
+    return '%$pct';
+  }
+
+  @override
+  String get savingsSetAside => 'Ayır';
+
+  @override
+  String get savingsTakeBack => 'Geri al';
+
+  @override
+  String get savingsBuy => 'Satın al';
+
+  @override
+  String savingsBought(String count) {
+    return 'Alındı ($count)';
+  }
+
+  @override
+  String savingsDropped(String count) {
+    return 'Vazgeçtiklerim ($count)';
+  }
+
+  @override
+  String get savingsDroppedNote =>
+      'Vazgeçtiğin ürünlerin toplamı. Bu para harcanmadı.';
+
+  @override
+  String get savingsNoGoals => 'Henüz hedef yok.';
+
+  @override
+  String get savingsNoWishes => 'İstek listen boş.';
+
+  @override
+  String get savingsInGoals => 'Hedeflerde';
+
+  @override
+  String savingsWishSummary(String needs, String wants, String dropped) {
+    return '$needs ihtiyaç · $wants istek · Vazgeçilen $dropped';
+  }
+
+  @override
+  String savingsWishCount(String count) {
+    return '$count istek';
+  }
+
+  @override
+  String get savingsLoadFailed => 'Birikim yüklenemedi.';
 }

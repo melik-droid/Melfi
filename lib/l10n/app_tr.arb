@@ -2061,5 +2061,107 @@
   },
   "navSavings": "Birikim",
   "savingsAddWish": "İstek ekle",
-  "savingsAddGoal": "Hedef ekle"
+  "savingsAddGoal": "Hedef ekle",
+  "savingsTotal": "Toplam ayrılan",
+  "savingsCounts": "{goals} hedef · {items} istek",
+  "@savingsCounts": {
+    "placeholders": {
+      "goals": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalsTab": "Hedefler",
+  "savingsWishTab": "İstek listesi",
+  "savingsFilterAll": "Tümü",
+  "savingsNeed": "İhtiyaç",
+  "savingsWant": "İstek",
+  "savingsProgress": "{saved} / {target}",
+  "@savingsProgress": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsProgressDone": "{saved} / {target} · Tamamlandı",
+  "@savingsProgressDone": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsLeft": "{amount} kaldı",
+  "@savingsLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDone": "Tamamlandı",
+  "savingsPercent": "%{pct}",
+  "@savingsPercent": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsSetAside": "Ayır",
+  "savingsTakeBack": "Geri al",
+  "savingsBuy": "Satın al",
+  "savingsBought": "Alındı ({count})",
+  "@savingsBought": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDropped": "Vazgeçtiklerim ({count})",
+  "@savingsDropped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDroppedNote": "Vazgeçtiğin ürünlerin toplamı. Bu para harcanmadı.",
+  "savingsNoGoals": "Henüz hedef yok.",
+  "savingsNoWishes": "İstek listen boş.",
+  "savingsInGoals": "Hedeflerde",
+  "savingsWishSummary": "{needs} ihtiyaç · {wants} istek · Vazgeçilen {dropped}",
+  "@savingsWishSummary": {
+    "placeholders": {
+      "needs": {
+        "type": "String"
+      },
+      "wants": {
+        "type": "String"
+      },
+      "dropped": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsWishCount": "{count} istek",
+  "@savingsWishCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsLoadFailed": "Birikim yüklenemedi."
 }

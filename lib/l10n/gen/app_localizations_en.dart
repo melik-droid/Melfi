@@ -2808,4 +2808,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savingsAddGoal => 'Add goal';
+
+  @override
+  String get savingsTotal => 'Total set aside';
+
+  @override
+  String savingsCounts(String goals, String items) {
+    return '$goals goals · $items wishes';
+  }
+
+  @override
+  String get savingsGoalsTab => 'Goals';
+
+  @override
+  String get savingsWishTab => 'Wish list';
+
+  @override
+  String get savingsFilterAll => 'All';
+
+  @override
+  String get savingsNeed => 'Need';
+
+  @override
+  String get savingsWant => 'Want';
+
+  @override
+  String savingsProgress(String saved, String target) {
+    return '$saved / $target';
+  }
+
+  @override
+  String savingsProgressDone(String saved, String target) {
+    return '$saved / $target · Done';
+  }
+
+  @override
+  String savingsLeft(String amount) {
+    return '$amount to go';
+  }
+
+  @override
+  String get savingsDone => 'Done';
+
+  @override
+  String savingsPercent(String pct) {
+    return '$pct%';
+  }
+
+  @override
+  String get savingsSetAside => 'Set aside';
+
+  @override
+  String get savingsTakeBack => 'Take back';
+
+  @override
+  String get savingsBuy => 'Buy';
+
+  @override
+  String savingsBought(String count) {
+    return 'Bought ($count)';
+  }
+
+  @override
+  String savingsDropped(String count) {
+    return 'Dropped ($count)';
+  }
+
+  @override
+  String get savingsDroppedNote =>
+      'What the dropped items cost. This money was not spent.';
+
+  @override
+  String get savingsNoGoals => 'No goals yet.';
+
+  @override
+  String get savingsNoWishes => 'Your wish list is empty.';
+
+  @override
+  String get savingsInGoals => 'In goals';
+
+  @override
+  String savingsWishSummary(String needs, String wants, String dropped) {
+    return '$needs needs · $wants wants · Dropped $dropped';
+  }
+
+  @override
+  String savingsWishCount(String count) {
+    return '$count wishes';
+  }
+
+  @override
+  String get savingsLoadFailed => 'Savings could not be loaded.';
 }

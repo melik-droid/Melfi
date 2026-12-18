@@ -4512,6 +4512,150 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Hedef ekle'**
   String get savingsAddGoal;
+
+  /// No description provided for @savingsTotal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam ayrılan'**
+  String get savingsTotal;
+
+  /// No description provided for @savingsCounts.
+  ///
+  /// In tr, this message translates to:
+  /// **'{goals} hedef · {items} istek'**
+  String savingsCounts(String goals, String items);
+
+  /// No description provided for @savingsGoalsTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedefler'**
+  String get savingsGoalsTab;
+
+  /// No description provided for @savingsWishTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek listesi'**
+  String get savingsWishTab;
+
+  /// No description provided for @savingsFilterAll.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü'**
+  String get savingsFilterAll;
+
+  /// No description provided for @savingsNeed.
+  ///
+  /// In tr, this message translates to:
+  /// **'İhtiyaç'**
+  String get savingsNeed;
+
+  /// No description provided for @savingsWant.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek'**
+  String get savingsWant;
+
+  /// No description provided for @savingsProgress.
+  ///
+  /// In tr, this message translates to:
+  /// **'{saved} / {target}'**
+  String savingsProgress(String saved, String target);
+
+  /// No description provided for @savingsProgressDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{saved} / {target} · Tamamlandı'**
+  String savingsProgressDone(String saved, String target);
+
+  /// No description provided for @savingsLeft.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} kaldı'**
+  String savingsLeft(String amount);
+
+  /// No description provided for @savingsDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tamamlandı'**
+  String get savingsDone;
+
+  /// No description provided for @savingsPercent.
+  ///
+  /// In tr, this message translates to:
+  /// **'%{pct}'**
+  String savingsPercent(String pct);
+
+  /// No description provided for @savingsSetAside.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayır'**
+  String get savingsSetAside;
+
+  /// No description provided for @savingsTakeBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri al'**
+  String get savingsTakeBack;
+
+  /// No description provided for @savingsBuy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın al'**
+  String get savingsBuy;
+
+  /// No description provided for @savingsBought.
+  ///
+  /// In tr, this message translates to:
+  /// **'Alındı ({count})'**
+  String savingsBought(String count);
+
+  /// No description provided for @savingsDropped.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeçtiklerim ({count})'**
+  String savingsDropped(String count);
+
+  /// No description provided for @savingsDroppedNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeçtiğin ürünlerin toplamı. Bu para harcanmadı.'**
+  String get savingsDroppedNote;
+
+  /// No description provided for @savingsNoGoals.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz hedef yok.'**
+  String get savingsNoGoals;
+
+  /// No description provided for @savingsNoWishes.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek listen boş.'**
+  String get savingsNoWishes;
+
+  /// No description provided for @savingsInGoals.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedeflerde'**
+  String get savingsInGoals;
+
+  /// No description provided for @savingsWishSummary.
+  ///
+  /// In tr, this message translates to:
+  /// **'{needs} ihtiyaç · {wants} istek · Vazgeçilen {dropped}'**
+  String savingsWishSummary(String needs, String wants, String dropped);
+
+  /// No description provided for @savingsWishCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} istek'**
+  String savingsWishCount(String count);
+
+  /// No description provided for @savingsLoadFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birikim yüklenemedi.'**
+  String get savingsLoadFailed;
 }
 
 class _AppLocalizationsDelegate

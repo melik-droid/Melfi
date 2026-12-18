@@ -2052,5 +2052,107 @@
   },
   "navSavings": "Savings",
   "savingsAddWish": "Add wish",
-  "savingsAddGoal": "Add goal"
+  "savingsAddGoal": "Add goal",
+  "savingsTotal": "Total set aside",
+  "savingsCounts": "{goals} goals · {items} wishes",
+  "@savingsCounts": {
+    "placeholders": {
+      "goals": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalsTab": "Goals",
+  "savingsWishTab": "Wish list",
+  "savingsFilterAll": "All",
+  "savingsNeed": "Need",
+  "savingsWant": "Want",
+  "savingsProgress": "{saved} / {target}",
+  "@savingsProgress": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsProgressDone": "{saved} / {target} · Done",
+  "@savingsProgressDone": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsLeft": "{amount} to go",
+  "@savingsLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDone": "Done",
+  "savingsPercent": "{pct}%",
+  "@savingsPercent": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsSetAside": "Set aside",
+  "savingsTakeBack": "Take back",
+  "savingsBuy": "Buy",
+  "savingsBought": "Bought ({count})",
+  "@savingsBought": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDropped": "Dropped ({count})",
+  "@savingsDropped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDroppedNote": "What the dropped items cost. This money was not spent.",
+  "savingsNoGoals": "No goals yet.",
+  "savingsNoWishes": "Your wish list is empty.",
+  "savingsInGoals": "In goals",
+  "savingsWishSummary": "{needs} needs · {wants} wants · Dropped {dropped}",
+  "@savingsWishSummary": {
+    "placeholders": {
+      "needs": {
+        "type": "String"
+      },
+      "wants": {
+        "type": "String"
+      },
+      "dropped": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsWishCount": "{count} wishes",
+  "@savingsWishCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsLoadFailed": "Savings could not be loaded."
 }

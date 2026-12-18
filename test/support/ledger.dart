@@ -4,6 +4,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:melfi/features/savings/savings_model.dart';
+
+import 'savings.dart';
+
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/core/format/text.dart';
 import 'package:melfi/data/db/converters.dart';
@@ -630,6 +633,8 @@ List<Override> ledgerOverrides({
   FakeStatements? statements,
   DebtsView debts = const DebtsView(loans: [], debts: []),
   FakeNotices? notices,
+  SavingsData? savings,
+  Override? savingsOverride,
 }) {
   final w = wallet ?? defaultLedgerWallet();
   final m = moves ?? FakeMoves(names: _walletNames(w));
@@ -641,6 +646,8 @@ List<Override> ledgerOverrides({
     initialPrefsProvider.overrideWithValue(prefs),
     walletProvider.overrideWithValue(AsyncData(w)),
     reservedProvider.overrideWithValue(const {}),
+    savingsOverride ??
+        savingsProvider.overrideWithValue(AsyncData(savings ?? emptySavings)),
     movesRepoProvider.overrideWithValue(m),
     categoriesRepoProvider.overrideWithValue(c),
     recurringRepoProvider.overrideWithValue(recurring ?? FakeRecurring()),
