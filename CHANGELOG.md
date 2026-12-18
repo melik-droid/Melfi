@@ -4,6 +4,8 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - Birikim: a new tab (phone) and menu entry (web) for savings goals and a wish list. A goal has a name and a target. A wish item has a price, need or want, an optional link and note, and can be made a goal.
