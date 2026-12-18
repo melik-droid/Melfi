@@ -16,7 +16,7 @@ export class Page extends Component {
   state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, artW: 0, menu: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
-    paid: 1, confirmed: false, logOpen: false, releases: [],
+    paid: 1, confirmed: false, releases: [],
     wOnay: false, navPill: false, vw: typeof window === 'undefined' ? 1280 : window.innerWidth, vh: typeof window === 'undefined' ? 800 : window.innerHeight,
     ph: { on: false, sheet: false, kind: 'Gider', amt: '', cat: 'Market', pay: 'Nakit', exp: 0, inc: 0, acct: 0, cats: {}, confirmed: false } };
   timers = [];

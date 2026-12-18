@@ -53,7 +53,7 @@ If a run fails, fix the cause and re-run it from the Actions page; an existing r
 
 ## The landing page
 
-`melfi.melik.dev` is a separate Worker (`melfi-site`) built from `site/`. `.github/workflows/site.yml` deploys it on every push to `main` that touches `site/` and after every successful release, with the same two Cloudflare secrets. Its release notes and version label come from the changelog's Highlights (`site/build-releases.mjs`), so they follow each release without edits. It is not part of a release and has no version. See `site/README.md`.
+`melfi.melik.dev` is a separate Worker (`melfi-site`) built from `site/`. `.github/workflows/site.yml` deploys it on every push to `main` that touches `site/` and after every successful release, with the same two Cloudflare secrets. Its release notes and version label come from the changelog's Highlights (`site/build-releases.mjs`), so they follow each release without edits. A later fix to a released version's Highlights reaches the site on the next deploy; to refresh it at once, run the Site workflow by hand. It is not part of a release and has no version. See `site/README.md`.
 
 ## The signing key
 

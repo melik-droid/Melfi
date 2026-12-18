@@ -55,7 +55,7 @@ export const TEXT = {
     source: 'Kaynak kodu GitHub’da',
     logH: 'Sürüm notları',
     skip: 'İçeriğe geç', menu: 'Menü', langLabel: 'Dil', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
-    more: 'Tüm maddeler', less: 'Daha az', allLog: 'Tüm sürümler',
+    allLog: 'Tüm sürümler',
     endH: 'Bu ayı yazmaya başla.'
   },
   en: {
@@ -112,7 +112,7 @@ export const TEXT = {
     source: 'Source code on GitHub',
     logH: 'Release notes',
     skip: 'Skip to content', menu: 'Menu', langLabel: 'Language', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
-    more: 'Show all', less: 'Show less', allLog: 'All releases',
+    allLog: 'All releases',
     endH: 'Start writing down this month.'
   }
 };

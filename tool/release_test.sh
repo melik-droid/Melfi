@@ -111,6 +111,21 @@ awk '{ print } /^## \[Unreleased\]/ { print ""; print "### Added"; print ""; pri
 expect_refused 0.2.0
 grep -q Highlights "$root/out" || fail "refusal does not mention Highlights: $(cat "$root/out")"
 
+new_repo "more than three Highlights block"
+release 0.1.0 || fail "refused: $(cat "$root/out")"
+add_entry "Four."
+add_entry "Three."
+add_entry "Two."
+awk '{ print } /^### Highlights/ && !done { print ""; print "- One."; done = 1 }' CHANGELOG.md >CHANGELOG.tmp &&
+  mv CHANGELOG.tmp CHANGELOG.md && git commit -qam four
+expect_refused 0.2.0
+
+new_repo "Turkish-only Highlights block"
+release 0.1.0 || fail "refused: $(cat "$root/out")"
+awk '{ print } /^## \[Unreleased\]/ { print ""; print "### Highlights"; print ""; print "<!-- tr"; print "- Bir."; print "-->" }' \
+  CHANGELOG.md >CHANGELOG.tmp && mv CHANGELOG.tmp CHANGELOG.md && git commit -qam tronly
+expect_refused 0.2.0
+
 new_repo "a missing section is an error"
 if bash "$tool/changelog_section.sh" 9.9.9 >/dev/null 2>&1; then fail "found 9.9.9"; fi
 
