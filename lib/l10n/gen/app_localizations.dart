@@ -4482,6 +4482,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{name} şu olacak'**
   String transferWillBe(String name);
+
+  /// No description provided for @savingsReservedFree.
+  ///
+  /// In tr, this message translates to:
+  /// **'{reserved} ayrıldı · {free} serbest'**
+  String savingsReservedFree(String reserved, String free);
+
+  /// No description provided for @savingsReservedShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'{reserved} ayrıldı · {short} eksik'**
+  String savingsReservedShort(String reserved, String short);
 }
 
 class _AppLocalizationsDelegate

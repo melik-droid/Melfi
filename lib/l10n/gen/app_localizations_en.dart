@@ -2789,4 +2789,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String transferWillBe(String name) {
     return '$name will be';
   }
+
+  @override
+  String savingsReservedFree(String reserved, String free) {
+    return '$reserved set aside · $free free';
+  }
+
+  @override
+  String savingsReservedShort(String reserved, String short) {
+    return '$reserved set aside · $short short';
+  }
 }

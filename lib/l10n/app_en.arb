@@ -2027,5 +2027,27 @@
         "type": "String"
       }
     }
+  },
+  "savingsReservedFree": "{reserved} set aside · {free} free",
+  "@savingsReservedFree": {
+    "placeholders": {
+      "reserved": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsReservedShort": "{reserved} set aside · {short} short",
+  "@savingsReservedShort": {
+    "placeholders": {
+      "reserved": {
+        "type": "String"
+      },
+      "short": {
+        "type": "String"
+      }
+    }
   }
 }

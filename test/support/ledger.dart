@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/core/format/text.dart';
 import 'package:melfi/data/db/converters.dart';
@@ -639,6 +640,7 @@ List<Override> ledgerOverrides({
     ),
     initialPrefsProvider.overrideWithValue(prefs),
     walletProvider.overrideWithValue(AsyncData(w)),
+    reservedProvider.overrideWithValue(const {}),
     movesRepoProvider.overrideWithValue(m),
     categoriesRepoProvider.overrideWithValue(c),
     recurringRepoProvider.overrideWithValue(recurring ?? FakeRecurring()),

@@ -2691,4 +2691,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String transferWillBe(String name) {
     return '$name şu olacak';
   }
+
+  @override
+  String savingsReservedFree(String reserved, String free) {
+    return '$reserved ayrıldı · $free serbest';
+  }
+
+  @override
+  String savingsReservedShort(String reserved, String short) {
+    return '$reserved ayrıldı · $short eksik';
+  }
 }

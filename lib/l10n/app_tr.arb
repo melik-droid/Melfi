@@ -2036,5 +2036,27 @@
         "type": "String"
       }
     }
+  },
+  "savingsReservedFree": "{reserved} ayrıldı · {free} serbest",
+  "@savingsReservedFree": {
+    "placeholders": {
+      "reserved": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsReservedShort": "{reserved} ayrıldı · {short} eksik",
+  "@savingsReservedShort": {
+    "placeholders": {
+      "reserved": {
+        "type": "String"
+      },
+      "short": {
+        "type": "String"
+      }
+    }
   }
 }

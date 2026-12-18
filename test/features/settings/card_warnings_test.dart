@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/settings/card_warnings_page.dart';
@@ -18,6 +19,7 @@ void main() {
     settings = FakeWalletSettings();
     return [
       walletProvider.overrideWithValue(AsyncData(testWallet(settings: values))),
+      reservedProvider.overrideWithValue(const {}),
       walletSettingsProvider.overrideWithValue(settings),
     ];
   }

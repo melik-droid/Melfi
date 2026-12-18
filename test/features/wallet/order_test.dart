@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
@@ -53,6 +54,7 @@ void main() {
         textScale: textScale,
         overrides: [
           walletProvider.overrideWithValue(AsyncData(value ?? wallet)),
+          reservedProvider.overrideWithValue(const {}),
           initialPrefsProvider.overrideWithValue(prefs),
           cardsRepoProvider.overrideWithValue(cards),
           walletSettingsProvider.overrideWithValue(settings),

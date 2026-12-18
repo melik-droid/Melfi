@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../design/design.dart';
 import '../ledger/transfer_sheet.dart';
+import '../savings/savings_model.dart';
 import 'account_sheets.dart';
 import 'wallet_model.dart';
 import 'wallet_ui.dart';
@@ -118,7 +119,21 @@ class _AccountRow extends ConsumerWidget {
     final prefs = ref.watch(prefsProvider);
     final c = context.colors;
     final negative = v.balanceKurus < 0;
-    final sub = accountSub(context.l10n, v, prefs);
+    final reserve = reserveLine(
+      context.l10n,
+      prefs,
+      balanceKurus: v.balanceKurus,
+      reservedKurus: ref.watch(
+        reservedProvider.select((r) => r[v.account.id] ?? 0),
+      ),
+    );
+    final usual = accountSub(context.l10n, v, prefs);
+    // Set-aside money replaces the bank name; an overdraft line stays above.
+    final sub = reserve == null
+        ? usual
+        : usual != null && usual != v.account.bankName
+        ? '$usual\n$reserve'
+        : reserve;
     final hasLimit = (v.account.overdraftLimitKurus ?? 0) > 0;
 
     return Pressable(

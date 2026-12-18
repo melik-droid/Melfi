@@ -14,6 +14,7 @@ import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/ledger/entry_parts.dart';
+import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/features/wallet/accounts_section.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
@@ -32,6 +33,7 @@ void main() {
     Size size = const Size(390, 844),
     double textScale = 1,
     List<Movement> items = const [],
+    Map<String, int> reserved = const {},
   }) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
@@ -55,6 +57,7 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 10)),
           walletProvider.overrideWithValue(AsyncData(w)),
+          reservedProvider.overrideWithValue(reserved),
           initialPrefsProvider.overrideWithValue(prefs),
           accountsRepoProvider.overrideWithValue(repo),
           movesRepoProvider.overrideWithValue(moves),
@@ -96,6 +99,21 @@ void main() {
     await pump(t, wallet: sample);
     expect(find.text('Ek hesaptan ₺2.500 · limit ₺10.000'), findsOneWidget);
     expect(find.text('−₺2.500'), findsOneWidget);
+  });
+
+  testWidgets(
+    'account row shows the reserve line under the name and keeps the balance',
+    (t) async {
+      await pump(t, wallet: sample, reserved: {'a': 300000});
+      expect(find.text('₺3.000 ayrıldı · ₺9.500 serbest'), findsOneWidget);
+      expect(find.text('İş Bankası'), findsNothing);
+      expect(find.text('₺12.500'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a reserve above the balance shows what is short', (t) async {
+    await pump(t, wallet: sample, reserved: {'a': 1300000});
+    expect(find.text('₺13.000 ayrıldı · ₺500 eksik'), findsOneWidget);
   });
 
   testWidgets('negative without limit is red', (t) async {

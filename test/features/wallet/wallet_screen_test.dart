@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/features/wallet/card_stack.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,7 @@ void main() {
       ProviderScope(
         overrides: [
           walletProvider.overrideWithValue(value ?? AsyncData(wallet)),
+          reservedProvider.overrideWithValue(const {}),
           initialPrefsProvider.overrideWithValue(const AppPrefs()),
           cardsRepoProvider.overrideWithValue(FakeCards()),
           accountsRepoProvider.overrideWithValue(FakeAccounts()),
