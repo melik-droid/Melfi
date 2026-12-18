@@ -74,6 +74,9 @@ int? _objectEnd(Uint8List bytes) {
 
 const _format = 1;
 
+/// Tables added in schema 3; older backups do not have them.
+const _savingsTables = {'savings_goals', 'wish_items', 'set_asides'};
+
 /// Settings that point at records, and so leave with them.
 const _recordSettings = [defaultPaymentKey, cardSortKey, 'budget_notices_sent'];
 
@@ -135,11 +138,15 @@ class BackupRepo {
 
     final tables = <String, List<Map<String, Object?>>>{};
     for (final table in db.allTables) {
-      final rows = stored[table.actualTableName];
+      final name = table.actualTableName;
+      // Backups made before schema 3 have no savings tables: empty.
+      final rows =
+          stored[name] ??
+          (schema < 3 && _savingsTables.contains(name) ? const [] : null);
       if (rows is! List || rows.any((r) => r is! Map<String, dynamic>)) {
         throw broken;
       }
-      tables[table.actualTableName] = rows.cast<Map<String, dynamic>>();
+      tables[name] = rows.cast<Map<String, dynamic>>();
     }
     return Backup(
       createdAt: createdAt,

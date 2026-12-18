@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -174,6 +175,24 @@ void main() {
     expect(backup.createdAt, now);
     // Three installments; the deleted record does not count.
     expect(backup.movementCount, 3);
+  });
+
+  test('restores a schema 2 backup with empty savings tables', () async {
+    final file = File('test/fixtures/backup_schema2.json').readAsBytesSync();
+    final backup = repo.parse(file);
+    expect(backup.movementCount, greaterThan(0));
+    await repo.restore(file);
+    final moves = await db.select(db.movements).get();
+    expect(moves, isNotEmpty);
+    expect(await db.select(db.savingsGoals).get(), isEmpty);
+    expect(await db.select(db.wishItems).get(), isEmpty);
+    expect(await db.select(db.setAsides).get(), isEmpty);
+  });
+
+  test('a schema 3 backup without the savings tables is broken', () async {
+    final json = await exported();
+    (json['tables'] as Map<String, dynamic>).remove('set_asides');
+    expect(() => repo.parse(bytes(json)), problem(BackupProblem.broken));
   });
 
   test('restore brings every row back as it was', () async {
