@@ -2292,5 +2292,29 @@
     }
   },
   "savingsDelete": "Delete goal",
-  "savingsGoalLabel": "Goal"
+  "savingsGoalLabel": "Goal",
+  "savingsBuyFromAccount": "{amount} set aside counts toward this expense.",
+  "@savingsBuyFromAccount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsBuyByCard": "The {amount} set aside is freed and stays in your accounts. You can use it to pay the card.",
+  "@savingsBuyByCard": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsBoughtToast": "Expense saved. {name} is under bought.",
+  "@savingsBoughtToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

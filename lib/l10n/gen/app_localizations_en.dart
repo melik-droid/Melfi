@@ -3072,4 +3072,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savingsGoalLabel => 'Goal';
+
+  @override
+  String savingsBuyFromAccount(String amount) {
+    return '$amount set aside counts toward this expense.';
+  }
+
+  @override
+  String savingsBuyByCard(String amount) {
+    return 'The $amount set aside is freed and stays in your accounts. You can use it to pay the card.';
+  }
+
+  @override
+  String savingsBoughtToast(String name) {
+    return 'Expense saved. $name is under bought.';
+  }
 }

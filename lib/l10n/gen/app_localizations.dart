@@ -4938,6 +4938,24 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Hedef'**
   String get savingsGoalLabel;
+
+  /// No description provided for @savingsBuyFromAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} ayrılmış para bu gidere sayılacak.'**
+  String savingsBuyFromAccount(String amount);
+
+  /// No description provided for @savingsBuyByCard.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayrılan {amount} serbest kalır ve hesaplarında durur. Kart borcunu ödemek için kullanabilirsin.'**
+  String savingsBuyByCard(String amount);
+
+  /// No description provided for @savingsBoughtToast.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gider kaydedildi. {name} alındı bölümünde.'**
+  String savingsBoughtToast(String name);
 }
 
 class _AppLocalizationsDelegate

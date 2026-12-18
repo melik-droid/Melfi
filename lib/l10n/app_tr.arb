@@ -2301,5 +2301,29 @@
     }
   },
   "savingsDelete": "Hedefi sil",
-  "savingsGoalLabel": "Hedef"
+  "savingsGoalLabel": "Hedef",
+  "savingsBuyFromAccount": "{amount} ayrılmış para bu gidere sayılacak.",
+  "@savingsBuyFromAccount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsBuyByCard": "Ayrılan {amount} serbest kalır ve hesaplarında durur. Kart borcunu ödemek için kullanabilirsin.",
+  "@savingsBuyByCard": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsBoughtToast": "Gider kaydedildi. {name} alındı bölümünde.",
+  "@savingsBoughtToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

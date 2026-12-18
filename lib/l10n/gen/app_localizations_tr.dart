@@ -2974,4 +2974,19 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get savingsGoalLabel => 'Hedef';
+
+  @override
+  String savingsBuyFromAccount(String amount) {
+    return '$amount ayrılmış para bu gidere sayılacak.';
+  }
+
+  @override
+  String savingsBuyByCard(String amount) {
+    return 'Ayrılan $amount serbest kalır ve hesaplarında durur. Kart borcunu ödemek için kullanabilirsin.';
+  }
+
+  @override
+  String savingsBoughtToast(String name) {
+    return 'Gider kaydedildi. $name alındı bölümünde.';
+  }
 }

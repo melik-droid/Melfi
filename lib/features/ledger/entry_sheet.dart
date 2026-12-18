@@ -96,24 +96,57 @@ class EntryEdit {
   final bool isLoan;
 }
 
+/// What a new expense starts with, such as a wish item being bought. It is
+/// not an edit: saving adds a record.
+class EntryPrefill {
+  const EntryPrefill({
+    required this.amountKurus,
+    required this.note,
+    this.categoryId,
+    this.payment,
+  });
+
+  final int amountKurus;
+  final String note;
+
+  /// Null lets the sheet guess from [note], else use the fallback category.
+  final String? categoryId;
+  final PaymentRef? payment;
+}
+
+/// Saves a new entry in place of [saveEntry].
+typedef EntrySave = Future<void> Function(WidgetRef ref, EntryDraft draft);
+
 /// Add or edit an income or expense inside a bottom sheet.
+///
+/// With [prefill] the sheet opens as a filled-in expense; [banner] shows a
+/// line over the amount for the chosen payment, and [onSave] replaces the
+/// usual save.
 SheetPage entryPage({
   EntryKind kind = EntryKind.expense,
   PaymentRef? payment,
   EntryEdit? editing,
+  EntryPrefill? prefill,
+  Widget Function(PaymentRef? payment)? banner,
+  EntrySave? onSave,
 }) {
-  final kindBus = _KindBus(editing?.kind ?? kind);
+  final kindBus = _KindBus(
+    editing?.kind ?? (prefill != null ? EntryKind.expense : kind),
+  );
   return SheetPage(
     titleOf: (l10n) =>
         editing == null ? l10n.entryAddTitle : l10n.entryEditTitle,
     padded: false,
-    header: editing?.isLoan ?? false
+    header: (editing?.isLoan ?? false) || prefill != null
         ? null
         : (_) => _KindHeader(kindBus: kindBus),
     builder: (_) => _EntrySheet(
       kindBus: kindBus,
-      initialPayment: payment,
+      initialPayment: prefill?.payment ?? payment,
       editing: editing,
+      prefill: prefill,
+      banner: banner,
+      onSave: onSave,
     ),
   );
 }
@@ -191,11 +224,17 @@ class _EntrySheet extends ConsumerStatefulWidget {
     required this.kindBus,
     required this.initialPayment,
     required this.editing,
+    this.prefill,
+    this.banner,
+    this.onSave,
   });
 
   final _KindBus kindBus;
   final PaymentRef? initialPayment;
   final EntryEdit? editing;
+  final EntryPrefill? prefill;
+  final Widget Function(PaymentRef? payment)? banner;
+  final EntrySave? onSave;
 
   @override
   ConsumerState<_EntrySheet> createState() => _EntrySheetState();
@@ -210,7 +249,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
       defaultTargetPlatform == TargetPlatform.iOS;
   final _noteFocus = FocusNode(debugLabel: 'entryNote');
   late final TextEditingController _note = TextEditingController(
-    text: widget.editing?.note ?? '',
+    text: widget.editing?.note ?? widget.prefill?.note ?? '',
   );
 
   late EntryKind _kind;
@@ -232,9 +271,11 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     final hideAmounts = ref.read(prefsProvider).hideAmounts;
     widget.kindBus.retain();
     _kind = widget.kindBus.value;
-    _hiddenAmount = edit != null && hideAmounts;
-    _typed = edit == null || _hiddenAmount ? '' : typedFrom(edit.amountKurus);
-    _manualCategoryId = edit?.categoryId;
+    final prefill = widget.prefill;
+    final startAmount = edit?.amountKurus ?? prefill?.amountKurus;
+    _hiddenAmount = startAmount != null && hideAmounts;
+    _typed = startAmount == null || _hiddenAmount ? '' : typedFrom(startAmount);
+    _manualCategoryId = edit?.categoryId ?? prefill?.categoryId;
     _selectedPayment = edit?.payment ?? widget.initialPayment;
     _pickedDate = edit == null ? null : dateOnly(edit.date);
     final initialInstallments = edit?.installments ?? 1;
@@ -337,8 +378,9 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     );
   }
 
-  int get _amountKurus =>
-      _hiddenAmount ? widget.editing!.amountKurus : typedKurus(_typed);
+  int get _amountKurus => _hiddenAmount
+      ? (widget.editing?.amountKurus ?? widget.prefill!.amountKurus)
+      : typedKurus(_typed);
 
   void _onKey(String key) {
     if (!_sheetFocus.hasPrimaryFocus) _sheetFocus.requestFocus();
@@ -385,6 +427,11 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     if (note.trim().isNotEmpty) {
       final guessed = guessCategory(note, kindCategories);
       if (guessed != null) return (category: guessed, fromGuess: true);
+    }
+    // A prefilled purchase with no match goes to the fallback (Diğer).
+    if (widget.prefill != null) {
+      final fallback = kindCategories.where((c) => c.isFallback).firstOrNull;
+      if (fallback != null) return (category: fallback, fromGuess: false);
     }
     return (category: kindCategories.firstOrNull, fromGuess: false);
   }
@@ -495,7 +542,9 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     );
 
     try {
-      if (editing == null) {
+      if (widget.onSave case final save?) {
+        await save(ref, draft);
+      } else if (editing == null) {
         await saveEntry(ref, draft, statementDay: statementDay);
       } else {
         final openingAt = cardOpeningAt(ref, draft);
@@ -570,6 +619,11 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.banner case final banner?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: banner(payment),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: AmountDisplay(
@@ -609,6 +663,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                     // A rule writes single records, so an installment
                     // purchase cannot repeat.
                     if (editing == null &&
+                        widget.prefill == null &&
                         !(_kind == EntryKind.expense &&
                             payment?.kind == PaymentKind.card &&
                             _installments > 1)) ...[
