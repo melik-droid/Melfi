@@ -73,7 +73,7 @@ class SavingsTotalTile extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            l10n.savingsCounts('${data.goals.length}', '${data.items.length}'),
+            l10n.savingsCounts(data.goals.length, data.items.length),
             style: walletText(context, 13, color: c.muted),
           ),
         ],

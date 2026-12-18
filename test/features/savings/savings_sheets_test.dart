@@ -239,4 +239,37 @@ void main() {
     expect(box.right, closeTo(1440 - 12, 1));
     expect(box.left, greaterThan(900));
   });
+
+  testWidgets('detail buttons open the next sheet after closing', (t) async {
+    final context = await pump(t);
+    for (final (label, title) in [
+      ('Ayır', 'Para ayır'),
+      ('Geri al', 'Hedeften geri al'),
+    ]) {
+      openTargetDetail(context, const GoalRef('tatil'));
+      await t.pumpAndSettle();
+      await t.tap(button(label));
+      await t.pumpAndSettle();
+      expect(inSheet(find.text(title)), findsOneWidget, reason: label);
+      await t.tap(find.bySemanticsLabel('Kapat').last);
+      await t.pumpAndSettle();
+    }
+    openTargetDetail(context, const GoalRef('tatil'));
+    await t.pumpAndSettle();
+    await t.tap(inSheet(find.widgetWithIcon(MIconButton, Lu.pencil)));
+    await t.pumpAndSettle();
+    expect(inSheet(find.text('Hedefi düzenle')), findsOneWidget);
+  });
+
+  testWidgets('Satın al in the detail opens the prefilled expense', (t) async {
+    final context = await pump(t);
+    openTargetDetail(context, const ItemRef('camasir'));
+    await t.pumpAndSettle();
+    await t.tap(button('Satın al'));
+    await t.pumpAndSettle();
+    expect(
+      inSheet(find.text('₺6.000 ayrılmış para bu gidere sayılacak.')),
+      findsOneWidget,
+    );
+  });
 }

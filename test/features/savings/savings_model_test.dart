@@ -142,4 +142,14 @@ void main() {
       );
     });
   });
+
+  test('English counts use singular for one', () {
+    expect(l10nEn.savingsCounts(1, 1), '1 goal · 1 wish');
+    expect(l10nEn.savingsCounts(3, 4), '3 goals · 4 wishes');
+    expect(
+      l10nEn.savingsWishSummary(1, 0, '₺0'),
+      '1 need · 0 wants · Dropped ₺0',
+    );
+    expect(l10nTr.savingsCounts(3, 4), '3 hedef · 4 istek');
+  });
 }

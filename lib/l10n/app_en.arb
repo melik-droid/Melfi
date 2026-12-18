@@ -2054,14 +2054,14 @@
   "savingsAddWish": "Add wish",
   "savingsAddGoal": "Add goal",
   "savingsTotal": "Total set aside",
-  "savingsCounts": "{goals} goals · {items} wishes",
+  "savingsCounts": "{goals, plural, =1{1 goal} other{{goals} goals}} · {items, plural, =1{1 wish} other{{items} wishes}}",
   "@savingsCounts": {
     "placeholders": {
       "goals": {
-        "type": "String"
+        "type": "int"
       },
       "items": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -2132,25 +2132,25 @@
   "savingsNoGoals": "No goals yet.",
   "savingsNoWishes": "Your wish list is empty.",
   "savingsInGoals": "In goals",
-  "savingsWishSummary": "{needs} needs · {wants} wants · Dropped {dropped}",
+  "savingsWishSummary": "{needs, plural, =1{1 need} other{{needs} needs}} · {wants, plural, =1{1 want} other{{wants} wants}} · Dropped {dropped}",
   "@savingsWishSummary": {
     "placeholders": {
       "needs": {
-        "type": "String"
+        "type": "int"
       },
       "wants": {
-        "type": "String"
+        "type": "int"
       },
       "dropped": {
         "type": "String"
       }
     }
   },
-  "savingsWishCount": "{count} wishes",
+  "savingsWishCount": "{count, plural, =1{1 wish} other{{count} wishes}}",
   "@savingsWishCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       }
     }
   },

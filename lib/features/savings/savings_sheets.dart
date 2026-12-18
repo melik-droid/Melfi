@@ -46,16 +46,16 @@ void openAddGoal(BuildContext context) => showMelfiSheet<void>(
   ),
 );
 
+/// The form to edit a goal or a wish item.
+SheetPage editTargetPage(TargetRef target) => SheetPage(
+  titleOf: (l10n) =>
+      target is GoalRef ? l10n.savingsEditGoal : l10n.savingsEditWish,
+  builder: (_) => _TargetForm(goal: target is GoalRef, editing: target),
+);
+
 /// Opens the form to edit a goal or a wish item.
 void openEditTarget(BuildContext context, TargetRef target) =>
-    showMelfiSheet<void>(
-      context,
-      SheetPage(
-        titleOf: (l10n) =>
-            target is GoalRef ? l10n.savingsEditGoal : l10n.savingsEditWish,
-        builder: (_) => _TargetForm(goal: target is GoalRef, editing: target),
-      ),
-    );
+    showMelfiSheet<void>(context, editTargetPage(target));
 
 /// Opens a goal's or wish item's detail; a side panel on the web.
 void openTargetDetail(BuildContext context, TargetRef target) =>
@@ -68,25 +68,25 @@ void openTargetDetail(BuildContext context, TargetRef target) =>
       ),
     );
 
+/// Setting money aside for [target].
+SheetPage setAsidePage(TargetRef target) => SheetPage(
+  titleOf: (l10n) => l10n.savingsSetAsideTitle,
+  builder: (_) => _MoneyForm(target, takeBack: false),
+);
+
+/// Taking money back from [target].
+SheetPage takeBackPage(TargetRef target) => SheetPage(
+  titleOf: (l10n) => l10n.savingsTakeBackTitle,
+  builder: (_) => _MoneyForm(target, takeBack: true),
+);
+
 /// Opens the set-aside sheet for [target].
 void openSetAside(BuildContext context, TargetRef target) =>
-    showMelfiSheet<void>(
-      context,
-      SheetPage(
-        titleOf: (l10n) => l10n.savingsSetAsideTitle,
-        builder: (_) => _MoneyForm(target, takeBack: false),
-      ),
-    );
+    showMelfiSheet<void>(context, setAsidePage(target));
 
 /// Opens the take-back sheet for [target].
 void openTakeBack(BuildContext context, TargetRef target) =>
-    showMelfiSheet<void>(
-      context,
-      SheetPage(
-        titleOf: (l10n) => l10n.savingsTakeBackTitle,
-        builder: (_) => _MoneyForm(target, takeBack: true),
-      ),
-    );
+    showMelfiSheet<void>(context, takeBackPage(target));
 
 /// Adds or edits a goal (name, target) or a wish item (name, price, need or
 /// want, link, note, "Hedef yap").
@@ -612,8 +612,11 @@ class _TargetDetail extends ConsumerWidget {
         if (target.matches(s)) s,
     ];
 
+    // Forms open as pages inside this sheet (one sheet at a time); actions
+    // close it first.
+    final sheet = SheetController.of(context);
     void closeThen(void Function() next) {
-      SheetController.of(context).close();
+      sheet.close();
       next();
     }
 
@@ -694,14 +697,12 @@ class _TargetDetail extends ConsumerWidget {
     final ayir = MButton(
       label: l10n.savingsSetAside,
       kind: goal != null ? MButtonKind.primary : MButtonKind.soft,
-      onPressed: () => closeThen(() => openSetAside(context, target)),
+      onPressed: () => sheet.push(setAsidePage(target)),
     );
     final geriAl = MButton(
       label: l10n.savingsTakeBack,
       kind: MButtonKind.soft,
-      onPressed: saved > 0
-          ? () => closeThen(() => openTakeBack(context, target))
-          : null,
+      onPressed: saved > 0 ? () => sheet.push(takeBackPage(target)) : null,
     );
 
     final parts = <Widget>[
@@ -730,7 +731,7 @@ class _TargetDetail extends ConsumerWidget {
             icon: Lu.pencil,
             label: l10n.savingsEdit,
             bordered: false,
-            onPressed: () => closeThen(() => openEditTarget(context, target)),
+            onPressed: () => sheet.push(editTargetPage(target)),
           ),
         ],
       ),
@@ -751,7 +752,6 @@ class _TargetDetail extends ConsumerWidget {
         Text(note, style: walletText(context, 13, color: c.muted)),
       if (isGoal) ...[
         InnerCard(
-          color: c.surface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -836,7 +836,7 @@ class _TargetDetail extends ConsumerWidget {
       ] else ...[
         MButton(
           label: l10n.savingsBuy,
-          onPressed: () => closeThen(() => openBuy(context, item!.item.id)),
+          onPressed: () => sheet.push(buyPage(context, item!.item.id)!),
         ),
         if (isGoal)
           Row(

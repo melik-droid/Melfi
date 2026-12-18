@@ -16,40 +16,41 @@ import 'savings_model.dart';
 /// name as the note, its price, the account holding most of its money; the
 /// sheet guesses the category from the name, Diğer when nothing matches.
 void openBuy(BuildContext context, String itemId) {
+  final page = buyPage(context, itemId);
+  if (page != null) showMelfiSheet<void>(context, page);
+}
+
+/// The prefilled expense page for buying [itemId]; null when it is gone.
+SheetPage? buyPage(BuildContext context, String itemId) {
   final container = ProviderScope.containerOf(context, listen: false);
   final data = container.read(savingsProvider).value;
   final view = data?.items.where((i) => i.item.id == itemId).firstOrNull;
-  if (view == null) return;
+  if (view == null) return null;
   final item = view.item;
   final most = mostHeldAccount(ItemRef(itemId), data!.setAsides);
   final saved = view.savedKurus;
 
-  showMelfiSheet<void>(
-    context,
-    entryPage(
-      prefill: EntryPrefill(
-        amountKurus: item.priceKurus,
-        note: item.name,
-        payment: most == null ? null : PaymentRef(PaymentKind.account, most),
-      ),
-      banner: saved <= 0
-          ? null
-          : (payment) => _Banner(
-              saved: saved,
-              byCard: payment?.kind == PaymentKind.card,
-            ),
-      onSave: (ref, draft) async {
-        final repo = ref.read(savingsRepoProvider);
-        final toast = ref.read(toastProvider.notifier);
-        final l10n = ref.read(l10nProvider);
-        final added = await repo.buy(itemId, draft);
-        undoToast(
-          toast,
-          l10n.savingsBoughtToast(item.name),
-          () => repo.undoBuy(itemId, added),
-        );
-      },
+  return entryPage(
+    prefill: EntryPrefill(
+      amountKurus: item.priceKurus,
+      note: item.name,
+      payment: most == null ? null : PaymentRef(PaymentKind.account, most),
     ),
+    banner: saved <= 0
+        ? null
+        : (payment) =>
+              _Banner(saved: saved, byCard: payment?.kind == PaymentKind.card),
+    onSave: (ref, draft) async {
+      final repo = ref.read(savingsRepoProvider);
+      final toast = ref.read(toastProvider.notifier);
+      final l10n = ref.read(l10nProvider);
+      final added = await repo.buy(itemId, draft);
+      undoToast(
+        toast,
+        l10n.savingsBoughtToast(item.name),
+        () => repo.undoBuy(itemId, added),
+      );
+    },
   );
 }
 

@@ -319,14 +319,14 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.savingsWishCount('${data.items.length}'),
+                        l10n.savingsWishCount(data.items.length),
                         style: walletText(context, 23, weight: FontWeight.w500),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         l10n.savingsWishSummary(
-                          '$needs',
-                          '${data.items.length - needs}',
+                          needs,
+                          data.items.length - needs,
                           prefs.money(data.droppedKurus),
                         ),
                         style: walletText(context, 13, color: c.muted),

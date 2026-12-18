@@ -2715,7 +2715,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get savingsTotal => 'Toplam ayrılan';
 
   @override
-  String savingsCounts(String goals, String items) {
+  String savingsCounts(int goals, int items) {
     return '$goals hedef · $items istek';
   }
 
@@ -2790,12 +2790,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get savingsInGoals => 'Hedeflerde';
 
   @override
-  String savingsWishSummary(String needs, String wants, String dropped) {
+  String savingsWishSummary(int needs, int wants, String dropped) {
     return '$needs ihtiyaç · $wants istek · Vazgeçilen $dropped';
   }
 
   @override
-  String savingsWishCount(String count) {
+  String savingsWishCount(int count) {
     return '$count istek';
   }
 

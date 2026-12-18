@@ -2813,8 +2813,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savingsTotal => 'Total set aside';
 
   @override
-  String savingsCounts(String goals, String items) {
-    return '$goals goals · $items wishes';
+  String savingsCounts(int goals, int items) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goals,
+      locale: localeName,
+      other: '$goals goals',
+      one: '1 goal',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      items,
+      locale: localeName,
+      other: '$items wishes',
+      one: '1 wish',
+    );
+    return '$_temp0 · $_temp1';
   }
 
   @override
@@ -2888,13 +2900,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savingsInGoals => 'In goals';
 
   @override
-  String savingsWishSummary(String needs, String wants, String dropped) {
-    return '$needs needs · $wants wants · Dropped $dropped';
+  String savingsWishSummary(int needs, int wants, String dropped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      needs,
+      locale: localeName,
+      other: '$needs needs',
+      one: '1 need',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      wants,
+      locale: localeName,
+      other: '$wants wants',
+      one: '1 want',
+    );
+    return '$_temp0 · $_temp1 · Dropped $dropped';
   }
 
   @override
-  String savingsWishCount(String count) {
-    return '$count wishes';
+  String savingsWishCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes',
+      one: '1 wish',
+    );
+    return '$_temp0';
   }
 
   @override

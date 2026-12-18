@@ -2067,10 +2067,10 @@
   "@savingsCounts": {
     "placeholders": {
       "goals": {
-        "type": "String"
+        "type": "int"
       },
       "items": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -2145,10 +2145,10 @@
   "@savingsWishSummary": {
     "placeholders": {
       "needs": {
-        "type": "String"
+        "type": "int"
       },
       "wants": {
-        "type": "String"
+        "type": "int"
       },
       "dropped": {
         "type": "String"
@@ -2159,7 +2159,7 @@
   "@savingsWishCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       }
     }
   },

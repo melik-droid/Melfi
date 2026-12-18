@@ -4523,7 +4523,7 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'{goals} hedef · {items} istek'**
-  String savingsCounts(String goals, String items);
+  String savingsCounts(int goals, int items);
 
   /// No description provided for @savingsGoalsTab.
   ///
@@ -4643,13 +4643,13 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'{needs} ihtiyaç · {wants} istek · Vazgeçilen {dropped}'**
-  String savingsWishSummary(String needs, String wants, String dropped);
+  String savingsWishSummary(int needs, int wants, String dropped);
 
   /// No description provided for @savingsWishCount.
   ///
   /// In tr, this message translates to:
   /// **'{count} istek'**
-  String savingsWishCount(String count);
+  String savingsWishCount(int count);
 
   /// No description provided for @savingsLoadFailed.
   ///
