@@ -5,6 +5,7 @@ import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/savings/savings_screen.dart';
 import 'package:melfi/features/savings/savings_tiles.dart';
+import 'package:melfi/features/tab_reselect.dart';
 
 import '../../support/host.dart';
 import '../../support/ledger.dart';
@@ -213,5 +214,32 @@ void main() {
     expect(find.text('Kitaplık'), findsOneWidget);
     await t.pumpAndSettle();
     expect(find.text('Kitaplık'), findsNothing);
+  });
+
+  testWidgets('tapping Birikim again goes back to Hedefler and Tümü', (
+    t,
+  ) async {
+    final container = await pump(t);
+    await showWishes(t);
+    await t.tap(find.text('İhtiyaç').first);
+    await t.pumpAndSettle();
+    expect(find.text('Kulaklık'), findsNothing);
+    container.read(tabReselectProvider.notifier).tap(tabSavings);
+    await t.pumpAndSettle();
+    expect(find.text('Tatil'), findsOneWidget);
+    await showWishes(t);
+    expect(find.text('Kulaklık'), findsOneWidget);
+  });
+
+  testWidgets('every phone tile takes part in the intro, in order', (t) async {
+    Future<List<int>> orders() async => [
+      for (final e in t.widgetList<Enter>(find.byType(Enter))) e.order,
+    ];
+    await pump(t);
+    // Total, selector, three goals.
+    expect(await orders(), [0, 1, 2, 3, 4]);
+    await showWishes(t);
+    // Total, selector, filter, list, sections.
+    expect(await orders(), [0, 1, 2, 3, 4]);
   });
 }

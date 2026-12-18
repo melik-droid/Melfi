@@ -84,9 +84,17 @@ class SavingsTotalTile extends ConsumerWidget {
 
 /// One goal: name, progress, Geri al (when it holds money) and Ayır.
 class GoalCard extends ConsumerWidget {
-  const GoalCard({super.key, required this.view, this.inner = false});
+  const GoalCard({
+    super.key,
+    required this.view,
+    this.inner = false,
+    this.order,
+  });
 
   final GoalView view;
+
+  /// Its place in the page intro (phone tiles).
+  final int? order;
 
   /// Drawn as an inner card inside a web tile instead of a tile of its own.
   final bool inner;
@@ -169,7 +177,7 @@ class GoalCard extends ConsumerWidget {
     );
     return inner
         ? InnerCard(child: body)
-        : Tile(padding: const EdgeInsets.all(16), child: body);
+        : Tile(order: order, padding: const EdgeInsets.all(16), child: body);
   }
 }
 

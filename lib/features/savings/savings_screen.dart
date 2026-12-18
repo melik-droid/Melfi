@@ -5,6 +5,7 @@ import '../../app/prefs.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../screen_frame.dart';
+import '../tab_reselect.dart';
 import '../wallet/wallet_ui.dart';
 import 'savings_model.dart';
 import 'savings_sheets.dart';
@@ -26,6 +27,15 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Tapping the open tab again goes back to Hedefler, unfiltered.
+    ref.listen(tabReselectProvider, (_, event) {
+      if (event?.tab == tabSavings) {
+        setState(() {
+          _tab = _Tab.goals;
+          _filter = WishFilter.all;
+        });
+      }
+    });
     final value = ref.watch(savingsProvider);
     final data = value.value;
     final wide = context.isWide;
@@ -74,14 +84,23 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
     );
   }
 
-  Widget _goalList(SavingsData data, {required bool inner}) => AnimatedRows(
-    items: data.goals,
-    keyOf: (g) => g.goal.id,
-    builder: (context, g, first) => Padding(
-      padding: EdgeInsets.only(top: first ? 0 : Gaps.tile(context)),
-      child: GoalCard(view: g, inner: inner),
-    ),
-  );
+  /// Goals as tiles (phone, intro orders from [firstOrder]) or as inner
+  /// cards of one web tile.
+  Widget _goalList(SavingsData data, {required bool inner, int? firstOrder}) =>
+      AnimatedRows(
+        items: data.goals,
+        keyOf: (g) => g.goal.id,
+        builder: (context, g, first) => Padding(
+          padding: EdgeInsets.only(top: first ? 0 : Gaps.tile(context)),
+          child: GoalCard(
+            view: g,
+            inner: inner,
+            order: firstOrder == null
+                ? null
+                : firstOrder + data.goals.indexOf(g),
+          ),
+        ),
+      );
 
   Widget _wishRows(SavingsData data, {required bool wide}) => AnimatedRows(
     identity: _filter,
@@ -116,18 +135,22 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
           ],
         ),
         SavingsTotalTile(data: data, order: 0),
-        MSegmented<_Tab>(
-          semanticLabel: l10n.navSavings,
-          segments: [
-            MSegment(_Tab.goals, l10n.savingsGoalsTab),
-            MSegment(_Tab.wishes, l10n.savingsWishTab),
-          ],
-          value: _tab,
-          onChanged: (t) => setState(() => _tab = t),
+        Enter(
+          order: 1,
+          child: MSegmented<_Tab>(
+            semanticLabel: l10n.navSavings,
+            segments: [
+              MSegment(_Tab.goals, l10n.savingsGoalsTab),
+              MSegment(_Tab.wishes, l10n.savingsWishTab),
+            ],
+            value: _tab,
+            onChanged: (t) => setState(() => _tab = t),
+          ),
         ),
         if (goals)
           data.goals.isEmpty
               ? Tile(
+                  order: 2,
                   padding: EdgeInsets.zero,
                   child: EmptyState(
                     message: l10n.savingsNoGoals,
@@ -135,11 +158,12 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
                     onAction: () => openAddGoal(context),
                   ),
                 )
-              : _goalList(data, inner: false)
+              : _goalList(data, inner: false, firstOrder: 2)
         else ...[
-          _filterControl(),
+          Enter(order: 2, child: _filterControl()),
           data.items.isEmpty
               ? Tile(
+                  order: 3,
                   padding: EdgeInsets.zero,
                   child: EmptyState(
                     message: l10n.savingsNoWishes,
@@ -148,6 +172,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
                   ),
                 )
               : Tile(
+                  order: 3,
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,6 +183,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
                   ),
                 ),
           Tile(
+            order: 4,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: ClosedSections(data: data),
           ),
