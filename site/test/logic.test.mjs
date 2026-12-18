@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bal, fmt, money, parseQuick, releaseDate, releaseItems, taksitPlan } from '../public/logic.js';
+import { SAVINGS, bal, fmt, money, parseQuick, releaseDate, releaseItems, taksitPlan } from '../public/logic.js';
 
 test('the month adds up to what the demo window shows on the 24th', () => {
   assert.equal(bal(1), 48500);
@@ -79,4 +79,11 @@ test('release dates read in the page language', () => {
 test('release items follow the page language', () => {
   assert.deepEqual(releaseItems({ en: ['a'], tr: ['b'] }, 'tr'), ['b']);
   assert.deepEqual(releaseItems({ en: ['a'], tr: ['b'] }, 'en'), ['a']);
+});
+
+test('savings card figures', () => {
+  assert.deepEqual(SAVINGS.map((g) => g.key), ['goalTrip', 'goalWasher']);
+  assert.equal(SAVINGS[0].saved / SAVINGS[0].target, 0.4);
+  assert.equal(SAVINGS[1].saved, 6000);
+  assert.equal(SAVINGS[1].target, 18999);
 });

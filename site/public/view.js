@@ -258,6 +258,14 @@ ${header(V)}
       <div><h3 style="margin: 0 0 6px; font-size: 19px">${V.t.f5h}</h3><p style="margin: 0; font-size: 15px; color: var(--muted); line-height: 1.55">${V.t.f5}</p></div>
       <div style="background: var(--tray); border-radius: 12px; padding: 12px 14px; font: 500 12px/1.7 'Geist Mono', monospace; color: var(--ink2)">${V.u.monthYear}<br/>${V.u.inW}  ₺48.500<br/>${V.u.outW}  ₺28.343<br/>${V.t.left}  ₺20.157</div>
     </div>
+    <div style="grid-column: 1 / -1; min-width: 0; border: 1px solid var(--line); border-radius: 22px; padding: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 40px; ${V.rv.m6}">
+      <div style="flex: 1 1 300px; min-width: 0"><h3 style="margin: 0 0 6px; font-size: 19px">${V.t.f6h}</h3><p style="margin: 0; font-size: 15px; color: var(--muted); line-height: 1.55">${V.t.f6}</p></div>
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        ${V.goals.map((m) => html`
+          <div style="font-size: 13px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 5px"><span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: var(--accent)"></span>${m.name}</span><b>${m.text}</b></div><div style="height: 7px; background: var(--line); border-radius: 4px; overflow: hidden"><div style="height: 7px; background: var(--accent); transform-origin: left; transform: scaleX(${m.v}); transition: transform 700ms cubic-bezier(.45,0,.1,1) ${m.delay}ms"></div></div></div>
+        `)}
+      </div>
+    </div>
   </div>
 </section>
 

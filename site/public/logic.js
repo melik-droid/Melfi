@@ -26,7 +26,7 @@ export const PAYEES = [
 export const CASH = PAYEES[3];
 export const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const money = (n) => (n < 0 ? '−' : '') + '₺' + fmt(n);
-export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how2', 'how3'], tak: ['tk0', 'tk1'], more: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'], phone: ['phA', 'phB'], log: ['log0', 'log1', 'log2'], end: ['end0', 'end1'] };
+export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how2', 'how3'], tak: ['tk0', 'tk1'], more: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'], phone: ['phA', 'phB'], log: ['log0', 'log1', 'log2'], end: ['end0', 'end1'] };
 // The month the page walks through: every entry that makes 20.157 at the 24th, then what is still to come.
 export const EVENTS = [[1, 48500], [3, -14000], [4, -450], [7, -2970], [9, -1665], [11, -2000], [13, -1180], [16, -2000], [18, -2078], [20, -2000], [25, -910]];
 export const bal = (d) => EVENTS.reduce((a, e) => a + (e[0] <= d ? e[1] : 0), 0);
@@ -105,3 +105,9 @@ export function releaseDate(iso, lang) {
 
 /** A release's short lines in the page language. */
 export const releaseItems = (r, lang) => r[lang];
+
+/** The Birikim card's two goals (the prototype's figures). */
+export const SAVINGS = [
+  { key: 'goalTrip', saved: 12000, target: 30000 },
+  { key: 'goalWasher', saved: 6000, target: 18999 },
+];

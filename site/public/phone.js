@@ -67,7 +67,7 @@ const homeScreen = (V) => {
   </div>`;
 };
 
-const NAVP = ['house', 'arrow-left-right', 'wallet', 'chart-pie'];
+const NAVP = ['house', 'arrow-left-right', 'wallet', 'piggy-bank', 'chart-pie'];
 
 const bottomNav = (V) => html`<div style=${`position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: ${p.bg}; border-top: 1px solid ${p.line}; display: flex; justify-content: space-around; align-items: center`}>
   ${NAVP.map((ic, i) => [ic, V.u.nav[i]]).map(([ic, name], i) => html`<button type="button" class="press" onClick=${i === 0 ? V.phReplay : null} aria-label=${name} style=${`position: relative; border: 0; background: ${i === 0 ? p.accentSoft : 'transparent'}; color: ${i === 0 ? p.accent : p.text}; border-radius: 16px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 500 11px ${FONT}; cursor: ${i === 0 ? 'pointer' : 'default'}`}>${icon(ic, 22)}<span>${name}</span>${i === 2 ? html`<span style=${`position: absolute; right: 22px; top: 4px; width: 7px; height: 7px; border-radius: 4px; background: ${p.danger}`}></span>` : null}</button>`)}

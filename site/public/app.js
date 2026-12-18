@@ -1,7 +1,7 @@
 import { Component } from './vendor/preact.module.js';
 import { TEXT } from './text.js';
 import { view } from './view.js';
-import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan, releaseDate, releaseItems } from './logic.js';
+import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan, releaseDate, releaseItems, SAVINGS } from './logic.js';
 
 const initialLang = () => {
   try { const saved = localStorage.getItem('melfi-site-lang'); if (saved === 'tr' || saved === 'en') return saved; } catch (e) { /* storage may be blocked */ }
@@ -338,6 +338,7 @@ export class Page extends Component {
       const frac = Math.min(1, b.spent / b.limit), over = b.spent > b.limit, near = !over && frac >= 0.85;
       return { name: cn(b.name), text: over ? u.over('₺' + (b.spent - b.limit)) : u.leftOf('₺' + fmt(b.limit - b.spent)), ink: over ? 'var(--danger)' : near ? 'var(--warn)' : 'var(--text)', color: over ? 'var(--danger-bar)' : near ? 'var(--warn)' : 'var(--text)', v: meterOn ? frac : 0, delay: 500 + i * 60 };
     });
+    const goals = SAVINGS.map((g, i) => ({ name: d[g.key], text: '₺' + fmt(g.saved) + ' / ₺' + fmt(g.target), v: meterOn ? g.saved / g.target : 0, delay: 620 + i * 60 }));
     const debts = [{ name: u.bankLoan, text: '₺18.000', v: meterOn ? 0.5 : 0, delay: 500 }, { name: u.personal, text: '₺1.500', v: meterOn ? 0.3 : 0, delay: 560 }];
 
     // ----- phone
@@ -426,7 +427,7 @@ export class Page extends Component {
       instBtn: s.paid >= 6 ? t.again : t.pay, payInst: () => this.setState({ paid: s.paid >= 6 ? 1 : s.paid + 1 }),
       recH: s.confirmed ? 0 : 70, recOp: s.confirmed ? 0 : 1, rtH: s.confirmed ? 56 : 0, rtOp: s.confirmed ? 1 : 0,
       confirmRec: () => this.setState({ confirmed: true }), undoRec: () => this.setState({ confirmed: false }),
-      meters, debts,
+      meters, debts, goals,
       // phone
       phDigits: this.digits(pLeft, 160 + 3 * 70, pOn, false, s.introDone && !!(ph.exp || ph.inc)), phBars, phRings, phOver: phOverN ? u.exceeded(phOverN) : '',
       phIn: fmt(48500 + ph.inc), phInDelta: fmt(6500 + ph.inc), phOut: fmt(28343 + ph.exp), phOutDelta: fmt(7953 + ph.exp),

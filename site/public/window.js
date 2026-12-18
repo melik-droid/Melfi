@@ -10,7 +10,7 @@ const label = (p, text) => html`<div style=${`font-size: 13px; color: ${p.muted}
 
 const link = (p, text, onClick) => html`<button type="button" class="press" onClick=${onClick} style=${`border: 0; background: transparent; padding: 6px 0; font: 600 13px Geist, Inter, sans-serif; color: ${p.accent}; cursor: pointer`}>${text}</button>`;
 
-const NAV_ICONS = ['house', 'arrow-left-right', 'wallet', 'chart-pie', 'repeat', 'sliders-horizontal'];
+const NAV_ICONS = ['house', 'arrow-left-right', 'wallet', 'piggy-bank', 'chart-pie', 'repeat', 'sliders-horizontal'];
 
 const sidebar = (V, p) => html`<div class="wide" style=${`width: 220px; flex: none; box-sizing: border-box; background: ${p.tray}; border: 1px solid ${p.tileLine}; border-radius: 22px; padding: 18px 12px 14px; display: flex; flex-direction: column; transition: background 300ms`}>
   <div style="display: flex; align-items: center; gap: 8px; padding: 0 12px 14px">${MARK}<span style=${`font-size: 27px; font-weight: 600; letter-spacing: -0.04em; color: ${p.text}`}>melfi</span></div>
