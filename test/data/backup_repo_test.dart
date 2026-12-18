@@ -101,6 +101,43 @@ void main() {
     await db.setSetting(defaultPaymentKey, 'card:$card');
     await db.setSetting(cardSortKey, 'debt');
     await db.setSetting('budget_notices_sent', 'x');
+    // Savings tables (schema 3); SavingsRepo writes these in the app.
+    await db
+        .into(db.savingsGoals)
+        .insert(
+          SavingsGoalsCompanion.insert(
+            id: const Value('g1'),
+            name: 'Tatil',
+            targetKurus: 3000000,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.wishItems)
+        .insert(
+          WishItemsCompanion.insert(
+            id: const Value('w1'),
+            name: 'Kulaklık',
+            priceKurus: 425000,
+            need: false,
+            isGoal: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.setAsides)
+        .insert(
+          SetAsidesCompanion.insert(
+            goalId: const Value('g1'),
+            accountId: bank,
+            amountKurus: 120000,
+            date: DateTime(2026, 11, 3),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
   }
 
   Future<Map<String, dynamic>> exported() async =>

@@ -22,6 +22,9 @@ typedef Clock = DateTime Function();
     Loans,
     PersonalDebts,
     Settings,
+    SavingsGoals,
+    WishItems,
+    SetAsides,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -57,7 +60,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +82,12 @@ class AppDatabase extends _$AppDatabase {
           await m.alterTable(
             TableMigration(cards, newColumns: [cards.pattern]),
           );
+        }
+        if (from < 3) {
+          // Savings goals and the wish list.
+          await m.createTable(savingsGoals);
+          await m.createTable(wishItems);
+          await m.createTable(setAsides);
         }
         await customStatement('PRAGMA user_version = $to');
       });

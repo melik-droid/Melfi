@@ -53,4 +53,31 @@ void main() {
     await expectLater(card('d', 0, 64), throwsA(anything));
     await expectLater(card('e', -1, null), throwsA(anything));
   });
+
+  test(
+    'upgrade from v2 to v3 keeps data and adds empty savings tables',
+    () async {
+      final schema = await verifier.schemaAt(2);
+      final raw = schema.rawDatabase;
+      raw.execute(
+        "INSERT INTO accounts (id, name, kind, opening_balance_kurus, "
+        "opening_at, sort_order, created_at, updated_at) VALUES ('a1', "
+        "'Garanti', 'bank', 4230000, 1764000000, 0, 1764000000, 1764000000)",
+      );
+      raw.execute(
+        "INSERT INTO movements (id, kind, amount_kurus, date, account_id, "
+        "status, created_at, updated_at) VALUES ('m1', 'income', 5000, "
+        "'2026-11-10', 'a1', 'posted', 1764000000, 1764000000)",
+      );
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 3);
+
+      expect((await db.select(db.accounts).getSingle()).id, 'a1');
+      expect((await db.select(db.movements).getSingle()).id, 'm1');
+      expect(await db.select(db.savingsGoals).get(), isEmpty);
+      expect(await db.select(db.wishItems).get(), isEmpty);
+      expect(await db.select(db.setAsides).get(), isEmpty);
+    },
+  );
 }

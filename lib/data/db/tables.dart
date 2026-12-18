@@ -284,3 +284,73 @@ class Settings extends Table {
   @override
   Set<Column<Object>> get primaryKey => {key};
 }
+
+/// A savings goal: money set aside toward a target (spec: savings).
+@DataClassName('SavingsGoal')
+class SavingsGoals extends Table with SyncColumns {
+  TextColumn get name => text()();
+  IntColumn get targetKurus => integer()();
+
+  /// active | used
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (target_kurus > 0)',
+    "CHECK (status IN ('active', 'used'))",
+  ];
+}
+
+/// A product on the wish list; with [isGoal] it also collects set-asides.
+@DataClassName('WishItem')
+class WishItems extends Table with SyncColumns {
+  TextColumn get name => text()();
+  IntColumn get priceKurus => integer()();
+
+  /// A need (true) or a want (false).
+  BoolColumn get need => boolean()();
+  TextColumn get link => text().nullable()();
+  TextColumn get note => text().nullable()();
+  BoolColumn get isGoal => boolean()();
+
+  /// active | bought | dropped
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  /// What the purchase cost.
+  IntColumn get boughtKurus => integer().nullable()();
+
+  /// The purchase: a single expense, or an installment purchase.
+  TextColumn get movementId => text().nullable().references(Movements, #id)();
+  TextColumn get purchaseId =>
+      text().nullable().references(InstallmentPurchases, #id)();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (price_kurus > 0)',
+    "CHECK (status IN ('active', 'bought', 'dropped'))",
+    'CHECK (movement_id IS NULL OR purchase_id IS NULL)',
+  ];
+}
+
+/// Money held for one goal or wish item in one account. A negative amount
+/// takes money back. Nothing here changes a balance.
+@DataClassName('SetAside')
+class SetAsides extends Table with SyncColumns {
+  TextColumn get goalId => text().nullable().references(SavingsGoals, #id)();
+  TextColumn get wishItemId => text().nullable().references(WishItems, #id)();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  IntColumn get amountKurus => integer()();
+  TextColumn get date => text().map(const DateOnlyConverter())();
+
+  /// The transfer written by "Başka hesaba aktar".
+  @ReferenceName('setAsideTransfers')
+  TextColumn get transferId => text().nullable().references(Movements, #id)();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (amount_kurus <> 0)',
+    'CHECK ((goal_id IS NULL) <> (wish_item_id IS NULL))',
+  ];
+}
