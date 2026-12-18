@@ -107,24 +107,31 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
   final _note = TextEditingController();
   bool _need = true;
   bool _isGoal = false;
+
+  /// The stored amount when editing; a blank field keeps it (amounts may be
+  /// hidden, so the field starts empty).
+  int? _current;
+  late final AppPrefs _prefs;
   String? _nameError, _amountError;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    final prefs = ref.read(prefsProvider);
+    final prefs = _prefs = ref.read(prefsProvider);
     final data = ref.read(savingsProvider).value;
     switch (widget.editing) {
       case GoalRef(:final id):
         final g = data?.goals.where((g) => g.goal.id == id).firstOrNull?.goal;
         if (g != null) {
+          _current = g.targetKurus;
           _name.text = g.name;
           _amount.text = amountPrefill(g.targetKurus, prefs);
         }
       case ItemRef(:final id):
         final i = data?.items.where((i) => i.item.id == id).firstOrNull?.item;
         if (i != null) {
+          _current = i.priceKurus;
           _name.text = i.name;
           _amount.text = amountPrefill(i.priceKurus, prefs);
           _link.text = i.link ?? '';
@@ -151,7 +158,10 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
     if (_saving) return;
     final l10n = context.l10n;
     final name = _name.text.trim();
-    final (amount, ok) = readAmount(_amount.text);
+    final (amount, ok) = readAmount(
+      _amount.text,
+      blank: blankMeans(_current, _prefs, null),
+    );
     setState(() {
       _nameError = name.isEmpty ? l10n.savingsNameError : null;
       _amountError = !ok || amount == null || amount <= 0
@@ -235,6 +245,7 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
         controller: _amount,
         keyboardType: _amountKeyboard,
         errorText: _amountError,
+        hint: amountHint(_current, _prefs, null),
       ),
       if (!widget.goal) ...[
         MSegmented<bool>(
@@ -431,7 +442,7 @@ class _MoneyFormState extends ConsumerState<_MoneyForm> {
           moveTo == null
               ? l10n.savingsSetAsideDone(money)
               : l10n.savingsSetAsideMoved(money),
-          () => repo.removeRecord(id),
+          () => repo.undoSetAside(id),
         );
       }
       if (mounted) sheet.close();

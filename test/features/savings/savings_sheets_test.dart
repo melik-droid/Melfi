@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/repos/savings_repo.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/domain/savings.dart';
@@ -125,6 +126,9 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.calls, ['setAside item:camasir|a|200000|b']);
     expect(toast(t), '₺2.000 ayrıldı, aktarım yapıldı.');
+    container(t).read(toastProvider.notifier).undo();
+    await t.pump();
+    expect(repo.calls.last, startsWith('undoSetAside '));
   });
 
   testWidgets('set aside preselects the account holding the most', (t) async {
@@ -271,5 +275,39 @@ void main() {
       inSheet(find.text('₺6.000 ayrılmış para bu gidere sayılacak.')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('editing with hidden amounts keeps the price when left blank', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    repo = FakeSavings();
+    await t.pumpWidget(
+      WideLayout(
+        allowed: true,
+        child: host(
+          const SizedBox.expand(key: Key('page')),
+          overrides: [
+            ...ledgerOverrides(
+              wallet: wallet,
+              savings: sampleSavings(),
+              prefs: const AppPrefs(hideAmounts: true),
+            ),
+            savingsRepoProvider.overrideWithValue(repo),
+          ],
+        ),
+      ),
+    );
+    openEditTarget(
+      t.element(find.byKey(const Key('page'))),
+      const GoalRef('tatil'),
+    );
+    await t.pumpAndSettle();
+    await t.enterText(inSheet(find.byType(TextField)).first, 'Yaz tatili');
+    await t.tap(button('Kaydet'));
+    await t.pumpAndSettle();
+    expect(repo.calls, ['updateGoal tatil|Yaz tatili|3000000']);
   });
 }

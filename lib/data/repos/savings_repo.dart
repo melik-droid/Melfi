@@ -219,6 +219,17 @@ class SavingsRepo {
     await _record(id, SetAsidesCompanion(deletedAt: Value(db.now())));
   });
 
+  /// Undo of a fresh [setAside]: the record goes, and so does the transfer
+  /// it made. Throws [StateError] like [removeRecord].
+  Future<void> undoSetAside(String id) => db.transaction(() async {
+    final row = await (db.select(
+      db.setAsides,
+    )..where((s) => s.id.equals(id))).getSingle();
+    await removeRecord(id);
+    final transfer = row.transferId;
+    if (transfer != null) await _moves.remove(MoveRef(transfer));
+  });
+
   /// Undo of [removeRecord] and of a fresh set-aside or take-back.
   Future<void> restoreRecord(String id) =>
       _record(id, const SetAsidesCompanion(deletedAt: Value(null)));

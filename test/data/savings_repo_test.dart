@@ -338,4 +338,21 @@ void main() {
     await repo.restoreGoal(goal);
     expect((await db.select(db.savingsGoals).getSingle()).deletedAt, isNull);
   });
+
+  test('undoSetAside also removes the transfer it made', () async {
+    final item = await washer();
+    final id = await repo.setAside(
+      ItemRef(item),
+      accountId: garanti,
+      amountKurus: 150000,
+      date: day,
+      moveToAccountId: enpara,
+    );
+    await repo.undoSetAside(id);
+    expect(await rows(), isEmpty);
+    final live = await (db.select(
+      db.movements,
+    )..where((m) => m.deletedAt.isNull())).get();
+    expect(live, isEmpty);
+  });
 }

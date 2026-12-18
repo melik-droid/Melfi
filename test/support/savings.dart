@@ -200,6 +200,9 @@ class FakeSavings implements SavingsRepo {
   }
 
   @override
+  Future<void> undoSetAside(String id) async => calls.add('undoSetAside $id');
+
+  @override
   Future<void> restoreRecord(String id) async => calls.add('restoreRecord $id');
 
   @override
