@@ -5,6 +5,17 @@ Versions follow semantic versioning, written in `pubspec.yaml` as `X.Y.Z+N`. `N`
 ## Making a release
 
 1. While working, add a line under `## [Unreleased]` in `CHANGELOG.md` for each change a user would notice.
+   Before releasing, start the section with a `### Highlights` list: up to three short lines in English, then the same lines in Turkish inside `<!-- tr` … `-->`. They head the GitHub release and become the landing site's release notes; `tool/release.sh` refuses a release without them.
+
+   ```markdown
+   ### Highlights
+
+   - Savings: goals and a wish list.
+
+   <!-- tr
+   - Birikim: hedefler ve istek listesi.
+   -->
+   ```
 2. On `main`, with everything committed and CI green:
 
    ```bash
@@ -42,7 +53,7 @@ If a run fails, fix the cause and re-run it from the Actions page; an existing r
 
 ## The landing page
 
-`melfi.melik.dev` is a separate Worker (`melfi-site`) built from `site/`. `.github/workflows/site.yml` deploys it on every push to `main` that touches `site/`, with the same two Cloudflare secrets. It is not part of a release and has no version. See `site/README.md`.
+`melfi.melik.dev` is a separate Worker (`melfi-site`) built from `site/`. `.github/workflows/site.yml` deploys it on every push to `main` that touches `site/` and after every successful release, with the same two Cloudflare secrets. Its release notes and version label come from the changelog's Highlights (`site/build-releases.mjs`), so they follow each release without edits. It is not part of a release and has no version. See `site/README.md`.
 
 ## The signing key
 

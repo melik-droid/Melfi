@@ -11,6 +11,7 @@ site/
     mini.js          the demo on a phone-sized screen (the wide window needs 800 px)
     view.js          the markup, as an htm template
     text.js          the words, Turkish and English
+    releases.js      generated from CHANGELOG.md's Highlights by ../build-releases.mjs; not in git
     logic.js         pure parts: figures, the quick-add reader, the installment plan
     style.css        fonts, the theme colors (CSS variables) and the few rules inline styles cannot hold
     theme.js         sets light or dark before the first paint (saved choice, else the system's)
@@ -19,15 +20,17 @@ site/
     og.png           the share image, made from ../og.html
     _headers         security and cache headers for Cloudflare
   og.html            source of public/og.png
-  test/logic.test.mjs
+  build-releases.mjs writes public/releases.js from CHANGELOG.md
+  test/              logic.test.mjs, releases.test.mjs
   wrangler.jsonc
 ```
 
 ## Run it
 
 ```bash
+node site/build-releases.mjs                          # the release notes; without it the list is empty
 python3 -m http.server 8000 --directory site/public   # then open http://localhost:8000
-node --test site/test/logic.test.mjs
+node --test site/test/*.test.mjs
 ```
 
 ## Share image
@@ -42,7 +45,7 @@ node --test site/test/logic.test.mjs
 
 ## Deploy
 
-`.github/workflows/site.yml` tests and deploys on every push to `main` that touches `site/`. It uses the same Cloudflare secrets as the release workflow. The web app (`app.melfi.melik.dev`) is a different Worker and is not touched.
+`.github/workflows/site.yml` tests, writes `public/releases.js` and deploys on every push to `main` that touches `site/`, and after every successful release. It uses the same Cloudflare secrets as the release workflow. The web app (`app.melfi.melik.dev`) is a different Worker and is not touched.
 
 ## Notes
 

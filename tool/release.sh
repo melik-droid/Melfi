@@ -30,6 +30,11 @@ fi
 bash "$tool/changelog_section.sh" Unreleased >/dev/null ||
   die "CHANGELOG.md has nothing under [Unreleased]"
 
+# The site and the release page show these short lines (site/build-releases.mjs).
+bash "$tool/changelog_section.sh" Unreleased |
+  awk '/^### Highlights/ { inside = 1; next } /^###/ { inside = 0 } inside && /^- / { found = 1 } END { exit !found }' ||
+  die "CHANGELOG.md's [Unreleased] needs a '### Highlights' list (up to three short lines, Turkish in <!-- tr ... -->)"
+
 build="$(sed -n 's/^version: .*+\([0-9][0-9]*\)$/\1/p' pubspec.yaml)"
 [ -n "$build" ] || die "pubspec.yaml has no 'version: X.Y.Z+N' line"
 # The first release ships the build number pubspec.yaml already names.

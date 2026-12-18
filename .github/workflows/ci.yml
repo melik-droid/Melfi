@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node --test site/test/logic.test.mjs
+      - run: node --test site/test/*.test.mjs
 
   web:
     name: Web build and smoke test

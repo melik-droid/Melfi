@@ -25,13 +25,14 @@ new_repo() {
   git config commit.gpgsign false
   git config tag.gpgsign false
   printf 'name: demo\nversion: 0.1.0+1\n\nenvironment:\n  sdk: ^3.0.0\n' >pubspec.yaml
-  printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First thing.\n' >CHANGELOG.md
+  printf '# Changelog\n\n## [Unreleased]\n\n### Highlights\n\n- First.\n\n### Added\n\n- First thing.\n' >CHANGELOG.md
   git add pubspec.yaml CHANGELOG.md
   git commit -qm start
 }
 
+# Adds a Highlights list with one entry under Unreleased.
 add_entry() {
-  awk -v entry="- $1" '{ print } /^## \[Unreleased\]/ { print ""; print entry }' \
+  awk -v entry="- $1" '{ print } /^## \[Unreleased\]/ { print ""; print "### Highlights"; print ""; print entry }' \
     CHANGELOG.md >CHANGELOG.tmp
   mv CHANGELOG.tmp CHANGELOG.md
   git commit -qam "note $1"
@@ -102,6 +103,13 @@ expect_refused 0.0.9
 new_repo "an empty Unreleased section blocks"
 release 0.1.0 || fail "refused: $(cat "$root/out")"
 expect_refused 0.2.0
+
+new_repo "an Unreleased section without Highlights blocks"
+release 0.1.0 || fail "refused: $(cat "$root/out")"
+awk '{ print } /^## \[Unreleased\]/ { print ""; print "### Added"; print ""; print "- No highlights." }' \
+  CHANGELOG.md >CHANGELOG.tmp && mv CHANGELOG.tmp CHANGELOG.md && git commit -qam "no highlights"
+expect_refused 0.2.0
+grep -q Highlights "$root/out" || fail "refusal does not mention Highlights: $(cat "$root/out")"
 
 new_repo "a missing section is an error"
 if bash "$tool/changelog_section.sh" 9.9.9 >/dev/null 2>&1; then fail "found 9.9.9"; fi
