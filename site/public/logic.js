@@ -89,3 +89,19 @@ export function taksitPlan(buy, cut, count) {
   });
   return { firstOffset, firstMonth: (10 + firstOffset) % 12, months };
 }
+
+// Release notes (public/releases.js, built from the changelog).
+const MONTHS = {
+  tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+
+/** "18 Aralık 2026" or "December 18, 2026" from "2026-12-18". */
+export function releaseDate(iso, lang) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const month = MONTHS[lang][m - 1];
+  return lang === 'tr' ? `${d} ${month} ${y}` : `${month} ${d}, ${y}`;
+}
+
+/** A release's short lines in the page language. */
+export const releaseItems = (r, lang) => r[lang];

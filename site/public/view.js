@@ -99,7 +99,7 @@ ${header(V)}
         <a class="press" href="https://app.melfi.melik.dev" style="background: var(--accent); color: var(--on-accent); border-radius: 14px; padding: 15px 22px; font-weight: 600">${V.t.openBrowser}</a>
         <a class="press" href="https://github.com/melik-droid/Melfi/releases/latest" style="background: var(--inner); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 14px 22px; font-weight: 600">${V.t.android}</a>
       </div>
-      <span style="font-size: 13px; color: var(--muted); ${V.rv.cta}">${V.t.early}</span>
+      <span style="font-size: 13px; color: var(--muted); ${V.rv.cta}">${V.early}</span>
     </div>
     <div ref=${V.artRef} style=${`flex: 1 1 380px; min-width: 0; position: relative; height: ${Math.round(380 * V.artScale)}px; max-width: 460px; margin: 0 auto`}>
       <div style=${`position: absolute; left: 0; top: 0; width: 460px; height: 380px; transform: scale(${V.artScale}); transform-origin: 0 0`}>
@@ -275,14 +275,10 @@ ${header(V)}
 <section class="screen" data-reveal="log" data-day="28" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 22px">
   <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.log0}">${V.t.logH}</h2>
   <div style=${`display: flex; flex-direction: column; ${V.rv.log1}`}>
-    ${V.t.releases.map((r) => html`<div style="border-top: 1px solid var(--line); padding: 22px 0; display: flex; gap: 12px 32px; flex-wrap: wrap">
+    ${V.releases.map((r) => html`<div style="border-top: 1px solid var(--line); padding: 22px 0; display: flex; gap: 12px 32px; flex-wrap: wrap">
       <div style="flex: 0 0 140px"><div style="font-size: 20px; font-weight: 600">${r.v}</div><div style="font-size: 13px; color: var(--muted)">${r.date}</div></div>
       <div style="flex: 1 1 280px; min-width: 0">
         <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: var(--ink2)">${r.items.map((x) => html`<li>${x}</li>`)}</ul>
-        ${r.extra ? html`<div style=${`overflow: hidden; max-height: ${V.logH}px; opacity: ${V.logOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms`}>
-          <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: var(--ink2)">${r.extra.map((x) => html`<li>${x}</li>`)}</ul>
-        </div>
-        <button class="press" onClick=${V.toggleLog} aria-expanded=${V.logOpen} style="margin-top: 10px; border: 0; background: transparent; color: var(--accent); font: 600 15px Geist, sans-serif; cursor: pointer; padding: 10px 0; min-height: 44px">${V.logBtn}</button>` : null}
       </div>
     </div>`)}
   </div>

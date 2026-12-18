@@ -1,7 +1,7 @@
 import { Component } from './vendor/preact.module.js';
 import { TEXT } from './text.js';
 import { view } from './view.js';
-import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan } from './logic.js';
+import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan, releaseDate, releaseItems } from './logic.js';
 
 const initialLang = () => {
   try { const saved = localStorage.getItem('melfi-site-lang'); if (saved === 'tr' || saved === 'en') return saved; } catch (e) { /* storage may be blocked */ }
@@ -16,7 +16,7 @@ export class Page extends Component {
   state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, artW: 0, menu: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
-    paid: 1, confirmed: false, logOpen: false,
+    paid: 1, confirmed: false, logOpen: false, releases: [],
     wOnay: false, navPill: false, vw: typeof window === 'undefined' ? 1280 : window.innerWidth, vh: typeof window === 'undefined' ? 800 : window.innerHeight,
     ph: { on: false, sheet: false, kind: 'Gider', amt: '', cat: 'Market', pay: 'Nakit', exp: 0, inc: 0, acct: 0, cats: {}, confirmed: false } };
   timers = [];
@@ -71,6 +71,10 @@ export class Page extends Component {
   }
   componentDidMount() {
     this.applyLang(this.state.lang);
+    // Built from the changelog at deploy; without it the list stays empty.
+    import('./releases.js')
+      .then((m) => this.setState({ releases: m.RELEASES || [] }))
+      .catch(() => {});
     if (window.ResizeObserver && this.artEl) {
       this.ro = new ResizeObserver((list) => {
         const w = Math.round(list[0].contentRect.width);
@@ -433,7 +437,8 @@ export class Page extends Component {
       phClose: () => this.setPh({ sheet: false }), phScrimOp: ph.sheet ? 1 : 0, phScrimPe: ph.sheet ? 'auto' : 'none', phSheetY: ph.sheet ? '0%' : '105%', phSheetMs: rm ? 0 : 380,
       ph: { kind: ph.kind, amt: phAmtStr }, phCats, phPays, phKey: this.phKey, phCanSave: phAmtN > 0, phSave: this.phSave, phReplay: this.phReplay,
       // log
-      logH: s.logOpen ? 190 : 0, logOp: s.logOpen ? 1 : 0, logOpen: s.logOpen, toggleLog: () => this.setState({ logOpen: !s.logOpen }), logBtn: s.logOpen ? t.less : t.more
+      releases: s.releases.map((r) => ({ v: r.v, date: releaseDate(r.date, s.lang), items: releaseItems(r, s.lang) })),
+      early: t.early(s.releases[0] && s.releases[0].v)
     };
   }
 }

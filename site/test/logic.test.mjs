@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bal, fmt, money, parseQuick, taksitPlan } from '../public/logic.js';
+import { bal, fmt, money, parseQuick, releaseDate, releaseItems, taksitPlan } from '../public/logic.js';
 
 test('the month adds up to what the demo window shows on the 24th', () => {
   assert.equal(bal(1), 48500);
@@ -69,4 +69,14 @@ test('the quick line also reads English', () => {
   assert.equal(q.problem, '');
   assert.equal(parseQuick('95 coffee cash').cat, 'Yemek');
   assert.equal(parseQuick('450 groceries').cat, 'Market');
+});
+
+test('release dates read in the page language', () => {
+  assert.equal(releaseDate('2026-12-18', 'tr'), '18 Aralık 2026');
+  assert.equal(releaseDate('2026-12-09', 'en'), 'December 9, 2026');
+});
+
+test('release items follow the page language', () => {
+  assert.deepEqual(releaseItems({ en: ['a'], tr: ['b'] }, 'tr'), ['b']);
+  assert.deepEqual(releaseItems({ en: ['a'], tr: ['b'] }, 'en'), ['a']);
 });

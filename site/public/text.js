@@ -24,7 +24,7 @@ export const TEXT = {
       note: 'Not: market, kahve…', category: 'Kategori', paidWith: 'Neyle ödedin?', receivedIn: 'Nereye girdi?', type: 'Tür', close: 'Kapat', del: 'Sil', save: 'Kaydet', enterAmount: 'Tutar gir',
       cat: { Market: 'Market', Yemek: 'Yemek', Ulaşım: 'Ulaşım', Fatura: 'Fatura', Giyim: 'Giyim', Sağlık: 'Sağlık', Elektronik: 'Elektronik', Eğlence: 'Eğlence', Abonelik: 'Abonelik', Kira: 'Kira', Diğer: 'Diğer', Maaş: 'Maaş', Serbest: 'Serbest', Hediye: 'Hediye' }
     },
-    open: 'Uygulamayı aç', openBrowser: 'Tarayıcıda aç', android: 'Android için indir', early: 'v0.2.0, erken sürüm',
+    open: 'Uygulamayı aç', openBrowser: 'Tarayıcıda aç', android: 'Android için indir', early: (v) => (v ? v + ', erken sürüm' : 'Erken sürüm'),
     // Parts of the headline; the part with a second item sits on a soft highlighter band.
     h1: [['Ay sonunda '], ['ne kalacağını', 'mark'], [' şimdiden gör.']],
     lead: 'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
@@ -53,10 +53,6 @@ export const TEXT = {
     phoneHint: 'Telefonda dene: Gider ekle’ye ya da Onayla’ya dokun.',
     source: 'Kaynak kodu GitHub’da',
     logH: 'Sürüm notları',
-    releases: [
-      { v: 'v0.2.0', date: '9 Aralık 2026', items: ['Arayüzde İngilizce desteği, cihaz diline göre', 'Kart formları toplam borcu ya da kullanılabilir limiti alır', 'Web: N ile hızlı ekleme penceresi, komut paleti yalnızca komut çalıştırır'] },
-      { v: 'v0.1.0', date: '8 Aralık 2026', items: ['Hesaplar, nakit ve kredi kartları', 'Gelir, gider, taksit, tekrarlayan kayıtlar', 'Ekstre, ödeme hatırlatması, bütçeler, borçlar', 'Ay özeti, CSV, yedek ve geri yükleme'], extra: ['Açık ve koyu tema, çevrimdışı yerel veritabanı', 'Telefon bildirimleri', 'Telefonda hareket: kaydırarak silme, açılan satırlar, dönen tutarlar', 'Geniş ekran web düzeni: yan menü, komut paleti, kısayollar'] }
-    ],
     skip: 'İçeriğe geç', menu: 'Menü', langLabel: 'Dil', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
     more: 'Tüm maddeler', less: 'Daha az', allLog: 'Tüm sürümler',
     endH: 'Bu ayı yazmaya başla.'
@@ -85,7 +81,7 @@ export const TEXT = {
       note: 'Note: groceries, coffee…', category: 'Category', paidWith: 'Paid with?', receivedIn: 'Received in?', type: 'Type', close: 'Close', del: 'Delete', save: 'Save', enterAmount: 'Enter an amount',
       cat: { Market: 'Groceries', Yemek: 'Dining', Ulaşım: 'Transport', Fatura: 'Bills', Giyim: 'Clothing', Sağlık: 'Health', Elektronik: 'Electronics', Eğlence: 'Entertainment', Abonelik: 'Subscriptions', Kira: 'Rent', Diğer: 'Other', Maaş: 'Salary', Serbest: 'Side income', Hediye: 'Gift' }
     },
-    open: 'Open the app', openBrowser: 'Open in browser', android: 'Download for Android', early: 'v0.2.0, early release',
+    open: 'Open the app', openBrowser: 'Open in browser', android: 'Download for Android', early: (v) => (v ? v + ', early release' : 'Early release'),
     h1: [['Know what you will '], ['have left', 'mark'], [' at month end.']],
     lead: 'Melfi keeps your income, spending, cards and debts in one place.',
     mo: 'Nov', est: 'estimate', left: 'Left', short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -113,10 +109,6 @@ export const TEXT = {
     phoneHint: 'Try the phone: tap Add expense or Confirm.',
     source: 'Source code on GitHub',
     logH: 'Release notes',
-    releases: [
-      { v: 'v0.2.0', date: 'December 9, 2026', items: ['English as an interface language, following the device language', 'Card forms take the total debt or the available limit', 'Web: a quick-add dialog on N; the command palette only runs commands'] },
-      { v: 'v0.1.0', date: 'December 8, 2026', items: ['Accounts, cash and credit cards', 'Income, expenses, installments, recurring records', 'Statements, payment reminders, budgets, debts', 'Month summary, CSV, backup and restore'], extra: ['Light and dark themes, offline local database', 'Phone notifications', 'Motion on the phone: swipe to delete, opening rows, rolling amounts', 'Wide-screen web layout: side menu, command palette, shortcuts'] }
-    ],
     skip: 'Skip to content', menu: 'Menu', langLabel: 'Language', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
     more: 'Show all', less: 'Show less', allLog: 'All releases',
     endH: 'Start writing down this month.'
