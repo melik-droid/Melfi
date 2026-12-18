@@ -2058,5 +2058,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "navSavings": "Birikim",
+  "savingsAddWish": "İstek ekle",
+  "savingsAddGoal": "Hedef ekle"
 }

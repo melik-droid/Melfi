@@ -57,3 +57,6 @@ clock
 file-text
 hand-coins
 keyboard
+piggy-bank
+undo-2
+external-link

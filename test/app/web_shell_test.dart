@@ -31,12 +31,13 @@ void main() {
     ('/', 'Özet'),
     ('/hareketler', 'Hareketler'),
     ('/cuzdan', 'Cüzdan'),
+    ('/birikim', 'Birikim'),
     ('/butce', 'Bütçe'),
     ('/tekrarlayanlar', 'Tekrarlayanlar'),
     ('/ayarlar', 'Ayarlar'),
   ];
 
-  testWidgets('sidebar lists the six pages and navigates', (t) async {
+  testWidgets('sidebar lists the seven pages and navigates', (t) async {
     await pumpWebApp(t);
     for (final (_, label) in pages) {
       expect(side(label), findsOneWidget, reason: label);
@@ -45,6 +46,15 @@ void main() {
       await go(t, label);
       expect(titleText(t), label);
     }
+  });
+
+  testWidgets('web menu lists Birikim after Cüzdan', (t) async {
+    await pumpWebApp(t);
+    final cuzdan = t.getTopLeft(side('Cüzdan')).dy;
+    final birikim = t.getTopLeft(side('Birikim')).dy;
+    final butce = t.getTopLeft(side('Bütçe')).dy;
+    expect(birikim, greaterThan(cuzdan));
+    expect(butce, greaterThan(birikim));
   });
 
   testWidgets('the sidebar heads with the Melfi lockup', (t) async {
@@ -157,7 +167,8 @@ void main() {
     for (final (key, label) in [
       ('1', 'Özet'),
       ('2', 'Hareketler'),
-      ('6', 'Ayarlar'),
+      ('4', 'Birikim'),
+      ('7', 'Ayarlar'),
       ('N', 'Gider ekle'),
     ]) {
       final row = find.byKey(Key('shortcut-$key'));

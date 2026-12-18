@@ -2701,4 +2701,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String savingsReservedShort(String reserved, String short) {
     return '$reserved ayrıldı · $short eksik';
   }
+
+  @override
+  String get navSavings => 'Birikim';
+
+  @override
+  String get savingsAddWish => 'İstek ekle';
+
+  @override
+  String get savingsAddGoal => 'Hedef ekle';
 }

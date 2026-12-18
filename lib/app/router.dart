@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../features/savings/savings_screen.dart';
 import '../features/budget/budget_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/moves/moves_screen.dart';
@@ -24,6 +25,7 @@ GoRouter buildRouter({String initialLocation = '/'}) {
           branch('/', (_, _) => const HomeScreen()),
           branch('/hareketler', (_, _) => const MovesScreen()),
           branch('/cuzdan', (_, _) => const WalletScreen()),
+          branch('/birikim', (_, _) => const SavingsScreen()),
           branch('/butce', (_, _) => const BudgetScreen()),
           // In the web menu only; the phone opens these as sheets.
           branch('/tekrarlayanlar', (_, _) => const RulesScreen()),

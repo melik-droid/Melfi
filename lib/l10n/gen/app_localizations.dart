@@ -4494,6 +4494,24 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{reserved} ayrıldı · {short} eksik'**
   String savingsReservedShort(String reserved, String short);
+
+  /// No description provided for @navSavings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birikim'**
+  String get navSavings;
+
+  /// No description provided for @savingsAddWish.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek ekle'**
+  String get savingsAddWish;
+
+  /// No description provided for @savingsAddGoal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef ekle'**
+  String get savingsAddGoal;
 }
 
 class _AppLocalizationsDelegate

@@ -2799,4 +2799,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String savingsReservedShort(String reserved, String short) {
     return '$reserved set aside · $short short';
   }
+
+  @override
+  String get navSavings => 'Savings';
+
+  @override
+  String get savingsAddWish => 'Add wish';
+
+  @override
+  String get savingsAddGoal => 'Add goal';
 }

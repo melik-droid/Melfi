@@ -16,6 +16,7 @@ final List<(String Function(AppLocalizations), IconData)> _tabs = [
   ((l10n) => l10n.navHome, Lu.house),
   ((l10n) => l10n.navMoves, Lu.arrowLeftRight),
   ((l10n) => l10n.navWallet, Lu.wallet),
+  ((l10n) => l10n.navSavings, Lu.piggyBank),
   ((l10n) => l10n.navBudget, Lu.chartPie),
 ];
 

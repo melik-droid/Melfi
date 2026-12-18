@@ -42,6 +42,7 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
     [LogicalKeyboardKey.digit4, LogicalKeyboardKey.numpad4],
     [LogicalKeyboardKey.digit5, LogicalKeyboardKey.numpad5],
     [LogicalKeyboardKey.digit6, LogicalKeyboardKey.numpad6],
+    [LogicalKeyboardKey.digit7, LogicalKeyboardKey.numpad7],
   ];
 
   @override

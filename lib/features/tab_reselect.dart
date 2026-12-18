@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 const int tabHome = 0;
 const int tabMoves = 1;
 const int tabWallet = 2;
-const int tabBudget = 3;
+const int tabSavings = 3;
+const int tabBudget = 4;
 
 /// A tap on the tab that is already open.
 class TabReselect {

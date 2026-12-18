@@ -24,6 +24,7 @@ webPages = [
   ('/', (l10n) => l10n.navHome, Lu.house),
   ('/hareketler', (l10n) => l10n.navMoves, Lu.arrowLeftRight),
   ('/cuzdan', (l10n) => l10n.navWallet, Lu.wallet),
+  ('/birikim', (l10n) => l10n.navSavings, Lu.piggyBank),
   ('/butce', (l10n) => l10n.navBudget, Lu.chartPie),
   ('/tekrarlayanlar', (l10n) => l10n.navRecurring, Lu.repeat),
   ('/ayarlar', (l10n) => l10n.navSettings, Lu.slidersHorizontal),

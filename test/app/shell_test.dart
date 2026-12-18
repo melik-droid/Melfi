@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/features/savings/savings_screen.dart';
 import 'package:melfi/app/app.dart';
 import 'package:melfi/app/language.dart';
 import 'package:melfi/app/prefs.dart';
@@ -91,7 +92,7 @@ void main() {
   ) async {
     final flag = trackBackFlag(t);
     await pumpApp(t);
-    for (final label in ['Hareketler', 'Cüzdan', 'Bütçe']) {
+    for (final label in ['Hareketler', 'Cüzdan', 'Birikim', 'Bütçe']) {
       await t.tap(tab(label));
       await t.pumpAndSettle();
       expect(flag(), isTrue, reason: label);
@@ -221,18 +222,41 @@ void main() {
     expect(Localizations.localeOf(context), const Locale('en'));
   });
 
-  testWidgets('four tabs switch screens', (t) async {
+  testWidgets('bottom bar has five tabs in order', (t) async {
+    await pumpApp(t);
+    final labels = [
+      for (final w in t.widgetList<Text>(
+        find.descendant(of: find.byKey(bar), matching: find.byType(Text)),
+      ))
+        w.data,
+    ];
+    expect(labels, ['Özet', 'Hareketler', 'Cüzdan', 'Birikim', 'Bütçe']);
+  });
+
+  testWidgets('tapping Birikim opens /birikim', (t) async {
+    await pumpApp(t);
+    await t.tap(tab('Birikim'));
+    await t.pumpAndSettle();
+    expect(find.byType(SavingsScreen), findsOneWidget);
+    expect(t.getSemantics(tab('Birikim')), isSemantics(isSelected: true));
+  });
+
+  testWidgets('five tabs switch screens', (t) async {
     await pumpApp(t);
     expect(find.text('Bu ay kalan'), findsOneWidget);
-    for (final (label, sentence) in [
-      ('Hareketler', 'Bu ayda kayıt yok.'),
-      ('Cüzdan', 'Henüz kart eklemedin.'),
-      ('Bütçe', 'Harcamalara sınır koy, ilerlemesi burada görünsün.'),
-      ('Özet', 'Bu ay kalan'),
+    for (final (label, screen) in [
+      ('Hareketler', find.text('Bu ayda kayıt yok.')),
+      ('Cüzdan', find.text('Henüz kart eklemedin.')),
+      ('Birikim', find.byType(SavingsScreen)),
+      (
+        'Bütçe',
+        find.text('Harcamalara sınır koy, ilerlemesi burada görünsün.'),
+      ),
+      ('Özet', find.text('Bu ay kalan')),
     ]) {
       await t.tap(tab(label));
       await t.pumpAndSettle();
-      expect(find.text(sentence), findsOneWidget, reason: label);
+      expect(screen, findsOneWidget, reason: label);
       expect(
         t.getSemantics(tab(label)),
         isSemantics(isSelected: true, isButton: true),

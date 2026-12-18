@@ -59,10 +59,19 @@ void main() {
     await open(t);
     await type(t, 'büt');
     expect(
-      find.descendant(of: find.byKey(palette), matching: find.text('4')),
+      find.descendant(of: find.byKey(palette), matching: find.text('5')),
       findsOneWidget,
     );
     expect(find.text('G B'), findsNothing);
+  });
+
+  testWidgets('palette offers İstek ekle and Hedef ekle', (t) async {
+    await open(t);
+    await type(t, 'ekle');
+    Finder inPalette(String s) =>
+        find.descendant(of: find.byKey(palette), matching: find.text(s));
+    expect(inPalette('İstek ekle'), findsOneWidget);
+    expect(inPalette('Hedef ekle'), findsOneWidget);
   });
 
   testWidgets('typing "büt" and enter goes to Bütçe', (t) async {

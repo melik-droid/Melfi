@@ -15,6 +15,7 @@ import '../ledger/entry_sheet.dart';
 import '../quick_add/quick_add.dart';
 import '../wallet/wallet_ui.dart';
 import '../../l10n/l10n.dart';
+import '../savings/savings_sheets.dart';
 
 final _openPalettes = Expando<bool>();
 
@@ -118,6 +119,8 @@ class _PaletteState extends ConsumerState<_Palette> {
         l10n.addIncome,
         (context) => openEntry(context, kind: EntryKind.income),
       ),
+      _Command(l10n.savingsAddWish, openAddWish),
+      _Command(l10n.savingsAddGoal, openAddGoal),
       _Command(
         dark ? l10n.commandLightTheme : l10n.commandDarkTheme,
         (_) => prefs.setThemeMode(dark ? ThemeMode.light : ThemeMode.dark),

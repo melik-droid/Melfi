@@ -43,9 +43,10 @@ void main() {
     (LogicalKeyboardKey.digit1, '1', 'Özet'),
     (LogicalKeyboardKey.digit2, '2', 'Hareketler'),
     (LogicalKeyboardKey.digit3, '3', 'Cüzdan'),
-    (LogicalKeyboardKey.digit4, '4', 'Bütçe'),
-    (LogicalKeyboardKey.digit5, '5', 'Tekrarlayanlar'),
-    (LogicalKeyboardKey.digit6, '6', 'Ayarlar'),
+    (LogicalKeyboardKey.digit4, '4', 'Birikim'),
+    (LogicalKeyboardKey.digit5, '5', 'Bütçe'),
+    (LogicalKeyboardKey.digit6, '6', 'Tekrarlayanlar'),
+    (LogicalKeyboardKey.digit7, '7', 'Ayarlar'),
   ]) {
     testWidgets('$digit goes to $label', (t) async {
       await pumpWebApp(t, location: label == 'Özet' ? '/butce' : '/');

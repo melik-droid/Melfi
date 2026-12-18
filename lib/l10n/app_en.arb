@@ -2049,5 +2049,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "navSavings": "Savings",
+  "savingsAddWish": "Add wish",
+  "savingsAddGoal": "Add goal"
 }
