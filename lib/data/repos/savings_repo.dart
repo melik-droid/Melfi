@@ -100,6 +100,17 @@ class SavingsRepo {
   Future<void> deleteGoal(String id) =>
       _goal(id, SavingsGoalsCompanion(deletedAt: Value(db.now())));
 
+  /// Undo of [deleteGoal].
+  Future<void> restoreGoal(String id) =>
+      _goal(id, const SavingsGoalsCompanion(deletedAt: Value(null)));
+
+  /// Soft delete; used to undo an add.
+  Future<void> deleteItem(String id) =>
+      _item(id, WishItemsCompanion(deletedAt: Value(db.now())));
+
+  Future<void> restoreItem(String id) =>
+      _item(id, const WishItemsCompanion(deletedAt: Value(null)));
+
   Future<String> addItem(WishDraft d) => db.transaction(() async {
     _positive(d.priceKurus, 'priceKurus');
     final id = newId();

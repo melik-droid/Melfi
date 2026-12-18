@@ -2154,5 +2154,143 @@
       }
     }
   },
-  "savingsLoadFailed": "Savings could not be loaded."
+  "savingsLoadFailed": "Savings could not be loaded.",
+  "savingsName": "Name",
+  "savingsNameError": "Enter a name.",
+  "savingsPrice": "Price",
+  "savingsTarget": "Target amount",
+  "savingsAmount": "Amount",
+  "savingsLink": "Link (optional)",
+  "savingsNote": "Note (optional)",
+  "savingsMakeGoal": "Make it a goal",
+  "savingsMakeGoalSub": "Set money aside for it and see the progress.",
+  "savingsAdd": "Add",
+  "savingsEditGoal": "Edit goal",
+  "savingsEditWish": "Edit wish",
+  "savingsEdit": "Edit",
+  "savingsAdded": "{name} added.",
+  "@savingsAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsUpdated": "{name} updated.",
+  "@savingsUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalDeleted": "{name} deleted.",
+  "@savingsGoalDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalOffBlocked": "Money is set aside for this item; take it back first.",
+  "savingsSetAsideTitle": "Set money aside",
+  "savingsTakeBackTitle": "Take back",
+  "savingsFor": "For {name}",
+  "@savingsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsWhichAccount": "Which account",
+  "savingsFromAccount": "From which account",
+  "savingsFree": "{amount} free",
+  "@savingsFree": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsShort": "{amount} short",
+  "@savingsShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsMoveTo": "Move it to another account",
+  "savingsMoveToSub": "A real transfer is made first, and the money is set aside there.",
+  "savingsMoveTarget": "Move to",
+  "savingsTakeBackMax": "At most {amount} can come back from this account",
+  "@savingsTakeBackMax": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsTakeBackNote": "The money stays in the account; it only leaves this goal and is free again. No movement is written.",
+  "savingsHeldHere": "{amount} in this goal",
+  "@savingsHeldHere": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsHistory": "Set-asides",
+  "savingsNoHistory": "Nothing set aside yet.",
+  "savingsTakenBack": "Taken back",
+  "savingsByTransfer": "Set aside by a transfer",
+  "savingsRemoveRecord": "Remove this record",
+  "savingsSetAsideDone": "{amount} set aside.",
+  "@savingsSetAsideDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsSetAsideMoved": "{amount} set aside, transfer made.",
+  "@savingsSetAsideMoved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsTakeBackDone": "{amount} taken back.",
+  "@savingsTakeBackDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsRecordRemoved": "Record removed.",
+  "savingsRecordRemovedTransfer": "Record removed. The transfer stays in Movements.",
+  "savingsRecordBlocked": "This record cannot go: remove the later take-back first.",
+  "savingsDrop": "Drop it",
+  "savingsDroppedToast": "{name} moved to dropped.",
+  "@savingsDroppedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsUsed": "I used it",
+  "savingsUsedToast": "{name} used. Its money is free again.",
+  "@savingsUsedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDelete": "Delete goal",
+  "savingsGoalLabel": "Goal"
 }

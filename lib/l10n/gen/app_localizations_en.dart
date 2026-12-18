@@ -2899,4 +2899,177 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savingsLoadFailed => 'Savings could not be loaded.';
+
+  @override
+  String get savingsName => 'Name';
+
+  @override
+  String get savingsNameError => 'Enter a name.';
+
+  @override
+  String get savingsPrice => 'Price';
+
+  @override
+  String get savingsTarget => 'Target amount';
+
+  @override
+  String get savingsAmount => 'Amount';
+
+  @override
+  String get savingsLink => 'Link (optional)';
+
+  @override
+  String get savingsNote => 'Note (optional)';
+
+  @override
+  String get savingsMakeGoal => 'Make it a goal';
+
+  @override
+  String get savingsMakeGoalSub =>
+      'Set money aside for it and see the progress.';
+
+  @override
+  String get savingsAdd => 'Add';
+
+  @override
+  String get savingsEditGoal => 'Edit goal';
+
+  @override
+  String get savingsEditWish => 'Edit wish';
+
+  @override
+  String get savingsEdit => 'Edit';
+
+  @override
+  String savingsAdded(String name) {
+    return '$name added.';
+  }
+
+  @override
+  String savingsUpdated(String name) {
+    return '$name updated.';
+  }
+
+  @override
+  String savingsGoalDeleted(String name) {
+    return '$name deleted.';
+  }
+
+  @override
+  String get savingsGoalOffBlocked =>
+      'Money is set aside for this item; take it back first.';
+
+  @override
+  String get savingsSetAsideTitle => 'Set money aside';
+
+  @override
+  String get savingsTakeBackTitle => 'Take back';
+
+  @override
+  String savingsFor(String name) {
+    return 'For $name';
+  }
+
+  @override
+  String get savingsWhichAccount => 'Which account';
+
+  @override
+  String get savingsFromAccount => 'From which account';
+
+  @override
+  String savingsFree(String amount) {
+    return '$amount free';
+  }
+
+  @override
+  String savingsShort(String amount) {
+    return '$amount short';
+  }
+
+  @override
+  String get savingsMoveTo => 'Move it to another account';
+
+  @override
+  String get savingsMoveToSub =>
+      'A real transfer is made first, and the money is set aside there.';
+
+  @override
+  String get savingsMoveTarget => 'Move to';
+
+  @override
+  String savingsTakeBackMax(String amount) {
+    return 'At most $amount can come back from this account';
+  }
+
+  @override
+  String get savingsTakeBackNote =>
+      'The money stays in the account; it only leaves this goal and is free again. No movement is written.';
+
+  @override
+  String savingsHeldHere(String amount) {
+    return '$amount in this goal';
+  }
+
+  @override
+  String get savingsHistory => 'Set-asides';
+
+  @override
+  String get savingsNoHistory => 'Nothing set aside yet.';
+
+  @override
+  String get savingsTakenBack => 'Taken back';
+
+  @override
+  String get savingsByTransfer => 'Set aside by a transfer';
+
+  @override
+  String get savingsRemoveRecord => 'Remove this record';
+
+  @override
+  String savingsSetAsideDone(String amount) {
+    return '$amount set aside.';
+  }
+
+  @override
+  String savingsSetAsideMoved(String amount) {
+    return '$amount set aside, transfer made.';
+  }
+
+  @override
+  String savingsTakeBackDone(String amount) {
+    return '$amount taken back.';
+  }
+
+  @override
+  String get savingsRecordRemoved => 'Record removed.';
+
+  @override
+  String get savingsRecordRemovedTransfer =>
+      'Record removed. The transfer stays in Movements.';
+
+  @override
+  String get savingsRecordBlocked =>
+      'This record cannot go: remove the later take-back first.';
+
+  @override
+  String get savingsDrop => 'Drop it';
+
+  @override
+  String savingsDroppedToast(String name) {
+    return '$name moved to dropped.';
+  }
+
+  @override
+  String get savingsUsed => 'I used it';
+
+  @override
+  String savingsUsedToast(String name) {
+    return '$name used. Its money is free again.';
+  }
+
+  @override
+  String get savingsDelete => 'Delete goal';
+
+  @override
+  String get savingsGoalLabel => 'Goal';
 }

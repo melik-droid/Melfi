@@ -1,5 +1,8 @@
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
+import 'package:melfi/data/repos/savings_repo.dart';
+import 'package:melfi/domain/savings.dart';
 import 'package:melfi/features/savings/savings_model.dart';
 
 final _at = DateTime(2026, 11, 1);
@@ -102,3 +105,122 @@ final emptySavings = buildSavings(
   setAsides: const [],
   liveAccountIds: const {},
 );
+
+/// Records what the sheets ask of the repository.
+class FakeSavings implements SavingsRepo {
+  final calls = <String>[];
+
+  /// Thrown by the next removeRecord, when set.
+  Object? removeError;
+  var _n = 0;
+
+  String _id(String prefix) => '$prefix${++_n}';
+
+  @override
+  AppDatabase get db => throw UnimplementedError();
+
+  @override
+  Stream<List<SavingsGoal>> watchGoals() => const Stream.empty();
+  @override
+  Stream<List<WishItem>> watchItems() => const Stream.empty();
+  @override
+  Stream<List<SetAside>> watchSetAsides() => const Stream.empty();
+
+  @override
+  Future<String> addGoal({
+    required String name,
+    required int targetKurus,
+  }) async {
+    calls.add('addGoal $name|$targetKurus');
+    return _id('g');
+  }
+
+  @override
+  Future<void> updateGoal(
+    String id, {
+    required String name,
+    required int targetKurus,
+  }) async => calls.add('updateGoal $id|$name|$targetKurus');
+
+  @override
+  Future<void> deleteGoal(String id) async => calls.add('deleteGoal $id');
+  @override
+  Future<void> restoreGoal(String id) async => calls.add('restoreGoal $id');
+
+  @override
+  Future<String> addItem(WishDraft d) async {
+    calls.add(
+      'addItem ${d.name}|${d.priceKurus}|${d.need}|${d.link}|${d.note}|${d.isGoal}',
+    );
+    return _id('w');
+  }
+
+  @override
+  Future<void> updateItem(String id, WishDraft d) async => calls.add(
+    'updateItem $id|${d.name}|${d.priceKurus}|${d.need}|${d.isGoal}',
+  );
+
+  @override
+  Future<void> deleteItem(String id) async => calls.add('deleteItem $id');
+  @override
+  Future<void> restoreItem(String id) async => calls.add('restoreItem $id');
+
+  String _target(TargetRef t) => '${t is GoalRef ? 'goal' : 'item'}:${t.id}';
+
+  @override
+  Future<String> setAside(
+    TargetRef t, {
+    required String accountId,
+    required int amountKurus,
+    required DateTime date,
+    String? moveToAccountId,
+  }) async {
+    calls.add(
+      'setAside ${_target(t)}|$accountId|$amountKurus|$moveToAccountId',
+    );
+    return _id('s');
+  }
+
+  @override
+  Future<String> takeBack(
+    TargetRef t, {
+    required String accountId,
+    required int amountKurus,
+    required DateTime date,
+  }) async {
+    calls.add('takeBack ${_target(t)}|$accountId|$amountKurus');
+    return _id('s');
+  }
+
+  @override
+  Future<void> removeRecord(String id) async {
+    calls.add('removeRecord $id');
+    final e = removeError;
+    if (e != null) throw e;
+  }
+
+  @override
+  Future<void> restoreRecord(String id) async => calls.add('restoreRecord $id');
+
+  @override
+  Future<EntryRef> buy(String itemId, EntryDraft draft) async {
+    calls.add(
+      'buy $itemId|${draft.amountKurus}|${draft.note}|${draft.categoryId}|'
+      '${draft.payment.kind.name}:${draft.payment.id}|${draft.installments}',
+    );
+    return const MoveRef('bought');
+  }
+
+  @override
+  Future<void> undoBuy(String itemId, EntryRef added) async =>
+      calls.add('undoBuy $itemId');
+
+  @override
+  Future<void> drop(String itemId) async => calls.add('drop $itemId');
+  @override
+  Future<void> undoDrop(String itemId) async => calls.add('undoDrop $itemId');
+  @override
+  Future<void> useGoal(String goalId) async => calls.add('useGoal $goalId');
+  @override
+  Future<void> undoUse(String goalId) async => calls.add('undoUse $goalId');
+}

@@ -2163,5 +2163,143 @@
       }
     }
   },
-  "savingsLoadFailed": "Birikim yüklenemedi."
+  "savingsLoadFailed": "Birikim yüklenemedi.",
+  "savingsName": "Ad",
+  "savingsNameError": "Bir ad yaz.",
+  "savingsPrice": "Fiyat",
+  "savingsTarget": "Hedef tutar",
+  "savingsAmount": "Tutar",
+  "savingsLink": "Link (isteğe bağlı)",
+  "savingsNote": "Not (isteğe bağlı)",
+  "savingsMakeGoal": "Hedef yap",
+  "savingsMakeGoalSub": "Bu ürün için para ayırırsın, ilerlemesi görünür.",
+  "savingsAdd": "Ekle",
+  "savingsEditGoal": "Hedefi düzenle",
+  "savingsEditWish": "İsteği düzenle",
+  "savingsEdit": "Düzenle",
+  "savingsAdded": "{name} eklendi.",
+  "@savingsAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsUpdated": "{name} güncellendi.",
+  "@savingsUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalDeleted": "{name} silindi.",
+  "@savingsGoalDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsGoalOffBlocked": "Bu üründe ayrılmış para var; önce geri al.",
+  "savingsSetAsideTitle": "Para ayır",
+  "savingsTakeBackTitle": "Hedeften geri al",
+  "savingsFor": "{name} için",
+  "@savingsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsWhichAccount": "Hangi hesapta",
+  "savingsFromAccount": "Hangi hesaptan",
+  "savingsFree": "{amount} serbest",
+  "@savingsFree": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsShort": "{amount} eksik",
+  "@savingsShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsMoveTo": "Başka hesaba aktar",
+  "savingsMoveToSub": "Önce gerçek bir aktarım yapılır, para o hesapta ayrılır.",
+  "savingsMoveTarget": "Aktarılacak hesap",
+  "savingsTakeBackMax": "Bu hesapta en çok {amount} geri alınabilir",
+  "@savingsTakeBackMax": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsTakeBackNote": "Para hesapta kalır, sadece bu hedeften çıkar ve yeniden serbest olur. Hiçbir hareket yazılmaz.",
+  "savingsHeldHere": "{amount} bu hedefte",
+  "@savingsHeldHere": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsHistory": "Ayırmalar",
+  "savingsNoHistory": "Henüz para ayrılmadı.",
+  "savingsTakenBack": "Hedeften geri alındı",
+  "savingsByTransfer": "Aktarımla ayrıldı",
+  "savingsRemoveRecord": "Bu kaydı kaldır",
+  "savingsSetAsideDone": "{amount} ayrıldı.",
+  "@savingsSetAsideDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsSetAsideMoved": "{amount} ayrıldı, aktarım yapıldı.",
+  "@savingsSetAsideMoved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsTakeBackDone": "{amount} hedeften geri alındı.",
+  "@savingsTakeBackDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsRecordRemoved": "Ayırma kaldırıldı.",
+  "savingsRecordRemovedTransfer": "Ayırma kaldırıldı. Aktarım Hareketler’de duruyor.",
+  "savingsRecordBlocked": "Bu kayıt kaldırılamaz: önce sonraki geri almayı kaldır.",
+  "savingsDrop": "Vazgeç",
+  "savingsDroppedToast": "{name} vazgeçtiklerine taşındı.",
+  "@savingsDroppedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsUsed": "Kullandım",
+  "savingsUsedToast": "{name} kullanıldı. Ayrılan para serbest kaldı.",
+  "@savingsUsedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsDelete": "Hedefi sil",
+  "savingsGoalLabel": "Hedef"
 }

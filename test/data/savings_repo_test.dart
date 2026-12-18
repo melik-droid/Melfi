@@ -323,4 +323,19 @@ void main() {
     row = await db.select(db.savingsGoals).getSingle();
     expect(row.deletedAt, now);
   });
+
+  test('deleteItem soft deletes and restoreItem brings it back', () async {
+    final item = await washer();
+    await repo.deleteItem(item);
+    expect((await db.select(db.wishItems).getSingle()).deletedAt, now);
+    await repo.restoreItem(item);
+    expect((await db.select(db.wishItems).getSingle()).deletedAt, isNull);
+  });
+
+  test('restoreGoal undoes deleteGoal', () async {
+    final goal = await repo.addGoal(name: 'Tatil', targetKurus: 3000000);
+    await repo.deleteGoal(goal);
+    await repo.restoreGoal(goal);
+    expect((await db.select(db.savingsGoals).getSingle()).deletedAt, isNull);
+  });
 }

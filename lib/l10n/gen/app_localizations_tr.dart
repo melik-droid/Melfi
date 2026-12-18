@@ -2801,4 +2801,177 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get savingsLoadFailed => 'Birikim yüklenemedi.';
+
+  @override
+  String get savingsName => 'Ad';
+
+  @override
+  String get savingsNameError => 'Bir ad yaz.';
+
+  @override
+  String get savingsPrice => 'Fiyat';
+
+  @override
+  String get savingsTarget => 'Hedef tutar';
+
+  @override
+  String get savingsAmount => 'Tutar';
+
+  @override
+  String get savingsLink => 'Link (isteğe bağlı)';
+
+  @override
+  String get savingsNote => 'Not (isteğe bağlı)';
+
+  @override
+  String get savingsMakeGoal => 'Hedef yap';
+
+  @override
+  String get savingsMakeGoalSub =>
+      'Bu ürün için para ayırırsın, ilerlemesi görünür.';
+
+  @override
+  String get savingsAdd => 'Ekle';
+
+  @override
+  String get savingsEditGoal => 'Hedefi düzenle';
+
+  @override
+  String get savingsEditWish => 'İsteği düzenle';
+
+  @override
+  String get savingsEdit => 'Düzenle';
+
+  @override
+  String savingsAdded(String name) {
+    return '$name eklendi.';
+  }
+
+  @override
+  String savingsUpdated(String name) {
+    return '$name güncellendi.';
+  }
+
+  @override
+  String savingsGoalDeleted(String name) {
+    return '$name silindi.';
+  }
+
+  @override
+  String get savingsGoalOffBlocked =>
+      'Bu üründe ayrılmış para var; önce geri al.';
+
+  @override
+  String get savingsSetAsideTitle => 'Para ayır';
+
+  @override
+  String get savingsTakeBackTitle => 'Hedeften geri al';
+
+  @override
+  String savingsFor(String name) {
+    return '$name için';
+  }
+
+  @override
+  String get savingsWhichAccount => 'Hangi hesapta';
+
+  @override
+  String get savingsFromAccount => 'Hangi hesaptan';
+
+  @override
+  String savingsFree(String amount) {
+    return '$amount serbest';
+  }
+
+  @override
+  String savingsShort(String amount) {
+    return '$amount eksik';
+  }
+
+  @override
+  String get savingsMoveTo => 'Başka hesaba aktar';
+
+  @override
+  String get savingsMoveToSub =>
+      'Önce gerçek bir aktarım yapılır, para o hesapta ayrılır.';
+
+  @override
+  String get savingsMoveTarget => 'Aktarılacak hesap';
+
+  @override
+  String savingsTakeBackMax(String amount) {
+    return 'Bu hesapta en çok $amount geri alınabilir';
+  }
+
+  @override
+  String get savingsTakeBackNote =>
+      'Para hesapta kalır, sadece bu hedeften çıkar ve yeniden serbest olur. Hiçbir hareket yazılmaz.';
+
+  @override
+  String savingsHeldHere(String amount) {
+    return '$amount bu hedefte';
+  }
+
+  @override
+  String get savingsHistory => 'Ayırmalar';
+
+  @override
+  String get savingsNoHistory => 'Henüz para ayrılmadı.';
+
+  @override
+  String get savingsTakenBack => 'Hedeften geri alındı';
+
+  @override
+  String get savingsByTransfer => 'Aktarımla ayrıldı';
+
+  @override
+  String get savingsRemoveRecord => 'Bu kaydı kaldır';
+
+  @override
+  String savingsSetAsideDone(String amount) {
+    return '$amount ayrıldı.';
+  }
+
+  @override
+  String savingsSetAsideMoved(String amount) {
+    return '$amount ayrıldı, aktarım yapıldı.';
+  }
+
+  @override
+  String savingsTakeBackDone(String amount) {
+    return '$amount hedeften geri alındı.';
+  }
+
+  @override
+  String get savingsRecordRemoved => 'Ayırma kaldırıldı.';
+
+  @override
+  String get savingsRecordRemovedTransfer =>
+      'Ayırma kaldırıldı. Aktarım Hareketler’de duruyor.';
+
+  @override
+  String get savingsRecordBlocked =>
+      'Bu kayıt kaldırılamaz: önce sonraki geri almayı kaldır.';
+
+  @override
+  String get savingsDrop => 'Vazgeç';
+
+  @override
+  String savingsDroppedToast(String name) {
+    return '$name vazgeçtiklerine taşındı.';
+  }
+
+  @override
+  String get savingsUsed => 'Kullandım';
+
+  @override
+  String savingsUsedToast(String name) {
+    return '$name kullanıldı. Ayrılan para serbest kaldı.';
+  }
+
+  @override
+  String get savingsDelete => 'Hedefi sil';
+
+  @override
+  String get savingsGoalLabel => 'Hedef';
 }

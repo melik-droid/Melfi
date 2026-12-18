@@ -4656,6 +4656,288 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Birikim yüklenemedi.'**
   String get savingsLoadFailed;
+
+  /// No description provided for @savingsName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ad'**
+  String get savingsName;
+
+  /// No description provided for @savingsNameError.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir ad yaz.'**
+  String get savingsNameError;
+
+  /// No description provided for @savingsPrice.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fiyat'**
+  String get savingsPrice;
+
+  /// No description provided for @savingsTarget.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef tutar'**
+  String get savingsTarget;
+
+  /// No description provided for @savingsAmount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tutar'**
+  String get savingsAmount;
+
+  /// No description provided for @savingsLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'Link (isteğe bağlı)'**
+  String get savingsLink;
+
+  /// No description provided for @savingsNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Not (isteğe bağlı)'**
+  String get savingsNote;
+
+  /// No description provided for @savingsMakeGoal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef yap'**
+  String get savingsMakeGoal;
+
+  /// No description provided for @savingsMakeGoalSub.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ürün için para ayırırsın, ilerlemesi görünür.'**
+  String get savingsMakeGoalSub;
+
+  /// No description provided for @savingsAdd.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekle'**
+  String get savingsAdd;
+
+  /// No description provided for @savingsEditGoal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedefi düzenle'**
+  String get savingsEditGoal;
+
+  /// No description provided for @savingsEditWish.
+  ///
+  /// In tr, this message translates to:
+  /// **'İsteği düzenle'**
+  String get savingsEditWish;
+
+  /// No description provided for @savingsEdit.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzenle'**
+  String get savingsEdit;
+
+  /// No description provided for @savingsAdded.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} eklendi.'**
+  String savingsAdded(String name);
+
+  /// No description provided for @savingsUpdated.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} güncellendi.'**
+  String savingsUpdated(String name);
+
+  /// No description provided for @savingsGoalDeleted.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} silindi.'**
+  String savingsGoalDeleted(String name);
+
+  /// No description provided for @savingsGoalOffBlocked.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu üründe ayrılmış para var; önce geri al.'**
+  String get savingsGoalOffBlocked;
+
+  /// No description provided for @savingsSetAsideTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Para ayır'**
+  String get savingsSetAsideTitle;
+
+  /// No description provided for @savingsTakeBackTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedeften geri al'**
+  String get savingsTakeBackTitle;
+
+  /// No description provided for @savingsFor.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} için'**
+  String savingsFor(String name);
+
+  /// No description provided for @savingsWhichAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangi hesapta'**
+  String get savingsWhichAccount;
+
+  /// No description provided for @savingsFromAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangi hesaptan'**
+  String get savingsFromAccount;
+
+  /// No description provided for @savingsFree.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} serbest'**
+  String savingsFree(String amount);
+
+  /// No description provided for @savingsShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} eksik'**
+  String savingsShort(String amount);
+
+  /// No description provided for @savingsMoveTo.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başka hesaba aktar'**
+  String get savingsMoveTo;
+
+  /// No description provided for @savingsMoveToSub.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önce gerçek bir aktarım yapılır, para o hesapta ayrılır.'**
+  String get savingsMoveToSub;
+
+  /// No description provided for @savingsMoveTarget.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktarılacak hesap'**
+  String get savingsMoveTarget;
+
+  /// No description provided for @savingsTakeBackMax.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hesapta en çok {amount} geri alınabilir'**
+  String savingsTakeBackMax(String amount);
+
+  /// No description provided for @savingsTakeBackNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Para hesapta kalır, sadece bu hedeften çıkar ve yeniden serbest olur. Hiçbir hareket yazılmaz.'**
+  String get savingsTakeBackNote;
+
+  /// No description provided for @savingsHeldHere.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} bu hedefte'**
+  String savingsHeldHere(String amount);
+
+  /// No description provided for @savingsHistory.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayırmalar'**
+  String get savingsHistory;
+
+  /// No description provided for @savingsNoHistory.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz para ayrılmadı.'**
+  String get savingsNoHistory;
+
+  /// No description provided for @savingsTakenBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedeften geri alındı'**
+  String get savingsTakenBack;
+
+  /// No description provided for @savingsByTransfer.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktarımla ayrıldı'**
+  String get savingsByTransfer;
+
+  /// No description provided for @savingsRemoveRecord.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kaydı kaldır'**
+  String get savingsRemoveRecord;
+
+  /// No description provided for @savingsSetAsideDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} ayrıldı.'**
+  String savingsSetAsideDone(String amount);
+
+  /// No description provided for @savingsSetAsideMoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} ayrıldı, aktarım yapıldı.'**
+  String savingsSetAsideMoved(String amount);
+
+  /// No description provided for @savingsTakeBackDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{amount} hedeften geri alındı.'**
+  String savingsTakeBackDone(String amount);
+
+  /// No description provided for @savingsRecordRemoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayırma kaldırıldı.'**
+  String get savingsRecordRemoved;
+
+  /// No description provided for @savingsRecordRemovedTransfer.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayırma kaldırıldı. Aktarım Hareketler’de duruyor.'**
+  String get savingsRecordRemovedTransfer;
+
+  /// No description provided for @savingsRecordBlocked.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kayıt kaldırılamaz: önce sonraki geri almayı kaldır.'**
+  String get savingsRecordBlocked;
+
+  /// No description provided for @savingsDrop.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get savingsDrop;
+
+  /// No description provided for @savingsDroppedToast.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} vazgeçtiklerine taşındı.'**
+  String savingsDroppedToast(String name);
+
+  /// No description provided for @savingsUsed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kullandım'**
+  String get savingsUsed;
+
+  /// No description provided for @savingsUsedToast.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} kullanıldı. Ayrılan para serbest kaldı.'**
+  String savingsUsedToast(String name);
+
+  /// No description provided for @savingsDelete.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedefi sil'**
+  String get savingsDelete;
+
+  /// No description provided for @savingsGoalLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef'**
+  String get savingsGoalLabel;
 }
 
 class _AppLocalizationsDelegate
