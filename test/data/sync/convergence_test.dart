@@ -7,6 +7,7 @@ import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/data/sync/account_set.dart';
 import 'package:melfi/data/sync/record_codec.dart';
 import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
@@ -203,6 +204,10 @@ class _Days {
           (_devices.first, _tab),
           if (_oneIn(2)) (_devices.last, _devices.last.engine),
         ]);
+      case 9:
+        await _late(device);
+      case 10 when _oneIn(2):
+        await _unheard(device);
       default:
         await _open(device);
         // The clock of an action is ahead of the calls before it.
@@ -213,9 +218,108 @@ class _Days {
 
   Future<void> _sync(List<(Device, SyncEngine)> engines) async {
     _note(null, 'sync ${[for (final (d, _) in engines) _name(d)].join(' ')}');
+    final before = await _account();
+    _meanwhile = 0;
     await Future.wait([
       for (final (device, engine) in engines) _call(device, engine.run),
     ]);
+    // What changes during a run was not there to be compared.
+    if (engines.length == 1 && _meanwhile == 0) {
+      final device = engines.single.$1;
+      _diary.sent(before, await _account(), by: device);
+    }
+    // As the app does when a run brought something in.
+    for (final device in {for (final (device, _) in engines) device}) {
+      await _generate(device);
+    }
+  }
+
+  Future<void> _generate(Device on) =>
+      _noted(on, 'generates', () => on.rules.generate(on.now));
+
+  /// Every record of the account.
+  Future<_Records> _account() async {
+    final (before, after) = (_server.before, _server.after);
+    _server.before = _server.after = null;
+    final set = await collectAccount(
+      _server.as(syncUser),
+      schema: _devices.first.db.schemaVersion,
+    );
+    _server
+      ..before = before
+      ..after = after;
+    return {for (final r in set.records) (r.kind, r.id): r.data};
+  }
+
+  /// A push that is long on its way: the user goes on and the device sends
+  /// more before it gets there. To the server a late change is one made later
+  /// than it was, so it carries nothing old and nobody else is at it meanwhile:
+  /// it could win over what another device changed in between.
+  Future<void> _late(Device device) async {
+    _interrupt(false);
+    device.offline = false;
+    await _sync([(device, device.engine)]);
+    await _open(device);
+    _pass(_shortest);
+    await _act(device);
+    _server.stalls = (_) => true;
+    _note(device, 'sends, and hears nothing');
+    await _call(device, device.engine.run);
+    _server.stalls = null;
+    for (var i = 0; i < 3; i++) {
+      _pass(_shortest);
+      await _act(device);
+    }
+    await _sync([(device, device.engine)]);
+    _pass(_shortest);
+    _note(device, 'is heard after all');
+    _server.arrive();
+    _interrupt(true);
+  }
+
+  /// A rule is raised, or rests for some days, while another device that does
+  /// not know goes on writing for it.
+  Future<void> _unheard(Device device) async {
+    final other = _any([..._devices.where((d) => d != device)]);
+    _interrupt(false);
+    for (final knows in [device, other]) {
+      knows.offline = false;
+      await _sync([(knows, knows.engine)]);
+    }
+    other.offline = true;
+    _undo.clear();
+    // As the app does before anybody can change a rule.
+    await _open(device);
+    _pass(_shortest);
+    final rules = await device.rules.watchRules().first;
+    if (rules.where((r) => r.pausedAt == null).toList()
+        case [_, ...] && final running) {
+      final rule = _any(running);
+      final rests = _oneIn(2);
+      final id = rule.id;
+      if (rests) {
+        await _noted(device, 'pauses $id', () => device.rules.pause(id));
+      } else {
+        await _noted(
+          device,
+          'raises $id',
+          () => device.rules.update(id, _raised(rule)),
+        );
+        await _sync([(device, device.engine)]);
+      }
+      for (var i = 2 + _below(3); i > 0; i--) {
+        _pass(Duration(days: 2 + _below(9)));
+        await _open(other);
+      }
+      if (rests) {
+        await _noted(device, 'resumes $id', () => device.rules.resume(id));
+        await _sync([(device, device.engine)]);
+      }
+      _pass(_shortest);
+    }
+    other.offline = false;
+    await _sync([(other, other.engine)]);
+    _interrupt(true);
   }
 
   Future<void> _call(Device device, Future<bool> Function() call) async {
@@ -261,11 +365,7 @@ class _Days {
     await settle(_devices);
     // What a pull freed is written now, and by all.
     for (final device in _devices) {
-      await _noted(
-        device,
-        'generates',
-        () => device.rules.generate(device.now),
-      );
+      await _generate(device);
     }
     await settle(_devices);
     _diary.check(
@@ -401,7 +501,7 @@ class _Days {
       }, kind: kind);
     }
 
-    switch (_below(27)) {
+    switch (_below(29)) {
       case 0 || 1 || 2:
         await act('spends', () async {
           final ref = await on.moves.add(entry());
@@ -555,8 +655,31 @@ class _Days {
           await on.db.setSetting(dueWarnDaysKey, '$_nextAmount');
           return null;
         });
+      case 27 || 28 when rules.isNotEmpty:
+        final old = _any(rules);
+        await act('raises ${old.id}', () async {
+          final wrote = await on.rules.update(old.id, _raised(old));
+          return () => on.rules.restore(old, remove: wrote);
+        });
     }
   }
+
+  /// [rule] with another amount and nothing else.
+  RuleDraft _raised(RecurringRule rule) => RuleDraft(
+    kind: rule.kind,
+    name: rule.name,
+    amountKurus: _nextAmount,
+    isVariable: rule.isVariable,
+    schedule: Schedule.of(rule),
+    endKind: rule.endKind,
+    endDate: rule.endDate,
+    remaining: rule.endKind == 'count' ? 1 + _below(4) : null,
+    autoPost: rule.autoPost,
+    payment: rule.cardId == null
+        ? PaymentRef(PaymentKind.account, rule.accountId!)
+        : PaymentRef(PaymentKind.card, rule.cardId!),
+    categoryId: rule.categoryId,
+  );
 }
 
 /// What the users did, apart from anything sync notes, and so what they expect
@@ -572,6 +695,9 @@ class _Diary {
 
   /// What rules wrote on any device.
   final _generated = <(String, String), _Data>{};
+
+  /// What a device sent though its rule does not say so.
+  final _wrong = <String>[];
 
   void start(_Records records) {
     for (final MapEntry(:key, :value) in records.entries) {
@@ -614,6 +740,29 @@ class _Diary {
     }
   }
 
+  /// Compares what rules wrote on [by] and it has now sent with the rule as the
+  /// account has it. Rule 4: what a device wrote for a rule that another one
+  /// has changed since follows that change, unless it was sent before. With a
+  /// rule as its own user left it, a device keeps what it wrote.
+  void sent(_Records before, _Records after, {required Object by}) {
+    for (final MapEntry(:key, value: record) in after.entries) {
+      if (before.containsKey(key) || record['generated'] != 1) continue;
+      final ruleKey = (_rules, '${record['rule_id']}');
+      final rule = after[ruleKey]!;
+      if (_changes[ruleKey]!.any(
+        (c) => c.by == by && _equal(c.after, rule, category: false),
+      )) {
+        continue;
+      }
+      final through = rule['generated_through'] as String?;
+      final date = record['rule_date']! as String;
+      if (record['amount_kurus'] != rule['amount_kurus'] ||
+          through != null && date.compareTo(through) <= 0) {
+        _wrong.add('After ${_steps.last} sent $key\n$record\nfor $rule');
+      }
+    }
+  }
+
   void check(
     _Records found,
     List<OverwrittenVersion> overwritten,
@@ -636,6 +785,7 @@ class _Diary {
       ..._twice(found),
       ..._missing(found, db),
       ..._mixedPurchases(found),
+      ..._wrong,
     ];
     expect(problems.join('\n\n'), isEmpty, reason: when);
   }
