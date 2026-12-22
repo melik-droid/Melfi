@@ -196,8 +196,13 @@ void main() {
       expect(falls(rule()), isTrue);
     });
 
-    test('not once the rule is deleted', () {
-      expect(falls(rule().copyWith(deletedAt: Value(d(2027, 5, 1)))), isFalse);
+    test('not from the day the rule was deleted', () {
+      RecurringRule deleted(DateTime at) =>
+          rule().copyWith(deletedAt: Value(at));
+      expect(falls(deleted(d(2027, 4, 1))), isFalse);
+      // The day counts, whatever the hour.
+      expect(falls(deleted(DateTime(2027, 4, 15, 23, 59))), isFalse);
+      expect(falls(deleted(d(2027, 4, 16))), isTrue);
     });
 
     test('not from the day the rule was paused', () {

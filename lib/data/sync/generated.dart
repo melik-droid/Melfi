@@ -4,33 +4,45 @@ import '../../domain/recurrence.dart';
 import '../db/database.dart';
 import 'sync_store.dart';
 
-/// Removes the generated records that were never sent and that their rule, as
-/// it now is, would not write. Returns how many went.
+/// Removes the generated records of [rules] that were never sent and that
+/// their rule, as it now is, would not write. Returns how many went.
 ///
-/// A device that was offline writes for a rule that another one has since
-/// deleted, paused or moved. No other device has these rows, so they go for
-/// good, and nothing of it is noted.
-Future<int> withdrawGenerated(AppDatabase db, SyncStore store) =>
-    store.applying(() async {
-      final unsent = await _unsent(db);
-      final gone = <String>[];
-      for (final MapEntry(key: ruleId, value: records) in unsent.entries) {
-        gone.addAll(await _withdrawn(db, ruleId, records));
-      }
-      if (gone.isNotEmpty) {
-        await (db.delete(db.movements)..where((m) => m.id.isIn(gone))).go();
-        await (db.delete(db.syncEntries)..where(
-              (e) =>
-                  e.kind.equals(db.movements.actualTableName) &
-                  e.recordId.isIn(gone),
-            ))
-            .go();
-      }
-      return gone.length;
-    });
+/// [rules] are those a pull has just replaced with another device's version: a
+/// device that was offline writes for a rule that another one has since
+/// deleted, paused or moved. A device's own edits never withdraw its records:
+/// what it wrote before the user deleted or moved the rule stays, as it does
+/// without sync. No other device has the rows that go, so they go for good,
+/// and nothing of it is noted.
+Future<int> withdrawGenerated(
+  AppDatabase db,
+  SyncStore store, {
+  required Set<String> rules,
+}) async {
+  if (rules.isEmpty) return 0;
+  return store.applying(() async {
+    final unsent = await _unsent(db, rules);
+    final gone = <String>[];
+    for (final MapEntry(key: ruleId, value: records) in unsent.entries) {
+      gone.addAll(await _withdrawn(db, ruleId, records));
+    }
+    if (gone.isNotEmpty) {
+      await (db.delete(db.movements)..where((m) => m.id.isIn(gone))).go();
+      await (db.delete(db.syncEntries)..where(
+            (e) =>
+                e.kind.equals(db.movements.actualTableName) &
+                e.recordId.isIn(gone),
+          ))
+          .go();
+    }
+    return gone.length;
+  });
+}
 
-/// The records rules wrote that were never sent, by rule, earliest date first.
-Future<Map<String, List<Movement>>> _unsent(AppDatabase db) async {
+/// The records [rules] wrote that were never sent, by rule, earliest date first.
+Future<Map<String, List<Movement>>> _unsent(
+  AppDatabase db,
+  Set<String> rules,
+) async {
   final query =
       db.select(db.movements).join([
           innerJoin(
@@ -42,7 +54,7 @@ Future<Map<String, List<Movement>>> _unsent(AppDatabase db) async {
         ])
         ..where(
           db.movements.generated.equals(true) &
-              db.movements.ruleId.isNotNull() &
+              db.movements.ruleId.isIn(rules) &
               db.syncEntries.waiting.equals(true) &
               db.syncEntries.serverNo.isNull(),
         )
@@ -75,7 +87,7 @@ Future<List<String>> _withdrawn(
           .toList();
   final gone = <String>[];
   for (final record in unsent) {
-    // A deleted one is left over from deleting the rule here.
+    // A deleted one was waiting when the rule was deleted here.
     final stays =
         record.deletedAt == null &&
         fallsOn(

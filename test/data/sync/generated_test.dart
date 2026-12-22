@@ -84,18 +84,20 @@ void main() {
           .getSingleOrNull() !=
       null;
 
-  Future<int> withdraw() => withdrawGenerated(db, store);
+  /// As after a pull that replaced these rules.
+  Future<int> withdraw(Set<String> pulledRules) =>
+      withdrawGenerated(db, store, rules: pulledRules);
 
   /// The rent of 1 December is gone, row and entry.
   Future<void> expectWithdrawn(String id) async {
-    expect(await withdraw(), 1);
+    expect(await withdraw({id}), 1);
     expect(await dates(id), isEmpty);
     expect(await noted(id, dec1), isFalse);
   }
 
   test('a record its rule still writes stays', () async {
     final id = await rent();
-    expect(await withdraw(), 0);
+    expect(await withdraw({id}), 0);
     expect(await dates(id), [dec1]);
     expect(await noted(id, dec1), isTrue);
   });
@@ -121,7 +123,7 @@ void main() {
       id,
       RecurringRulesCompanion(pausedAt: Value(DateTime(2026, 12, 2))),
     );
-    expect(await withdraw(), 0);
+    expect(await withdraw({id}), 0);
     expect(await dates(id), [dec1]);
   });
 
@@ -162,7 +164,7 @@ void main() {
         endCount: Value(1),
       ),
     );
-    expect(await withdraw(), 1);
+    expect(await withdraw({id}), 1);
     expect(await dates(id), [dec1]);
   });
 
@@ -175,7 +177,7 @@ void main() {
         endCount: Value(1),
       ),
     );
-    expect(await withdraw(), 1);
+    expect(await withdraw({id}), 1);
     expect(await dates(id), [dec1]);
   });
 
@@ -194,7 +196,7 @@ void main() {
     await pulled(id, const RecurringRulesCompanion(dayOfMonth: Value(1)));
     expect(await dates(id), [dec1, DateTime(2026, 12, 5)]);
 
-    expect(await withdraw(), 1);
+    expect(await withdraw({id}), 1);
     expect(await dates(id), [DateTime(2026, 12, 5)]);
     expect(await noted(id, dec1), isFalse);
   });
@@ -219,15 +221,53 @@ void main() {
         expect(await dates(id), [dec1, DateTime(2026, 12, 5)]);
         await pulled(id, RecurringRulesCompanion(dayOfMonth: Value(kept)));
 
-        expect(await withdraw(), 1);
+        expect(await withdraw({id}), 1);
         expect(await dates(id), [DateTime(2026, 12, kept)]);
       },
     );
   }
 
-  test('a waiting record of a rule deleted here goes too', () async {
+  test(
+    'a record written before the rule was deleted elsewhere stays',
+    () async {
+      final id = await rent();
+      await pulled(
+        id,
+        RecurringRulesCompanion(deletedAt: Value(DateTime(2026, 12, 10))),
+      );
+      expect(await withdraw({id}), 0);
+      expect(await dates(id), [dec1]);
+      expect(await noted(id, dec1), isTrue);
+    },
+  );
+
+  final own = <String, Future<void> Function(String)>{
+    'deleted': (id) async => rules.delete(id),
+    'moved': (id) =>
+        (db.update(db.recurringRules)..where((r) => r.id.equals(id))).write(
+          const RecurringRulesCompanion(dayOfMonth: Value(5)),
+        ),
+  };
+  for (final MapEntry(key: name, value: change) in own.entries) {
+    test('a rule $name on this device withdraws nothing', () async {
+      final id = await rent();
+      now = DateTime(2026, 12, 10, 9);
+      await change(id);
+      // No pull replaced it, though one may have replaced another rule.
+      expect(await withdraw({}), 0);
+      expect(await withdraw({'another'}), 0);
+      expect(await dates(id), [dec1]);
+      expect(await noted(id, dec1), isTrue);
+    });
+  }
+
+  test('a waiting record of a rule deleted here goes once pulled', () async {
     final id = await rent(auto: false);
     await rules.delete(id);
+    expect(await withdraw({}), 0);
+    final kept = await db.select(db.movements).getSingle();
+    expect(kept.deletedAt, isNotNull);
+    expect(await noted(id, dec1), isTrue);
     await expectWithdrawn(id);
   });
 
@@ -235,7 +275,7 @@ void main() {
     final id = await rent(auto: false);
     await rules.approve(ruleRecordId(id, dec1), 950000);
     await pulled(id, RecurringRulesCompanion(deletedAt: Value(now)));
-    expect(await withdraw(), 0);
+    expect(await withdraw({id}), 0);
     expect(await dates(id), [dec1]);
   });
 
@@ -243,12 +283,12 @@ void main() {
     final id = await rent();
     await sent(id, dec1);
     await pulled(id, RecurringRulesCompanion(deletedAt: Value(now)));
-    expect(await withdraw(), 0);
+    expect(await withdraw({id}), 0);
     // A sent record changed again waits, with its server number.
     await db
         .update(db.syncEntries)
         .write(const SyncEntriesCompanion(waiting: Value(true)));
-    expect(await withdraw(), 0);
+    expect(await withdraw({id}), 0);
     expect(await dates(id), [dec1]);
   });
 
@@ -256,7 +296,7 @@ void main() {
     await store.unlink();
     final id = await rent();
     await pulled(id, RecurringRulesCompanion(deletedAt: Value(now)));
-    expect(await withdraw(), 0);
+    expect(await withdraw({id}), 0);
     expect(await dates(id), [dec1]);
   });
 
@@ -285,7 +325,7 @@ void main() {
     // Skipped, so the installment is owed again and written in January.
     now = DateTime(2027, 1, 1, 9);
     await rules.generate(now);
-    expect(await withdraw(), 0);
+    expect(await withdraw({rule.id}), 0);
     expect(await dates(rule.id), [dec1, DateTime(2027, 1, 1)]);
 
     // A second date in the skipped month would be a second installment.
@@ -302,7 +342,7 @@ void main() {
     now = DateTime(2026, 12, 5, 9);
     await rules.generate(now);
     expect(await dates(rule.id), [dec1, DateTime(2026, 12, 5)]);
-    expect(await withdraw(), 1);
+    expect(await withdraw({rule.id}), 1);
     expect(await dates(rule.id), [dec1]);
   });
 }

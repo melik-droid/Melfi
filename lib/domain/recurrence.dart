@@ -191,7 +191,8 @@ DateTime? missedDate(
   return written.any((w) => w.date == date) ? null : date;
 }
 
-/// Whether [r] still writes a record on [date], given its [others].
+/// Whether [r] still writes a record on [date], given its [others]. A pause
+/// or a deletion stops it from that day on: what fell before it was due.
 ///
 /// [counted] is how many records count against the end, when that is not all of
 /// [others]: a loan owes a skipped installment again, though it still fills its
@@ -202,10 +203,10 @@ bool fallsOn(
   required Iterable<RuleDate> others,
   int? counted,
 }) {
-  if (r.deletedAt != null) return false;
   final day = dateOnly(date);
-  final paused = r.pausedAt;
-  if (paused != null && !dateOnly(paused.toLocal()).isAfter(day)) return false;
+  bool stopped(DateTime? at) =>
+      at != null && !dateOnly(at.toLocal()).isAfter(day);
+  if (stopped(r.pausedAt) || stopped(r.deletedAt)) return false;
   // Not the dates its count still allows: the count is judged from [others].
   final schedule = Schedule.of(r);
   if (occurrencesFrom(schedule, day).first != day) return false;
