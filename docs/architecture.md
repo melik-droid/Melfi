@@ -39,13 +39,13 @@ Every change is written to the device first. The server keeps one row per record
 - `movements.generated` is true while a record is as a rule wrote it. The first change by the user clears it.
 - `record_codec.dart` turns a row into the JSON that travels, with the stored column names, as in a backup file. `record_applier.dart` writes what came in and settles what the unique indexes allow only once: category names, statements of one cycle, records of one rule and date.
 
-**A run** (`sync_engine.dart`) pushes the user's changes, pulls, withdraws what rules wrote here but no longer would (`generated.dart`), and pushes the rest. Nothing read before a call to the server is trusted after it, because the user goes on typing and another tab may run its own engine.
+**A run** (`sync_engine.dart`) pushes the user's changes, pulls, withdraws what rules wrote here but would now write differently or not at all (`generated.dart`), and pushes the rest. Nothing read before a call to the server is trusted after it, because the user goes on typing and another tab may run its own engine.
 
-**Conflicts.** When two devices changed the same record, the later change wins by the server's clock, and the other version stays in a list for 7 days. The same change made again later counts as the later one. A record that a rule wrote never beats one the user touched.
+**Conflicts.** When two devices changed the same record, the later change wins by the server's clock, and the other version stays in a list for 7 days. A device numbers its changes, so a request that arrives late does not undo what the same device changed since. The same change made again later counts as the later one. A record that a rule wrote never beats one the user touched.
 
 **The whole set.** An account's records belong to an epoch. Linking a device, wiping and restoring (`account_switch.dart`) upload a new set beside the old one and switch to it in one step. A device that finds a new epoch saves an automatic backup, then takes the new set. `data/repos/auto_backups_repo.dart` keeps the last three.
 
-**When it runs** (`app/sync_service.dart`): at launch, on return to the app, 2 seconds after a local change and every 30 seconds while the app is visible. After a failure the pauses grow to 5 minutes.
+**When it runs** (`app/sync_service.dart`): at launch, on return to the app, 2 seconds after a local change and every 30 seconds while the app is visible. When the app is hidden, one more run sends what waits; if it fails, nothing is shown. After a failure the pauses grow to 5 minutes.
 
 **The server** is Supabase. `supabase/migrations/` holds the tables and functions. Clients have no rights on the tables; the functions take the user from the session. `sync_server.dart` is the interface, `rpc_server.dart` maps it to the functions and `supabase_server.dart` sends the calls. Tests use the in-memory `test/support/fake_sync_server.dart`, and one contract (`test/support/sync_server_contract.dart`) checks both.
 

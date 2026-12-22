@@ -86,7 +86,8 @@ const _pauses = [
 ];
 
 /// Decides when the engine runs while an account is linked, and reports how it
-/// went. Nothing runs in the background.
+/// went. Hiding the app sends what waits, and then nothing runs until it is
+/// back.
 class SyncService extends Notifier<SyncStatus> {
   SyncEngine? _engine;
   late SyncStore _store;
@@ -107,6 +108,10 @@ class SyncService extends Notifier<SyncStatus> {
   /// The run under way, and whether another one has to follow it.
   Future<void>? _flight;
   var _again = false;
+
+  /// Whether the next run, or the one under way, is the last before the pause
+  /// of a hidden app.
+  var _lastAsked = false, _lastRunning = false;
 
   Timer? _next, _soon;
   StreamSubscription<int>? _waitingWatch, _changeWatch;
@@ -189,11 +194,29 @@ class SyncService extends Notifier<SyncStatus> {
   void _hide() {
     _visible = false;
     _cancelTimers();
+    unawaited(_sendLast(_link));
+  }
+
+  /// What waits would otherwise stay here until the app is opened again.
+  Future<void> _sendLast(int link) async {
+    if (_account == null || _stopped) return;
+    try {
+      // Not [_waiting], which may be about to hear of a change.
+      if ((await _store.waiting()).isEmpty) return;
+    } catch (_) {
+      return;
+    }
+    if (!ref.mounted || link != _link || _visible) return;
+    _lastAsked = true;
+    await _sync(again: true);
   }
 
   void _show() {
     _visible = true;
-    unawaited(syncNow());
+    _lastAsked = false;
+    _failures = 0;
+    // A run that was cut off while hidden fails without a word.
+    unawaited(_sync(again: _lastRunning));
   }
 
   /// Calls made during a run share it; with [again], one more follows.
@@ -210,8 +233,12 @@ class SyncService extends Notifier<SyncStatus> {
   }
 
   Future<void> _run() async {
+    bool failed;
     do {
+      failed = false;
       _again = false;
+      _lastRunning = _lastAsked;
+      _lastAsked = false;
       _cancelTimers();
       final link = _link;
       SyncPhase? error;
@@ -235,6 +262,9 @@ class SyncService extends Notifier<SyncStatus> {
       if (!ref.mounted) return;
       // The account it ran for may be gone.
       if (link != _link) continue;
+      // Nobody is there to see it, and the app's return runs anew.
+      if (error != null && _lastRunning) continue;
+      failed = error != null;
       _error = error;
       if (error == null) {
         _failures = 0;
@@ -244,7 +274,8 @@ class SyncService extends Notifier<SyncStatus> {
         _soon?.cancel();
         _publish();
       }
-    } while (_again && _error == null && _visible && ref.mounted);
+    } while (_again && !failed && (_visible || _lastAsked) && ref.mounted);
+    _lastRunning = false;
   }
 
   Future<void> _refresh() async {

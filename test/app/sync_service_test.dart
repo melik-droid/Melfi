@@ -243,13 +243,88 @@ void main() {
       expect(world.runs, [0, 3600, 3630]);
     });
 
-    scenario('a change just before hiding waits for the resume', (world) {
+    scenario('a change just before hiding goes at once, and once', (world) {
       world.link();
+      world.start();
+      world.pass(10);
+      world.change();
+      world.hide();
+      expect(world.runs, [0, 10]);
+      expect(world.calls, contains(('push', 10)));
+      expect(world.wait(world.device.store.waiting()), isEmpty);
+      expect(world.async.pendingTimers, isEmpty);
+
+      world.change('100');
+      world.pass(3600);
+      expect(world.runs, [0, 10]);
+    });
+
+    scenario('hidden during a run, what it left goes after it', (world) {
+      world.link();
+      final release = Completer<void>();
+      world.hook = (_) => release.future;
       world.start();
       world.change();
       world.hide();
-      world.pass(60);
       expect(world.runs, [0]);
+      world.hook = null;
+      world.pass(5);
+      release.complete();
+      world.pass(3600);
+
+      expect(world.runs, [0, 5]);
+      expect(world.wait(world.device.store.waiting()), isEmpty);
+    });
+
+    scenario('a failure while hidden is not shown nor repeated', (world) {
+      world.link();
+      final app = world.start();
+      world.change();
+      world.server.offline = true;
+      world.calls.clear();
+      world.hide();
+      world.pass(3600);
+      // Each run stops at its first call.
+      expect(world.calls, [('push', 0)]);
+      expect(_status(app).phase, SyncPhase.waiting);
+
+      world.show();
+      expect(world.calls, [('push', 0), ('push', 3600)]);
+      expect(_status(app).phase, SyncPhase.offline);
+      world.pass(5);
+      expect(world.calls.last, ('push', 3605));
+    });
+
+    scenario('back before the hidden run fails, it runs again', (world) {
+      world.link();
+      final app = world.start();
+      final release = Completer<void>();
+      world.hook = (_) async {
+        await release.future;
+        throw const SyncOffline();
+      };
+      world.change();
+      world.hide();
+      world.show();
+      world.hook = null;
+      world.pass(20);
+      release.complete();
+      world.pass(0);
+
+      expect(world.runs.last, 20);
+      expect(_status(app).phase, SyncPhase.upToDate);
+    });
+
+    scenario('nothing goes on hiding when the user has to act', (world) {
+      world.link();
+      world.hook = (_) async => throw const SyncSignedOut();
+      final app = world.start();
+      world.change();
+      final calls = world.calls.length;
+      world.hide();
+      world.pass(60);
+      expect(world.calls, hasLength(calls));
+      expect(_status(app).phase, SyncPhase.signedOut);
     });
 
     scenario('starts and stops with the account', (world) {
