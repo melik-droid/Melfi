@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/ids.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
@@ -78,6 +79,10 @@ void main() {
     on.db.movements,
   )..where((m) => m.id.equals(id))).getSingleOrNull();
 
+  Future<RecurringRule> rule(Device on, String id) => (on.db.select(
+    on.db.recurringRules,
+  )..where((r) => r.id.equals(id))).getSingle();
+
   Future<Category> category(Device on, String id) => (on.db.select(
     on.db.categories,
   )..where((c) => c.id.equals(id))).getSingle();
@@ -115,6 +120,8 @@ void main() {
     await settle(all);
   }
 
+  final dec1 = DateTime(2026, 12, 1);
+
   group('a rule changed on the device that was offline', () {
     test('moved to the 20th there, while the others wrote the 5th: one rent in '
         'December', () async {
@@ -134,6 +141,49 @@ void main() {
 
       await expectLedger(['5.12 900000']);
     });
+  });
+
+  group('the record waiting for a deleted rule', () {
+    for (final touched in [false, true]) {
+      test(
+        'comes back with the rule, though it was dropped before it was sent '
+        '(${touched ? 'touched by the user' : 'as the rule wrote it'})',
+        () async {
+          final id = await phone.rules.add(rent(1, auto: false));
+          await settle(all);
+          for (final device in all) {
+            device.offline = true;
+          }
+          goTo(12, 1);
+          for (final device in all) {
+            await device.rules.generate(device.now);
+          }
+          if (touched) {
+            final record = ruleRecordId(id, dec1);
+            await tablet.rules.approve(record, 950000);
+            pass();
+            await tablet.rules.reopen(record, 900000);
+          }
+          pass();
+          await phone.rules.delete(id);
+          phone.offline = false;
+          await phone.engine.run();
+          // The tablet hears of it before it sends its record.
+          tablet.offline = false;
+          await tablet.engine.pull();
+          expect(await tablet.rules.watchPending().first, isEmpty);
+          await tablet.engine.run();
+          // The web, which did not know, edits the rule: the later change.
+          pass();
+          await web.rules.update(id, rent(1, amount: 950000, auto: false));
+
+          await back(web);
+
+          await expectLedger(['1.12 900000 pending']);
+          expect((await rule(phone, id)).deletedAt, isNull);
+        },
+      );
+    }
   });
 
   group('a category deleted on one device', () {

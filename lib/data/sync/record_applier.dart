@@ -82,8 +82,9 @@ class RecordApplier {
     await _noteAsKnown(news);
     await _noteAsWaiting(plan.repaired);
 
-    await _leaveDeletedCategories();
     await _dropPendingOfDeletedRules();
+    await _returnPendingOfLiveRules();
+    await _leaveDeletedCategories();
     await _checkReferences();
     return (parentReturned: parentReturned, rules: rules);
   }
@@ -396,6 +397,17 @@ class RecordApplier {
     '(SELECT r.deleted_at FROM $_rules r WHERE r.id = rule_id) '
     "WHERE deleted_at IS NULL AND status = 'pending' AND rule_id IN "
     '(SELECT id FROM $_rules WHERE deleted_at IS NOT NULL)',
+  );
+
+  /// Brings those back once their rule is live again. Reading the account again
+  /// does not: a device that had yet to send one sent it as dropped.
+  ///
+  /// A user's own deletion is also the time of the record's last change, which
+  /// a rule's never is.
+  Future<void> _returnPendingOfLiveRules() => db.customStatement(
+    'UPDATE $_movements SET deleted_at = NULL '
+    "WHERE deleted_at <> updated_at AND status = 'pending' AND rule_id IN "
+    '(SELECT id FROM $_rules WHERE deleted_at IS NULL)',
   );
 
   Future<void> _checkReferences() async {
