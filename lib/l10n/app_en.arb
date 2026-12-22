@@ -1480,6 +1480,15 @@
   "ruleAutoPostOn": "Added to the list on that day.",
   "ruleAutoPostOff": "Waits until you approve it.",
   "ruleRemind": "Remind me 1 day before",
+  "ruleMissed": "Also add the record for {date}",
+  "@ruleMissed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleMissedPosted": "Counts toward this month.",
   "ruleNoNextDate": "No next date with these settings.",
   "ruleArchivedWarning": "This record’s account or card is archived. Pick a new payment method.",
   "ruleResume": "Resume",
@@ -1538,6 +1547,7 @@
       }
     }
   },
+  "upcomingTitle": "Upcoming",
   "upcomingHead": "Upcoming · {date}",
   "@upcomingHead": {
     "placeholders": {

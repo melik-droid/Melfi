@@ -21,6 +21,7 @@ import 'package:melfi/data/repos/statements_repo.dart';
 import 'package:melfi/features/debts/debts_model.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/domain/ledger.dart';
+import 'package:melfi/domain/recurrence.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
@@ -498,6 +499,7 @@ class FakeRecurring implements RecurringRepo {
     List<RecurringRule> rules = const [],
     List<Movement> pending = const [],
     this.written = const {},
+    this.dates = const {},
   }) : _rules = [...rules],
        _pending = [...pending];
 
@@ -507,6 +509,10 @@ class FakeRecurring implements RecurringRepo {
   final List<RecurringRule> _rules;
   final List<Movement> _pending;
   final Map<String, int> written;
+  final Map<String, List<RuleDate>> dates;
+
+  /// The passed date handed over with each of [drafts].
+  final backfills = <DateTime?>[];
 
   Future<void> _log(String call) async {
     calls.add(call);
@@ -523,18 +529,27 @@ class FakeRecurring implements RecurringRepo {
   Stream<Map<String, int>> watchWritten() => Stream.value(written);
 
   @override
+  Stream<Map<String, List<RuleDate>>> watchDates() => Stream.value(dates);
+
+  @override
   Stream<List<Movement>> watchPending() => Stream.value(_pending);
 
   @override
-  Future<String> add(RuleDraft d) async {
+  Future<String> add(RuleDraft d, {DateTime? backfill}) async {
     drafts.add(d);
+    backfills.add(backfill);
     await _log('add ${d.name}');
     return 'new';
   }
 
   @override
-  Future<List<String>> update(String id, RuleDraft d) async {
+  Future<List<String>> update(
+    String id,
+    RuleDraft d, {
+    DateTime? backfill,
+  }) async {
     drafts.add(d);
+    backfills.add(backfill);
     await _log('update $id');
     return const [];
   }

@@ -25,7 +25,8 @@ bool _isTomorrow(DateTime day, DateTime today) =>
 class UpcomingGroup extends ConsumerWidget {
   const UpcomingGroup({super.key, required this.rules, this.order});
 
-  /// Rules sharing the soonest date.
+  /// Soonest first. When they share one date the head says it, otherwise each
+  /// row says its own.
   final List<RuleView> rules;
   final int? order;
 
@@ -36,6 +37,10 @@ class UpcomingGroup extends ConsumerWidget {
     final c = context.colors;
     final categories = ref.watch(lookupProvider).value?.categories;
     final day = rules.first.next!;
+    final sameDay = rules.every((v) => v.next == day);
+    String dayOf(RuleView v) => _isTomorrow(v.next!, today)
+        ? context.l10n.tomorrow
+        : context.l10n.shortDate(v.next!, today: today);
     final muted = walletText(
       context,
       12,
@@ -72,7 +77,9 @@ class UpcomingGroup extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        context.l10n.upcomingRecurring(v.payment),
+                        sameDay
+                            ? context.l10n.upcomingRecurring(v.payment)
+                            : '${dayOf(v)} · ${v.payment}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: walletText(context, 12, color: c.muted),
@@ -114,10 +121,12 @@ class UpcomingGroup extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TileHead(
-            context.l10n.upcomingHead(
-              context.l10n.shortDate(day, today: today),
-            ),
-            trailing: _isTomorrow(day, today)
+            sameDay
+                ? context.l10n.upcomingHead(
+                    context.l10n.shortDate(day, today: today),
+                  )
+                : context.l10n.upcomingTitle,
+            trailing: sameDay && _isTomorrow(day, today)
                 ? Text(context.l10n.upcomingTomorrow, style: muted)
                 : null,
           ),

@@ -17,6 +17,11 @@ final writtenProvider = StreamProvider<Map<String, int>>(
   (ref) => ref.watch(recurringRepoProvider).watchWritten(),
 );
 
+/// The dates each rule has written.
+final ruleDatesProvider = StreamProvider<Map<String, List<RuleDate>>>(
+  (ref) => ref.watch(recurringRepoProvider).watchDates(),
+);
+
 final pendingProvider = StreamProvider<List<Movement>>(
   (ref) => ref.watch(recurringRepoProvider).watchPending(),
 );

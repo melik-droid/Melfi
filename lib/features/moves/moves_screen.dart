@@ -133,12 +133,14 @@ class _MovesScreenState extends ConsumerState<MovesScreen> {
 
     final totals = ledger?.totals ?? MonthTotals();
     final isCurrentMonth = viewed == YearMonth.of(today);
-    final upcoming =
-        isCurrentMonth &&
-            !hasQuery &&
-            (_filter == MoveFilter.all || _filter == MoveFilter.recurring)
-        ? upcomingRules(ruleViews, today)
-        : <RuleView>[];
+    // Tümü makes room for the soonest day only; Tekrarlayan lists them all.
+    final upcoming = !isCurrentMonth || hasQuery
+        ? const <RuleView>[]
+        : switch (_filter) {
+            MoveFilter.all => upcomingRules(ruleViews, today),
+            MoveFilter.recurring => nextRules(ruleViews, today),
+            _ => const <RuleView>[],
+          };
 
     // The web layout's top bar has the title, month and add button.
     final wide = context.isWide;

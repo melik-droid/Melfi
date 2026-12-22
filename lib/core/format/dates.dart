@@ -27,17 +27,17 @@ extension DateText on AppLocalizations {
       dateDayYear('${d.day}', monthName(d.month), '${d.year}');
 
   /// `30 Kasım`, `November 30`.
-  String _dayAndMonth(DateTime d) => dateDay('${d.day}', monthName(d.month));
+  String dayAndMonth(DateTime d) => dateDay('${d.day}', monthName(d.month));
 
   /// A heading for a day's movements: `Bugün · 30 Kasım`, `Dün · 29 Kasım`,
   /// `25 Kasım`, or `25 Kasım 2025` in another year.
   String dayGroupLabel(DateTime d, {required DateTime today}) {
     final day = dateOnly(d);
-    if (day == dateOnly(today)) return dayGroupToday(_dayAndMonth(d));
+    if (day == dateOnly(today)) return dayGroupToday(dayAndMonth(d));
     if (day == DateTime(today.year, today.month, today.day - 1)) {
-      return dayGroupYesterday(_dayAndMonth(d));
+      return dayGroupYesterday(dayAndMonth(d));
     }
-    return d.year == today.year ? _dayAndMonth(d) : longDate(d);
+    return d.year == today.year ? dayAndMonth(d) : longDate(d);
   }
 
   /// `5 Kas`, or `5 Ağu 2025` when the year differs from [today].

@@ -285,4 +285,152 @@ void main() {
     await repo.generate(now);
     expect(await rows(), hasLength(1));
   });
+
+  group('a changed day', () {
+    Future<List<DateTime>> dates() async => [
+      for (final m in await live()) m.date,
+    ];
+
+    test('does not write the month twice', () async {
+      now = DateTime(2026, 12, 1, 10);
+      final id = await repo.add(draft(day: 1));
+      now = DateTime(2026, 12, 10, 10);
+      await repo.update(id, draft(day: 25));
+      expect(
+        nextDates(await rule(id), today: now, written: 1, count: 1).single,
+        DateTime(2027, 1, 25),
+      );
+      now = DateTime(2027, 1, 26, 10);
+      await repo.generate(now);
+      expect(await dates(), [DateTime(2026, 12), DateTime(2027, 1, 25)]);
+    });
+
+    test('still writes this month when its record was deleted', () async {
+      now = DateTime(2026, 12, 1, 10);
+      final id = await repo.add(draft(day: 1));
+      await MovesRepo(db).remove(MoveRef((await live()).single.id));
+      await repo.update(id, draft(day: 25));
+      now = DateTime(2026, 12, 26, 10);
+      await repo.generate(now);
+      expect(await dates(), [DateTime(2026, 12, 25)]);
+    });
+
+    test('undone, leaves a weekly rule its weeks', () async {
+      now = DateTime(2026, 12, 1, 10); // Tuesday
+      final weekly = RuleDraft(
+        kind: 'expense',
+        name: 'Temizlik',
+        amountKurus: 100,
+        isVariable: false,
+        schedule: Schedule(
+          frequency: Frequency.weekly,
+          weekday: 2,
+          startDate: now,
+        ),
+        autoPost: true,
+        payment: PaymentRef(PaymentKind.account, cashAccountId),
+        categoryId: category,
+      );
+      final id = await repo.add(weekly);
+      final before = await rule(id);
+      await repo.update(id, draft(day: 25));
+      await repo.restore(before);
+      now = DateTime(2026, 12, 8, 10);
+      await repo.generate(now);
+      expect(await dates(), [DateTime(2026, 12), DateTime(2026, 12, 8)]);
+    });
+
+    test('back to weekly in the same month, writes the weeks left', () async {
+      now = DateTime(2026, 12, 1, 10);
+      final id = await repo.add(draft(day: 1));
+      await repo.update(id, draft(day: 25));
+      await repo.update(
+        id,
+        RuleDraft(
+          kind: 'expense',
+          name: 'Kira',
+          amountKurus: 100,
+          isVariable: false,
+          schedule: Schedule(
+            frequency: Frequency.weekly,
+            weekday: 2,
+            startDate: now,
+          ),
+          autoPost: true,
+          payment: PaymentRef(PaymentKind.account, cashAccountId),
+          categoryId: category,
+        ),
+      );
+      now = DateTime(2026, 12, 8, 10);
+      await repo.generate(now);
+      expect(await dates(), [DateTime(2026, 12), DateTime(2026, 12, 8)]);
+    });
+  });
+
+  group('a passed date', () {
+    final passed = DateTime(2026, 12, 13);
+    setUp(() => now = DateTime(2026, 12, 22, 10));
+
+    test('is written with a new rule', () async {
+      final id = await repo.add(draft(day: 13), backfill: passed);
+      final m = (await live()).single;
+      expect((m.date, m.ruleId, m.ruleDate), (passed, id, passed));
+      expect(m.status, 'posted');
+      expect(await repo.watchDates().first, {
+        id: [(date: passed, live: true)],
+      });
+      await repo.undoAdd(id);
+      expect(await live(), isEmpty);
+    });
+
+    test('waits when the rule asks first', () async {
+      await repo.add(draft(day: 13, auto: false), backfill: passed);
+      expect((await live()).single.status, 'pending');
+    });
+
+    test('is one of the count', () async {
+      await repo.add(
+        draft(day: 13, endKind: 'count', remaining: 2),
+        backfill: passed,
+      );
+      now = DateTime(2027, 6, 1, 10);
+      await repo.generate(now);
+      expect((await live()).map((m) => m.date), [
+        passed,
+        DateTime(2027, 1, 13),
+      ]);
+    });
+
+    test('is written on an edit and undone with it', () async {
+      final id = await repo.add(draft(day: 13));
+      expect(await live(), isEmpty);
+      final before = await rule(id);
+      final added = await repo.update(id, draft(day: 13), backfill: passed);
+      expect((await live()).single.date, passed);
+      expect(added, [(await live()).single.id]);
+      await repo.restore(before, remove: added);
+      expect(await live(), isEmpty);
+      now = DateTime(2027, 1, 13, 10);
+      await repo.generate(now);
+      expect((await live()).single.date, DateTime(2027, 1, 13));
+    });
+
+    test('is one of the count on an edit', () async {
+      final id = await repo.add(draft(day: 13, endKind: 'count', remaining: 2));
+      await repo.update(
+        id,
+        draft(day: 13, endKind: 'count', remaining: 2),
+        backfill: passed,
+      );
+      now = DateTime(2027, 6, 1, 10);
+      await repo.generate(now);
+      expect(await live(), hasLength(2));
+    });
+
+    test('already written is left alone', () async {
+      final id = await repo.add(draft(day: 13), backfill: passed);
+      expect(await repo.update(id, draft(day: 13), backfill: passed), isEmpty);
+      expect(await live(), hasLength(1));
+    });
+  });
 }

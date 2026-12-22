@@ -93,42 +93,63 @@ class RecurringRepo {
     );
   }
 
+  /// The dates each rule has written.
+  Stream<Map<String, List<RuleDate>>> watchDates() =>
+      (db.select(db.movements)..where((m) => m.ruleId.isNotNull())).watch().map(
+        (rows) {
+          final dates = <String, List<RuleDate>>{};
+          for (final m in rows) {
+            (dates[m.ruleId!] ??= []).add(_dateOf(m));
+          }
+          return dates;
+        },
+      );
+
   /// Records waiting to be confirmed.
   Stream<List<Movement>> watchPending() => (db.select(
     db.movements,
   )..where((m) => m.deletedAt.isNull() & m.status.equals('pending'))).watch();
 
-  /// Saves a new rule and writes what is already due.
-  Future<String> add(RuleDraft d) => db.transaction(() async {
-    final id = newId();
-    final now = db.now();
-    final today = dateOnly(now);
-    await db
-        .into(db.recurringRules)
-        .insert(
-          _companion(d).copyWith(
-            id: Value(id),
-            startDate: Value(
-              d.schedule.frequency == Frequency.custom
-                  ? dateOnly(d.schedule.startDate)
-                  : today,
-            ),
-            endCount: Value(d.endKind == 'count' ? d.remaining : null),
-            createdAt: Value(now),
-            updatedAt: Value(now),
-          ),
-        );
-    await _generate(await _rule(id), today);
-    return id;
-  });
+  /// Saves a new rule and writes what is already due. [backfill] is a passed
+  /// date to write too.
+  Future<String> add(RuleDraft d, {DateTime? backfill}) =>
+      db.transaction(() async {
+        final id = newId();
+        final now = db.now();
+        final today = dateOnly(now);
+        await db
+            .into(db.recurringRules)
+            .insert(
+              _companion(d).copyWith(
+                id: Value(id),
+                startDate: Value(
+                  d.schedule.frequency == Frequency.custom
+                      ? dateOnly(d.schedule.startDate)
+                      : today,
+                ),
+                endCount: Value(d.endKind == 'count' ? d.remaining : null),
+                createdAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            );
+        final rule = await _rule(id);
+        if (backfill != null) await _insert(rule, dateOnly(backfill));
+        await _generate(rule, today);
+        return id;
+      });
 
-  /// Saves the editor's changes; only dates from today on are affected.
-  /// Returns the ids of records this wrote at once.
-  Future<List<String>> update(String id, RuleDraft d) =>
+  /// Saves the editor's changes; only dates from today on are affected, except
+  /// for [backfill], a passed date to write too. Returns the ids of records
+  /// this wrote at once.
+  Future<List<String>> update(String id, RuleDraft d, {DateTime? backfill}) =>
       db.transaction(() async {
         final old = await _rule(id);
         final today = dateOnly(db.now());
-        final written = await _written(id);
+        final rows = await _records(id);
+        final dates = [for (final m in rows) _dateOf(m)];
+        final passed = backfill == null ? null : dateOnly(backfill);
+        final adds = passed != null && !dates.any((w) => w.date == passed);
+        if (adds) dates.add((date: passed, live: true));
         await _write(
           id,
           _companion(d).copyWith(
@@ -138,14 +159,23 @@ class RecurringRepo {
                   : dateOnly(old.createdAt),
             ),
             endCount: Value(
-              d.endKind == 'count' ? written + (d.remaining ?? 0) : null,
+              d.endKind == 'count' ? rows.length + (d.remaining ?? 0) : null,
             ),
             generatedThrough: Value(
-              _later(old.generatedThrough, _yesterday(today)),
+              editedThrough(
+                old.generatedThrough,
+                frequency: d.schedule.frequency,
+                today: today,
+                written: dates,
+              ),
             ),
           ),
         );
-        return _generate(await _rule(id), today);
+        final rule = await _rule(id);
+        return [
+          if (adds) await _insert(rule, passed),
+          ...await _generate(rule, today),
+        ];
       });
 
   /// Undo of an edit, a pause or a resume. [remove] are the records that
@@ -169,7 +199,9 @@ class RecurringRepo {
         ),
       );
     } else if (current.generatedThrough case final latest?) {
-      through = _later(through, latest);
+      // An edit may have closed the month; the days ahead are open again.
+      final today = dateOnly(now);
+      through = _later(through, latest.isAfter(today) ? today : latest);
     }
     await db
         .update(db.recurringRules)
@@ -279,9 +311,7 @@ class RecurringRepo {
     if (r.pausedAt != null) return const [];
     final added = <String>[];
     if (await _payable(r)) {
-      final existing = await (db.select(
-        db.movements,
-      )..where((m) => m.ruleId.equals(r.id))).get();
+      final existing = await _records(r.id);
       final taken = {for (final m in existing) m.ruleDate};
       final written = r.loanId == null
           ? existing.length
@@ -291,31 +321,7 @@ class RecurringRepo {
       final due = dueDates(r, today: today, written: written);
       for (final date in due) {
         if (taken.contains(date)) continue;
-        final now = db.now();
-        final id = newId();
-        await db
-            .into(db.movements)
-            .insert(
-              MovementsCompanion.insert(
-                id: Value(id),
-                kind: r.kind,
-                amountKurus: r.amountKurus,
-                date: date,
-                note: Value(r.name),
-                categoryId: Value(r.categoryId),
-                accountId: Value(r.accountId),
-                cardId: Value(r.cardId),
-                ruleId: Value(r.id),
-                ruleDate: Value(date),
-                loanId: Value(r.loanId),
-                status: Value(
-                  r.autoPost && !r.isVariable ? 'posted' : 'pending',
-                ),
-                createdAt: now,
-                updatedAt: now,
-              ),
-            );
-        added.add(id);
+        added.add(await _insert(r, date));
       }
     }
     final through = r.generatedThrough;
@@ -326,6 +332,33 @@ class RecurringRepo {
       );
     }
     return added;
+  }
+
+  /// Writes the record of [r] for [date]; returns its id.
+  Future<String> _insert(RecurringRule r, DateTime date) async {
+    final now = db.now();
+    final id = newId();
+    await db
+        .into(db.movements)
+        .insert(
+          MovementsCompanion.insert(
+            id: Value(id),
+            kind: r.kind,
+            amountKurus: r.amountKurus,
+            date: date,
+            note: Value(r.name),
+            categoryId: Value(r.categoryId),
+            accountId: Value(r.accountId),
+            cardId: Value(r.cardId),
+            ruleId: Value(r.id),
+            ruleDate: Value(date),
+            loanId: Value(r.loanId),
+            status: Value(r.autoPost && !r.isVariable ? 'posted' : 'pending'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return id;
   }
 
   /// Whether the rule's account or card is still in use.
@@ -371,9 +404,9 @@ class RecurringRepo {
   Future<RecurringRule> _rule(String id) =>
       (db.select(db.recurringRules)..where((r) => r.id.equals(id))).getSingle();
 
-  Future<int> _written(String id) async => (await (db.select(
-    db.movements,
-  )..where((m) => m.ruleId.equals(id))).get()).length;
+  /// Everything the rule wrote, deleted records included.
+  Future<List<Movement>> _records(String id) =>
+      (db.select(db.movements)..where((m) => m.ruleId.equals(id))).get();
 
   Future<void> _write(String id, RecurringRulesCompanion values) async {
     await (db.update(db.recurringRules)..where((r) => r.id.equals(id))).write(
@@ -388,6 +421,8 @@ class RecurringRepo {
     );
   }
 }
+
+RuleDate _dateOf(Movement m) => (date: m.ruleDate!, live: m.deletedAt == null);
 
 DateTime _yesterday(DateTime today) =>
     DateTime(today.year, today.month, today.day - 1);

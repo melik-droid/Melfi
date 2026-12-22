@@ -64,6 +64,10 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
   PaymentRef? _payment;
   String? _categoryId;
 
+  /// Whether to write the date that passed this month too; null until the
+  /// user says.
+  bool? _addMissed;
+
   bool _calendarOpen = false;
   bool _saving = false;
   String? _nameError;
@@ -145,20 +149,49 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
         : (_rule?.createdAt ?? ref.read(todayProvider)),
   );
 
-  /// The next four dates these settings give.
-  List<DateTime> _preview(DateTime today) {
+  /// The dates [_rule] has written, or null while they load.
+  List<RuleDate>? _written(Map<String, List<RuleDate>>? dates) {
+    final rule = _rule;
+    if (rule == null) return const [];
+    return dates == null ? null : dates[rule.id] ?? const [];
+  }
+
+  /// The date of these settings that passed this month and can still be
+  /// written.
+  DateTime? _missed(DateTime today, List<RuleDate>? written) {
+    if (written == null || (_endKind == 'count' && _remaining < 1)) return null;
+    final date = missedDate(_schedule, today: today, written: written);
+    if (date == null) return null;
+    return _endKind == 'until' && date.isAfter(_endMonth.last) ? null : date;
+  }
+
+  /// A new rule adds the passed date unless told not to. On a saved one the
+  /// user has to ask for it.
+  bool get _addsMissed => _addMissed ?? _rule == null;
+
+  /// The next four dates these settings give. A [missed] date that is added
+  /// takes one of the count.
+  List<DateTime> _preview(
+    DateTime today,
+    List<RuleDate>? written, {
+    required bool missed,
+  }) {
     var from = today;
-    final through = _rule?.generatedThrough;
-    if (through != null && !through.isBefore(today)) {
+    if (_rule case final rule?) {
+      final through = editedThrough(
+        rule.generatedThrough,
+        frequency: _frequency,
+        today: today,
+        written: written ?? const [],
+      );
       from = DateTime(through.year, through.month, through.day + 1);
     }
     var dates = occurrencesFrom(_schedule, from);
     if (_endKind == 'until') {
       dates = dates.takeWhile((d) => !d.isAfter(_endMonth.last));
     }
-    return dates
-        .take(_endKind == 'count' && _remaining < 4 ? _remaining : 4)
-        .toList();
+    final left = missed ? _remaining - 1 : _remaining;
+    return dates.take(_endKind == 'count' && left < 4 ? left : 4).toList();
   }
 
   /// The chosen payment while it fits the kind. A new rule falls back to a
@@ -222,12 +255,18 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
       categoryId: category.id,
     );
     final rule = _rule;
+    final backfill = _addsMissed
+        ? _missed(
+            ref.read(todayProvider),
+            _written(ref.read(ruleDatesProvider).value),
+          )
+        : null;
     await _run(context.l10n.ruleSaved(name), (repo) async {
       if (rule == null) {
-        final id = await repo.add(draft);
+        final id = await repo.add(draft, backfill: backfill);
         return () => repo.undoAdd(id);
       }
-      final added = await repo.update(rule.id, draft);
+      final added = await repo.update(rule.id, draft, backfill: backfill);
       return () => repo.restore(rule, remove: added);
     });
   }
@@ -285,7 +324,13 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     final amount = typedOk && typed != null
         ? typed
         : rule?.amountKurus ?? _prefilled;
-    final preview = _preview(today);
+    final written = _written(ref.watch(ruleDatesProvider).value);
+    final missed = _missed(today, written);
+    final preview = _preview(
+      today,
+      written,
+      missed: missed != null && _addsMissed,
+    );
     final monthly = amount == null || amount <= 0
         ? ''
         : context.l10n.ruleMonthlyAverage(
@@ -573,6 +618,22 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
                       label: context.l10n.ruleRemind,
                       value: _remind,
                       onChanged: (value) => setState(() => _remind = value),
+                    ),
+                  ),
+                ],
+                if (missed != null) ...[
+                  const SizedBox(height: 14),
+                  MCard(
+                    padding: EdgeInsets.zero,
+                    child: MSwitchRow(
+                      label: context.l10n.ruleMissed(
+                        context.l10n.dayAndMonth(missed),
+                      ),
+                      sub: _auto && !_variable
+                          ? context.l10n.ruleMissedPosted
+                          : context.l10n.ruleAutoPostOff,
+                      value: _addsMissed,
+                      onChanged: (value) => setState(() => _addMissed = value),
                     ),
                   ),
                 ],

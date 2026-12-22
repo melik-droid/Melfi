@@ -3235,6 +3235,18 @@ abstract class AppLocalizations {
   /// **'1 gün önce haber ver'**
   String get ruleRemind;
 
+  /// No description provided for @ruleMissed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{date} kaydını da ekle'**
+  String ruleMissed(String date);
+
+  /// No description provided for @ruleMissedPosted.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ayın toplamına eklenir.'**
+  String get ruleMissedPosted;
+
   /// No description provided for @ruleNoNextDate.
   ///
   /// In tr, this message translates to:
@@ -3330,6 +3342,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Tekrarlayan · {payment}'**
   String upcomingRecurring(String payment);
+
+  /// No description provided for @upcomingTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yaklaşan'**
+  String get upcomingTitle;
 
   /// No description provided for @upcomingHead.
   ///

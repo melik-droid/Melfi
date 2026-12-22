@@ -162,6 +162,29 @@ void main() {
     expect(find.text('Sıklık'), findsOneWidget);
   });
 
+  testWidgets('the Tekrarlayan filter lists every running rule by date', (
+    t,
+  ) async {
+    await pump(
+      t,
+      const MovesScreen(),
+      items: [plain],
+      rules: [later, tomorrow, also],
+    );
+    await tap(t, find.text('Tekrarlayan'));
+    expect(find.text('Yaklaşan'), findsOneWidget);
+    expect(find.text('Yarın · Maximum'), findsNWidgets(2));
+    expect(find.text('20 Ara · Maximum'), findsOneWidget);
+    expect(
+      t.getTopLeft(find.text('Spor')).dy,
+      greaterThan(t.getTopLeft(find.text('Netflix')).dy),
+    );
+    // Back on Tümü only the soonest day waits.
+    await tap(t, find.text('Tümü'));
+    expect(find.text('Yaklaşan · 1 Ara'), findsOneWidget);
+    expect(find.text('Spor'), findsNothing);
+  });
+
   testWidgets('upcoming is a tray without a dashed border', (t) async {
     await pump(t, const MovesScreen(), items: [plain], rules: [tomorrow]);
     final tray = find.byKey(const Key('upcomingTray'));

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../core/format/dates.dart';
 import '../data/db/database.dart';
 import '../l10n/l10n.dart';
+import 'year_month.dart';
 
 enum Frequency { weekly, monthly, quarterly, yearly, custom }
 
@@ -151,6 +152,60 @@ List<DateTime> nextDates(
   var from = dateOnly(today);
   if (through != null && !through.isBefore(from)) from = _dayAfter(through);
   return _allowed(r, from, written).take(count).toList();
+}
+
+/// A date a rule has written; not [live] once its record was deleted.
+typedef RuleDate = ({DateTime date, bool live});
+
+/// Whether a month holds one record of [f] at most.
+bool _onceAMonth(Frequency f) => switch (f) {
+  Frequency.monthly || Frequency.quarterly || Frequency.yearly => true,
+  Frequency.weekly || Frequency.custom => false,
+};
+
+bool _monthFilled(DateTime today, Iterable<RuleDate> written) =>
+    written.any((w) => w.live && YearMonth.of(today).contains(w.date));
+
+/// The last date of [s] that passed this month without a record, or null. The
+/// start date does not matter: the date may lie before the rule itself. A
+/// custom schedule has none, since its start date is picked by hand.
+DateTime? missedDate(
+  Schedule s, {
+  required DateTime today,
+  required Iterable<RuleDate> written,
+}) {
+  if (s.frequency == Frequency.custom) return null;
+  if (_onceAMonth(s.frequency) && _monthFilled(today, written)) return null;
+  final first = YearMonth.of(today).first;
+  final date = occurrencesFrom(
+    Schedule(
+      frequency: s.frequency,
+      weekday: s.weekday,
+      dayOfMonth: s.dayOfMonth,
+      anchorMonth: s.anchorMonth,
+      startDate: first,
+    ),
+    first,
+  ).takeWhile((d) => d.isBefore(dateOnly(today))).lastOrNull;
+  // A date is written once, even if its record was deleted since.
+  return written.any((w) => w.date == date) ? null : date;
+}
+
+/// Up to when a rule counts as generated once it is saved with [frequency] on
+/// [today]: a month that has its record is done, whatever the new day is.
+DateTime editedThrough(
+  DateTime? through, {
+  required Frequency frequency,
+  required DateTime today,
+  required Iterable<RuleDate> written,
+}) {
+  if (_onceAMonth(frequency) && _monthFilled(today, written)) {
+    return YearMonth.of(today).last;
+  }
+  final day = dateOnly(today);
+  final yesterday = DateTime(day.year, day.month, day.day - 1);
+  if (through == null || through.isBefore(yesterday)) return yesterday;
+  return through.isAfter(day) ? day : through;
 }
 
 /// The schedule in words, such as `Her ayın 12’si` or `Monthly on the 12th`.

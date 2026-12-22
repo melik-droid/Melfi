@@ -183,6 +183,87 @@ void main() {
     });
   });
 
+  group('missed date', () {
+    final today = DateTime(2026, 12, 22); // Tuesday
+    DateTime? missed(
+      Frequency frequency, {
+      int? weekday,
+      int? day,
+      int? month,
+      List<RuleDate> written = const [],
+    }) => missedDate(
+      Schedule(
+        frequency: frequency,
+        weekday: weekday,
+        dayOfMonth: day,
+        anchorMonth: month,
+        intervalCount: 1,
+        intervalUnit: IntervalUnit.month,
+        startDate: today,
+      ),
+      today: today,
+      written: written,
+    );
+
+    test('is the day that passed this month', () {
+      expect(missed(Frequency.monthly, day: 13), DateTime(2026, 12, 13));
+      expect(
+        missed(Frequency.yearly, day: 13, month: 12),
+        DateTime(2026, 12, 13),
+      );
+    });
+
+    test('is the last of several weeks', () {
+      expect(missed(Frequency.weekly, weekday: 1), DateTime(2026, 12, 21));
+    });
+
+    test('is none for today, a day to come or another month', () {
+      expect(missed(Frequency.monthly, day: 22), isNull);
+      expect(missed(Frequency.monthly, day: 25), isNull);
+      expect(missed(Frequency.yearly, day: 13, month: 11), isNull);
+      expect(missed(Frequency.custom), isNull);
+    });
+
+    test('is none once the month has a live record', () {
+      final first = DateTime(2026, 12);
+      expect(
+        missed(
+          Frequency.monthly,
+          day: 13,
+          written: [(date: first, live: true)],
+        ),
+        isNull,
+      );
+      expect(
+        missed(
+          Frequency.monthly,
+          day: 13,
+          written: [(date: first, live: false)],
+        ),
+        DateTime(2026, 12, 13),
+      );
+      expect(
+        missed(
+          Frequency.weekly,
+          weekday: 1,
+          written: [(date: DateTime(2026, 12, 14), live: true)],
+        ),
+        DateTime(2026, 12, 21),
+      );
+    });
+
+    test('is none for a date once written, even if deleted since', () {
+      expect(
+        missed(
+          Frequency.monthly,
+          day: 13,
+          written: [(date: DateTime(2026, 12, 13), live: false)],
+        ),
+        isNull,
+      );
+    });
+  });
+
   test('descriptions use Turkish suffixes', () {
     const suffixes = [
       'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u', 'u', //

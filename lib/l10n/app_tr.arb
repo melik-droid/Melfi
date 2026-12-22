@@ -1489,6 +1489,15 @@
   "ruleAutoPostOn": "Listeye o gün eklenir.",
   "ruleAutoPostOff": "Sen onaylayana kadar bekler.",
   "ruleRemind": "1 gün önce haber ver",
+  "ruleMissed": "{date} kaydını da ekle",
+  "@ruleMissed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleMissedPosted": "Bu ayın toplamına eklenir.",
   "ruleNoNextDate": "Bu ayarlarla sıradaki tarih yok.",
   "ruleArchivedWarning": "Bu kaydın hesabı ya da kartı arşivde. Yeni bir ödeme yolu seç.",
   "ruleResume": "Devam ettir",
@@ -1547,6 +1556,7 @@
       }
     }
   },
+  "upcomingTitle": "Yaklaşan",
   "upcomingHead": "Yaklaşan · {date}",
   "@upcomingHead": {
     "placeholders": {

@@ -537,4 +537,73 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.calls, ['add Kira']);
   });
+
+  group('a day that passed this month', () {
+    // Today is 30 November.
+    final missed = find.text('13 Kasım kaydını da ekle');
+    final claude = rec('r1', name: 'Claude', day: 13);
+
+    Future<void> pickDay(WidgetTester t, int day) => tap(
+      t,
+      find.descendant(
+        of: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_DayGrid'),
+        matching: find.text('$day'),
+      ),
+    );
+
+    testWidgets('is added with a new rule', (t) async {
+      await pumpPage(t, ruleFormPage());
+      expect(find.textContaining('kaydını da ekle'), findsNothing);
+      await type(t, 'Ad', 'Claude');
+      await type(t, 'Tutar', '1000');
+      await pickDay(t, 13);
+      expect(missed, findsOneWidget);
+      expect(find.text('Bu ayın toplamına eklenir.'), findsOneWidget);
+      await tap(t, find.text('Kaydet'));
+      expect(repo.backfills, [DateTime(2026, 11, 13)]);
+    });
+
+    testWidgets('can be left out', (t) async {
+      await pumpPage(t, ruleFormPage());
+      await type(t, 'Ad', 'Claude');
+      await type(t, 'Tutar', '1000');
+      await pickDay(t, 13);
+      await tap(t, missed);
+      await tap(t, find.text('Kaydet'));
+      expect(repo.backfills, [null]);
+    });
+
+    testWidgets('is offered, but off, on a saved rule', (t) async {
+      await pumpPage(t, ruleFormPage(rule: claude), rules: [claude]);
+      expect(missed, findsOneWidget);
+      await tap(t, find.text('Kaydet'));
+      expect(repo.backfills, [null]);
+    });
+
+    testWidgets('is added to a saved rule when asked', (t) async {
+      await pumpPage(t, ruleFormPage(rule: claude), rules: [claude]);
+      await tap(t, missed);
+      await tap(t, find.text('Kaydet'));
+      expect(repo.backfills, [DateTime(2026, 11, 13)]);
+    });
+
+    testWidgets('is not offered when the month has its record', (t) async {
+      await pumpPage(
+        t,
+        ruleFormPage(rule: claude),
+        recurring: FakeRecurring(
+          rules: [claude],
+          dates: {
+            'r1': [(date: DateTime(2026, 11, 13), live: true)],
+          },
+        ),
+      );
+      expect(find.text('Kaydet'), findsOneWidget);
+      expect(missed, findsNothing);
+      // Another day this month would be a second record.
+      await pickDay(t, 20);
+      expect(find.textContaining('kaydını da ekle'), findsNothing);
+      expect(find.text('20 Ara'), findsOneWidget);
+    });
+  });
 }

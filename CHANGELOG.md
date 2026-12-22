@@ -4,6 +4,15 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- Tekrarlayanlar: when the chosen day has already passed this month, the form offers to add that record too ("13 Aralık kaydını da ekle"). It is on for a new rule and off when editing one.
+
+### Fixed
+
+- Tekrarlayanlar: moving a rule to a later day no longer writes a second record in a month that already has one.
+- Hareketler: the Tekrarlayan filter lists every running rule with its next date, not only the ones on the soonest day.
+
 ## [0.3.0] - 2026-12-18
 
 ### Highlights

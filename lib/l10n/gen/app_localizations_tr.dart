@@ -1931,6 +1931,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ruleRemind => '1 gün önce haber ver';
 
   @override
+  String ruleMissed(String date) {
+    return '$date kaydını da ekle';
+  }
+
+  @override
+  String get ruleMissedPosted => 'Bu ayın toplamına eklenir.';
+
+  @override
   String get ruleNoNextDate => 'Bu ayarlarla sıradaki tarih yok.';
 
   @override
@@ -1990,6 +1998,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String upcomingRecurring(String payment) {
     return 'Tekrarlayan · $payment';
   }
+
+  @override
+  String get upcomingTitle => 'Yaklaşan';
 
   @override
   String upcomingHead(String date) {

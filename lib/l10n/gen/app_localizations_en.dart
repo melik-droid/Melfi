@@ -2002,6 +2002,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleRemind => 'Remind me 1 day before';
 
   @override
+  String ruleMissed(String date) {
+    return 'Also add the record for $date';
+  }
+
+  @override
+  String get ruleMissedPosted => 'Counts toward this month.';
+
+  @override
   String get ruleNoNextDate => 'No next date with these settings.';
 
   @override
@@ -2061,6 +2069,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String upcomingRecurring(String payment) {
     return 'Recurring · $payment';
   }
+
+  @override
+  String get upcomingTitle => 'Upcoming';
 
   @override
   String upcomingHead(String date) {
