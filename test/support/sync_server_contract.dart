@@ -668,6 +668,17 @@ void syncServerContract(
       epoch = await _replace(a, [_record('1')], _schema + 1);
       await expectRefused(_schema);
     });
+
+    test('a replacement nobody committed does not', () async {
+      final replacement = await a.startReplacement(
+        epoch: epoch,
+        lastNo: 0,
+        schema: _schema + 1,
+      );
+      await _add(a, replacement, 1, [_record('1')]);
+      await _push(a, epoch, _record('2'));
+      expect(_numbers(await _pull(a)), [('2', 1)]);
+    });
   });
 
   group('a replacement', () {

@@ -87,12 +87,15 @@ class _Account {
 }
 
 class _Replacement {
-  _Replacement(this.number, this.epoch, this.lastNo);
+  _Replacement(this.number, this.epoch, this.lastNo, this.schema);
 
   final int number;
 
   /// The account as it was to be replaced.
   final int epoch, lastNo;
+
+  /// Of the app that began it.
+  final int schema;
   final records = <int, (_Key, _Version)>{};
 }
 
@@ -259,9 +262,8 @@ class _FakeSession implements SyncServer {
     if (epoch != account.epoch || lastNo != account.lastNo) {
       throw const AccountChanged();
     }
-    account.schema = schema;
     final number = ++server._replacements;
-    account.open = _Replacement(number, epoch, lastNo);
+    account.open = _Replacement(number, epoch, lastNo, schema);
     return number;
   });
 
@@ -314,6 +316,7 @@ class _FakeSession implements SyncServer {
       }
       ..epoch = open.number
       ..lastNo = count
+      ..schema = max(account.schema, open.schema)
       ..committed = open.number
       ..open = null
       ..overwritten.clear();
