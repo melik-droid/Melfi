@@ -145,7 +145,7 @@ void main() {
 
   test('opens its own database file', () {
     expect(AppDatabase.dbName, 'melfi2');
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
   });
 
   test('seeds cash and categories', () async {

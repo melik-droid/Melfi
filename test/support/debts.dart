@@ -87,6 +87,7 @@ Movement loanMove(String loanId, DateTime date, {int amount = 345000}) =>
       ruleId: 'rule-$loanId',
       ruleDate: date,
       status: 'posted',
+      generated: false,
     );
 
 /// A payment of [debtId] from the account `is`.
@@ -102,6 +103,7 @@ Movement debtMove(String debtId, int amount, {String? id, DateTime? date}) {
     accountId: 'is',
     personalDebtId: debtId,
     status: 'posted',
+    generated: false,
   );
 }
 

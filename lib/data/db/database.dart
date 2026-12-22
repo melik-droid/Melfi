@@ -25,6 +25,9 @@ typedef Clock = DateTime Function();
     SavingsGoals,
     WishItems,
     SetAsides,
+    SyncEntries,
+    SyncState,
+    AutoBackups,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -60,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,11 +92,28 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(wishItems);
           await m.createTable(setAsides);
         }
+        if (from < 4) {
+          // Room for sync, and a mark on what rules wrote.
+          await m.addColumn(movements, movements.generated);
+          await m.createTable(syncEntries);
+          await m.createTable(syncState);
+          await m.createTable(autoBackups);
+        }
         await customStatement('PRAGMA user_version = $to');
       });
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  /// The tables that hold the user's data, as a backup file does; the others
+  /// stay on the device.
+  List<TableInfo> get dataTables {
+    final local = <TableInfo>{syncEntries, syncState, autoBackups};
+    return [
+      for (final table in allTables)
+        if (!local.contains(table)) table,
+    ];
+  }
 
   Future<Map<String, String>> readSettings() async => {
     for (final row in await select(settings).get()) row.key: row.value,

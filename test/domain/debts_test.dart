@@ -45,6 +45,7 @@ Movement move({
   loanId: loanId,
   personalDebtId: debtId,
   status: status,
+  generated: false,
 );
 
 void main() {

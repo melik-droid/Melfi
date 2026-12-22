@@ -27,6 +27,7 @@ Movement mv(
   purchaseId: purchase,
   installmentNo: purchase == null ? null : 1,
   status: status,
+  generated: false,
 );
 
 Category cat(

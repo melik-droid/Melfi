@@ -37,6 +37,7 @@ Movement pay(
   accountId: 'banka',
   cardId: cardId,
   status: status,
+  generated: false,
 );
 
 CardStatement stmt(

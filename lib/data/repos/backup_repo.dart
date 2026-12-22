@@ -85,16 +85,16 @@ const _recordSettings = [
   'budget_notices_sent',
 ];
 
-/// Copies the whole database into a file and back, and empties it.
+/// Copies the user's data into a file and back, and empties it.
 class BackupRepo {
   BackupRepo(this.db);
 
   final AppDatabase db;
 
-  /// Every row of every table, soft deleted ones included, as UTF-8 JSON.
+  /// Every row of every data table, soft deleted ones included, as UTF-8 JSON.
   Future<Uint8List> export() => db.transaction(() async {
     final tables = <String, Object>{};
-    for (final table in db.allTables) {
+    for (final table in db.dataTables) {
       final name = table.actualTableName;
       final rows = await db.customSelect('SELECT * FROM "$name"').get();
       tables[name] = [for (final row in rows) row.data];
@@ -142,7 +142,7 @@ class BackupRepo {
     if (format != _format || createdAt == null || stored is! Map) throw broken;
 
     final tables = <String, List<Map<String, Object?>>>{};
-    for (final table in db.allTables) {
+    for (final table in db.dataTables) {
       final name = table.actualTableName;
       // Backups made before schema 3 have no savings tables: empty.
       final rows =
@@ -167,10 +167,10 @@ class BackupRepo {
     final backup = parse(bytes);
     try {
       await _replacing(() async {
-        for (final table in db.allTables) {
+        for (final table in db.dataTables) {
           await db.customStatement('DELETE FROM "${table.actualTableName}"');
         }
-        for (final table in db.allTables) {
+        for (final table in db.dataTables) {
           for (final row in backup.tables[table.actualTableName]!) {
             await _insert(table, row);
           }
@@ -187,7 +187,7 @@ class BackupRepo {
 
   /// Removes every record and starts over as a first launch; preferences stay.
   Future<void> wipe() => _replacing(() async {
-    for (final table in db.allTables) {
+    for (final table in db.dataTables) {
       if (table.actualTableName == db.settings.actualTableName) continue;
       await db.customStatement('DELETE FROM "${table.actualTableName}"');
     }
@@ -204,7 +204,7 @@ class BackupRepo {
       await db.customStatement('PRAGMA defer_foreign_keys = ON');
       await change();
     });
-    db.markTablesUpdated(db.allTables);
+    db.markTablesUpdated(db.dataTables);
   }
 
   /// Inserts the columns [table] has; others in the file are left out.
@@ -237,7 +237,7 @@ class BackupRepo {
     const broken = BackupException(BackupProblem.broken);
     final dangling = await db.customSelect('PRAGMA foreign_key_check').get();
     if (dangling.isNotEmpty) throw broken;
-    for (final table in db.allTables) {
+    for (final table in db.dataTables) {
       await db.select(table).get();
     }
     final accounts = await db.select(db.accounts).get();

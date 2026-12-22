@@ -43,6 +43,7 @@ Movement spend(
   purchaseId: purchase,
   installmentNo: purchase == null ? null : 2,
   status: 'posted',
+  generated: false,
 );
 
 BudgetState stateAt(int spent, int percent, {int limit = 10000}) => budgetOf(

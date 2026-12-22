@@ -67,6 +67,7 @@ Movement mv(
   purchaseId: purchase,
   installmentNo: installmentNo,
   status: status,
+  generated: false,
 );
 
 Category catRow(

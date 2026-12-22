@@ -149,6 +149,9 @@ class Movements extends Table with SyncColumns {
   /// posted | pending | skipped
   TextColumn get status => text().withDefault(const Constant('posted'))();
 
+  /// True while the record is as a rule wrote it and nobody has touched it.
+  BoolColumn get generated => boolean().withDefault(const Constant(false))();
+
   @override
   List<String> get customConstraints => [
     'CHECK (amount_kurus > 0)',
@@ -353,4 +356,49 @@ class SetAsides extends Table with SyncColumns {
     'CHECK (amount_kurus <> 0)',
     'CHECK ((goal_id IS NULL) <> (wish_item_id IS NULL))',
   ];
+}
+
+// The tables below stay on the device: no backup file holds them.
+
+/// What sync knows about one record.
+@DataClassName('SyncEntry')
+class SyncEntries extends Table {
+  /// The name of the record's table.
+  TextColumn get kind => text()();
+  TextColumn get recordId => text()();
+
+  /// The server's number for the record; null until it has one.
+  IntColumn get serverNo => integer().nullable()();
+
+  /// A change here is still to be sent.
+  BoolColumn get waiting => boolean()();
+  IntColumn get version => integer().withDefault(const Constant(1))();
+
+  /// In milliseconds: record timestamps are too coarse to order changes.
+  IntColumn get changedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {kind, recordId};
+}
+
+/// Where sync stands on this device.
+@DataClassName('SyncStateRow')
+class SyncState extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
+/// A copy the app took by itself, to go back to.
+@DataClassName('AutoBackup')
+class AutoBackups extends Table {
+  TextColumn get id => text().clientDefault(newId)();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get reason => text()();
+  BlobColumn get content => blob()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

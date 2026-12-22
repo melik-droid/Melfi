@@ -31,7 +31,7 @@ void main() {
 
   /// Every row of every table, in a stable order.
   Future<Map<String, List<String>>> dump() async => {
-    for (final table in db.allTables)
+    for (final table in db.dataTables)
       table.actualTableName: [
         for (final row
             in await db
@@ -159,7 +159,7 @@ void main() {
     expect(DateTime.parse(file['createdAt'] as String), now);
     final tables = file['tables'] as Map<String, dynamic>;
     expect(tables.keys.toSet(), {
-      for (final t in db.allTables) t.actualTableName,
+      for (final t in db.dataTables) t.actualTableName,
     });
     final before = await dump();
     for (final MapEntry(:key, :value) in before.entries) {
@@ -167,6 +167,48 @@ void main() {
       expect(tables[key], hasLength(value.length), reason: key);
     }
     expect(backupFileName(l10nTr, now), 'melfi-yedek-2026-12-01.json');
+  });
+
+  test('a backup leaves out what stays on the device', () async {
+    await db
+        .into(db.syncEntries)
+        .insert(
+          SyncEntriesCompanion.insert(
+            kind: 'movements',
+            recordId: 'm1',
+            waiting: true,
+            changedAt: 1,
+          ),
+        );
+    await db
+        .into(db.syncState)
+        .insert(SyncStateCompanion.insert(key: 'cursor', value: '7'));
+    await db
+        .into(db.autoBackups)
+        .insert(
+          AutoBackupsCompanion.insert(
+            createdAt: now,
+            reason: 'restore',
+            content: Uint8List.fromList([1, 2, 3]),
+          ),
+        );
+    Future<List<Object>> local() async => [
+      ...await db.select(db.syncEntries).get(),
+      ...await db.select(db.syncState).get(),
+      ...await db.select(db.autoBackups).get(),
+    ];
+    final before = await local();
+    expect(before, hasLength(3));
+
+    final file = await exported();
+    final tables = file['tables'] as Map<String, dynamic>;
+    for (final name in ['sync_entries', 'sync_state', 'auto_backups']) {
+      expect(tables.keys, isNot(contains(name)));
+    }
+    await repo.restore(bytes(file));
+    expect(await local(), before);
+    await repo.wipe();
+    expect(await local(), before);
   });
 
   test('parse tells the day and the records', () async {
@@ -278,6 +320,21 @@ void main() {
     final card = await db.select(db.cards).getSingle();
     expect(card.theme, 1);
     expect(card.pattern, isNull);
+  });
+
+  test('a schema 3 backup restores', () async {
+    await fill();
+    await db.customStatement('UPDATE movements SET "generated" = 1');
+    final file = await exported();
+    final tables = file['tables'] as Map<String, dynamic>;
+    final rows = (tables['movements'] as List).cast<Map<String, dynamic>>();
+    for (final row in rows) {
+      row.remove('generated');
+    }
+    await repo.restore(bytes({...file, 'schema': 3}));
+    final moves = await db.select(db.movements).get();
+    expect(moves, hasLength(rows.length));
+    expect(moves.map((m) => m.generated), everyElement(isFalse));
   });
 
   test('a backup from a newer version', () async {

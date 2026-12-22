@@ -20,6 +20,7 @@ Movement cardPayment(
   accountId: account,
   cardId: cardId,
   status: 'posted',
+  generated: false,
 );
 
 CardStatement statementRow(
