@@ -211,14 +211,15 @@ class RecurringRepo {
           updatedAt: Value(now),
         ),
       );
-      // What was overdue at the edit stays, and must not count twice.
-      for (final m in await _records(snapshot.id)) {
-        through = _later(through, m.ruleDate!);
-      }
     } else if (current.generatedThrough case final latest?) {
-      // An edit may have closed the month; the days ahead are open again.
-      final today = dateOnly(now);
-      through = _later(through, latest.isAfter(today) ? today : latest);
+      // An edit may have closed the month; today and the days ahead are open
+      // again.
+      final yesterday = _yesterday(dateOnly(now));
+      through = _later(through, latest.isAfter(yesterday) ? yesterday : latest);
+    }
+    // What is written stays, and must not count twice.
+    for (final m in await _records(snapshot.id)) {
+      through = _later(through, m.ruleDate!);
     }
     await db
         .update(db.recurringRules)
@@ -340,7 +341,7 @@ class RecurringRepo {
 
   /// Inside a transaction; returns the ids written.
   Future<List<String>> _generate(RecurringRule r, DateTime today) async {
-    if (r.pausedAt != null) return const [];
+    if (r.pausedAt != null || r.deletedAt != null) return const [];
     final added = <String>[];
     if (await _payable(r)) {
       final existing = await _records(r.id);

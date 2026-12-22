@@ -470,6 +470,29 @@ void main() {
       ]);
     });
 
+    test('due today, moved away and undone: it is still written', () async {
+      await rent();
+      await repo.generate(now);
+      now = DateTime(2027, 1, 5, 9);
+      final before = await rule(id);
+      final added = await repo.update(id, draft(day: 20));
+      expect(added, isEmpty);
+      await repo.restore(before, remove: added);
+      await repo.generate(now);
+      expect(await ledger(), [dec5, (DateTime(2027, 1, 5), 900000)]);
+    });
+
+    test('deleted on another device while its form is open', () async {
+      await rent();
+      // As a pull writes it.
+      await (db.update(db.recurringRules)..where((r) => r.id.equals(id))).write(
+        RecurringRulesCompanion(deletedAt: Value(DateTime(2026, 12))),
+      );
+      await repo.update(id, draft(day: 5, amount: 1000000));
+      await repo.delete(id);
+      expect(await ledger(), isEmpty);
+    });
+
     test('its end counts what the user saw left', () async {
       await rent(endKind: 'count', remaining: 3);
       await repo.update(
