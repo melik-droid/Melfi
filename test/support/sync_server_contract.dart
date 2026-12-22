@@ -226,7 +226,7 @@ void syncServerContract(
       expect(future, closeTo(now, _slack));
     });
 
-    test('the same content again changes nothing', () async {
+    test('the same content again changes nothing but its time', () async {
       Map<String, Object?> purchase(int updatedAt) => {
         'id': '1',
         'updated_at': updatedAt,
@@ -252,9 +252,68 @@ void syncServerContract(
       final after = page.records.single;
       expect(after.no, 1);
       expect(after.data, purchase(1));
-      expect(after.changedAt, before.changedAt);
+      expect(
+        after.changedAt - before.changedAt,
+        closeTo(_hour.inMilliseconds, _slack),
+      );
       expect(await a.overwritten(), isEmpty);
       expect((await _pull(a, after: 1)).records, isEmpty);
+    });
+
+    for (final generated in [0, 1]) {
+      test('the same content sent with an earlier time keeps the later one, '
+          'generated: $generated', () async {
+        await _push(a, epoch, _record('1', generated: generated, age: _hour));
+        final before = (await _pull(a)).records.single;
+        for (final (device, age) in [
+          ('web', _hour * 2),
+          ('phone', _hour * 3),
+        ]) {
+          final result = await _push(
+            a,
+            epoch,
+            _record('1', generated: generated, age: age),
+            device: device,
+          );
+          expect((result.outcome, result.no), (PushOutcome.accepted, 1));
+        }
+        expect((await _pull(a)).records.single.changedAt, before.changedAt);
+
+        await _push(
+          a,
+          epoch,
+          _record('1', generated: generated),
+          device: 'web',
+        );
+        expect(
+          (await _pull(a)).records.single.changedAt - before.changedAt,
+          closeTo(_hour.inMilliseconds, _slack),
+        );
+      });
+    }
+
+    test('the same change made later beats one made in between', () async {
+      await _push(a, epoch, _record('1', note: 'six', age: _hour * 3));
+      await _push(
+        a,
+        epoch,
+        _record('1', note: 'six', age: _hour),
+        device: 'web',
+      );
+      final result = await _push(
+        a,
+        epoch,
+        _record('1', note: 'seven', age: _hour * 2),
+        device: 'tablet',
+      );
+      expect(result.outcome, PushOutcome.lost);
+      expect(result.current!.no, 1);
+
+      final record = (await _pull(a)).records.single;
+      expect((record.data['note'], record.no), ('six', 1));
+      final lost = (await a.overwritten()).single;
+      expect(lost.data['note'], 'seven');
+      expect(lost.winner['note'], 'six');
     });
 
     test('a change inside movements is a change', () async {

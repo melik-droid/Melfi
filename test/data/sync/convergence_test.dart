@@ -626,10 +626,10 @@ class _Diary {
     }
     final problems = <String>[
       for (final MapEntry(:key, value: changes) in _changes.entries)
-        if (_counting(found, key, changes) case final counting?) ...[
+        if (_is(found, key, found[key], changes.last.after, atEnd: true) ||
+            _changedFromIt(found, key, changes)) ...[
           for (final (i, change) in changes.indexed)
-            if (counting.contains(change) &&
-                _silentlyLost(found, key, i, lost[key] ?? const []))
+            if (_silentlyLost(found, key, i, lost[key] ?? const []))
               'Lost without a word: $key of ${change.step}\n${change.after}',
         ] else
           '$key is ${found[key]}\nafter ${_history(changes)}',
@@ -641,46 +641,42 @@ class _Diary {
     expect(problems.join('\n\n'), isEmpty, reason: when);
   }
 
-  /// The changes of [key] that count, if the record is as the last of them
-  /// left it, whoever made it and whenever it was sent.
+  /// Whether the record is as a device left it that had seen the very version
+  /// the last change went back to.
   ///
-  /// Conflict rule 3: versions that only differ in time are no conflict. A
-  /// device that made a change and took it back has nothing to say against what
-  /// another one did in between, and neither has one that did what was already
-  /// done. A deletion never falls under this: each has its own time.
-  List<_Change>? _counting(
+  /// Conflict rule 3: going back to what the account has is no new version. So
+  /// a device that changed that one had seen the latest, and its change stands,
+  /// though it was made earlier.
+  bool _changedFromIt(
     _Records found,
     (String, String) key,
     List<_Change> changes,
   ) {
-    var left = changes;
-    while (!_is(found, key, found[key], left.last.after, atEnd: true)) {
-      final back = _wentBackTo(left, left.length - 1);
-      if (back == null) return null;
-      left = [
-        for (final (i, change) in left.indexed)
-          if (i < back || change.by != left.last.by) change,
-      ];
+    final wanted = changes.last.after;
+    final stands = changes.lastIndexWhere(
+      (c) => _is(found, key, found[key], c.after, atEnd: true),
+    );
+    if (stands < 0) return false;
+    final device = changes[stands].by;
+    // Whoever changed it since went back too.
+    final since = {for (final c in changes.skip(stands + 1)) c.by: c.after};
+    if (since.containsKey(device) ||
+        !since.values.every((after) => _equal(after, wanted))) {
+      return false;
     }
-    return left;
-  }
-
-  /// Where the change at [index] has its version from, if it is not new: the
-  /// first change after that version.
-  int? _wentBackTo(List<_Change> changes, int index) {
-    final (:after, :by, before: _, step: _) = changes[index];
-    for (var i = index - 1; i >= 0; i--) {
-      final earlier = changes[i];
-      if (_equal(earlier.after, after)) return i + 1;
-      if (earlier.by == by && _equal(earlier.before, after)) return i;
+    // What the device saw before this change, and the ones that led to it.
+    var saw = changes[stands].before;
+    for (final change in changes.take(stands).toList().reversed) {
+      if (_equal(saw, wanted)) return true;
+      if (change.by == device && _equal(change.after, saw)) saw = change.before;
     }
-    return null;
+    return _equal(saw, wanted);
   }
 
   /// Whether a version a user made is not here, was not seen by anyone who
   /// changed the record later, and cannot be brought back. One that only went
-  /// back to an earlier version, which is looked at by itself, held nothing new
-  /// (conflict rule 3).
+  /// back to an earlier version held nothing new: the account may still have
+  /// that one, so there is no conflict to list (conflict rule 3).
   bool _silentlyLost(
     _Records found,
     (String, String) key,
@@ -691,8 +687,15 @@ class _Diary {
     final change = changes[index];
     bool isThis(_Data? other, {bool atEnd = false}) =>
         _is(found, key, other, change.after, atEnd: atEnd);
+    final wentBack = changes
+        .take(index)
+        .any(
+          (c) =>
+              _equal(c.after, change.after) ||
+              (c.by == change.by && _equal(c.before, change.after)),
+        );
     return !isThis(found[key], atEnd: true) &&
-        _wentBackTo(changes, index) == null &&
+        !wentBack &&
         !lost.any(isThis) &&
         !changes
             .skip(index + 1)

@@ -138,6 +138,15 @@ class _FakeSession implements SyncServer {
 
     if (stored == null) return accept(version);
     if (_same(stored.data, version.data)) {
+      // A change made again counts as made then.
+      if (version.changedAt > stored.changedAt) {
+        account.records[key] = _Version(
+          stored.data,
+          version.changedAt,
+          stored.device,
+          stored.no,
+        );
+      }
       return PushResult(outcome: PushOutcome.accepted, no: stored.no);
     }
     if (record.baseNo == stored.no || stored.device == device) {

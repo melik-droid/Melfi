@@ -244,6 +244,11 @@ begin
       v_count := v_count + 1;
 
     elsif private.sync_content(v_data) = private.sync_content(v_old.data) then
+      -- Nothing new for any device, so it keeps its number. But a change made
+      -- again counts as made then: one from in between must not win over it.
+      update public.sync_records set changed_at = v_time
+        where user_id = v_user and epoch = v_account.epoch
+          and kind = v_old.kind and id = v_old.id and changed_at < v_time;
       v_results := v_results || jsonb_build_object('outcome', 'accepted', 'no', v_old.no);
       continue;
 

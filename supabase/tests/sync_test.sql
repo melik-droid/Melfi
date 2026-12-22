@@ -336,8 +336,14 @@ begin
   assert pg_temp.push1(u, 'b', pg_temp.mov('m',
     '{"note": "1", "updated_at": 9, "generated_through": 8}'))
     = '{"outcome": "accepted", "no": 1}', 'the same content keeps its number';
-  assert pg_temp.seen(u, 'm') = jsonb_build_object('kind', 'movements', 'id', 'm',
-    'data', '{"note": "1"}'::jsonb, 'changedAt', v_time, 'no', 1), 'and its row';
+  assert pg_temp.seen(u, 'm') - 'changedAt' = jsonb_build_object('kind', 'movements',
+    'id', 'm', 'data', '{"note": "1"}'::jsonb, 'no', 1), 'and its row';
+  assert (select device = 'a' from public.sync_records where user_id = u), 'and its device';
+  assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint - v_time between 500 and 6000,
+    'but counts as made when it was last made';
+  v_time := (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint;
+  perform pg_temp.push1(u, 'b', pg_temp.mov('m', '{"note": "1"}', 60000));
+  assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint = v_time, 'never as made earlier';
 
   -- The base is the stored number.
   assert pg_temp.push1(u, 'b', pg_temp.mov('m', '{"note": "2"}', 0, 1))
@@ -353,6 +359,22 @@ begin
   assert pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "4"}', 7200000, 2))
     = '{"outcome": "accepted", "no": 4}', 'a device never conflicts with itself';
   assert pg_temp.lost(u) = '[]', 'none of this was a conflict';
+end $$;
+
+-- The same change made twice, and another one in between that arrives last.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+begin
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "6"}', 180000));
+  assert pg_temp.push1(u, 'b', pg_temp.mov('m', '{"note": "6"}', 60000))
+    = '{"outcome": "accepted", "no": 1}', 'the same change keeps the number';
+  assert pg_temp.lost(u) = '[]', 'and is no conflict';
+  assert pg_temp.push1(u, 'c', pg_temp.mov('m', '{"note": "7"}', 120000))
+    @> '{"outcome": "lost", "no": 1}', 'the one in between loses';
+  assert pg_temp.seen(u, 'm') -> 'data' = '{"note": "6"}', 'and is not stored';
+  assert pg_temp.lost(u) -> 0 @> '{"data": {"note": "7"}, "winner": {"note": "6"}}',
+    'but can be brought back';
 end $$;
 
 -- The same content inside a purchase, and a kind that shares an id.

@@ -966,7 +966,54 @@ void main() {
     await settle(all);
 
     expect((await move(phone, ref.id))!.amountKurus, 6000);
-  }, skip: _sameVersionKeepsItsTime);
+    expect(await overwritten(), [7000]);
+  });
+
+  test('a change made again after another device changed it: it is the last, '
+      'so it wins', () async {
+    final ref = await spend(phone, 5000);
+    await settle(all);
+    web.offline = true;
+    pass();
+    await phone.moves.replace(ref, expense(6000));
+    await phone.engine.run();
+    await tablet.engine.run();
+    pass();
+    await tablet.moves.replace(ref, expense(7000));
+    pass();
+    await web.moves.replace(ref, expense(6000));
+    web.offline = false;
+    await web.engine.run();
+
+    await settle(all);
+
+    expect((await move(phone, ref.id))!.amountKurus, 6000);
+  }, skip: _knewTheVersion);
+
+  test(
+    'a change made and taken back does not let the earlier of two others win '
+    'over the later',
+    () async {
+      final ref = await spend(phone, 5000);
+      await settle(all);
+      pass();
+      await web.moves.replace(ref, expense(7000));
+      pass();
+      await tablet.moves.replace(ref, expense(8000));
+      pass();
+      await phone.moves.replace(ref, expense(6000));
+      pass();
+      await phone.moves.replace(ref, expense(5000));
+      await phone.engine.run();
+      await web.engine.run();
+
+      await settle(all);
+
+      // The last change is the phone's, and of the others the tablet's.
+      expect((await move(phone, ref.id))!.amountKurus, anyOf(5000, 8000));
+    },
+    skip: _tookALaterTime,
+  );
 }
 
 /// The web moves the record to "Diğer" when it hears of the deletion, and then
@@ -979,10 +1026,15 @@ const _movedBeforeSent =
 const _repairedBehind =
     'open: a repair by a device whose clock is behind beats a later change';
 
-/// The web's change is the same as the version the account has, which is then
-/// left as it is, the phone's time included. The tablet's is later than that.
-const _sameVersionKeepsItsTime =
-    'open: needs the server to keep the later time of two equal versions';
+/// The phone's return to 5000 moves only the time of the account's version. The
+/// web knew that version, so its change is a later edit, and takes that time.
+const _tookALaterTime =
+    'open: a change on a version made again takes the later time of that one';
+
+/// The tablet changed the version the account has, and the web only made that
+/// one again. No number says so, so the tablet's counts as a normal later edit.
+const _knewTheVersion =
+    'open: needs a new number for a version that was made again';
 
 extension on EntryDraft {
   EntryDraft on(DateTime date) => EntryDraft(
