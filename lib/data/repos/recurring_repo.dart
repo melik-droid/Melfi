@@ -7,6 +7,7 @@ import '../db/database.dart';
 import '../db/ids.dart';
 import '../db/providers.dart';
 import '../db/tables.dart';
+import '../sync/sync_store.dart';
 import 'wallet_settings.dart';
 
 /// What the rule editor saves.
@@ -234,6 +235,10 @@ class RecurringRepo {
   });
 
   /// Removes the rule and its waiting records; written ones stay.
+  ///
+  /// The records keep their own time and are not sent to other devices: each
+  /// of those drops its rows when the deleted rule arrives, so one confirmed
+  /// there in the meantime is not overwritten.
   Future<RuleRemoval> delete(String id) => db.transaction(() async {
     final pending =
         await (db.select(db.movements)..where(
@@ -245,13 +250,14 @@ class RecurringRepo {
             .get();
     final ids = [for (final m in pending) m.id];
     final now = db.now();
-    await _setMovesDeleted(ids, now);
+    await SyncStore(db).applying(() => _setMovesDeleted(ids, now));
     await _write(id, RecurringRulesCompanion(deletedAt: Value(now)));
     return RuleRemoval(ruleId: id, pendingIds: ids);
   });
 
   Future<void> undoDelete(RuleRemoval r) => db.transaction(() async {
-    await _setMovesDeleted(r.pendingIds, null);
+    // Noted: other devices have dropped these rows by themselves.
+    await _setMovesDeleted(r.pendingIds, null, updatedAt: db.now());
     await _write(
       r.ruleId,
       const RecurringRulesCompanion(deletedAt: Value(null)),
@@ -437,10 +443,18 @@ class RecurringRepo {
     );
   }
 
-  Future<void> _setMovesDeleted(List<String> ids, DateTime? at) async {
+  /// [updatedAt] is the rows' new time, if any.
+  Future<void> _setMovesDeleted(
+    List<String> ids,
+    DateTime? at, {
+    DateTime? updatedAt,
+  }) async {
     if (ids.isEmpty) return;
     await (db.update(db.movements)..where((m) => m.id.isIn(ids))).write(
-      MovementsCompanion(deletedAt: Value(at), updatedAt: Value(db.now())),
+      MovementsCompanion(
+        deletedAt: Value(at),
+        updatedAt: Value.absentIfNull(updatedAt),
+      ),
     );
   }
 }

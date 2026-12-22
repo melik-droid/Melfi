@@ -325,6 +325,32 @@ void main() {
     );
   });
 
+  test('deleting a rule notes only the rule', () async {
+    final id = await rules.add(rent(day: 1, auto: false));
+    now = DateTime(2026, 12, 1, 9);
+    await rules.generate(now);
+    final before = (await ofRule(id)).single;
+    expect(before.status, 'pending');
+    expect(before.generated, isTrue);
+    await store.link('a');
+    now = now.add(const Duration(hours: 2));
+
+    final removal = await rules.delete(id);
+
+    // The others drop these rows themselves, so only the rule is news.
+    expect(await noted(), {('recurring_rules', id)});
+    final gone = await move(before.id);
+    expect(gone.deletedAt, now);
+    expect(gone.updatedAt, before.updatedAt);
+    expect(gone.generated, isTrue);
+
+    await rules.undoDelete(removal);
+    final back = await move(before.id);
+    expect(back.deletedAt, isNull);
+    expect(back.updatedAt, now);
+    expect(await noted(), contains(('movements', before.id)));
+  });
+
   test('applied rows are not noted', () async {
     await store.link('a');
     final id = await store.applying(() => rules.add(rent()));

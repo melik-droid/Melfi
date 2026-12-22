@@ -155,6 +155,9 @@ class SavingsRepo {
 
   /// Holds [amountKurus] for [t] in [accountId]. With [moveToAccountId] a
   /// real transfer moves it there first, and it is held there.
+  ///
+  /// Two devices can each take the same money back, leaving the holding below
+  /// zero. A second record closes that first, so the new money counts in full.
   Future<String> setAside(
     TargetRef t, {
     required String accountId,
@@ -175,9 +178,14 @@ class SavingsRepo {
       );
       transferId = (ref as MoveRef).id;
     }
+    final holder = moveToAccountId ?? accountId;
+    final sum = await _sum(t, holder);
+    if (sum < 0) {
+      await _insert(t, accountId: holder, amountKurus: -sum, date: date);
+    }
     return _insert(
       t,
-      accountId: moveToAccountId ?? accountId,
+      accountId: holder,
       amountKurus: amountKurus,
       date: date,
       transferId: transferId,
@@ -220,12 +228,14 @@ class SavingsRepo {
   });
 
   /// Undo of a fresh [setAside]: the record goes, and so does the transfer
-  /// it made. Throws [StateError] like [removeRecord].
+  /// it made. Unlike [removeRecord] it never refuses: it only takes back what
+  /// was just put in, even when another device's take-backs have already left
+  /// the holding below zero.
   Future<void> undoSetAside(String id) => db.transaction(() async {
     final row = await (db.select(
       db.setAsides,
     )..where((s) => s.id.equals(id))).getSingle();
-    await removeRecord(id);
+    await _record(id, SetAsidesCompanion(deletedAt: Value(db.now())));
     final transfer = row.transferId;
     if (transfer != null) await _moves.remove(MoveRef(transfer));
   });
@@ -294,8 +304,8 @@ class SavingsRepo {
   Future<List<SetAside>> _rows() =>
       (db.select(db.setAsides)..where((s) => s.deletedAt.isNull())).get();
 
-  /// [heldIn] without its floor: a removal has to see how far below zero the
-  /// rows already are.
+  /// [heldIn] without its floor: a removal and a set-aside have to see how far
+  /// below zero the rows already are.
   Future<int> _sum(TargetRef t, String accountId) async => (await _rows())
       .where((s) => t.matches(s) && s.accountId == accountId)
       .fold<int>(0, (sum, s) => sum + s.amountKurus);
