@@ -213,17 +213,21 @@ class SyncEngine {
         // Another tab took over a new set: these numbers mean nothing in it.
         if ((await _place(device)).epoch != batch.epoch) return;
         final winners = <ServerRecord>[];
+        var readPast = false;
         for (final (i, result) in results.indexed) {
           final entry = batch.entries[i];
           switch (result.outcome) {
             case PushOutcome.accepted:
-              await _store.sent(entry, no: result.no!);
+              if (await _store.sent(entry, no: result.no!)) readPast = true;
             case PushOutcome.lost:
               if (await _store.lost(entry)) winners.add(result.current!);
             case PushOutcome.tooLarge || PushOutcome.full:
               break;
           }
         }
+        // Another tab has read that far and left these alone, as they waited. A
+        // later version of one, by another device, went by with them.
+        if (readPast) await _store.readAgain(true);
         if (winners.isEmpty) return;
         try {
           if (await _take(winners)) await _store.readAgain(true);

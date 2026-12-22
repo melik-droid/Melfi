@@ -121,18 +121,25 @@ class SyncStore {
   /// Notes that the account has [pushed] under number [no]. A record changed
   /// since it was read goes on waiting. The number never goes back: another
   /// tab may have read a later version meanwhile.
-  Future<void> sent(SyncEntry pushed, {required int no}) => db.customUpdate(
-    'UPDATE sync_entries SET server_no = MAX(COALESCE(server_no, 0), ?), '
-    'waiting = CASE WHEN version = ? THEN 0 ELSE waiting END '
-    'WHERE kind = ? AND record_id = ?',
-    variables: [
-      Variable(no),
-      Variable(pushed.version),
-      Variable(pushed.kind),
-      Variable(pushed.recordId),
-    ],
-    updates: {db.syncEntries},
-  );
+  ///
+  /// Returns whether this device had read as far as [no] without the record.
+  Future<bool> sent(SyncEntry pushed, {required int no}) =>
+      db.transaction(() async {
+        final readPast = await cursor() >= no && (pushed.serverNo ?? 0) < no;
+        await db.customUpdate(
+          'UPDATE sync_entries SET server_no = MAX(COALESCE(server_no, 0), ?), '
+          'waiting = CASE WHEN version = ? THEN 0 ELSE waiting END '
+          'WHERE kind = ? AND record_id = ?',
+          variables: [
+            Variable(no),
+            Variable(pushed.version),
+            Variable(pushed.kind),
+            Variable(pushed.recordId),
+          ],
+          updates: {db.syncEntries},
+        );
+        return readPast;
+      });
 
   /// Gives up [pushed], which lost to the account's version. Returns whether
   /// that version may be written: not when the record changed again since.

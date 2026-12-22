@@ -556,6 +556,31 @@ void main() {
       expect(await a.session.overwritten(), isEmpty);
     });
 
+    test('another tab reads past a change while the reply to it is on its '
+        'way', () async {
+      final ref = await spend(a, 5000);
+      await settle();
+      pass();
+      await a.moves.replace(ref, expense(6000));
+      pass();
+      await b.moves.replace(ref, expense(7000));
+      final tab = a.newEngine();
+      server.after = once('push', () async {
+        await b.engine.run();
+        // It leaves the record alone, which still waits here.
+        await tab.pull();
+        expect(await amount(a, ref), 6000);
+      });
+
+      await a.engine.run();
+
+      expect(await amount(a, ref), 7000);
+      expect((await a.store.whereAt()).again, isNull);
+      calls.clear();
+      await a.engine.run();
+      expect(calls, ['pull']);
+    });
+
     test('a page read before another tab sent a change', () async {
       final tab = a.newEngine();
       final ref = await spend(a, 5000);
