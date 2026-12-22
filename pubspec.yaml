@@ -49,6 +49,9 @@ flutter:
     - assets/brand/mark-dark.png
     - assets/brand/lockup-light.png
     - assets/brand/lockup-dark.png
+    - assets/onboarding/takvim.webp
+    - assets/onboarding/zil.webp
+    - assets/onboarding/cihaz.webp
 
   fonts:
     - family: Geist

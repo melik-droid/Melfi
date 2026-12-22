@@ -1,6 +1,7 @@
 export 'components/animated_rows.dart';
 export 'components/button.dart';
 export 'components/card.dart';
+export 'components/code_field.dart';
 export 'components/empty_state.dart';
 export 'components/field.dart';
 export 'components/key_cap.dart';
