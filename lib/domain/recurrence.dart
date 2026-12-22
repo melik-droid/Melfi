@@ -215,18 +215,20 @@ bool fallsOn(
   if (r.endKind == 'count' && (counted ?? others.length) >= (r.endCount ?? 0)) {
     return false;
   }
-  return !monthFilled(r, day, others);
+  return !monthFilled(schedule.frequency, day, others);
 }
 
 /// The status a record of [r] begins with.
 String statusOf(RecurringRule r) =>
     r.autoPost && !r.isVariable ? 'posted' : 'pending';
 
-/// Whether [r] writes once a month at most and one of [others], live, already
-/// lies in the month of [date].
-bool monthFilled(RecurringRule r, DateTime date, Iterable<RuleDate> others) =>
-    _onceAMonth(Frequency.values.byName(r.frequency)) &&
-    _monthFilled(date, others);
+/// Whether a rule with [frequency] writes once a month at most and one of
+/// [others], live, already lies in the month of [date].
+bool monthFilled(
+  Frequency frequency,
+  DateTime date,
+  Iterable<RuleDate> others,
+) => _onceAMonth(frequency) && _monthFilled(date, others);
 
 /// Up to when a rule counts as generated once it is saved with [frequency] on
 /// [today]: a month that has its record is done, whatever the new day is.

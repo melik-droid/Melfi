@@ -278,6 +278,55 @@ void main() {
     expect((await loan(id)).paidAtStart, 8);
   });
 
+  group('a loan changed before the app wrote what was due', () {
+    late String id;
+    setUp(() async {
+      id = await repo.addLoan(draft(day: 5, total: 10));
+      now = DateTime(2026, 12, 10, 9);
+    });
+
+    Future<List<(DateTime, int)>> ledger() async => [
+      for (final m in await live()) (m.date, m.amountKurus),
+    ];
+    final dec5 = (DateTime(2026, 12, 5), 345000);
+
+    test('edited: the installment is written, and stays on undo', () async {
+      final (before, beforeRule) = (await loan(id), await ruleOf(id));
+      final written = await repo.updateLoan(
+        id,
+        draft(day: 5, total: 10, amount: 400000, writtenSeen: 0),
+      );
+      expect(written, isEmpty);
+      expect(await ledger(), [dec5]);
+      expect((await state(id)).paid, 9);
+
+      await repo.restoreLoan(before, beforeRule, remove: written);
+      expect(await ledger(), [dec5]);
+      await run(DateTime(2027, 6, 1, 9));
+      expect(await ledger(), [dec5, (DateTime(2027, 1, 5), 345000)]);
+    });
+
+    test('moved to today: December has its installment already', () async {
+      final written = await repo.updateLoan(
+        id,
+        draft(day: 10, total: 10, todayCounted: false),
+      );
+      expect(written, isEmpty);
+      expect(await ledger(), [dec5]);
+      // The user said 8 were paid, without this one.
+      expect((await state(id)).paid, 9);
+      await run(DateTime(2027, 6, 1, 9));
+      expect(await live(), hasLength(2));
+    });
+
+    test('removed: the installment stays', () async {
+      await repo.removeLoan(id);
+      expect(await ledger(), [dec5]);
+      await repo.undoRemoveLoan(id);
+      expect(await run(now), 0);
+    });
+  });
+
   test('a moved day stays settled when the loan is saved again', () async {
     now = DateTime(2026, 11, 10, 9);
     final id = await repo.addLoan(draft(day: 5));

@@ -367,6 +367,34 @@ void main() {
       }
     }
 
+    final early = <String, Future<Object?> Function(String id)>{
+      'edited': (id) => phone.rules.update(id, rent(5, amount: 1200000)),
+      'paused and resumed': (id) async {
+        await phone.rules.pause(id);
+        return phone.rules.resume(id);
+      },
+      'deleted': (id) => phone.rules.delete(id),
+    };
+    for (final MapEntry(key: name, value: change) in early.entries) {
+      test('has $name before it wrote that date itself: the rent is there, '
+          'once', () async {
+        final id = await phone.rules.add(rent(5));
+        await settle(all);
+        tablet.offline = true;
+        goTo(12, 5);
+        await open(tablet);
+        goTo(12, 10);
+        // It waits for the pull before it writes, and the user is faster.
+        await change(id);
+        await phone.rules.generate(phone.now);
+        await phone.engine.run();
+
+        await back(tablet);
+
+        await expectLedger(['5.12 900000']);
+      });
+    }
+
     test('has made and sent with the reply lost, and this one corrected: the '
         'rent is there', () async {
       goTo(12, 5);

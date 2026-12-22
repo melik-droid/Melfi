@@ -95,6 +95,7 @@ Future<List<String>> _withdrawn(
   final rule = await (db.select(
     db.recurringRules,
   )..where((r) => r.id.equals(ruleId))).getSingle();
+  final frequency = Frequency.values.byName(rule.frequency);
   final judged = {for (final u in unsent) u.record.id};
   final others =
       (await (db.select(
@@ -111,7 +112,7 @@ Future<List<String>> _withdrawn(
     final deleted = record.deletedAt != null;
     if (!replaced) {
       // Among a device's own there is nothing to choose, so none is added.
-      if (!deleted && monthFilled(rule, record.ruleDate!, dates)) {
+      if (!deleted && monthFilled(frequency, record.ruleDate!, dates)) {
         gone.add(record.id);
       }
       continue;

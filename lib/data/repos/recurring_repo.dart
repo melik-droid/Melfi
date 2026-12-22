@@ -143,16 +143,25 @@ class RecurringRepo {
       });
 
   /// Saves the editor's changes; only dates from today on are affected, except
-  /// for [backfill], a passed date to write too. Returns the ids of records
-  /// this wrote at once.
+  /// for [backfill], a passed date to write too, unless the rule has written it
+  /// or its month by now.
+  ///
+  /// Returns the ids of records the new version wrote at once, for the undo.
+  /// Those of [writeOverdue] are not among them: they were due without the
+  /// edit, so they stay when it is undone.
   Future<List<String>> update(String id, RuleDraft d, {DateTime? backfill}) =>
       db.transaction(() async {
+        // What the user saw left was counted before these.
+        final seen = (await _records(id)).length;
+        await writeOverdue(id);
         final old = await _rule(id);
         final today = dateOnly(db.now());
-        final rows = await _records(id);
-        final dates = [for (final m in rows) _dateOf(m)];
+        final dates = [for (final m in await _records(id)) _dateOf(m)];
         final passed = backfill == null ? null : dateOnly(backfill);
-        final adds = passed != null && !dates.any((w) => w.date == passed);
+        final adds =
+            passed != null &&
+            !dates.any((w) => w.date == passed) &&
+            !monthFilled(d.schedule.frequency, passed, dates);
         if (adds) dates.add((date: passed, live: true));
         await _write(
           id,
@@ -163,7 +172,7 @@ class RecurringRepo {
                   : dateOnly(old.createdAt),
             ),
             endCount: Value(
-              d.endKind == 'count' ? rows.length + (d.remaining ?? 0) : null,
+              d.endKind == 'count' ? seen + (d.remaining ?? 0) : null,
             ),
             generatedThrough: Value(
               editedThrough(
@@ -202,6 +211,10 @@ class RecurringRepo {
           updatedAt: Value(now),
         ),
       );
+      // What was overdue at the edit stays, and must not count twice.
+      for (final m in await _records(snapshot.id)) {
+        through = _later(through, m.ruleDate!);
+      }
     } else if (current.generatedThrough case final latest?) {
       // An edit may have closed the month; the days ahead are open again.
       final today = dateOnly(now);
@@ -214,8 +227,10 @@ class RecurringRepo {
         );
   });
 
-  Future<void> pause(String id) =>
-      _write(id, RecurringRulesCompanion(pausedAt: Value(db.now())));
+  Future<void> pause(String id) => db.transaction(() async {
+    await writeOverdue(id);
+    await _write(id, RecurringRulesCompanion(pausedAt: Value(db.now())));
+  });
 
   /// Resumes without making up the paused dates. Returns the ids of records
   /// this wrote at once.
@@ -240,6 +255,7 @@ class RecurringRepo {
   /// of those drops its rows when the deleted rule arrives, so one confirmed
   /// there in the meantime is not overwritten.
   Future<RuleRemoval> delete(String id) => db.transaction(() async {
+    await writeOverdue(id);
     final pending =
         await (db.select(db.movements)..where(
               (m) =>
@@ -288,6 +304,13 @@ class RecurringRepo {
   /// Writes what one rule has due by [today]; returns the ids written.
   Future<List<String>> generateRule(String ruleId, DateTime today) => db
       .transaction(() async => _generate(await _rule(ruleId), dateOnly(today)));
+
+  /// Writes what a rule still had due up to yesterday, as it was then. To be
+  /// called before any change of it: the user can be faster than the generation,
+  /// which waits for a pull. The change closes these dates, so they would be
+  /// written nowhere, and other devices would take back what they wrote.
+  Future<void> writeOverdue(String ruleId) =>
+      generateRule(ruleId, _yesterday(dateOnly(db.now())));
 
   /// Confirms a waiting record with the real amount.
   Future<void> approve(String movementId, int amountKurus) =>

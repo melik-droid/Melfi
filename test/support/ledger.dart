@@ -548,6 +548,9 @@ class FakeRecurring implements RecurringRepo {
   }
 
   @override
+  Future<void> writeOverdue(String ruleId) => _log('writeOverdue $ruleId');
+
+  @override
   Future<List<String>> update(
     String id,
     RuleDraft d, {
