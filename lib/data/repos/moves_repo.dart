@@ -674,8 +674,11 @@ class MovesRepo {
 
   /// Inside a transaction: sets `deletedAt` to [at] (null brings it back)
   /// on the entry and, for a purchase, on its installments.
+  ///
+  /// A deletion is changed at [at] too, not a moment later: that is how sync
+  /// knows it from a record that went with its rule.
   Future<void> _setDeleted(EntryRef r, DateTime? at) async {
-    final now = db.now();
+    final now = at ?? db.now();
     switch (r) {
       case MoveRef(:final id):
         await (db.update(db.movements)..where((m) => m.id.equals(id))).write(
