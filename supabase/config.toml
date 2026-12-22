@@ -1,0 +1,11 @@
+# For the Supabase CLI. The hosted project's address and keys are not kept here.
+project_id = "melfi"
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+
+[auth.email]
+enable_signup = true
