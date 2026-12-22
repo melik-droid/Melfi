@@ -492,7 +492,7 @@ void main() {
     final file = await backups.export();
     await store.link('a');
 
-    await backups.wipe();
+    await backups.wipe(language: 'tr');
     expect(await db.select(db.movements).get(), isEmpty);
     await backups.restore(file);
     expect(await db.select(db.movements).get(), hasLength(5));

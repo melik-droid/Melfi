@@ -52,6 +52,28 @@ void main() {
     expect(reservedByAccount(rows, {'tatil', 'mont'}), {'e': 12000, 'g': 3400});
   });
 
+  test('money taken back twice shows as zero', () {
+    final rows = [
+      _row(item: 'w', account: 'g', amount: 500),
+      _row(item: 'w', account: 'g', amount: -500),
+      _row(item: 'w', account: 'g', amount: -500),
+    ];
+    expect(heldIn(const ItemRef('w'), 'g', rows), 0);
+    expect(savedFor(const ItemRef('w'), rows), 0);
+    // Nor does it eat what the same item holds in another account.
+    expect(
+      savedFor(const ItemRef('w'), [
+        ...rows,
+        _row(item: 'w', account: 'e', amount: 300),
+      ]),
+      300,
+    );
+    expect(reservedByAccount(rows, {'w'})['g'] ?? 0, 0);
+    // The shortfall of one goal does not eat what another holds there.
+    rows.add(_row(goal: 'tatil', account: 'g', amount: 300));
+    expect(reservedByAccount(rows, {'w', 'tatil'}), containsPair('g', 300));
+  });
+
   test('mostHeldAccount picks the larger holding', () {
     final rows = [
       _row(item: 'w', account: 'garanti', amount: 2000),

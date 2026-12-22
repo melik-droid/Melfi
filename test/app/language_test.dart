@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/app/language.dart';
 import 'package:melfi/app/prefs.dart';
+import 'package:melfi/data/db/providers.dart';
+import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/sync/sync_store.dart';
+
+import '../support/db.dart';
 
 void main() {
   group('resolveLocale', () {
@@ -64,5 +69,35 @@ void main() {
     container.read(deviceLocalesProvider.notifier).update(const [Locale('fr')]);
     expect(container.read(localeProvider), const Locale('en'));
     expect(container.read(l10nProvider).languageLabel, 'Language');
+  });
+
+  test("a linked device keeps the account's names", () async {
+    final db = testDb();
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialPrefsProvider.overrideWithValue(
+          const AppPrefs(language: AppLanguage.en),
+        ),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+    final category = db.select(db.categories)
+      ..where((c) => c.id.equals(seedId('cat-exp-0')));
+    final store = container.read(syncStoreProvider);
+    await store.link('a');
+
+    container.listen(seedLanguageProvider, (_, _) {});
+    await container.read(seedLanguageProvider.future);
+    expect((await category.getSingle()).name, 'Market');
+
+    await store.unlink();
+    await category
+        .watchSingle()
+        .firstWhere((c) => c.name == 'Groceries')
+        .timeout(const Duration(seconds: 5));
   });
 }

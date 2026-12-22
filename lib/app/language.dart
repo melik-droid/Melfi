@@ -1,9 +1,11 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../data/db/providers.dart';
 import '../data/db/seed.dart';
+import '../data/sync/sync_store.dart';
 import 'prefs.dart';
 
 /// Which language the user asked for.
@@ -63,11 +65,18 @@ final l10nProvider = Provider<AppLocalizations>(
 );
 
 /// Puts the starter categories and the cash account into the language of the
-/// app, when the user has not renamed them. Runs at launch and whenever the
-/// language changes.
-final seedLanguageProvider = FutureProvider<void>(
-  (ref) => localizeSeed(
-    ref.watch(databaseProvider),
-    ref.watch(localeProvider).languageCode,
-  ),
-);
+/// app, when the user has not renamed them. Runs at launch, whenever the
+/// language changes and when the account is unlinked. While one is linked the
+/// names are the account's, shared with devices that may use another language.
+final seedLanguageProvider = FutureProvider<void>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final sync = ref.watch(syncStoreProvider);
+  final language = ref.watch(localeProvider).languageCode;
+  // Not a query stream: closing one leaves a timer behind in widget tests.
+  final changes = db
+      .tableUpdates(TableUpdateQuery.onTable(db.syncState))
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+  if (await sync.account() != null) return;
+  await localizeSeed(db, language);
+});

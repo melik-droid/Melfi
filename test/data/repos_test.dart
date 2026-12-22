@@ -227,7 +227,7 @@ void main() {
   test('a wipe takes the card order with the records', () async {
     final a = await addCard('A');
     await cards.reorder([a]);
-    await BackupRepo(db).wipe();
+    await BackupRepo(db).wipe(language: 'tr');
     expect((await db.readSettings()).containsKey(cardOrderKey), isFalse);
   });
 

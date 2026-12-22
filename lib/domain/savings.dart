@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../data/db/database.dart';
 
 /// What a set-aside is held for: a goal or a wish item.
@@ -38,25 +40,38 @@ class ItemRef extends TargetRef {
 /// The goal or item id a row is held for.
 String targetIdOf(SetAside s) => s.goalId ?? s.wishItemId!;
 
-/// What [t] holds in all accounts; take-backs count as negative.
-int savedFor(TargetRef t, Iterable<SetAside> all) =>
-    all.where(t.matches).fold(0, (sum, s) => sum + s.amountKurus);
+/// What [t] holds in all accounts, each as [heldIn] counts it.
+int savedFor(TargetRef t, Iterable<SetAside> all) {
+  final accounts = {for (final s in all.where(t.matches)) s.accountId};
+  return accounts.fold(0, (sum, id) => sum + heldIn(t, id, all));
+}
 
-/// What [t] holds in [accountId].
-int heldIn(TargetRef t, String accountId, Iterable<SetAside> all) => all
-    .where((s) => t.matches(s) && s.accountId == accountId)
-    .fold(0, (sum, s) => sum + s.amountKurus);
+/// What [t] holds in [accountId]. Two devices can each take the same money
+/// back before they sync; the holding is then nothing, not less than nothing.
+int heldIn(TargetRef t, String accountId, Iterable<SetAside> all) => max(
+  0,
+  all
+      .where((s) => t.matches(s) && s.accountId == accountId)
+      .fold(0, (sum, s) => sum + s.amountKurus),
+);
 
 /// Money reserved per account, counting only rows whose goal or item is in
-/// [activeTargetIds].
+/// [activeTargetIds]. A holding below zero counts as none, so it takes
+/// nothing from what another goal or item holds there.
 Map<String, int> reservedByAccount(
   Iterable<SetAside> all,
   Set<String> activeTargetIds,
 ) {
-  final out = <String, int>{};
+  final held = <(String, String), int>{};
   for (final s in all) {
-    if (!activeTargetIds.contains(targetIdOf(s))) continue;
-    out[s.accountId] = (out[s.accountId] ?? 0) + s.amountKurus;
+    final target = targetIdOf(s);
+    if (!activeTargetIds.contains(target)) continue;
+    final key = (target, s.accountId);
+    held[key] = (held[key] ?? 0) + s.amountKurus;
+  }
+  final out = <String, int>{};
+  for (final MapEntry(key: (_, account), :value) in held.entries) {
+    out[account] = (out[account] ?? 0) + max(0, value);
   }
   return out;
 }

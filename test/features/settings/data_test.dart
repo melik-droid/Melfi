@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/language.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/platform/file_gateway.dart';
@@ -28,6 +29,7 @@ void main() {
     WidgetTester t, {
     Size size = const Size(390, 844),
     double textScale = 1,
+    AppPrefs prefs = const AppPrefs(),
   }) async {
     files = FakeFiles();
     backup = FakeBackup();
@@ -43,6 +45,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         ...ledgerOverrides(
+          prefs: prefs,
           moves: FakeMoves(
             moves: [
               mv(
@@ -192,12 +195,20 @@ void main() {
     expect(find.text('Silmek için tekrar dokun'), findsOneWidget);
     haptics.clear();
     await tapOn(t, find.text('Silmek için tekrar dokun'));
-    expect(backup.calls, ['export', 'wipe']);
+    expect(backup.calls, ['export', 'wipe tr']);
     expect(find.text('Tüm veriler silindi'), findsOneWidget);
     expect(haptics, ['warningNotification']);
     expect(find.text('Tüm verileri sil'), findsOneWidget);
     await tapOn(t, find.text('Geri al'));
     expect(backup.calls.last, 'restore snapshot-1');
+  });
+
+  testWidgets('starting over passes the language on screen', (t) async {
+    await open(t, prefs: const AppPrefs(language: AppLanguage.en));
+    // The harness has no localization delegates, so the words stay Turkish.
+    await tapOn(t, find.text('Tüm verileri sil'));
+    await tapOn(t, find.text('Silmek için tekrar dokun'));
+    expect(backup.calls, ['export', 'wipe en']);
   });
 
   testWidgets('another action disarms the delete', (t) async {
@@ -230,7 +241,7 @@ void main() {
     await t.pump();
     gate.complete();
     await t.pumpAndSettle();
-    expect(backup.calls, ['export', 'wipe']);
+    expect(backup.calls, ['export', 'wipe tr']);
   });
 
   testWidgets('a wipe forgets the open card and month and rereads settings', (

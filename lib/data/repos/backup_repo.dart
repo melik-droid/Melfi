@@ -185,8 +185,9 @@ class BackupRepo {
     }
   }
 
-  /// Removes every record and starts over as a first launch; preferences stay.
-  Future<void> wipe() => _replacing(() async {
+  /// Removes every record and starts over as a first launch, with the starter
+  /// names in [language]; preferences stay.
+  Future<void> wipe({required String language}) => _replacing(() async {
     for (final table in db.dataTables) {
       if (table.actualTableName == db.settings.actualTableName) continue;
       await db.customStatement('DELETE FROM "${table.actualTableName}"');
@@ -194,7 +195,7 @@ class BackupRepo {
     await (db.delete(
       db.settings,
     )..where((s) => s.key.isIn(_recordSettings))).go();
-    await seedDatabase(db);
+    await seedDatabase(db, language);
   });
 
   /// Runs [change] in one transaction that checks references only at the end,

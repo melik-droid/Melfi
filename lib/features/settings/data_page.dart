@@ -150,8 +150,9 @@ class _DataState extends ConsumerState<_Data> {
       return;
     }
     final l10n = ref.read(l10nProvider);
+    final language = ref.read(localeProvider).languageCode;
     _replace(
-      (backup) => backup.wipe(),
+      (backup) => backup.wipe(language: language),
       done: l10n.dataWiped,
       haptic: Haptic.warning,
       failed: (_) => l10n.dataWipeFailed,

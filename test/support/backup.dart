@@ -49,5 +49,5 @@ class FakeBackup implements BackupRepo {
       _run('restore ${utf8.decode(bytes)}');
 
   @override
-  Future<void> wipe() => _run('wipe');
+  Future<void> wipe({required String language}) => _run('wipe $language');
 }

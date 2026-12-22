@@ -214,7 +214,7 @@ class SavingsRepo {
     final t = row.goalId != null
         ? GoalRef(row.goalId!) as TargetRef
         : ItemRef(row.wishItemId!);
-    final left = heldIn(t, row.accountId, await _rows()) - row.amountKurus;
+    final left = await _sum(t, row.accountId) - row.amountKurus;
     if (left < 0) throw StateError('A later take-back depends on $id.');
     await _record(id, SetAsidesCompanion(deletedAt: Value(db.now())));
   });
@@ -293,6 +293,12 @@ class SavingsRepo {
 
   Future<List<SetAside>> _rows() =>
       (db.select(db.setAsides)..where((s) => s.deletedAt.isNull())).get();
+
+  /// [heldIn] without its floor: a removal has to see how far below zero the
+  /// rows already are.
+  Future<int> _sum(TargetRef t, String accountId) async => (await _rows())
+      .where((s) => t.matches(s) && s.accountId == accountId)
+      .fold<int>(0, (sum, s) => sum + s.amountKurus);
 
   Future<String> _insert(
     TargetRef t, {

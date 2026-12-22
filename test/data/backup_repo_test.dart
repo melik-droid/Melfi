@@ -207,8 +207,17 @@ void main() {
     }
     await repo.restore(bytes(file));
     expect(await local(), before);
-    await repo.wipe();
+    await repo.wipe(language: 'tr');
     expect(await local(), before);
+  });
+
+  test("starting over writes the names in the app's language", () async {
+    await fill();
+    await repo.wipe(language: 'en');
+    final cash = await (db.select(
+      db.accounts,
+    )..where((a) => a.id.equals(cashAccountId))).getSingle();
+    expect(cash.name, 'Cash');
   });
 
   test('parse tells the day and the records', () async {
@@ -241,7 +250,7 @@ void main() {
     await fill();
     final before = await dump();
     final file = await repo.export();
-    await repo.wipe();
+    await repo.wipe(language: 'tr');
     expect(await dump(), isNot(before));
     await repo.restore(file);
     expect(await dump(), before);
@@ -272,7 +281,7 @@ void main() {
     tables['future'] = <Object>[];
     (tables['accounts'] as List).cast<Map<String, dynamic>>().first['new"col'] =
         'x';
-    await repo.wipe();
+    await repo.wipe(language: 'tr');
     await repo.restore(bytes(file));
     expect(await dump(), before);
   });
@@ -287,7 +296,7 @@ void main() {
       [0xA7, 0x7D, 0x7D],
       file,
     ]) {
-      await repo.wipe();
+      await repo.wipe(language: 'tr');
       await repo.restore(Uint8List.fromList([...file, ...tail]));
       expect(await dump(), before);
     }
@@ -428,7 +437,7 @@ void main() {
   test('wipe leaves a first launch, with the preferences', () async {
     await fill();
     now = DateTime(2026, 12, 2, 8);
-    await repo.wipe();
+    await repo.wipe(language: 'tr');
     for (final table in <TableInfo>[
       db.cards,
       db.movements,
@@ -457,7 +466,7 @@ void main() {
         .watch()
         .listen((rows) => counts.add(rows.length));
     await pumpEventQueue();
-    await repo.wipe();
+    await repo.wipe(language: 'tr');
     await pumpEventQueue();
     await repo.restore(file);
     await pumpEventQueue();
