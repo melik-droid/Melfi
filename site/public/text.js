@@ -56,6 +56,7 @@ export const TEXT = {
     logH: 'Sürüm notları',
     skip: 'İçeriğe geç', menu: 'Menü', langLabel: 'Dil', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
     allLog: 'Tüm sürümler',
+    ringH: 'Kart 1 son ödeme 5 gün sonra', ring: 'Borç ₺22.833',
     endH: 'Bu ayı yazmaya başla.'
   },
   en: {
@@ -113,6 +114,7 @@ export const TEXT = {
     logH: 'Release notes',
     skip: 'Skip to content', menu: 'Menu', langLabel: 'Language', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
     allLog: 'All releases',
+    ringH: 'Card 1 is due in 5 days', ring: 'Debt ₺22.833',
     endH: 'Start writing down this month.'
   }
 };

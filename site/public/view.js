@@ -70,7 +70,7 @@ const header = (V) => {
   return html`<header style="position: sticky; top: 0; z-index: 20; height: 0">
     <a class="skip" href="#main">${V.t.skip}</a>
     <div style=${`position: absolute; left: 0; right: 0; top: 0; padding: ${pill ? '12px 16px 0' : '0 0 0'}; pointer-events: none; transition: ${tr(['padding'])}`}>
-      <div style=${`pointer-events: auto; max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; box-sizing: border-box; border: 1px solid ${pill ? 'var(--line)' : 'transparent'}; border-radius: ${pill ? 22 : 0}px; background: ${pill ? 'var(--pill)' : 'transparent'}; box-shadow: ${pill ? '0 12px 30px -18px rgba(22,23,27,0.35)' : '0 0 0 rgba(22,23,27,0)'}; backdrop-filter: blur(${pill ? 14 : 0}px); -webkit-backdrop-filter: blur(${pill ? 14 : 0}px); overflow: hidden; transition: ${tr(['max-width', 'border-color', 'border-radius', 'background', 'box-shadow', 'backdrop-filter'])}`}>
+      <div class=${pill ? '' : 'onfield'} style=${`pointer-events: auto; color: var(--text); max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; box-sizing: border-box; border: 1px solid ${pill ? 'var(--line)' : 'transparent'}; border-radius: ${pill ? 22 : 0}px; background: ${pill ? 'var(--pill)' : 'transparent'}; box-shadow: ${pill ? '0 12px 30px -18px rgba(22,23,27,0.35)' : '0 0 0 rgba(22,23,27,0)'}; backdrop-filter: blur(${pill ? 14 : 0}px); -webkit-backdrop-filter: blur(${pill ? 14 : 0}px); overflow: hidden; transition: ${tr(['max-width', 'border-color', 'border-radius', 'background', 'box-shadow', 'backdrop-filter'])}`}>
         <div style=${`display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: ${pill ? '7px 7px 7px 16px' : '14px 24px'}; transition: ${tr(['padding'])}`}>
           ${logo(V)}
           <nav aria-label="Melfi" style="display: flex; align-items: center; gap: 14px"><span class="hd-full">${gh()}${lang(V)}${themeBtn(V)}</span>${cta(V)}${menuBtn(V)}</nav>
@@ -89,36 +89,19 @@ export const view = (V) => html`<div style="font-family: Geist, system-ui, sans-
 ${header(V)}
 
 <main id="main" tabIndex="-1" style="outline: none">
-<div style="position: relative; overflow: hidden">
-  <div class="dots" aria-hidden="true" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%); mask-image: radial-gradient(ellipse 70% 62% at 50% 38%, #000 25%, transparent 78%)"></div>
-  <section class="hero" style="position: relative; max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; min-height: calc(100vh - 162px); min-height: calc(100svh - 162px); display: flex; gap: 32px; flex-wrap: wrap; align-items: center">
-    <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
-      <h1 style="margin: 0; font-size: clamp(40px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; max-width: 13ch; ${V.rv.h1}">${V.t.h1.map(([text, k]) => (k ? html`<span class=${'mk' + (V.markOn ? ' on' : '')}>${text}</span>` : text))}</h1>
-      <p style="margin: 0; font-size: 19px; line-height: 1.55; color: var(--muted); max-width: 46ch; ${V.rv.lead}">${V.t.lead}</p>
-      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; ${V.rv.cta}">
-        <a class="press" href="https://app.melfi.melik.dev" style="background: var(--accent); color: var(--on-accent); border-radius: 14px; padding: 15px 22px; font-weight: 600">${V.t.openBrowser}</a>
-        <a class="press" href="https://github.com/melik-droid/Melfi/releases/latest" style="background: var(--inner); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 14px 22px; font-weight: 600">${V.t.android}</a>
+<div class="opening">
+  <section class="hero" onPointerMove=${V.artMove}>
+    <div class="say">
+      <h1 style=${V.rv.h1}>${V.t.h1.map(([text, k]) => (k ? html`<span class=${'mk' + (V.markOn ? ' on' : '')}>${text}</span>` : text))}</h1>
+      <p style=${V.rv.lead}>${V.t.lead}</p>
+      <div class="go" style=${V.rv.cta}>
+        <a class="press main" href="https://app.melfi.melik.dev">${V.t.openBrowser}</a>
+        <a class="press" href="https://github.com/melik-droid/Melfi/releases/latest">${V.t.android}</a>
       </div>
-      <span style="font-size: 13px; color: var(--muted); ${V.rv.cta}">${V.early}</span>
+      <span class="ver" style=${V.rv.cta}>${V.early}</span>
     </div>
-    <div ref=${V.artRef} style=${`flex: 1 1 380px; min-width: 0; position: relative; height: ${Math.round(380 * V.artScale)}px; max-width: 460px; margin: 0 auto`}>
-      <div style=${`position: absolute; left: 0; top: 0; width: 460px; height: 380px; transform: scale(${V.artScale}); transform-origin: 0 0`}>
-      <div style="position: absolute; left: 0; top: 56px; z-index: ${V.zA}; ${V.rv.artA}">
-        <button class="press" onClick=${V.swapCards} aria-label=${V.d.card1} style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfA}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'black', art: 0, name: V.d.card1, bank: V.d.bank, chip: V.u.days5, debt: '₺22.833', debtLabel: V.d.debt, last4: '4821', due: V.u.due(V.dm(30, 10)), left: V.u.leftOn('₺17.167') }, 280)}</button>
-      </div>
-      <div style="position: absolute; left: 118px; top: 150px; z-index: ${V.zB}; ${V.rv.artB}">
-        <button class="press" onClick=${V.swapCards} aria-label=${V.d.card2} style=${`display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: ${V.tfB}; transition: transform ${V.cardMs}ms cubic-bezier(.3,.75,.1,1)`}>${cardFace({ skin: 'forest', art: 1, name: V.d.card2, bank: V.d.bank2, chip: V.u.late, debt: '₺7.470', debtLabel: V.d.debt, last4: '0937', due: V.u.due(V.dm(12, 10)), left: '' }, 280)}</button>
-      </div>
-      <div style="position: absolute; right: 0; top: 0; z-index: 4; ${V.rv.artC}">
-        <div style="background: var(--inner); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 14px 28px -16px rgba(22,23,27,0.35); font-size: 12px; line-height: 1.3">
-          <svg width="40" height="40" viewBox="0 0 64 64" style="transform: rotate(-90deg)" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" style="stroke: var(--line)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset=${V.ringOff} style="stroke: var(--warn); transition: stroke-dashoffset 700ms cubic-bezier(.45,0,.1,1) 700ms"/></svg>
-          <span>${V.cn('Market')}<br/><b style="color: var(--warn)">${V.u.leftOf('₺580')}</b></span>
-        </div>
-      </div>
-      <div style="position: absolute; left: 6px; top: 308px; z-index: 4; ${V.rv.artD}">
-        <div style="background: var(--inner); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 290px; box-sizing: border-box; box-shadow: 0 14px 28px -16px rgba(22,23,27,0.35); font-size: 13px; line-height: 1.35"><span><b style="font-weight: 600">${V.u.lateTitle(V.d.card2)}</b><br/><span style="color: var(--muted); font-size: 12px">${V.u.lateSub(V.dm(12, 10), '₺7.470')}</span></span><span style="color: var(--accent); font-weight: 600">${V.u.pay}</span></div>
-      </div>
-      </div>
+    <div class="art" ref=${V.artRef} aria-hidden="true">
+      ${['kart', 'takvim', 'b', 'para', 'a'].map((n) => html`<img class=${'l-' + n} src=${`img/${n}.webp`} alt="" width="1008" height="900"/>`)}
     </div>
   </section>
 
@@ -167,49 +150,34 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen" data-reveal="tak" data-day="15" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 32px">
-  <div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start">
-    <div style="flex: 1 1 300px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
-      <h2 class="h2" style="margin: 0; font-size: 40px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 600; ${V.rv.tk0}">${V.t.tkH}</h2>
-      <p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--muted); ${V.rv.tk0}">${V.t.tk}</p>
+<section class="screen tak" data-reveal="tak" data-day="15">
+  <div class="in">
+    <div class="top">
+      <div class="say2" style=${V.rv.tk0}>
+        <h2 class="h2">${V.t.tkH}</h2>
+        <p>${V.t.tk}</p>
+        <p class="res" aria-live="polite"><b>${V.tkNote1}</b><br/>${V.tkNote2}</p>
+      </div>
+      <div class="buy" aria-hidden="true" style=${V.rv.tk1}>
+        <img src="img/ckart.webp" alt="" width="760" height="760"/>
+        <span class="sum">₺1.200</span>
+      </div>
     </div>
-    <div style="flex: 2 1 540px; min-width: 0; background: var(--inner); border: 1px solid var(--line); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 48px -32px rgba(22,23,27,0.3); ${V.rv.tk1}">
-      <div style="display: flex; gap: 20px; flex-wrap: wrap">
-        <label style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">
-          <span style="display: flex; justify-content: space-between"><span>${V.t.tkBuy}</span><b style="color: var(--text); font-family: 'Geist Mono', monospace">${V.tkBuyText}</b></span>
-          <input type="range" min="1" max="30" step="1" value=${V.tkBuy} onInput=${V.onBuy} aria-label=${V.t.tkBuy}/>
-        </label>
-        <label style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">
-          <span style="display: flex; justify-content: space-between"><span>${V.t.tkCut}</span><b style="color: var(--accent); font-family: 'Geist Mono', monospace">${V.tkCutText}</b></span>
-          <input type="range" min="1" max="31" step="1" value=${V.tkCut} onInput=${V.onCut} aria-label=${V.t.tkCut}/>
-        </label>
-        <div style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">
-          <span>${V.t.tkCount}</span>
-          <div role="group" aria-label=${V.t.tkCount} style="position: relative; display: flex; background: var(--tray); border-radius: 12px; padding: 3px">
-            <div style="position: absolute; top: 3px; left: 3px; width: 48px; height: 34px; border-radius: 9px; background: var(--thumb); transform: translateX(${V.tkPillX}); transition: transform 300ms cubic-bezier(.32,.72,0,1)"></div>
-            ${V.tkCounts.map((c) => html`<button type="button" class="press" onClick=${c.run} aria-pressed=${c.on} style="position: relative; width: 48px; height: 34px; border: 0; background: transparent; border-radius: 9px; font: 600 14px Geist, sans-serif; color: var(--text); cursor: pointer">${c.label}</button>`)}
-          </div>
+    <div class="leaves" style=${V.rv.tk1}>
+      ${V.tkCols.map((c, j) => html`<div class=${'leaf' + (c.amt ? ' on' : '')} style=${`--j: ${j}`}>
+        <div class="page">
+          <img src="img/bos.webp" alt="" width="460" height="460"/><img class="full" src="img/dolu.webp" alt="" width="460" height="460"/>
+          <span class="mon">${c.name}</span><span class="amt"><b>${c.amt}</b><i>${c.sub}</i></span>
         </div>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
-        ${V.tkCols.map((c) => html`
-          <div style="min-width: 0; display: flex; flex-direction: column; gap: 8px">
-            <div style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${c.name}</div>
-            <div aria-hidden="true" style="position: relative; height: 14px">
-              <div style="position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); border-radius: 1px"></div>
-              <div style="position: absolute; top: 0; width: 2px; height: 14px; margin-left: -1px; background: var(--accent); border-radius: 1px; left: ${c.cx}%; transition: left ${V.scrubMs}ms cubic-bezier(.3,.75,.1,1)"></div>
-              <div style="position: absolute; top: 2px; width: 10px; height: 10px; box-sizing: border-box; margin-left: -5px; border: 2px solid var(--text); border-radius: 50%; background: var(--inner); left: ${c.bx}%; opacity: ${c.bo}; transition: left ${V.scrubMs}ms cubic-bezier(.3,.75,.1,1)"></div>
-            </div>
-            <div class="wide" style="font: 500 11px 'Geist Mono', monospace; color: var(--muted); white-space: nowrap">${c.cutText}</div>
-            <div style="height: 58px; box-sizing: border-box; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; background: ${c.bg}; color: ${c.ink}; border: 1px dashed ${c.bd}; transform: ${c.tf}; transition: background 450ms cubic-bezier(.3,.75,.1,1), border-color 450ms, transform 450ms cubic-bezier(.3,.75,.1,1)">
-              <span>${c.amt}</span><span style="font-size: 11px; font-weight: 500">${c.sub}</span>
-            </div>
-          </div>
-        `)}
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5">
-        <span style="color: var(--text); font-weight: 600">${V.tkNote1}</span>
-        <span style="color: var(--muted)">${V.tkNote2}</span>
+        <div class="track" aria-hidden="true"><u style=${`left: ${c.cx}%; transition-duration: ${V.scrubMs}ms`}></u>${c.bo ? html`<s style=${`left: ${c.bx}%; transition-duration: ${V.scrubMs}ms`}></s>` : null}</div>
+        <small>${c.cutText}</small>
+      </div>`)}
+    </div>
+    <div class="ctl">
+      <label><span>${V.t.tkBuy}<b>${V.tkBuyText}</b></span><input type="range" min="1" max="30" step="1" value=${V.tkBuy} onInput=${V.onBuy} aria-label=${V.t.tkBuy}/></label>
+      <label><span>${V.t.tkCut}<b>${V.tkCutText}</b></span><input type="range" min="1" max="31" step="1" value=${V.tkCut} onInput=${V.onCut} aria-label=${V.t.tkCut}/></label>
+      <div class="cnt"><span>${V.t.tkCount}</span>
+        <div role="group" aria-label=${V.t.tkCount}><em style=${`transform: translateX(${V.tkPillX})`}></em>${V.tkCounts.map((c) => html`<button type="button" class="press" onClick=${c.run} aria-pressed=${c.on}>${c.label}</button>`)}</div>
       </div>
     </div>
   </div>
@@ -269,12 +237,16 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen" data-reveal="phone" data-day="25" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px">
-  <div style="background-color: var(--accent-soft); background-image: radial-gradient(circle,var(--dot-accent) 1.3px,transparent 1.4px); background-size: 22px 22px; border-radius: 32px; padding: 40px ${V.phPad}px; display: flex; gap: 56px; flex-wrap: wrap; align-items: center; justify-content: center">
-    <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; ${V.rv.phA}">
-      <h2 class="h2" style="margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600">${V.t.phoneH}</h2>
-      <p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink2)">${V.t.phone}</p>
-      <p style="margin: 0; font-size: 14px; color: var(--accent); font-weight: 600">${V.t.phoneHint}</p>
+<section class="screen cep" data-reveal="phone" data-day="25">
+  <div class="panel">
+    <div class="say3" style=${V.rv.phA}>
+      <h2 class="h2">${V.t.phoneH}</h2>
+      <p>${V.t.phone}</p>
+      <p><b>${V.t.phoneHint}</b></p>
+      <div class="ring" aria-hidden="true">
+        <img key=${V.phRing} src="img/zil.webp" alt="" width="640" height="640"/>
+        <div class="note"><b>${V.t.ringH}</b><span>${V.t.ring}</span></div>
+      </div>
     </div>
     ${phoneFrame(V)}
   </div>
@@ -293,21 +265,23 @@ ${header(V)}
   <a href="https://github.com/melik-droid/Melfi/releases" style="font-weight: 600; padding: 8px 0; ${V.rv.log2}">${V.t.allLog}</a>
 </section>
 
-<section class="screen" data-reveal="end" data-day="30" style="max-width: 1120px; margin: 128px auto 0; padding: 0 24px 96px">
-  <div style="position: relative; overflow: hidden; background: var(--hero); color: #EDEEF1; border-radius: 32px; padding: 88px 40px; display: flex; flex-direction: column; gap: 28px; align-items: flex-start">
-    <svg width="520" height="520" viewBox="7.5 8 241 241" aria-hidden="true" style="position: absolute; right: -90px; bottom: -150px"><path style="fill: var(--ghost)" d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg>
-    <h2 style="position: relative; margin: 0; font-size: clamp(34px, 5vw, 60px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 600; max-width: 14ch; ${V.rv.end0}">${V.t.endH}</h2>
-    <div style="position: relative; display: flex; gap: 12px; flex-wrap: wrap; ${V.rv.end1}">
-      <a class="press" href="https://app.melfi.melik.dev" style="background: var(--accent); color: var(--on-accent); border-radius: 14px; padding: 15px 22px; font-weight: 600">${V.t.openBrowser}</a>
-      <a class="press" href="https://github.com/melik-droid/Melfi/releases/latest" style="background: var(--inner); color: var(--text); border-radius: 14px; padding: 15px 22px; font-weight: 600">${V.t.android}</a>
-      <a href="https://github.com/melik-droid/Melfi" style="color: #7D9BFF; font-weight: 600; padding: 15px 10px">${V.t.source}</a>
+<section class="screen son" data-reveal="end" data-day="30">
+  <div class="in">
+    <h2 class="h2" style=${V.rv.end0}>${V.t.endH}</h2>
+    <div class="go" style=${V.rv.end1}>
+      <a class="press main" href="https://app.melfi.melik.dev">${V.t.openBrowser}</a>
+      <a class="press" href="https://github.com/melik-droid/Melfi/releases/latest">${V.t.android}</a>
+      <a class="press plain" href="https://github.com/melik-droid/Melfi">${V.t.source}</a>
+    </div>
+    <div class=${'all' + (V.endOn ? ' on' : '')} aria-hidden="true">
+      ${['kart', 'laptop', 'takvim', 'zil', 'paralar', 'para'].map((n, i) => html`<img style=${`--i: ${i}`} src=${`img/s-${n}.webp`} alt="" width="1500" height="750"/>`)}
     </div>
   </div>
 </section>
 
 </main>
 
-<footer style="border-top: 1px solid var(--line)">
+<footer class="onfield" style="border-top: 1px solid rgba(255,255,255,.28)">
   <div style="max-width: 1120px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted)">
     <span>Melik · MIT</span>
     <span style="display: flex; gap: 18px"><a href="https://github.com/melik-droid/Melfi" style="color: var(--muted)">GitHub</a><a href="https://melik.dev" style="color: var(--muted)">melik.dev</a></span>
