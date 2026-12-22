@@ -227,6 +227,11 @@ Future<void> uploadAll(Device device) async {
 
 /// Every synced record of [device] as 'table id', without what each device
 /// keeps for itself: when it wrote a row, and how far it looked at a rule.
+///
+/// A deleted record that waited for a deleted rule only says that it is
+/// deleted, not when, nor its category. Every device drops these rows by
+/// itself, so both depend on what it knew at that moment. Nobody sees such a
+/// row, and undoing the deletion is a noted change that brings its own values.
 Future<Map<String, Map<String, Object?>>> syncedRows(Device device) async {
   final db = device.db;
   final all = <String, Map<String, Object?>>{};
@@ -241,6 +246,15 @@ Future<Map<String, Map<String, Object?>>> syncedRows(Device device) async {
         ..remove('generated_through');
     }
   }
+  for (final row in all.values) {
+    if (row['status'] != 'pending' || row['deleted_at'] == null) continue;
+    if (all['recurring_rules ${row['rule_id']}']?['deleted_at'] == null) {
+      continue;
+    }
+    row
+      ..['deleted_at'] = 'with its rule'
+      ..remove('category_id');
+  }
   return all;
 }
 
@@ -254,4 +268,30 @@ Future<void> expectSame(List<Device> devices) async {
       expect(value, first[key], reason: 'device $i, $key');
     }
   }
+}
+
+/// Runs all [devices] until nothing waits on any, which has to come soon, and
+/// checks that they hold the same records.
+Future<void> settle(List<Device> devices) async {
+  Future<int> waiting() async {
+    var count = 0;
+    for (final device in devices) {
+      count += (await device.store.waiting()).length;
+    }
+    return count;
+  }
+
+  for (var round = 0; round < 6; round++) {
+    for (final device in devices) {
+      await device.engine.run();
+    }
+    if (await waiting() == 0) break;
+  }
+  expect(await waiting(), 0, reason: 'still waiting after 6 rounds');
+  // The last to send was the last to know.
+  for (final device in devices) {
+    await device.engine.run();
+  }
+  expect(await waiting(), 0, reason: 'waiting again');
+  await expectSame(devices);
 }

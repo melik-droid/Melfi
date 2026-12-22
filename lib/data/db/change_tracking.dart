@@ -32,7 +32,22 @@ List<String> changeTracking(AppDatabase db) => [
       ..._record(table, ignored: {if (table == db.recurringRules) _through(db)})
     else if (table == db.settings)
       ..._settings(db),
+  ..._comesBack(db.categories.actualTableName),
+  ..._comesBack(db.recurringRules.actualTableName),
 ];
+
+/// A category or rule whose deletion is undone here. This device moved or
+/// dropped the records of other devices that reached it meanwhile, and the undo
+/// knows only its own. So the account has to be read again, as when a parent
+/// comes back in a pull; see `SyncStore.readAgain`.
+List<String> _comesBack(String name) => _trigger(
+  'back_$name',
+  'UPDATE',
+  name,
+  '$_linked AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL',
+  "INSERT INTO sync_state (key, value) VALUES ('again', hex(randomblob(16))) "
+      'ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+);
 
 /// Moves whenever the rule is looked at; each device keeps its own.
 String _through(AppDatabase db) => db.recurringRules.generatedThrough.name;
