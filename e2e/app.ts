@@ -16,10 +16,15 @@ async function enableSemantics(page: Page) {
   await placeholder.evaluate((element: HTMLElement) => element.click());
 }
 
+/** Opens the app as a new user does, through the first launch, then `path`. */
 export async function openApp(page: Page, path = '/') {
   await page.clock.setFixedTime(today);
-  await page.goto(`/#${path}`);
+  await page.goto('/');
   await enableSemantics(page);
+  const start = row(page, 'Başla');
+  await start.click();
+  await expect(start).toBeHidden();
+  if (path !== '/') await page.goto(`/#${path}`);
 }
 
 export async function reload(page: Page) {

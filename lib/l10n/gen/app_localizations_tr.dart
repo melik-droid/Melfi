@@ -3000,4 +3000,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String savingsBoughtToast(String name) {
     return 'Gider kaydedildi. $name alındı bölümünde.';
   }
+
+  @override
+  String get welcomeTitle => 'Ay sonunda ne kalacağını şimdiden gör';
+
+  @override
+  String get welcomeStart => 'Başla';
 }

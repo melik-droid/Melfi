@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/format/money.dart';
+import '../data/db/database.dart';
 import '../data/db/providers.dart';
 import '../design/components/toast.dart';
 import '../design/haptics.dart';
@@ -120,6 +121,7 @@ class AppPrefs {
     this.livelyIntro = true,
     this.language = AppLanguage.system,
     this.notices = const NoticePrefs(),
+    this.onboarding = false,
   });
 
   /// Reads stored settings; anything unknown keeps its default.
@@ -146,6 +148,7 @@ class AppPrefs {
       language:
           AppLanguage.values.asNameMap()[s[_languageKey]] ?? defaults.language,
       notices: NoticePrefs.fromSettings(s),
+      onboarding: s[onboardingKey] == 'pending',
     );
   }
 
@@ -170,6 +173,10 @@ class AppPrefs {
 
   final NoticePrefs notices;
 
+  /// Whether the first launch is still to be done. False when it could not be
+  /// read: nobody is kept from their records by it.
+  final bool onboarding;
+
   AppPrefs copyWith({
     ThemeMode? themeMode,
     bool? showKurus,
@@ -180,6 +187,7 @@ class AppPrefs {
     bool? livelyIntro,
     AppLanguage? language,
     NoticePrefs? notices,
+    bool? onboarding,
   }) => AppPrefs(
     themeMode: themeMode ?? this.themeMode,
     showKurus: showKurus ?? this.showKurus,
@@ -190,6 +198,7 @@ class AppPrefs {
     livelyIntro: livelyIntro ?? this.livelyIntro,
     language: language ?? this.language,
     notices: notices ?? this.notices,
+    onboarding: onboarding ?? this.onboarding,
   );
 }
 
@@ -266,10 +275,26 @@ class PrefsNotifier extends Notifier<AppPrefs> {
   Future<void> setNotices(NoticePrefs notices) =>
       _changeAll(state.copyWith(notices: notices), notices.settings);
 
+  /// Opens the app after the first launch, which is not shown again.
+  Future<void> endOnboarding() async {
+    state = state.copyWith(onboarding: false);
+    try {
+      await ref.read(databaseProvider).removeSetting(onboardingKey);
+    } catch (error, stack) {
+      // Then the next start shows it again, which beats staying on it now.
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),
+      );
+    }
+  }
+
   /// Reads the stored settings again, after the data was replaced.
   Future<void> reload() async {
     final stored = await ref.read(databaseProvider).readSettings();
-    if (ref.mounted) state = AppPrefs.fromSettings(stored);
+    if (!ref.mounted) return;
+    final next = AppPrefs.fromSettings(stored);
+    // The first launch can end meanwhile, but it never starts in an open app.
+    state = next.copyWith(onboarding: state.onboarding && next.onboarding);
   }
 
   Future<void> _change(AppPrefs next, String key, String value) =>

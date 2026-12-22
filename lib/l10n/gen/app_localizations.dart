@@ -4974,6 +4974,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Gider kaydedildi. {name} alındı bölümünde.'**
   String savingsBoughtToast(String name);
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ay sonunda ne kalacağını şimdiden gör'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başla'**
+  String get welcomeStart;
 }
 
 class _AppLocalizationsDelegate

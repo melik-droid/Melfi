@@ -2326,5 +2326,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "welcomeTitle": "See now what will be left at the end of the month",
+  "welcomeStart": "Get started"
 }

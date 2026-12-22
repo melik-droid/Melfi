@@ -2335,5 +2335,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "welcomeTitle": "Ay sonunda ne kalacağını şimdiden gör",
+  "welcomeStart": "Başla"
 }

@@ -3128,4 +3128,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String savingsBoughtToast(String name) {
     return 'Expense saved. $name is under bought.';
   }
+
+  @override
+  String get welcomeTitle =>
+      'See now what will be left at the end of the month';
+
+  @override
+  String get welcomeStart => 'Get started';
 }

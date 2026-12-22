@@ -457,6 +457,53 @@ void main() {
     expect(await db.readSettings(), {'theme_mode': 'dark'});
   });
 
+  group('the mark of the first launch', () {
+    Future<String?> mark() async => (await db.readSettings())[onboardingKey];
+
+    setUp(() => db.setSetting('theme_mode', 'dark'));
+
+    test('is in no file', () async {
+      await db.setSetting(onboardingKey, 'pending');
+      final tables = (await exported())['tables'] as Map<String, dynamic>;
+      expect(
+        [for (final row in tables['settings'] as List) (row as Map)['key']],
+        ['theme_mode'],
+      );
+    });
+
+    test('stays through a restore and a wipe while it is there', () async {
+      final file = await repo.export();
+      await db.setSetting(onboardingKey, 'pending');
+      await repo.restore(file);
+      expect(await mark(), 'pending');
+      await repo.wipe(language: 'tr');
+      expect(await mark(), 'pending');
+    });
+
+    test('does not come from a file or a wipe', () async {
+      final file = await exported();
+      final settings = (file['tables'] as Map)['settings'] as List;
+      settings.add({...settings.first as Map, 'key': onboardingKey});
+      await repo.restore(bytes(file));
+      expect(await db.readSettings(), {'theme_mode': 'dark'});
+      await repo.wipe(language: 'tr');
+      expect(await mark(), isNull);
+    });
+
+    test('in a file does not get in the way of the one here', () async {
+      await db.setSetting(onboardingKey, 'pending');
+      final file = await exported();
+      final settings = (file['tables'] as Map)['settings'] as List;
+      settings.add({
+        ...settings.first as Map,
+        'key': onboardingKey,
+        'value': 'other',
+      });
+      await repo.restore(bytes(file));
+      expect(await mark(), 'pending');
+    });
+  });
+
   test('watchers hear of a wipe and a restore', () async {
     await fill();
     final file = await repo.export();

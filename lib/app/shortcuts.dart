@@ -8,13 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import '../design/design.dart';
 import '../features/quick_add/quick_add.dart';
 import 'platform.dart';
+import 'prefs.dart';
 import 'web_shell.dart';
 import '../l10n/l10n.dart';
 
 /// The web's keyboard shortcuts: `1`–`6` for the pages in sidebar order,
 /// `N`, `⌘K` or `Ctrl+K`. Number keys do not depend on the keyboard's
-/// language. Nothing runs while a sheet or another popup is open; single keys
-/// stay out of text fields.
+/// language. Nothing runs during the first launch or while a sheet or another
+/// popup is open; single keys stay out of text fields.
 class AppShortcuts extends ConsumerStatefulWidget {
   const AppShortcuts({
     super.key,
@@ -74,6 +75,7 @@ class _AppShortcutsState extends ConsumerState<AppShortcuts> {
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || ref.read(phoneProvider)) return false;
+    if (ref.read(prefsProvider).onboarding) return false;
     final navigator = widget.router.routerDelegate.navigatorKey.currentState;
     if (navigator == null || _covered(navigator)) return false;
     final hardware = HardwareKeyboard.instance;
