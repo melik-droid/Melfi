@@ -141,6 +141,40 @@ void main() {
     expect(build(settings: {cardSortKey: 'debt'}).sort, CardSort.debt);
   });
 
+  test('hand order: the stored ids first, then the cards it does not name', () {
+    final cards = [
+      card('a', order: 0),
+      card('b', order: 1),
+      card('c', order: 2),
+    ];
+    List<String> ids(String? order, [List<CardRow>? of]) => build(
+      cards: of ?? cards,
+      settings: {cardOrderKey: ?order},
+    ).cards.map((c) => c.card.id).toList();
+
+    expect(ids(null), ['a', 'b', 'c']);
+    expect(ids(''), ['a', 'b', 'c']);
+    expect(ids('c,a'), ['c', 'a', 'b']);
+    // A deleted card's id stays in the order and is passed over.
+    expect(ids('gone,c,a'), ['c', 'a', 'b']);
+    // Cards added after the reorder come last, among themselves as before.
+    expect(ids('c,a', [...cards, card('0', order: 3)]), ['c', 'a', 'b', '0']);
+
+    expect(build().order, isNull);
+    expect(build(settings: {cardOrderKey: 'c,a'}).order, 'c,a');
+  });
+
+  test('equal debt or limit falls back to the hand order', () {
+    final cards = [card('a', order: 0), card('b', order: 1)];
+    for (final sort in ['debt', 'left']) {
+      final w = build(
+        cards: cards,
+        settings: {cardSortKey: sort, cardOrderKey: 'b,a'},
+      );
+      expect(w.cards.map((c) => c.card.id), ['b', 'a'], reason: sort);
+    }
+  });
+
   test('totals clamp per card and shares stay within 0–1', () {
     final w = build(
       cards: [

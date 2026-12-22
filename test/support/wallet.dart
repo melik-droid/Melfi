@@ -218,15 +218,8 @@ class FakeCards implements CardsRepo {
   }
 
   @override
-  Future<void> restoreOrder(Map<String, int> sortOrders, CardSort sort) async {
-    final orders = [
-      for (final e
-          in sortOrders.entries.toList()
-            ..sort((a, b) => a.key.compareTo(b.key)))
-        '${e.key}:${e.value}',
-    ];
-    calls.add('restoreOrder ${orders.join(',')} ${sort.name}');
-  }
+  Future<void> restoreOrder(String? order, CardSort sort) async =>
+      calls.add('restoreOrder $order ${sort.name}');
 
   @override
   Future<void> resetOrder() async => calls.add('resetOrder');

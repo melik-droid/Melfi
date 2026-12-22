@@ -125,18 +125,20 @@ class CardsRepo {
 
   /// Hand order: [ids] top to bottom. Switches the sort to manual.
   Future<void> reorder(List<String> ids) => db.transaction(() async {
-    for (final (i, id) in ids.indexed) {
-      await _write(id, CardsCompanion(sortOrder: Value(i)));
-    }
+    await db.setSetting(cardOrderKey, ids.join(','));
     await setCardSort(db, CardSort.manual);
   });
 
-  /// Puts back what [reorder] changed: each card's [sortOrders] position and
-  /// the sort kind [sort] it had.
-  Future<void> restoreOrder(Map<String, int> sortOrders, CardSort sort) =>
+  /// Puts back what [reorder] changed: the stored [order], none when it is
+  /// null, and the sort kind [sort].
+  Future<void> restoreOrder(String? order, CardSort sort) =>
       db.transaction(() async {
-        for (final MapEntry(:key, :value) in sortOrders.entries) {
-          await _write(key, CardsCompanion(sortOrder: Value(value)));
+        if (order == null) {
+          await (db.delete(
+            db.settings,
+          )..where((s) => s.key.equals(cardOrderKey))).go();
+        } else {
+          await db.setSetting(cardOrderKey, order);
         }
         await setCardSort(db, sort);
       });

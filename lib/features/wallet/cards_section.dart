@@ -146,7 +146,7 @@ class _CardsSectionState extends ConsumerState<CardsSection>
     final repo = ref.read(cardsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
-    final before = {for (final v in wallet.cards) v.card.id: v.card.sortOrder};
+    final before = wallet.order;
     final sort = wallet.sort;
     try {
       await repo.reorder(ids);

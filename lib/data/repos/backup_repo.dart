@@ -78,7 +78,12 @@ const _format = 1;
 const _savingsTables = {'savings_goals', 'wish_items', 'set_asides'};
 
 /// Settings that point at records, and so leave with them.
-const _recordSettings = [defaultPaymentKey, cardSortKey, 'budget_notices_sent'];
+const _recordSettings = [
+  defaultPaymentKey,
+  cardSortKey,
+  cardOrderKey,
+  'budget_notices_sent',
+];
 
 /// Copies the whole database into a file and back, and empties it.
 class BackupRepo {

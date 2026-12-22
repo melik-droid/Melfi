@@ -209,7 +209,7 @@ void main() {
       expect(toast(t), 'Sıra değişti');
       container(t).read(toastProvider.notifier).undo();
       await t.pumpAndSettle();
-      expect(repo.calls.last, 'restoreOrder bonus:1,max:0 manual');
+      expect(repo.calls.last, 'restoreOrder null manual');
     });
 
     testWidgets('from a sorted order it says the order is manual', (t) async {
@@ -226,7 +226,21 @@ void main() {
       expect(toast(t), 'Sıra elle ayarlandı');
       container(t).read(toastProvider.notifier).undo();
       await t.pumpAndSettle();
-      expect(repo.calls.last, 'restoreOrder bonus:1,max:0 debt');
+      expect(repo.calls.last, 'restoreOrder null debt');
+    });
+
+    testWidgets('undo puts back the stored order', (t) async {
+      await pump(
+        t,
+        wallet: testWallet(
+          cards: sample.cards.map((v) => v.card).toList(),
+          settings: {cardOrderKey: 'max,bonus'},
+        ),
+      );
+      await move(t, 'max');
+      container(t).read(toastProvider.notifier).undo();
+      await t.pumpAndSettle();
+      expect(repo.calls.last, 'restoreOrder max,bonus manual');
     });
 
     testWidgets('dropping where it was saves nothing', (t) async {

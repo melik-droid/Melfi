@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
+import 'package:melfi/data/repos/backup_repo.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/domain/wallet_math.dart';
@@ -86,9 +87,6 @@ void main() {
         dueDay: 2,
       ),
       'correctDebt': () => cards.correctDebt(c, 100),
-      'reorder': () => cards.reorder([c]),
-      'restoreOrder': () => cards.restoreOrder({c: 3}, CardSort.manual),
-      'resetOrder': () => cards.resetOrder(),
       'archive': () => cards.archive(c),
       'restore': () async => cards.restore(await card(c)),
       'remove': () => cards.remove(c),
@@ -181,27 +179,37 @@ void main() {
     expect((await card(b)).sortOrder, greaterThan((await card(a)).sortOrder));
   });
 
-  test('reorder writes positions and switches to manual', () async {
+  test('reordering leaves the cards alone', () async {
     final a = await addCard('A');
     final b = await addCard('B');
+    final before = [await card(a), await card(b)];
     await setCardSort(db, CardSort.debt);
+    tick();
     await cards.reorder([b, a]);
-    expect((await card(b)).sortOrder, 0);
-    expect((await card(a)).sortOrder, 1);
-    expect((await db.readSettings())[cardSortKey], 'manual');
+    expect([await card(a), await card(b)], before);
+    final settings = await db.readSettings();
+    expect(settings[cardOrderKey], '$b,$a');
+    expect(settings[cardSortKey], 'manual');
   });
 
-  test('restoreOrder puts back the sort orders and the sort kind', () async {
+  test('restoreOrder puts back the order and the sort kind', () async {
     final a = await addCard('A');
     final b = await addCard('B');
-    final before = {a: (await card(a)).sortOrder, b: (await card(b)).sortOrder};
-    await setCardSort(db, CardSort.debt);
+
+    // Nothing was stored before: the key goes again.
     await cards.reorder([b, a]);
-    expect((await db.readSettings())[cardSortKey], 'manual');
-    await cards.restoreOrder(before, CardSort.debt);
-    expect((await card(a)).sortOrder, before[a]);
-    expect((await card(b)).sortOrder, before[b]);
-    expect((await db.readSettings())[cardSortKey], 'debt');
+    await cards.restoreOrder(null, CardSort.debt);
+    var settings = await db.readSettings();
+    expect(settings.containsKey(cardOrderKey), isFalse);
+    expect(settings[cardSortKey], 'debt');
+
+    // An order was stored before: it comes back.
+    await cards.reorder([b, a]);
+    await cards.reorder([a, b]);
+    await cards.restoreOrder('$b,$a', CardSort.left);
+    settings = await db.readSettings();
+    expect(settings[cardOrderKey], '$b,$a');
+    expect(settings[cardSortKey], 'left');
   });
 
   test('resetOrder follows creation order', () async {
@@ -211,9 +219,16 @@ void main() {
     await cards.reorder([b, a]);
     await setCardSort(db, CardSort.left);
     await cards.resetOrder();
-    expect((await card(a)).sortOrder, 0);
-    expect((await card(b)).sortOrder, 1);
-    expect((await db.readSettings())[cardSortKey], 'manual');
+    final settings = await db.readSettings();
+    expect(settings[cardOrderKey], '$a,$b');
+    expect(settings[cardSortKey], 'manual');
+  });
+
+  test('a wipe takes the card order with the records', () async {
+    final a = await addCard('A');
+    await cards.reorder([a]);
+    await BackupRepo(db).wipe();
+    expect((await db.readSettings()).containsKey(cardOrderKey), isFalse);
   });
 
   test('watchActive hides archived and deleted rows', () async {

@@ -7,6 +7,7 @@ import '../db/seed.dart';
 
 const defaultPaymentKey = 'default_payment';
 const cardSortKey = 'card_sort';
+const cardOrderKey = 'card_order';
 const dueWarnDaysKey = 'due_warn_days';
 
 enum PaymentKind { account, card }
@@ -48,6 +49,11 @@ enum CardSort { manual, debt, left }
 
 CardSort parseCardSort(String? s) =>
     CardSort.values.asNameMap()[s] ?? CardSort.manual;
+
+/// The hand order of the cards, stored as ids joined by commas. It is one
+/// setting so that a reorder writes no card.
+List<String> parseCardOrder(String? s) =>
+    s == null || s.isEmpty ? const [] : s.split(',');
 
 /// Days before a payment due date at which the app warns; 0 is off.
 int parseWarnDays(String? s) => switch (s) {

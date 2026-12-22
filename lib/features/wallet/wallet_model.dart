@@ -67,6 +67,7 @@ class Wallet {
     required this.sort,
     required this.defaultPayment,
     this.warnDays = 5,
+    this.order,
   });
 
   final List<AccountView> accounts;
@@ -76,6 +77,9 @@ class Wallet {
 
   /// The warning threshold in days; 0 when warnings are off.
   final int warnDays;
+
+  /// The stored hand order as it is, for an undo; null when none is stored.
+  final String? order;
 
   /// Cards asking for their statement amount or warning, soonest due first.
   List<CardView> get warnings {
@@ -152,12 +156,18 @@ Wallet buildWallet({
     for (final c in cards)
       if (c.deletedAt == null && c.archivedAt == null) view(c),
   ];
-  int manual(CardView a, CardView b) {
-    final c = a.card.sortOrder.compareTo(b.card.sortOrder);
-    return c != 0
-        ? c
-        : _byCreation(a.card.createdAt, a.card.id, b.card.createdAt, b.card.id);
-  }
+  // By the stored order; the cards it does not name come after it, by the
+  // position they had before it.
+  final order = parseCardOrder(settings[cardOrderKey]);
+  final places = {for (final (i, id) in order.indexed) id: i};
+  int place(CardView v) => places[v.card.id] ?? order.length;
+  int manual(CardView a, CardView b) => _then(
+    place(a).compareTo(place(b)),
+    _then(
+      a.card.sortOrder.compareTo(b.card.sortOrder),
+      _byCreation(a.card.createdAt, a.card.id, b.card.createdAt, b.card.id),
+    ),
+  );
 
   cardViews.sort(
     (a, b) => switch (sort) {
@@ -181,6 +191,7 @@ Wallet buildWallet({
     sort: sort,
     defaultPayment: exists ? stored! : cash,
     warnDays: warnDays,
+    order: settings[cardOrderKey],
   );
 }
 
