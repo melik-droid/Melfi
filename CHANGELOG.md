@@ -12,6 +12,7 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 - Tekrarlayanlar: moving a rule to a later day no longer writes a second record in a month that already has one.
 - Hareketler: the Tekrarlayan filter lists every running rule with its next date, not only the ones on the soonest day.
+- Verilerim: deleting everything in the English app writes the starter categories and the cash account in English straight away.
 
 ## [0.3.0] - 2026-12-18
 
