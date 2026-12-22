@@ -220,4 +220,55 @@ void main() {
       }
     });
   });
+
+  for (final (wrong, days) in [('renames', 2), ('numbers', -2)]) {
+    test('the number a name gets elsewhere does not undo the later name, with '
+        'the clock of the device that $wrong it ${days.abs()} days '
+        '${days > 0 ? 'ahead' : 'behind'}', () async {
+      final roman = await addCategory(tablet, 'Roman');
+      await settle(all);
+      // The smaller id, so that the tablet's gets the number.
+      await phone.db
+          .into(phone.db.categories)
+          .insert(
+            CategoriesCompanion.insert(
+              id: const Value('0'),
+              name: 'Kitap',
+              nameKey: 'kitap',
+              kind: 'expense',
+              icon: 'book',
+              createdAt: phone.now,
+              updatedAt: phone.now,
+            ),
+          );
+      final device = wrong == 'renames' ? tablet : phone;
+      device.now = device.now.add(Duration(days: days));
+      Future<void> rename(String name) async {
+        pass();
+        await tablet.categories.update(
+          roman,
+          name: name,
+          icon: 'book',
+          keywords: const [],
+          monthlyLimitKurus: null,
+        );
+        await tablet.engine.run();
+      }
+
+      await rename('Kitap');
+      await phone.engine.pull();
+      expect((await category(phone, roman)).name, 'Kitap (2)');
+      await rename('Hikaye');
+      pass();
+
+      await settle(all);
+
+      expect((await category(phone, roman)).name, 'Hikaye');
+    }, skip: days < 0 ? _repairedBehind : null);
+  }
 }
+
+/// The repair carries the time of the tablet's change, which is right. The phone
+/// takes it for one of its own clock, so the server moves it two days ahead.
+const _repairedBehind =
+    'open: a repair by a device whose clock is behind beats a later change';

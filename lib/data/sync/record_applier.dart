@@ -355,7 +355,9 @@ class RecordApplier {
   });
 
   /// Notes repaired rows as the triggers would, which are off now. They wait
-  /// with their own time, so that a repair never beats a later change.
+  /// with their own time, so that a repair never beats a later change. In the
+  /// row it may lie ahead, as the clock of the device that wrote it did; then
+  /// the time the account noted counts.
   Future<void> _noteAsWaiting(List<(String kind, _Row row)> repaired) =>
       db.batch((batch) {
         for (final (kind, row) in repaired) {
@@ -363,7 +365,8 @@ class RecordApplier {
             'INSERT INTO sync_entries (kind, record_id, waiting, changed_at) '
             'VALUES (?, ?, 1, ?) '
             'ON CONFLICT (kind, record_id) DO UPDATE SET waiting = 1, '
-            'version = version + 1, changed_at = excluded.changed_at',
+            'version = version + 1, '
+            'changed_at = MIN(changed_at, excluded.changed_at)',
             [kind, _id(row), _time(row) * 1000],
           );
         }
