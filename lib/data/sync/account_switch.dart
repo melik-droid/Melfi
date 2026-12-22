@@ -627,6 +627,25 @@ class AccountSwitch {
     return [...versions]..sort((a, b) => b.lostAt.compareTo(a.lostAt));
   }
 
+  /// Whether the record here is as [version] has it, so that bringing it back
+  /// would change nothing. The server goes on listing a version that was
+  /// brought back, on this device or another.
+  Future<bool> isBack(OverwrittenVersion version) async {
+    final OverwrittenVersion(:kind, recordId: id, :data) = version;
+    if (!syncOrder.contains(kind)) return false;
+    final current = await _codec.read(kind, id);
+    if (current == null || current.isEmpty != data.isEmpty) return false;
+    // An older or a newer app has other columns.
+    return _content({
+          for (final key in current.keys)
+            if (data.containsKey(key)) key: current[key],
+        }) ==
+        _content({
+          for (final key in current.keys)
+            if (data.containsKey(key)) key: data[key],
+        });
+  }
+
   /// Writes the old version as a change made now. Throws [StateError], with
   /// nothing changed, when what it points at is gone, another record has taken
   /// its name or date, or the device is not linked to its account any more.

@@ -1185,6 +1185,49 @@ void main() {
       expect(await a.switcher.overwritten(), hasLength(1));
     });
 
+    test('a version is back while the record is as it was', () async {
+      final ref = await spend(a, 100);
+      await settle([a, b]);
+      final lost = await conflict(
+        () => a.moves.replace(ref, expense(110)),
+        () => b.moves.replace(ref, expense(120)),
+      );
+      expect(await a.switcher.isBack(lost), isFalse);
+      pass([a, b]);
+      await a.switcher.bringBack(lost);
+      expect(await a.switcher.isBack(lost), isTrue);
+      // The server keeps it; another device sees that nothing is left to do.
+      expect(await b.switcher.isBack(lost), isFalse);
+      await settle([a, b]);
+      expect(await b.switcher.isBack(lost), isTrue);
+      await a.moves.replace(ref, expense(130));
+      expect(await a.switcher.isBack(lost), isFalse);
+    });
+
+    test('a removed setting is back once it is gone', () async {
+      OverwrittenVersion version(String kind, Map<String, Object?> data) =>
+          OverwrittenVersion(
+            id: '1',
+            kind: kind,
+            recordId: cardOrderKey,
+            data: data,
+            winner: const {},
+            lostAt: time,
+          );
+      expect(await a.switcher.isBack(version('settings', const {})), isTrue);
+      await a.db.setSetting(cardOrderKey, 'x');
+      expect(await a.switcher.isBack(version('settings', const {})), isFalse);
+      expect(
+        await a.switcher.isBack(
+          version('settings', const {'key': cardOrderKey, 'value': 'x'}),
+        ),
+        isTrue,
+      );
+      // Of a newer app.
+      expect(await a.switcher.isBack(version('pets', const {})), isFalse);
+      expect(await a.switcher.isBack(version('accounts', const {})), isFalse);
+    });
+
     test("a rule's untouched record becomes the user's", () async {
       final ref = await spend(a, 100);
       final row = (await a.db.customSelect('SELECT * FROM movements').get())
@@ -1261,6 +1304,7 @@ void main() {
 
         await a.switcher.bringBack(lost);
 
+        expect(await a.switcher.isBack(lost), isTrue);
         expect(await amounts(a), List.filled(mine, 1200 ~/ mine));
         expect(await waiting(a), {ref.id});
         await settle([a, b]);

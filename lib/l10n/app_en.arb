@@ -2432,6 +2432,75 @@
   "syncFailedDetail": "Melfi will try again shortly.",
   "syncAccount": "Account",
   "overwrittenTitle": "Overwritten versions",
+  "overwrittenIntro": "If you change the same record on two devices, the last change stays. The old version is kept here for 7 days.",
+  "overwrittenChanged": "{day} {time}, changed",
+  "@overwrittenChanged": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenDeleted": "{day} {time}, deleted",
+  "@overwrittenDeleted": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenNow": "Now {value}",
+  "@overwrittenNow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenBefore": "before {value}",
+  "@overwrittenBefore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenGone": "deleted",
+  "overwrittenOther": "other details",
+  "overwrittenNoNote": "no note",
+  "overwrittenNoLimit": "no limit",
+  "overwrittenAddedOrder": "order added",
+  "overwrittenStatement": "{card} statement",
+  "@overwrittenStatement": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenSetAside": "Set aside for {name}",
+  "@overwrittenSetAside": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenMoneyAside": "Money set aside",
+  "overwrittenRecord": "Record",
+  "overwrittenBringBack": "Restore",
+  "overwrittenBroughtBack": "Restored",
+  "overwrittenRefused": "This record cannot be restored. Something it belongs to may have been deleted.",
+  "overwrittenLoading": "Loading the list.",
+  "overwrittenOffline": "You need to be online.",
+  "overwrittenSignedOut": "You were signed out. Sign in again to see the list.",
+  "overwrittenFailed": "Could not get the list. Try again in a while.",
   "syncNow": "Sync now",
   "syncNowRunning": "Syncing",
   "syncSignIn": "Sign in",

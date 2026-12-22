@@ -105,6 +105,33 @@ class RecordCodec {
     return records;
   });
 
+  /// What the live records that others point at are called.
+  Future<Map<(String kind, String id), String>> names() async {
+    final rows = await db
+        .customSelect(
+          [
+            for (final (table, column) in <(TableInfo, GeneratedColumn)>[
+              (db.accounts, db.accounts.name),
+              (db.cards, db.cards.name),
+              (db.categories, db.categories.name),
+              (db.personalDebts, db.personalDebts.personName),
+              (db.savingsGoals, db.savingsGoals.name),
+              (db.wishItems, db.wishItems.name),
+            ])
+              "SELECT '${table.actualTableName}' AS kind, id, "
+                  '"${column.name}" AS name FROM "${table.actualTableName}" '
+                  'WHERE deleted_at IS NULL',
+          ].join(' UNION ALL '),
+        )
+        .get();
+    return {
+      for (final row in rows)
+        (row.read<String>('kind'), row.read<String>('id')): row.read<String>(
+          'name',
+        ),
+    };
+  }
+
   Future<List<Map<String, Object?>>> _rows(
     String from, [
     List<String> values = const [],

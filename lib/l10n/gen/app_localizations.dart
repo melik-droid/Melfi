@@ -5215,6 +5215,132 @@ abstract class AppLocalizations {
   /// **'Üzerine yazılanlar'**
   String get overwrittenTitle;
 
+  /// No description provided for @overwrittenIntro.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aynı kaydı iki cihazda değiştirirsen son değişiklik kalır. Eskisi 7 gün burada durur.'**
+  String get overwrittenIntro;
+
+  /// No description provided for @overwrittenChanged.
+  ///
+  /// In tr, this message translates to:
+  /// **'{day} {time}, değişti'**
+  String overwrittenChanged(String day, String time);
+
+  /// No description provided for @overwrittenDeleted.
+  ///
+  /// In tr, this message translates to:
+  /// **'{day} {time}, silindi'**
+  String overwrittenDeleted(String day, String time);
+
+  /// No description provided for @overwrittenNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi {value}'**
+  String overwrittenNow(String value);
+
+  /// No description provided for @overwrittenBefore.
+  ///
+  /// In tr, this message translates to:
+  /// **'önceki {value}'**
+  String overwrittenBefore(String value);
+
+  /// No description provided for @overwrittenGone.
+  ///
+  /// In tr, this message translates to:
+  /// **'silinmiş'**
+  String get overwrittenGone;
+
+  /// No description provided for @overwrittenOther.
+  ///
+  /// In tr, this message translates to:
+  /// **'diğer ayrıntılar'**
+  String get overwrittenOther;
+
+  /// No description provided for @overwrittenNoNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'not yok'**
+  String get overwrittenNoNote;
+
+  /// No description provided for @overwrittenNoLimit.
+  ///
+  /// In tr, this message translates to:
+  /// **'sınır yok'**
+  String get overwrittenNoLimit;
+
+  /// No description provided for @overwrittenAddedOrder.
+  ///
+  /// In tr, this message translates to:
+  /// **'eklenme sırası'**
+  String get overwrittenAddedOrder;
+
+  /// No description provided for @overwrittenStatement.
+  ///
+  /// In tr, this message translates to:
+  /// **'{card} ekstresi'**
+  String overwrittenStatement(String card);
+
+  /// No description provided for @overwrittenSetAside.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} için ayrılan'**
+  String overwrittenSetAside(String name);
+
+  /// No description provided for @overwrittenMoneyAside.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayrılan para'**
+  String get overwrittenMoneyAside;
+
+  /// No description provided for @overwrittenRecord.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt'**
+  String get overwrittenRecord;
+
+  /// No description provided for @overwrittenBringBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri getir'**
+  String get overwrittenBringBack;
+
+  /// No description provided for @overwrittenBroughtBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri getirildi'**
+  String get overwrittenBroughtBack;
+
+  /// No description provided for @overwrittenRefused.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kayıt geri getirilemiyor. Bağlı olduğu kayıt silinmiş olabilir.'**
+  String get overwrittenRefused;
+
+  /// No description provided for @overwrittenLoading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste yükleniyor.'**
+  String get overwrittenLoading;
+
+  /// No description provided for @overwrittenOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor.'**
+  String get overwrittenOffline;
+
+  /// No description provided for @overwrittenSignedOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun kapandı. Listeyi görmek için tekrar giriş yap.'**
+  String get overwrittenSignedOut;
+
+  /// No description provided for @overwrittenFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste alınamadı. Biraz sonra yeniden dene.'**
+  String get overwrittenFailed;
+
   /// No description provided for @syncNow.
   ///
   /// In tr, this message translates to:

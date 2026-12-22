@@ -3151,6 +3151,84 @@ class AppLocalizationsTr extends AppLocalizations {
   String get overwrittenTitle => 'Üzerine yazılanlar';
 
   @override
+  String get overwrittenIntro =>
+      'Aynı kaydı iki cihazda değiştirirsen son değişiklik kalır. Eskisi 7 gün burada durur.';
+
+  @override
+  String overwrittenChanged(String day, String time) {
+    return '$day $time, değişti';
+  }
+
+  @override
+  String overwrittenDeleted(String day, String time) {
+    return '$day $time, silindi';
+  }
+
+  @override
+  String overwrittenNow(String value) {
+    return 'Şimdi $value';
+  }
+
+  @override
+  String overwrittenBefore(String value) {
+    return 'önceki $value';
+  }
+
+  @override
+  String get overwrittenGone => 'silinmiş';
+
+  @override
+  String get overwrittenOther => 'diğer ayrıntılar';
+
+  @override
+  String get overwrittenNoNote => 'not yok';
+
+  @override
+  String get overwrittenNoLimit => 'sınır yok';
+
+  @override
+  String get overwrittenAddedOrder => 'eklenme sırası';
+
+  @override
+  String overwrittenStatement(String card) {
+    return '$card ekstresi';
+  }
+
+  @override
+  String overwrittenSetAside(String name) {
+    return '$name için ayrılan';
+  }
+
+  @override
+  String get overwrittenMoneyAside => 'Ayrılan para';
+
+  @override
+  String get overwrittenRecord => 'Kayıt';
+
+  @override
+  String get overwrittenBringBack => 'Geri getir';
+
+  @override
+  String get overwrittenBroughtBack => 'Geri getirildi';
+
+  @override
+  String get overwrittenRefused =>
+      'Bu kayıt geri getirilemiyor. Bağlı olduğu kayıt silinmiş olabilir.';
+
+  @override
+  String get overwrittenLoading => 'Liste yükleniyor.';
+
+  @override
+  String get overwrittenOffline => 'İnternet gerekiyor.';
+
+  @override
+  String get overwrittenSignedOut =>
+      'Oturumun kapandı. Listeyi görmek için tekrar giriş yap.';
+
+  @override
+  String get overwrittenFailed => 'Liste alınamadı. Biraz sonra yeniden dene.';
+
+  @override
   String get syncNow => 'Şimdi eşitle';
 
   @override

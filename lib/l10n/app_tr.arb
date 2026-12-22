@@ -2442,6 +2442,75 @@
   "syncFailedDetail": "Birazdan yeniden denenecek.",
   "syncAccount": "Hesap",
   "overwrittenTitle": "Üzerine yazılanlar",
+  "overwrittenIntro": "Aynı kaydı iki cihazda değiştirirsen son değişiklik kalır. Eskisi 7 gün burada durur.",
+  "overwrittenChanged": "{day} {time}, değişti",
+  "@overwrittenChanged": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenDeleted": "{day} {time}, silindi",
+  "@overwrittenDeleted": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenNow": "Şimdi {value}",
+  "@overwrittenNow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenBefore": "önceki {value}",
+  "@overwrittenBefore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenGone": "silinmiş",
+  "overwrittenOther": "diğer ayrıntılar",
+  "overwrittenNoNote": "not yok",
+  "overwrittenNoLimit": "sınır yok",
+  "overwrittenAddedOrder": "eklenme sırası",
+  "overwrittenStatement": "{card} ekstresi",
+  "@overwrittenStatement": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenSetAside": "{name} için ayrılan",
+  "@overwrittenSetAside": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenMoneyAside": "Ayrılan para",
+  "overwrittenRecord": "Kayıt",
+  "overwrittenBringBack": "Geri getir",
+  "overwrittenBroughtBack": "Geri getirildi",
+  "overwrittenRefused": "Bu kayıt geri getirilemiyor. Bağlı olduğu kayıt silinmiş olabilir.",
+  "overwrittenLoading": "Liste yükleniyor.",
+  "overwrittenOffline": "İnternet gerekiyor.",
+  "overwrittenSignedOut": "Oturumun kapandı. Listeyi görmek için tekrar giriş yap.",
+  "overwrittenFailed": "Liste alınamadı. Biraz sonra yeniden dene.",
   "syncNow": "Şimdi eşitle",
   "syncNowRunning": "Eşitleniyor",
   "syncSignIn": "Giriş yap",

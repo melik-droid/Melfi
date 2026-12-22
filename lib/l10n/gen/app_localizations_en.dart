@@ -3293,6 +3293,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overwrittenTitle => 'Overwritten versions';
 
   @override
+  String get overwrittenIntro =>
+      'If you change the same record on two devices, the last change stays. The old version is kept here for 7 days.';
+
+  @override
+  String overwrittenChanged(String day, String time) {
+    return '$day $time, changed';
+  }
+
+  @override
+  String overwrittenDeleted(String day, String time) {
+    return '$day $time, deleted';
+  }
+
+  @override
+  String overwrittenNow(String value) {
+    return 'Now $value';
+  }
+
+  @override
+  String overwrittenBefore(String value) {
+    return 'before $value';
+  }
+
+  @override
+  String get overwrittenGone => 'deleted';
+
+  @override
+  String get overwrittenOther => 'other details';
+
+  @override
+  String get overwrittenNoNote => 'no note';
+
+  @override
+  String get overwrittenNoLimit => 'no limit';
+
+  @override
+  String get overwrittenAddedOrder => 'order added';
+
+  @override
+  String overwrittenStatement(String card) {
+    return '$card statement';
+  }
+
+  @override
+  String overwrittenSetAside(String name) {
+    return 'Set aside for $name';
+  }
+
+  @override
+  String get overwrittenMoneyAside => 'Money set aside';
+
+  @override
+  String get overwrittenRecord => 'Record';
+
+  @override
+  String get overwrittenBringBack => 'Restore';
+
+  @override
+  String get overwrittenBroughtBack => 'Restored';
+
+  @override
+  String get overwrittenRefused =>
+      'This record cannot be restored. Something it belongs to may have been deleted.';
+
+  @override
+  String get overwrittenLoading => 'Loading the list.';
+
+  @override
+  String get overwrittenOffline => 'You need to be online.';
+
+  @override
+  String get overwrittenSignedOut =>
+      'You were signed out. Sign in again to see the list.';
+
+  @override
+  String get overwrittenFailed =>
+      'Could not get the list. Try again in a while.';
+
+  @override
   String get syncNow => 'Sync now';
 
   @override
