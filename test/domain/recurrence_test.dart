@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/domain/recurrence.dart';
@@ -180,6 +181,123 @@ void main() {
         nextDates(rule(through: today), today: today, written: 4, count: 2),
         [d(2027, 5, 15), d(2027, 6, 15)],
       );
+    });
+  });
+
+  group('falls on', () {
+    final date = d(2027, 4, 15);
+    bool falls(
+      RecurringRule r, {
+      DateTime? on,
+      List<RuleDate> others = const [],
+    }) => fallsOn(r, on ?? date, others: others);
+
+    test('a date on the schedule', () {
+      expect(falls(rule()), isTrue);
+    });
+
+    test('not once the rule is deleted', () {
+      expect(falls(rule().copyWith(deletedAt: Value(d(2027, 5, 1)))), isFalse);
+    });
+
+    test('not from the day the rule was paused', () {
+      expect(falls(rule(pausedAt: d(2027, 4, 1))), isFalse);
+      // The day counts, whatever the hour.
+      expect(falls(rule(pausedAt: DateTime(2027, 4, 15, 23, 59))), isFalse);
+      expect(falls(rule(pausedAt: d(2027, 4, 16))), isTrue);
+    });
+
+    test('weekly, only on its weekday', () {
+      final r = rule(
+        frequency: 'weekly',
+        dayOfMonth: null,
+      ).copyWith(weekday: const Value(DateTime.thursday));
+      expect(falls(r), isTrue);
+      expect(falls(r, on: d(2027, 4, 16)), isFalse);
+      // A week's record does not fill the month.
+      expect(falls(r, others: [(date: d(2027, 4, 8), live: true)]), isTrue);
+    });
+
+    test('monthly, day 31 and the last day in February', () {
+      for (final day in [31, 0]) {
+        final r = rule(dayOfMonth: day);
+        expect(falls(r, on: d(2027, 2, 28)), isTrue, reason: '$day');
+        expect(falls(r, on: d(2027, 2, 27)), isFalse, reason: '$day');
+        expect(falls(r, on: d(2028, 2, 29)), isTrue, reason: '$day');
+        expect(falls(r, on: d(2028, 2, 28)), isFalse, reason: '$day');
+      }
+    });
+
+    test('quarterly, only in its months', () {
+      final r = rule(frequency: 'quarterly')
+          .copyWith(anchorMonth: const Value(1));
+      expect(falls(r), isTrue);
+      expect(falls(r, on: d(2027, 5, 15)), isFalse);
+    });
+
+    test('yearly, only in its month', () {
+      final r = rule(frequency: 'yearly').copyWith(anchorMonth: const Value(4));
+      expect(falls(r), isTrue);
+      expect(falls(r, on: d(2027, 5, 15)), isFalse);
+    });
+
+    test('custom, only whole intervals from the start', () {
+      final r =
+          rule(
+            frequency: 'custom',
+            dayOfMonth: null,
+            start: d(2027, 4, 5),
+          ).copyWith(
+            intervalCount: const Value(10),
+            intervalUnit: const Value('day'),
+          );
+      expect(falls(r), isTrue);
+      expect(falls(r, on: d(2027, 4, 14)), isFalse);
+      expect(falls(r, others: [(date: d(2027, 4, 5), live: true)]), isTrue);
+    });
+
+    test('not before the start', () {
+      expect(falls(rule(start: d(2027, 4, 16))), isFalse);
+      expect(falls(rule(start: date)), isTrue);
+    });
+
+    test('not after the end date', () {
+      expect(falls(rule(endKind: 'until', endDate: date)), isTrue);
+      expect(falls(rule(endKind: 'until', endDate: d(2027, 4, 14))), isFalse);
+    });
+
+    test('not once others used up the count', () {
+      final r = rule(endKind: 'count', endCount: 2);
+      final one = (date: d(2027, 2, 15), live: true);
+      // A deleted record still counts.
+      final two = (date: d(2027, 3, 15), live: false);
+      expect(falls(r, others: [one]), isTrue);
+      expect(falls(r, others: [one, two]), isFalse);
+      // A loan says itself how many count.
+      expect(fallsOn(r, date, others: [one, two], counted: 1), isTrue);
+    });
+
+    test('not when the month has another live record', () {
+      for (final frequency in ['monthly', 'quarterly', 'yearly']) {
+        final r = rule(frequency: frequency)
+            .copyWith(anchorMonth: const Value(4));
+        final first = d(2027, 4, 1);
+        expect(
+          falls(r, others: [(date: first, live: true)]),
+          isFalse,
+          reason: frequency,
+        );
+        expect(
+          falls(r, others: [(date: first, live: false)]),
+          isTrue,
+          reason: frequency,
+        );
+        expect(
+          falls(r, others: [(date: d(2026, 4, 15), live: true)]),
+          isTrue,
+          reason: frequency,
+        );
+      }
     });
   });
 

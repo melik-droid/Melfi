@@ -163,8 +163,8 @@ bool _onceAMonth(Frequency f) => switch (f) {
   Frequency.weekly || Frequency.custom => false,
 };
 
-bool _monthFilled(DateTime today, Iterable<RuleDate> written) =>
-    written.any((w) => w.live && YearMonth.of(today).contains(w.date));
+bool _monthFilled(DateTime day, Iterable<RuleDate> written) =>
+    written.any((w) => w.live && YearMonth.of(day).contains(w.date));
 
 /// The last date of [s] that passed this month without a record, or null. The
 /// start date does not matter: the date may lie before the rule itself. A
@@ -189,6 +189,32 @@ DateTime? missedDate(
   ).takeWhile((d) => d.isBefore(dateOnly(today))).lastOrNull;
   // A date is written once, even if its record was deleted since.
   return written.any((w) => w.date == date) ? null : date;
+}
+
+/// Whether [r] still writes a record on [date], given its [others].
+///
+/// [counted] is how many records count against the end, when that is not all of
+/// [others]: a loan owes a skipped installment again, though it still fills its
+/// month.
+bool fallsOn(
+  RecurringRule r,
+  DateTime date, {
+  required Iterable<RuleDate> others,
+  int? counted,
+}) {
+  if (r.deletedAt != null) return false;
+  final day = dateOnly(date);
+  final paused = r.pausedAt;
+  if (paused != null && !dateOnly(paused.toLocal()).isAfter(day)) return false;
+  // Not the dates its count still allows: the count is judged from [others].
+  final schedule = Schedule.of(r);
+  if (occurrencesFrom(schedule, day).first != day) return false;
+  final until = r.endDate;
+  if (r.endKind == 'until' && until != null && day.isAfter(until)) return false;
+  if (r.endKind == 'count' && (counted ?? others.length) >= (r.endCount ?? 0)) {
+    return false;
+  }
+  return !(_onceAMonth(schedule.frequency) && _monthFilled(day, others));
 }
 
 /// Up to when a rule counts as generated once it is saved with [frequency] on
