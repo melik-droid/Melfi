@@ -8,22 +8,28 @@ import 'sync_server.dart';
 
 /// [SyncServer] as the user signed in to [SupabaseClient] sees it.
 class SupabaseSyncServer extends RpcSyncServer {
-  SupabaseSyncServer(SupabaseClient client) : super(_rpcOf(client));
+  /// [freshen] is waited for before every request: it sees to a token that is
+  /// good, or throws a [SyncException].
+  SupabaseSyncServer(
+    SupabaseClient client, {
+    required Future<void> Function() freshen,
+  }) : super(_rpcOf(client, freshen));
 }
 
-Rpc _rpcOf(SupabaseClient client) => (function, params) async {
+Rpc _rpcOf(
+  SupabaseClient client,
+  Future<void> Function() freshen,
+) => (function, params) async {
+  await freshen();
   try {
     return await client.rpc<Object?>(function, params: params);
   } on PostgrestException catch (e) {
     throw _failure(e.code);
   } on AuthException catch (e) {
-    // The token had run out and could not be renewed.
-    throw switch (e) {
-      AuthRetryableFetchException() => const SyncOffline(),
-      AuthUnknownException() => const SyncServerFailure(),
-      _ when e.statusCode == '429' => const SyncOffline(),
-      _ => const SyncSignedOut(),
-    };
+    // The token ran out since, and the library could not renew it. Whether the
+    // session is over is not for it to say.
+    if (e is! AuthRetryableFetchException) await freshen();
+    throw const SyncOffline();
   } on FormatException {
     throw const SyncServerFailure();
   } on Exception {

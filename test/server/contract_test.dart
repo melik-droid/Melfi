@@ -78,7 +78,7 @@ void _overHttp(String url, String key, String serviceKey) {
     final client = SupabaseClient(url, key, authOptions: auth);
     clients.add(client);
     await client.auth.signInWithPassword(email: email, password: password);
-    return SupabaseSyncServer(client);
+    return SupabaseSyncServer(client, freshen: () async {});
   }
 
   _contract(newUser);

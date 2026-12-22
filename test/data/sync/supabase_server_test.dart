@@ -45,7 +45,7 @@ SyncServer _server(Future<http.Response> Function(http.Request) handle) {
     }),
   );
   addTearDown(client.dispose);
-  return SupabaseSyncServer(client);
+  return SupabaseSyncServer(client, freshen: () async {});
 }
 
 /// Every call the interface has.
