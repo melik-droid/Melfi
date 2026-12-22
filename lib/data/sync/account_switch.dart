@@ -23,6 +23,18 @@ const _partSize = 200;
 /// How often a replacement is tried while other devices keep writing.
 const _tries = 3;
 
+/// The links that a live record keeps when what it points at is deleted in the
+/// app: a cancelled rent does not undo last month's.
+const _outlived = {
+  ('movements', 'rule_id'),
+  ('movements', 'loan_id'),
+  ('movements', 'personal_debt_id'),
+  ('set_asides', 'goal_id'),
+  ('set_asides', 'transfer_id'),
+  ('wish_items', 'movement_id'),
+  ('wish_items', 'purchase_id'),
+};
+
 typedef _Record = ({
   String kind,
   String id,
@@ -515,17 +527,23 @@ class AccountSwitch {
   }
 
   /// Throws unless every record that [row] points at is there, and live if
-  /// [row] is.
+  /// [row] is. Those of [_outlived] may be deleted, except for a record that
+  /// waits to be confirmed: a deleted rule or loan drops it.
   Future<void> _checkTargets(TableInfo table, Map<String, Object?> row) async {
     final keys = await db
         .customSelect('PRAGMA foreign_key_list("${table.actualTableName}")')
         .get();
     for (final key in keys) {
-      final id = row[key.read<String>('from')] as String?;
+      final column = key.read<String>('from');
+      final id = row[column] as String?;
       if (id == null) continue;
       final target = await _row(key.read<String>('table'), id);
-      final live = target != null && target['deleted_at'] == null;
-      if (target == null || (!live && row['deleted_at'] == null)) {
+      if (target == null) throw const FormatException();
+      final mayBeDeleted =
+          row['deleted_at'] != null ||
+          (_outlived.contains((table.actualTableName, column)) &&
+              row['status'] != 'pending');
+      if (target['deleted_at'] != null && !mayBeDeleted) {
         throw const FormatException();
       }
     }

@@ -5,11 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/backup_repo.dart';
+import 'package:melfi/data/repos/debts_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
+import 'package:melfi/data/repos/savings_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
 import 'package:melfi/data/sync/account_switch.dart';
+import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
+import 'package:melfi/domain/savings.dart';
 import 'package:melfi/domain/recurrence.dart';
 
 import '../../support/devices.dart';
@@ -840,6 +844,42 @@ void main() {
       expect(await amounts(a), [100]);
     });
 
+    test('what another tab still misses is read before anything goes', () async {
+      final engine = SyncEngine(
+        db: a.db,
+        store: a.store,
+        server: a.session,
+        backups: a.backups,
+        // Another tab finds that it needs the whole account.
+        onReplaced: () => a.store.readAgain(true),
+      );
+      final switcher = AccountSwitch(
+        db: a.db,
+        store: a.store,
+        server: a.session,
+        backups: a.backups,
+        engine: engine,
+        onReplaced: () async {},
+      );
+      final missing = <String?>[];
+      var pulls = 0;
+      server.before = (call) async {
+        // Between the run and the pull after it.
+        if (call == 'pull' && ++pulls == 2) await wipe(b);
+        if (call == 'startReplacement' && pulls > 0) {
+          missing.add((await a.store.whereAt()).again);
+        }
+      };
+
+      await switcher.replaceEverything(
+        () => a.backups.backup.wipe(language: 'tr'),
+      );
+
+      // The other device's own replacement asks too, before anything is missed.
+      expect(missing, [null, null]);
+      await settle([a, b]);
+    });
+
     test('without an account it runs once, on this device alone', () async {
       final alone = Device(server)..offline = true;
       await spend(alone, 200);
@@ -1041,6 +1081,249 @@ void main() {
       await settle([a, b]);
 
       await expectRefused(lost);
+    });
+
+    RuleDraft rent({bool variable = false}) => RuleDraft(
+      kind: 'expense',
+      name: 'Kira',
+      amountKurus: 900,
+      isVariable: variable,
+      schedule: Schedule(
+        frequency: Frequency.monthly,
+        dayOfMonth: 30,
+        startDate: DateTime(2026, 11, 30),
+      ),
+      autoPost: !variable,
+      payment: cash,
+      categoryId: market,
+    );
+
+    /// The record as stored on [a], to be compared after it came back.
+    Future<Map<String, Object?>> stored(String table, String id) async =>
+        (await syncedRows(a))['$table $id']!;
+
+    /// Brings [lost] back on [a] and expects its links and [b] to follow.
+    Future<void> expectBack(OverwrittenVersion lost) async {
+      pass([a, b]);
+      await a.switcher.bringBack(lost);
+      final row = await stored(lost.kind, lost.recordId);
+      for (final MapEntry(:key, :value) in lost.data.entries) {
+        if (key == 'updated_at' || key == 'movements') continue;
+        expect(row[key], value, reason: key);
+      }
+      expect(await waiting(a), {lost.recordId});
+      await settle([a, b]);
+      expect((await syncedRows(b))['${lost.kind} ${lost.recordId}'], row);
+    }
+
+    test('a posted record of a rule deleted since', () async {
+      final rule = await a.rules.add(rent());
+      await settle([a, b]);
+      final ref = MoveRef((await a.db.select(a.db.movements).getSingle()).id);
+      final lost = await conflict(
+        () => a.moves.replace(ref, expense(910)),
+        () => b.moves.replace(ref, expense(920)),
+      );
+      await a.rules.delete(rule);
+      await settle([a, b]);
+
+      await expectBack(lost);
+
+      final row = (await move(b, ref.id))!;
+      expect(row.amountKurus, 910);
+      expect(row.ruleId, rule);
+      expect(row.ruleDate, DateTime(2026, 11, 30));
+      expect(row.deletedAt, isNull);
+    });
+
+    test('a skipped record of a rule deleted since', () async {
+      final rule = await a.rules.add(rent(variable: true));
+      await settle([a, b]);
+      final id = (await a.db.select(a.db.movements).getSingle()).id;
+      final lost = await conflict(
+        () => a.rules.skip(id),
+        () => b.rules.approve(id, 920),
+      );
+      await a.rules.delete(rule);
+      await settle([a, b]);
+
+      await expectBack(lost);
+
+      expect((await move(b, id))!.status, 'skipped');
+    });
+
+    test('not one that waits for a rule deleted since', () async {
+      final rule = await a.rules.add(rent(variable: true));
+      await settle([a, b]);
+      final id = (await a.db.select(a.db.movements).getSingle()).id;
+      final lost = await conflict(
+        () => a.rules.reopen(id, 910),
+        () => b.rules.approve(id, 920),
+      );
+      expect(lost.data['status'], 'pending');
+      await a.rules.delete(rule);
+      await settle([a, b]);
+
+      await expectRefused(lost);
+    });
+
+    test('an installment of a loan deleted since', () async {
+      final loan = await a.debts.addLoan(
+        LoanDraft(
+          name: 'Kredi',
+          installmentKurus: 700,
+          totalCount: 12,
+          paidCount: 0,
+          paymentDay: 30,
+          payment: cash,
+          todayCounted: false,
+        ),
+      );
+      await settle([a, b]);
+      final ref = MoveRef((await a.db.select(a.db.movements).getSingle()).id);
+      final lost = await conflict(
+        () => a.moves.replace(ref, expense(710)),
+        () => b.moves.replace(ref, expense(720)),
+      );
+      expect(lost.data['loan_id'], loan);
+      await a.debts.removeLoan(loan);
+      await settle([a, b]);
+
+      await expectBack(lost);
+    });
+
+    test('a payment of a debt deleted since', () async {
+      final debt = await a.debts.addDebt(personName: 'Ali', totalKurus: 5000);
+      DebtPaymentDraft payment(int amount) => DebtPaymentDraft(
+        debtId: debt,
+        accountId: cashAccountId,
+        amountKurus: amount,
+        date: DateTime(2026, 11, 30),
+      );
+      final ref = await a.moves.add(payment(100));
+      await settle([a, b]);
+      final lost = await conflict(
+        () => a.moves.replace(ref, payment(110)),
+        () => b.moves.replace(ref, payment(120)),
+      );
+      await a.debts.removeDebt(debt);
+      await settle([a, b]);
+
+      await expectBack(lost);
+    });
+
+    /// A version of the only row of [table] that lost, with [changes].
+    Future<OverwrittenVersion> version(
+      String table,
+      Map<String, Object?> changes,
+    ) async {
+      final row =
+          (await a.db.customSelect('SELECT * FROM $table').get()).single.data;
+      return OverwrittenVersion(
+        id: '1',
+        kind: table,
+        recordId: row['id']! as String,
+        data: {...row, ...changes},
+        winner: row,
+        lostAt: time,
+      );
+    }
+
+    test('money set aside for a goal, or moved by a transfer, deleted '
+        'since', () async {
+      final bank = await a.accounts.add(
+        name: 'Hesap',
+        bankName: 'Banka',
+        balanceKurus: 0,
+      );
+      final goal = await a.savings.addGoal(name: 'Tatil', targetKurus: 9000);
+      await a.savings.setAside(
+        GoalRef(goal),
+        accountId: cashAccountId,
+        amountKurus: 100,
+        date: DateTime(2026, 11, 30),
+        moveToAccountId: bank,
+      );
+      await settle([a, b]);
+      final lost = await version('set_asides', {'amount_kurus': 110});
+      await a.moves.remove(MoveRef(lost.data['transfer_id']! as String));
+      await a.savings.deleteGoal(goal);
+      await settle([a, b]);
+
+      await expectBack(lost);
+    });
+
+    test('a bought item whose expense or purchase is deleted since', () async {
+      final card = await a.cards.add(
+        name: 'Kart',
+        bankName: 'Banka',
+        theme: 0,
+        limitKurus: 100000,
+        debtKurus: 0,
+        statementDay: 1,
+        dueDay: 10,
+      );
+      final item = await a.savings.addItem(
+        const WishDraft(
+          name: 'Kulaklık',
+          priceKurus: 1200,
+          need: false,
+          isGoal: false,
+        ),
+      );
+      for (final (link, draft) in [
+        ('movement_id', expense(1200)),
+        (
+          'purchase_id',
+          EntryDraft(
+            kind: EntryKind.expense,
+            amountKurus: 1200,
+            date: DateTime(2026, 11, 30),
+            categoryId: market,
+            payment: PaymentRef(PaymentKind.card, card),
+            installments: 3,
+          ),
+        ),
+      ]) {
+        final bought = await a.savings.buy(item, draft);
+        await settle([a, b]);
+        final lost = await version('wish_items', {'note': 'mavi $link'});
+        expect(lost.data[link], bought.id);
+        await a.moves.remove(bought);
+        await settle([a, b]);
+
+        await expectBack(lost);
+      }
+    });
+
+    test('not when its account, card or wish is deleted', () async {
+      final bank = await a.accounts.add(
+        name: 'Hesap',
+        bankName: 'Banka',
+        balanceKurus: 0,
+      );
+      final item = await a.savings.addItem(
+        const WishDraft(
+          name: 'Kulaklık',
+          priceKurus: 1200,
+          need: false,
+          isGoal: true,
+        ),
+      );
+      await spend(a, 100);
+      await a.savings.setAside(
+        ItemRef(item),
+        accountId: cashAccountId,
+        amountKurus: 100,
+        date: DateTime(2026, 11, 30),
+      );
+      final onBank = await version('movements', {'account_id': bank});
+      final forItem = await version('set_asides', {'amount_kurus': 110});
+      await a.accounts.remove(bank);
+      await a.savings.deleteItem(item);
+
+      await expectRefused(onBank);
+      await expectRefused(forItem);
     });
 
     test('not when what it points at is not here at all', () async {
