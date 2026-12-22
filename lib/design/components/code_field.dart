@@ -21,6 +21,9 @@ class CodeField extends StatefulWidget {
     this.enabled = true,
     this.autofocus = false,
     this.clearCount = 0,
+    this.maxBoxWidth = _boxWidth,
+    this.fill,
+    this.line,
   });
 
   /// Called with the six digits when the last one arrives.
@@ -42,6 +45,12 @@ class CodeField extends StatefulWidget {
 
   /// The field empties whenever this changes.
   final int clearCount;
+
+  /// The boxes narrow together where there is less room.
+  final double maxBoxWidth;
+
+  /// The boxes' colours where the usual ones would not show.
+  final Color? fill, line;
 
   @override
   State<CodeField> createState() => _CodeFieldState();
@@ -164,8 +173,8 @@ class _CodeFieldState extends State<CodeField> {
       heightFactor: 1,
       child: ConstrainedBox(
         // Narrower than this, the boxes shrink together.
-        constraints: const BoxConstraints(
-          maxWidth: _length * _boxWidth + (_length - 1) * _gap,
+        constraints: BoxConstraints(
+          maxWidth: _length * widget.maxBoxWidth + (_length - 1) * _gap,
         ),
         child: SizedBox(
           height: _boxHeight,
@@ -213,7 +222,7 @@ class _CodeFieldState extends State<CodeField> {
         ? c.danger
         : i == code.length && widget.enabled
         ? c.accent
-        : c.line;
+        : widget.line ?? c.line;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,7 +233,7 @@ class _CodeFieldState extends State<CodeField> {
             child: DecoratedBox(
               key: ValueKey('codeBox$i'),
               decoration: BoxDecoration(
-                color: c.bg,
+                color: widget.fill ?? c.bg,
                 border: Border.all(color: line(i), width: 1.5),
                 borderRadius: BorderRadius.circular(13),
               ),

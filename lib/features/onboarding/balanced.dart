@@ -3,17 +3,31 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Centres its text and makes it as narrow as it gets without another line, so
+/// Centres its text, or begins at the [start], and makes it as narrow as it gets without another line, so
 /// the lines are about as long as each other and no word is left alone.
 class Balanced extends SingleChildRenderObjectWidget {
-  const Balanced({super.key, required Text super.child});
+  const Balanced({super.key, this.start = false, required Text super.child});
+
+  final bool start;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBalanced();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBalanced(start);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderBalanced).start = start;
 }
 
 class _RenderBalanced extends RenderShiftedBox {
-  _RenderBalanced() : super(null);
+  _RenderBalanced(this._start) : super(null);
+
+  bool _start;
+  set start(bool value) {
+    if (value == _start) return;
+    _start = value;
+    markNeedsLayout();
+  }
 
   /// What the text may take: the full width, or the narrowest that needs no
   /// more height.
@@ -55,7 +69,7 @@ class _RenderBalanced extends RenderShiftedBox {
     child!.layout(_narrowed(constraints), parentUsesSize: true);
     size = _sizeFor(constraints, child!.size);
     (child!.parentData! as BoxParentData).offset = Offset(
-      (size.width - child!.size.width) / 2,
+      _start ? 0 : (size.width - child!.size.width) / 2,
       0,
     );
   }

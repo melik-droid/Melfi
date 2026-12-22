@@ -153,7 +153,7 @@ void main() {
 
     for (final (name, onPhone, sync, size) in [
       ('a phone without either', true, false, const Size(390, 844)),
-      ('the web', false, true, const Size(1280, 800)),
+      ('the web without a project', false, false, const Size(1280, 800)),
     ]) {
       testWidgets('are one without dots on $name', (t) async {
         await launch(

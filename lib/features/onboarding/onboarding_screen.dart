@@ -11,18 +11,29 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../notices/notice_sync.dart';
 import 'onboarding_step.dart';
+import 'sign_in_panel.dart';
 import 'step_dots.dart';
+import 'web_welcome.dart';
 
-/// The first launch: what a new user sees before the app, up to three steps.
-/// The router shows it until [PrefsNotifier.endOnboarding].
-class OnboardingScreen extends ConsumerStatefulWidget {
+/// The first launch: what a new user sees before the app, up to three steps on
+/// the phone and one page on the web. The router shows it until
+/// [PrefsNotifier.endOnboarding].
+class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
 
   @override
-  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(phoneProvider) ? const _Steps() : const WebWelcome();
 }
 
-class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+class _Steps extends ConsumerStatefulWidget {
+  const _Steps();
+
+  @override
+  ConsumerState<_Steps> createState() => _StepsState();
+}
+
+class _StepsState extends ConsumerState<_Steps> {
   static const double _maxWidth = 420;
   static const double _logo = 26;
 
@@ -32,43 +43,60 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// The panel's height while its texts need no more.
   static const double _panel = 354;
 
+  /// What a panel over the keyboard needs for a title, a field and a button.
+  /// The logo goes before it gets less.
+  static const double _leastPanel = 240;
+
   OnboardingStep _step = OnboardingStep.welcome;
 
-  /// Whether the last change went forward, and whether there was one.
-  bool _forward = true, _moved = false;
+  /// Whether the step was changed.
+  bool _moved = false;
+
+  /// Signing in, in the panel of the last step, once the user wanted to.
+  SignInFlow? _signIn;
+
+  @override
+  void dispose() {
+    _signIn?.dispose();
+    super.dispose();
+  }
+
+  void _continueWithEmail() => (_signIn ??= SignInFlow(
+    ref,
+    onEnd: _end,
+  )..addListener(() => setState(() {}))).start();
 
   /// While the phone asks for the permission.
   bool _asking = false;
 
-  /// The steps this device has something to ask in. The web has no
-  /// notifications.
+  /// The steps this phone has something to ask in.
   List<OnboardingStep> get _steps => [
     OnboardingStep.welcome,
-    if (ref.read(phoneProvider)) ...[
-      if (ref.read(notificationGatewayProvider).supported)
-        OnboardingStep.notices,
-      if (ref.read(syncOfferedProvider)) OnboardingStep.sync,
-    ],
+    if (ref.read(notificationGatewayProvider).supported) OnboardingStep.notices,
+    if (ref.read(syncOfferedProvider)) OnboardingStep.sync,
   ];
+
+  void _end() => ref.read(prefsProvider.notifier).endOnboarding();
 
   /// Shows the next step; the last one leads into the app.
   void _next() {
     final next = _steps.indexOf(_step) + 1;
     if (next == _steps.length) {
-      ref.read(prefsProvider.notifier).endOnboarding();
+      _end();
     } else {
-      _show(_steps[next], forward: true);
+      _show(_steps[next]);
     }
   }
 
+  /// One part back within the step, or to the step before.
   void _back() {
-    if (_asking) return;
-    _show(_steps[_steps.indexOf(_step) - 1], forward: false);
+    if (_asking || _step == _steps.first) return;
+    if (_signIn case final signIn? when signIn.open) return signIn.back();
+    _show(_steps[_steps.indexOf(_step) - 1]);
   }
 
-  void _show(OnboardingStep step, {required bool forward}) => setState(() {
+  void _show(OnboardingStep step) => setState(() {
     _step = step;
-    _forward = forward;
     _moved = true;
   });
 
@@ -90,10 +118,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (mounted) _next();
   }
 
-  /// The e-mail and the code will be asked for in this panel too.
-  void _continueWithEmail() {}
-
-  Widget _page(double minHeight) {
+  Widget _page() {
     final l10n = context.l10n;
     final (title, text, buttons) = switch (_step) {
       OnboardingStep.welcome => (
@@ -133,11 +158,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
     };
     return StepContent(
-      key: ValueKey(_step),
       title: title,
       text: text,
       buttons: buttons,
-      minHeight: minHeight,
       takesFocus: _moved,
     );
   }
@@ -145,7 +168,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final steps = _steps;
-    final several = steps.length > 1;
+    final part = _signIn?.look();
+    // The Scaffold makes room for it, and says nothing about it below.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return PopScope(
       canPop: _step == steps.first,
       onPopInvokedWithResult: (didPop, _) {
@@ -166,90 +191,185 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             body: StepColorScope(colors: colors, child: child!),
           ),
         ),
-        child: LayoutBuilder(
-          builder: (context, space) {
-            final safe = MediaQuery.paddingOf(context);
-            // A short screen gives the space above the logo to the object.
-            final top = math.max(safe.top + 12, space.maxHeight < 700 ? 0 : 56);
-            final bottom = math.max(20, safe.bottom + 8);
-            final room = math.max(0.0, space.maxHeight - top - _logo - bottom);
-            // The panel gives up its spare height before the object goes.
-            final spare = room - _panel >= StepObject.minSize;
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                16 + safe.left,
-                top.toDouble(),
-                16 + safe.right,
-                bottom.toDouble(),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: Column(
-                    children: [
-                      _Logo(white: _step == OnboardingStep.welcome),
-                      Expanded(child: StepObject(picture: _step.picture)),
-                      StepPanel(
-                        maxHeight: math.max(0, room - _gap),
-                        forward: _forward,
-                        header: several
-                            ? StepDots(
-                                count: steps.length,
-                                index: steps.indexOf(_step),
-                              )
-                            : null,
-                        page: _page(
-                          spare
-                              ? _panel -
-                                    2 * StepPanel.padding -
-                                    (several
-                                        ? StepDots.height + StepPanel.gap
-                                        : 0)
-                              : 0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+        child: _EdgeSwipe(
+          onBack: _back,
+          child: LayoutBuilder(
+            builder: (context, space) => _layout(
+              context,
+              space.maxHeight,
+              keyboard: keyboard,
+              steps: steps,
+              part: part,
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _layout(
+    BuildContext context,
+    double height, {
+    required double keyboard,
+    required List<OnboardingStep> steps,
+    required SignInPart? part,
+  }) {
+    final safe = MediaQuery.paddingOf(context);
+    // A short screen gives the space above the logo to the object.
+    final top = math.max(safe.top + 12, height + keyboard < 700 ? 0.0 : 56.0);
+    // Closer to the keyboard than to the edge of the screen.
+    final bottom = math.max(20 - math.min(8, keyboard), safe.bottom + 8);
+    final space = math.max(0.0, height - top - bottom);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: space - _logo - _gap < _leastPanel ? 0 : 1),
+      duration: context.reduceMotion ? Duration.zero : Motion.fadeOut,
+      curve: Motion.ui,
+      builder: (context, logo, _) {
+        final room = math.max(0.0, space - _logo * logo);
+        final several = steps.length > 1;
+        final panel = switch (part) {
+          null => _panel,
+          final part => part.panelHeight,
+        };
+        // The panel gives up its spare height before the object goes.
+        final spare = room - panel >= StepObject.minHeight;
+        final minHeight = !spare
+            ? 0.0
+            : panel - (several ? StepPanel.header : StepPanel.noHeader);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            16 + safe.left,
+            top,
+            16 + safe.right,
+            bottom.toDouble(),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: _logo * logo,
+                    child: Opacity(
+                      opacity: logo,
+                      child: StepLogo(
+                        height: _logo,
+                        white: _step == OnboardingStep.welcome,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: StepObject(picture: _step.picture)),
+                  StepPanel(
+                    maxHeight: math.max(0, room - _gap * logo),
+                    dense: 1 - logo,
+                    place: 10 * steps.indexOf(_step) + (part?.place ?? 0),
+                    dots: several
+                        ? StepDots(
+                            count: steps.length,
+                            index: steps.indexOf(_step),
+                          )
+                        : null,
+                    onBack: part?.hasArrow ?? false ? _back : null,
+                    page: part == null
+                        ? _PanelPage(
+                            key: ValueKey(_step),
+                            minHeight: minHeight,
+                            child: _page(),
+                          )
+                        : _PanelPage(
+                            key: _signIn!.pageKey,
+                            minHeight: minHeight,
+                            // The link at its end has some of its own.
+                            bottom: part == SignInPart.email ? 9 : null,
+                            child: _signIn!.page(),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
-/// The logo, white on cobalt and in the theme's colours elsewhere.
-class _Logo extends StatelessWidget {
-  const _Logo({required this.white});
+/// A page of the panel: its space at the sides and below, and the height it
+/// fills where there is enough.
+class _PanelPage extends StatelessWidget {
+  const _PanelPage({
+    super.key,
+    required this.minHeight,
+    required this.child,
+    double? bottom,
+  }) : bottom = bottom ?? StepPanel.padding;
 
-  final bool white;
+  final double minHeight, bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      StepPanel.padding,
+      0,
+      StepPanel.padding,
+      bottom,
+    ),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: math.max(0, minHeight - bottom)),
+      child: child,
+    ),
+  );
+}
+
+/// Goes back with a swipe from the edge on an iPhone. The system does that only
+/// between pages, and these are one; Android's own gesture works.
+class _EdgeSwipe extends StatefulWidget {
+  const _EdgeSwipe({required this.onBack, required this.child});
+
+  final VoidCallback onBack;
+  final Widget child;
+
+  @override
+  State<_EdgeSwipe> createState() => _EdgeSwipeState();
+}
+
+class _EdgeSwipeState extends State<_EdgeSwipe> {
+  static const double _edge = 20, _enough = 56;
+
+  double _far = 0;
+
+  void _moved(DragUpdateDetails details) {
+    final before = _far;
+    _far += details.primaryDelta!;
+    // Once a swipe, however far it goes on.
+    if (before < _enough && _far >= _enough) {
+      _far = double.infinity;
+      widget.onBack();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    Widget logo(String theme, {required bool shown, Color? color}) =>
-        AnimatedOpacity(
-          opacity: shown ? 1 : 0,
-          duration: context.reduceMotion ? Duration.zero : Motion.fold,
-          curve: Motion.ui,
-          child: Image.asset(
-            'assets/brand/lockup-$theme.png',
-            height: _OnboardingScreenState._logo,
-            color: color,
-            excludeFromSemantics: true,
+    if (Theme.of(context).platform != TargetPlatform.iOS) return widget.child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.child,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: _edge + MediaQuery.paddingOf(context).left,
+            height: double.infinity,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              excludeFromSemantics: true,
+              onHorizontalDragStart: (_) => _far = 0,
+              onHorizontalDragUpdate: _moved,
+            ),
           ),
-        );
-    return Semantics(
-      image: true,
-      label: context.l10n.appName,
-      child: Stack(
-        children: [
-          logo('light', shown: white, color: StepColors.cobalt.text),
-          logo(dark ? 'dark' : 'light', shown: !white),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

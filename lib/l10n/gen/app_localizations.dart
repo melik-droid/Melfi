@@ -5143,6 +5143,96 @@ abstract class AppLocalizations {
   /// **'Eşitlemeden devam et'**
   String get welcomeSyncSkip;
 
+  /// No description provided for @welcomeWebSync.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postanla girersen kayıtların telefonunda da aynı olur.'**
+  String get welcomeWebSync;
+
+  /// No description provided for @welcomeEmailTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta adresin'**
+  String get welcomeEmailTitle;
+
+  /// No description provided for @welcomeEmailText.
+  ///
+  /// In tr, this message translates to:
+  /// **'6 haneli bir kod göndereceğiz, şifre yok.'**
+  String get welcomeEmailText;
+
+  /// No description provided for @welcomeEmailHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'ornek@eposta.com'**
+  String get welcomeEmailHint;
+
+  /// No description provided for @welcomePrivacy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gizlilik metni'**
+  String get welcomePrivacy;
+
+  /// No description provided for @welcomeCodeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu yaz'**
+  String get welcomeCodeTitle;
+
+  /// No description provided for @welcomeCodeText.
+  ///
+  /// In tr, this message translates to:
+  /// **'{email} adresine gönderdik.'**
+  String welcomeCodeText(String email);
+
+  /// No description provided for @welcomeCodeWait.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gelmediyse {time} sonra yeniden isteyebilirsin.'**
+  String welcomeCodeWait(String time);
+
+  /// No description provided for @welcomeCodeAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni kod iste'**
+  String get welcomeCodeAgain;
+
+  /// No description provided for @welcomeCodeAgainIn.
+  ///
+  /// In tr, this message translates to:
+  /// **'{time} sonra yeniden isteyebilirsin.'**
+  String welcomeCodeAgainIn(String time);
+
+  /// No description provided for @welcomeCodeWrong.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod yanlış. Tekrar yaz veya {link}.'**
+  String welcomeCodeWrong(String link);
+
+  /// No description provided for @welcomeCodeWrongLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'yeni kod iste'**
+  String get welcomeCodeWrongLink;
+
+  /// No description provided for @welcomeStoppedTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirme yarıda kaldı'**
+  String get welcomeStoppedTitle;
+
+  /// No description provided for @welcomeStoppedText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtların hesabında duruyor.'**
+  String get welcomeStoppedText;
+
+  /// No description provided for @welcomeRetry.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar dene'**
+  String get welcomeRetry;
+
   /// No description provided for @welcomeStep.
   ///
   /// In tr, this message translates to:

@@ -24,7 +24,7 @@ Future<void> main() async {
     ).languageCode,
   );
   final prefs = await loadPrefs(
-    db.readSettings,
+    () => settingsAtStart(db),
     onError: (error, stack) {
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),

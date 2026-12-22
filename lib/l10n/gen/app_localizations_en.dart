@@ -3242,6 +3242,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeSyncSkip => 'Continue without syncing';
 
   @override
+  String get welcomeWebSync =>
+      'If you sign in with your email, you see the same records on your phone.';
+
+  @override
+  String get welcomeEmailTitle => 'Your email address';
+
+  @override
+  String get welcomeEmailText => 'We will send a 6-digit code, no password.';
+
+  @override
+  String get welcomeEmailHint => 'you@example.com';
+
+  @override
+  String get welcomePrivacy => 'Privacy policy';
+
+  @override
+  String get welcomeCodeTitle => 'Enter the code';
+
+  @override
+  String welcomeCodeText(String email) {
+    return 'We sent it to $email.';
+  }
+
+  @override
+  String welcomeCodeWait(String time) {
+    return 'Nothing yet? You can ask again in $time.';
+  }
+
+  @override
+  String get welcomeCodeAgain => 'Get a new code';
+
+  @override
+  String welcomeCodeAgainIn(String time) {
+    return 'You can ask again in $time.';
+  }
+
+  @override
+  String welcomeCodeWrong(String link) {
+    return 'Wrong code. Type it again or $link.';
+  }
+
+  @override
+  String get welcomeCodeWrongLink => 'get a new one';
+
+  @override
+  String get welcomeStoppedTitle => 'The download stopped';
+
+  @override
+  String get welcomeStoppedText => 'Your records are still in your account.';
+
+  @override
+  String get welcomeRetry => 'Try again';
+
+  @override
   String welcomeStep(int step, int count) {
     return 'Step $step of $count';
   }

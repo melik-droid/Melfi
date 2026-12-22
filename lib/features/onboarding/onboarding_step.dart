@@ -6,7 +6,9 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
+import '../../l10n/l10n.dart';
 import 'balanced.dart';
+import 'step_dots.dart';
 
 /// The steps of the first launch, in their order.
 enum OnboardingStep {
@@ -38,17 +40,23 @@ class StepColors {
     required this.dot,
   });
 
-  factory StepColors.themed(BuildContext context) {
+  /// [onPage] is for buttons that lie on the page itself instead of a panel.
+  factory StepColors.themed(BuildContext context, {bool onPage = false}) {
     final c = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final panel = dark ? c.card : const Color(0xFFF1F3F8);
     return StepColors._(
       bg: c.bg,
       text: c.text,
       muted: dark ? const Color(0xFFA6A9B2) : const Color(0xFF5A5D66),
-      panel: dark ? c.card : const Color(0xFFF1F3F8),
+      panel: panel,
       button: c.accent,
       onButton: c.onAccent,
-      quiet: dark ? c.tileLine : c.card,
+      quiet: dark
+          ? c.tileLine
+          : onPage
+          ? panel
+          : c.card,
       dot: dark ? const Color(0xFF3A3D46) : const Color(0xFFCDD3E2),
     );
   }
@@ -145,6 +153,14 @@ class StepButton extends StatelessWidget {
   /// The way on without what the step offers.
   final bool quiet;
 
+  static const double _minHeight = 52, _size = 16, _lines = 1.25, _pad = 10;
+
+  /// How high one is whose label fits on a line.
+  static double heightOf(BuildContext context) => math.max(
+    _minHeight,
+    MediaQuery.textScalerOf(context).scale(_size) * _lines + 2 * _pad,
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = StepColors.of(context);
@@ -154,9 +170,9 @@ class StepButton extends StatelessWidget {
       borderRadius: radius,
       ringColor: c.button,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: _minHeight),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: _pad),
         decoration: BoxDecoration(
           color: quiet ? c.quiet : c.button,
           borderRadius: radius,
@@ -168,8 +184,8 @@ class StepButton extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge!.copyWith(
               color: quiet ? c.text : c.onButton,
-              fontSize: 16,
-              height: 1.25,
+              fontSize: _size,
+              height: _lines,
               letterSpacing: 0,
               fontWeight: quiet ? FontWeight.w500 : FontWeight.w600,
             ),
@@ -180,6 +196,167 @@ class StepButton extends StatelessWidget {
   }
 }
 
+/// A page's title.
+class StepTitle extends StatelessWidget {
+  const StepTitle(
+    this.text, {
+    super.key,
+    this.size = 26,
+    this.start = false,
+    this.takesFocus = false,
+  });
+
+  final String text;
+  final double size;
+
+  /// Begins at the start instead of being centred.
+  final bool start;
+
+  /// Whether a screen reader goes to it when it appears.
+  final bool takesFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = size > 26;
+    return _Title(
+      takesFocus: takesFocus,
+      child: Balanced(
+        start: start,
+        child: Text(
+          text,
+          textAlign: start ? TextAlign.start : TextAlign.center,
+          // Large as it is, it would outgrow a narrow phone and break inside
+          // its words.
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.6),
+          style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+            color: StepColors.of(context).text,
+            fontSize: size,
+            height: large ? 1.12 : 1.18,
+            letterSpacing: size * (large ? -0.03 : -0.025),
+            fontWeight: FontWeight.w600,
+            leadingDistribution: TextLeadingDistribution.even,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A page's title and the text below it.
+class StepHeading extends StatelessWidget {
+  const StepHeading({
+    super.key,
+    required this.title,
+    required this.text,
+    this.spacing = 8,
+    this.start = false,
+    this.takesFocus = false,
+    this.live = false,
+    this.problem = false,
+  }) : titleSize = 26;
+
+  /// For the web's first page, which has more room.
+  const StepHeading.large({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.titleSize,
+    this.takesFocus = false,
+  }) : spacing = 14,
+       start = true,
+       live = false,
+       problem = false;
+
+  final String title, text;
+  final double titleSize, spacing;
+
+  /// Lines begin at the start instead of being centred.
+  final bool start;
+
+  /// Whether a screen reader goes to the title when this appears.
+  final bool takesFocus;
+
+  /// Whether a screen reader says [text] again when it changes.
+  final bool live;
+
+  /// [text] says what went wrong.
+  final bool problem;
+
+  bool get _large => titleSize > 26;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: spacing,
+      children: [
+        StepTitle(title, size: titleSize, start: start, takesFocus: takesFocus),
+        StepSwap(
+          child: Semantics(
+            key: ValueKey(problem),
+            container: live,
+            liveRegion: live,
+            child: Balanced(
+              start: start,
+              child: Text(
+                text,
+                textAlign: start ? TextAlign.start : TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                  color: problem
+                      ? context.colors.danger
+                      : StepColors.of(context).muted,
+                  fontSize: _large ? 17 : 16,
+                  height: _large ? 1.5 : 1.45,
+                  letterSpacing: 0,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fades to a child with another key. The page around it follows the height.
+class StepSwap extends StatelessWidget {
+  const StepSwap({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: context.reduceMotion ? Duration.zero : Motion.fadeIn,
+    reverseDuration: context.reduceMotion ? Duration.zero : Motion.fadeOut,
+    switchInCurve: Motion.ui,
+    switchOutCurve: Motion.ui,
+    layoutBuilder: (current, leaving) => Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        for (final child in leaving)
+          Positioned.fill(
+            key: child.key,
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ?current,
+      ],
+    ),
+    child: child,
+  );
+}
+
 /// What a step says and asks: a page of the [StepPanel].
 class StepContent extends StatelessWidget {
   const StepContent({
@@ -187,76 +364,39 @@ class StepContent extends StatelessWidget {
     required this.title,
     required this.text,
     required this.buttons,
-    this.minHeight = 0,
+    this.spacing = 10,
+    this.start = false,
     this.takesFocus = false,
   });
 
   final String title, text;
+
+  /// At the bottom, where there is more height than this needs.
   final List<Widget> buttons;
 
-  /// Keeps the buttons in one place while the steps' texts differ in length.
-  final double minHeight;
+  /// Between [title] and [text].
+  final double spacing;
 
-  /// Whether a screen reader goes to the title when this appears.
-  final bool takesFocus;
+  /// See [StepHeading].
+  final bool start, takesFocus;
 
   @override
-  Widget build(BuildContext context) {
-    final c = StepColors.of(context);
-    final theme = Theme.of(context).textTheme;
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: minHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 20,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [
-              _Title(
-                takesFocus: takesFocus,
-                child: Balanced(
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    // Large as it is, it would outgrow a narrow phone and
-                    // break inside its words.
-                    textScaler: MediaQuery.textScalerOf(context)
-                        .clamp(maxScaleFactor: 1.6),
-                    style: theme.headlineMedium!.copyWith(
-                      color: c.text,
-                      fontSize: 26,
-                      height: 1.18,
-                      letterSpacing: -0.65,
-                      fontWeight: FontWeight.w600,
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
-                  ),
-                ),
-              ),
-              Balanced(
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: theme.bodyLarge!.copyWith(
-                    color: c.muted,
-                    fontSize: 16,
-                    height: 1.45,
-                    letterSpacing: 0,
-                    leadingDistribution: TextLeadingDistribution.even,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Column(spacing: 8, children: buttons),
-        ],
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 20,
+    children: [
+      StepHeading(
+        title: title,
+        text: text,
+        spacing: spacing,
+        start: start,
+        takesFocus: takesFocus,
       ),
-    );
-  }
+      Column(spacing: 8, children: buttons),
+    ],
+  );
 }
 
 /// A heading that can call the screen reader to itself when it appears.
@@ -303,58 +443,39 @@ final Curve _comes = Interval(
   curve: Motion.ui,
 );
 
-/// The panel at the bottom. It stays while what is in it changes: a [page]
-/// with another key takes the old one's place, and the height follows.
-class StepPanel extends StatefulWidget {
-  const StepPanel({
-    super.key,
-    required this.page,
-    required this.forward,
-    required this.maxHeight,
-    this.header,
-  });
-
-  static const double padding = 20;
-
-  /// Between the [header] and the page.
-  static const double gap = 20;
+/// Shows a [page] and lets one with another key take its place, sliding a
+/// little. The height follows.
+class StepPages extends StatefulWidget {
+  const StepPages({super.key, required this.page, required this.place});
 
   /// Told apart by its key.
   final Widget page;
 
-  /// Whether a new page comes from the right; going back it comes from the
-  /// left.
-  final bool forward;
-
-  /// The panel scrolls when it needs more.
-  final double maxHeight;
-
-  /// Stays in place above the pages.
-  final Widget? header;
+  /// Where the page stands in the order: one further on comes from the right,
+  /// an earlier one from the left.
+  final int place;
 
   @override
-  State<StepPanel> createState() => _StepPanelState();
+  State<StepPages> createState() => _StepPagesState();
 }
 
-class _StepPanelState extends State<StepPanel>
+class _StepPagesState extends State<StepPages>
     with SingleTickerProviderStateMixin {
   late final AnimationController _turn =
       AnimationController(vsync: this, duration: Motion.fold, value: 1)
         ..addStatusListener((status) {
           if (status.isCompleted) setState(() => _leaving = null);
         });
-  final _scroll = ScrollController();
 
   /// The page that is fading out.
   Widget? _leaving;
+  bool _forward = true;
 
   @override
-  void didUpdateWidget(StepPanel oldWidget) {
+  void didUpdateWidget(StepPages oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.page.key == widget.page.key) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(0);
-    });
+    _forward = widget.place >= oldWidget.place;
     if (context.reduceMotion) {
       _leaving = null;
       _turn.value = 1;
@@ -367,7 +488,6 @@ class _StepPanelState extends State<StepPanel>
   @override
   void dispose() {
     _turn.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -377,7 +497,7 @@ class _StepPanelState extends State<StepPanel>
     final leaving = identical(page, _leaving);
     return Align(
       key: ValueKey(page.key),
-      alignment: Alignment.topCenter,
+      alignment: AlignmentDirectional.topStart,
       // Only the page that stays gives the panel its height.
       heightFactor: leaving ? 0 : 1,
       child: ExcludeSemantics(
@@ -395,7 +515,7 @@ class _StepPanelState extends State<StepPanel>
                 final t = _turn.value;
                 final shift = leaving
                     ? 0.0
-                    : (widget.forward ? 1 : -1) *
+                    : (_forward ? 1 : -1) *
                           Motion.pageShift *
                           (1 - Motion.ui.transform(t));
                 return Transform.translate(
@@ -417,8 +537,8 @@ class _StepPanelState extends State<StepPanel>
     );
   }
 
-  /// The pages, whose height is followed with [Motion.fold].
-  Widget _sized(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final pages = Stack(
       clipBehavior: Clip.none,
       children: [
@@ -431,45 +551,217 @@ class _StepPanelState extends State<StepPanel>
     return AnimatedSize(
       duration: Motion.fold,
       curve: Motion.ui,
-      alignment: Alignment.topCenter,
+      alignment: AlignmentDirectional.topStart,
       // The panel clips.
       clipBehavior: Clip.none,
       child: pages,
     );
   }
+}
+
+/// The panel at the bottom. It stays while what is in it changes, see
+/// [StepPages].
+class StepPanel extends StatefulWidget {
+  const StepPanel({
+    super.key,
+    required this.page,
+    required this.place,
+    required this.maxHeight,
+    this.dots,
+    this.dense = 0,
+    this.onBack,
+  });
+
+  static const double padding = 20;
+
+  /// What the dots give up above and below when it is [dense].
+  static const double _squeeze = 6;
+
+  /// What is above the page, with or without the dots.
+  static const double header = padding + StepDots.height + padding;
+  static const double noHeader = padding;
+
+  /// See [StepPages]. It brings its own space at the sides and below.
+  final Widget page;
+  final int place;
+
+  /// The panel scrolls when it needs more.
+  final double maxHeight;
+
+  /// Stay in place above the pages.
+  final Widget? dots;
+
+  /// From 0 to 1, how close the dots move to what is around them where every
+  /// bit of height counts.
+  final double dense;
+
+  /// Goes one part back within the step. There is an arrow only then.
+  final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: BoxConstraints(maxHeight: widget.maxHeight),
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: StepColors.of(context).panel,
-      borderRadius: const BorderRadius.all(Radius.circular(32)),
-    ),
-    child: SingleChildScrollView(
-      controller: _scroll,
-      padding: const EdgeInsets.all(StepPanel.padding),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: StepPanel.gap,
-        children: [?widget.header, _sized(context)],
+  State<StepPanel> createState() => _StepPanelState();
+}
+
+class _StepPanelState extends State<StepPanel> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(StepPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.page.key == widget.page.key) return;
+    // Now and not after the frame: a field on the new page may scroll itself
+    // into view then.
+    if (_scroll.hasClients) _scroll.position.correctPixels(0);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final squeezed = StepPanel._squeeze * widget.dense;
+    return Container(
+      constraints: BoxConstraints(maxHeight: widget.maxHeight),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: StepColors.of(context).panel,
+        borderRadius: const BorderRadius.all(Radius.circular(32)),
       ),
-    ),
-  );
+      child: SingleChildScrollView(
+        controller: _scroll,
+        child: Stack(
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.dots case final dots?)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: StepPanel.padding - squeezed,
+                    ),
+                    child: dots,
+                  )
+                else
+                  const SizedBox(height: StepPanel.noHeader),
+                StepPages(page: widget.page, place: widget.place),
+              ],
+            ),
+            PositionedDirectional(
+              start: 6,
+              top: 0,
+              // In line with the dots.
+              child: StepBack(onPressed: widget.onBack, lift: squeezed),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The arrow that goes one part back, faded out while there is nowhere to go.
+class StepBack extends StatelessWidget {
+  const StepBack({super.key, required this.onPressed, this.lift = 0});
+
+  static const double size = 48;
+
+  final VoidCallback? onPressed;
+
+  /// How far above the middle the arrow is drawn.
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = StepColors.of(context);
+    final hidden = onPressed == null;
+    return ExcludeSemantics(
+      excluding: hidden,
+      child: IgnorePointer(
+        ignoring: hidden,
+        child: AnimatedOpacity(
+          opacity: hidden ? 0 : 1,
+          duration: context.reduceMotion ? Duration.zero : Motion.fadeOut,
+          curve: Motion.ui,
+          child: Pressable(
+            semanticLabel: context.l10n.actionBack,
+            borderRadius: const BorderRadius.all(Radius.circular(Radii.button)),
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: size,
+              child: Transform.translate(
+                offset: Offset(0, -lift),
+                child: Icon(Lu.chevronLeft, size: 22, color: c.muted),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The logo, white on cobalt and in the theme's colours elsewhere.
+class StepLogo extends StatelessWidget {
+  const StepLogo({super.key, required this.height, this.white = false});
+
+  final double height;
+  final bool white;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget logo(String theme, {required bool shown, Color? color}) =>
+        AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: context.reduceMotion ? Duration.zero : Motion.fold,
+          curve: Motion.ui,
+          child: Image.asset(
+            'assets/brand/lockup-$theme.png',
+            height: height,
+            color: color,
+            excludeFromSemantics: true,
+          ),
+        );
+    return Semantics(
+      image: true,
+      label: context.l10n.appName,
+      child: Stack(
+        children: [
+          logo('light', shown: white, color: StepColors.cobalt.text),
+          logo(dark ? 'dark' : 'light', shown: !white),
+        ],
+      ),
+    );
+  }
 }
 
 /// The step's object, as large as the space lets it be. A new one settles in
 /// once while the old one fades out.
 class StepObject extends StatefulWidget {
-  const StepObject({super.key, required this.picture});
+  const StepObject({
+    super.key,
+    required this.picture,
+    this.maxSize = standardSize,
+  });
 
-  static const double maxSize = 356;
+  static const double standardSize = 356;
 
   /// Below this it says nothing and goes.
-  static const double minSize = 120;
+  static const double _minSize = 96;
+
+  /// What stays free above and below it together: a share of the height, up to
+  /// a limit.
+  static const double _air = 0.106, _maxAir = 32;
+
+  /// The height it needs to be seen.
+  static const double minHeight = _minSize / (1 - _air);
 
   final String picture;
+  final double maxSize;
 
   @override
   State<StepObject> createState() => _StepObjectState();
@@ -544,11 +836,15 @@ class _StepObjectState extends State<StepObject>
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, space) {
-      final side = math.min(StepObject.maxSize, space.biggest.shortestSide);
+      final height = space.maxHeight;
+      final side = math.min(
+        math.min(widget.maxSize, space.maxWidth),
+        height - math.min(height * StepObject._air, StepObject._maxAir),
+      );
       return Center(
         child: AnimatedOpacity(
           key: const Key('stepObject'),
-          opacity: side < StepObject.minSize ? 0 : 1,
+          opacity: side < StepObject._minSize ? 0 : 1,
           duration: context.reduceMotion ? Duration.zero : Motion.fadeOut,
           curve: Motion.ui,
           child: SizedBox.square(

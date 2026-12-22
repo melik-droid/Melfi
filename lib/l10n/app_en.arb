@@ -2379,6 +2379,49 @@
   "welcomeSyncText": "Sign in with your email to see the same records in both places. You can also turn this on later in Settings.",
   "welcomeSyncEmail": "Continue with email",
   "welcomeSyncSkip": "Continue without syncing",
+  "welcomeWebSync": "If you sign in with your email, you see the same records on your phone.",
+  "welcomeEmailTitle": "Your email address",
+  "welcomeEmailText": "We will send a 6-digit code, no password.",
+  "welcomeEmailHint": "you@example.com",
+  "welcomePrivacy": "Privacy policy",
+  "welcomeCodeTitle": "Enter the code",
+  "welcomeCodeText": "We sent it to {email}.",
+  "@welcomeCodeText": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWait": "Nothing yet? You can ask again in {time}.",
+  "@welcomeCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeAgain": "Get a new code",
+  "welcomeCodeAgainIn": "You can ask again in {time}.",
+  "@welcomeCodeAgainIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrong": "Wrong code. Type it again or {link}.",
+  "@welcomeCodeWrong": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrongLink": "get a new one",
+  "welcomeStoppedTitle": "The download stopped",
+  "welcomeStoppedText": "Your records are still in your account.",
+  "welcomeRetry": "Try again",
   "welcomeStep": "Step {step} of {count}",
   "@welcomeStep": {
     "placeholders": {

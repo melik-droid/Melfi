@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/format/money.dart';
 import '../data/db/database.dart';
 import '../data/db/providers.dart';
+import '../data/sync/sync_store.dart';
 import '../design/components/toast.dart';
 import '../design/haptics.dart';
 import '../l10n/l10n.dart';
@@ -218,6 +219,22 @@ extension MoneyPrefs on AppPrefs {
     plusSign: plusSign,
     numerals: numerals,
   );
+}
+
+/// The settings as a start finds them. A device in an account is past the first
+/// launch, also when the app was closed right behind the link.
+Future<Map<String, String>> settingsAtStart(AppDatabase db) async {
+  final settings = await db.readSettings();
+  if (!settings.containsKey(onboardingKey) ||
+      await SyncStore(db).account() == null) {
+    return settings;
+  }
+  try {
+    await db.removeSetting(onboardingKey);
+  } catch (_) {
+    // The next start tries again.
+  }
+  return {...settings}..remove(onboardingKey);
 }
 
 /// The preferences at launch. Startup reads them before the first frame so a

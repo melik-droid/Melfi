@@ -23,10 +23,14 @@ String authProblemText(AppLocalizations l10n, AuthProblem problem) =>
 /// another can be asked for: `… 0:42 sonra yeniden isteyebilirsin.`
 String codeHint(AppLocalizations l10n, Duration left) {
   if (left <= Duration.zero) return l10n.signInCodeHint;
-  // Rounded up, so that it never says 0:00 while there is still to wait.
+  return l10n.signInCodeWait(minutesText(left));
+}
+
+/// [left] as `0:42`. Rounded up, so that it never says 0:00 while there is
+/// still to wait.
+String minutesText(Duration left) {
   final seconds = (left.inMilliseconds / 1000).ceil();
-  final rest = '${seconds % 60}'.padLeft(2, '0');
-  return l10n.signInCodeWait('${seconds ~/ 60}:$rest');
+  return '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
 }
 
 /// Builds with the time left until [until], every second and once more when

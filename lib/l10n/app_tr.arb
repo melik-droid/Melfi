@@ -2388,6 +2388,49 @@
   "welcomeSyncText": "E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.",
   "welcomeSyncEmail": "E-postayla devam et",
   "welcomeSyncSkip": "Eşitlemeden devam et",
+  "welcomeWebSync": "E-postanla girersen kayıtların telefonunda da aynı olur.",
+  "welcomeEmailTitle": "E-posta adresin",
+  "welcomeEmailText": "6 haneli bir kod göndereceğiz, şifre yok.",
+  "welcomeEmailHint": "ornek@eposta.com",
+  "welcomePrivacy": "Gizlilik metni",
+  "welcomeCodeTitle": "Kodu yaz",
+  "welcomeCodeText": "{email} adresine gönderdik.",
+  "@welcomeCodeText": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWait": "Gelmediyse {time} sonra yeniden isteyebilirsin.",
+  "@welcomeCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeAgain": "Yeni kod iste",
+  "welcomeCodeAgainIn": "{time} sonra yeniden isteyebilirsin.",
+  "@welcomeCodeAgainIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrong": "Kod yanlış. Tekrar yaz veya {link}.",
+  "@welcomeCodeWrong": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrongLink": "yeni kod iste",
+  "welcomeStoppedTitle": "İndirme yarıda kaldı",
+  "welcomeStoppedText": "Kayıtların hesabında duruyor.",
+  "welcomeRetry": "Tekrar dene",
   "welcomeStep": "Adım {step} / {count}",
   "@welcomeStep": {
     "placeholders": {

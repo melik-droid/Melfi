@@ -3111,6 +3111,60 @@ class AppLocalizationsTr extends AppLocalizations {
   String get welcomeSyncSkip => 'Eşitlemeden devam et';
 
   @override
+  String get welcomeWebSync =>
+      'E-postanla girersen kayıtların telefonunda da aynı olur.';
+
+  @override
+  String get welcomeEmailTitle => 'E-posta adresin';
+
+  @override
+  String get welcomeEmailText => '6 haneli bir kod göndereceğiz, şifre yok.';
+
+  @override
+  String get welcomeEmailHint => 'ornek@eposta.com';
+
+  @override
+  String get welcomePrivacy => 'Gizlilik metni';
+
+  @override
+  String get welcomeCodeTitle => 'Kodu yaz';
+
+  @override
+  String welcomeCodeText(String email) {
+    return '$email adresine gönderdik.';
+  }
+
+  @override
+  String welcomeCodeWait(String time) {
+    return 'Gelmediyse $time sonra yeniden isteyebilirsin.';
+  }
+
+  @override
+  String get welcomeCodeAgain => 'Yeni kod iste';
+
+  @override
+  String welcomeCodeAgainIn(String time) {
+    return '$time sonra yeniden isteyebilirsin.';
+  }
+
+  @override
+  String welcomeCodeWrong(String link) {
+    return 'Kod yanlış. Tekrar yaz veya $link.';
+  }
+
+  @override
+  String get welcomeCodeWrongLink => 'yeni kod iste';
+
+  @override
+  String get welcomeStoppedTitle => 'İndirme yarıda kaldı';
+
+  @override
+  String get welcomeStoppedText => 'Kayıtların hesabında duruyor.';
+
+  @override
+  String get welcomeRetry => 'Tekrar dene';
+
+  @override
   String welcomeStep(int step, int count) {
     return 'Adım $step / $count';
   }

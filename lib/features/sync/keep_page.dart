@@ -27,23 +27,33 @@ SheetPage keepPage(
   titleOf: (l10n) =>
       asksToStartEmpty(choice) ? l10n.keepEmptyTitle : l10n.keepTitle,
   onBack: onBack,
-  builder: (_) => _Keep(choice, onGiveUp),
+  builder: (_) => KeepChoice(choice, onGiveUp: onGiveUp),
 );
 
 /// Whether keeping the account's side means starting without records.
 bool asksToStartEmpty(SignInChoice choice) => !choice.account.own;
 
-class _Keep extends ConsumerStatefulWidget {
-  const _Keep(this.first, this.onGiveUp);
+/// Everything below the title: the first launch has it in its panel. It follows
+/// the choice by itself from [first] on.
+class KeepChoice extends ConsumerStatefulWidget {
+  const KeepChoice(
+    this.first, {
+    super.key,
+    required this.onGiveUp,
+    this.giveUpLabel,
+  });
 
   final SignInChoice first;
   final VoidCallback onGiveUp;
 
+  /// Where giving up does not lead back to the settings.
+  final String? giveUpLabel;
+
   @override
-  ConsumerState<_Keep> createState() => _KeepState();
+  ConsumerState<KeepChoice> createState() => _KeepChoiceState();
 }
 
-class _KeepState extends ConsumerState<_Keep> {
+class _KeepChoiceState extends ConsumerState<KeepChoice> {
   late SignInChoice _choice = widget.first;
   bool? _keepDevice;
 
@@ -150,7 +160,7 @@ class _KeepState extends ConsumerState<_Keep> {
           ),
           const SizedBox(height: 8),
           MButton(
-            label: l10n.signInGiveUp,
+            label: widget.giveUpLabel ?? l10n.signInGiveUp,
             kind: MButtonKind.ghost,
             wrap: true,
             onPressed: _givingUp ? null : _giveUp,
