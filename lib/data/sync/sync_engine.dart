@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../db/database.dart';
 import '../repos/auto_backups_repo.dart';
 import 'account_set.dart';
@@ -13,9 +15,11 @@ const _batchSize = 200;
 typedef _Key = (String kind, String id);
 
 /// What one push carries, all read in one transaction: the data and the
-/// version in its entry belong together.
+/// version in its entry belong together. [cursor] is how far this device had
+/// read then.
 typedef _Batch = ({
   int epoch,
+  int cursor,
   List<SyncEntry> entries,
   List<OutgoingRecord> records,
 });
@@ -209,7 +213,12 @@ class SyncEngine {
             await _store.vouchFor(entry.recordId);
           }
         }
-        return (epoch: place.epoch, entries: entries, records: records);
+        return (
+          epoch: place.epoch,
+          cursor: place.cursor,
+          entries: entries,
+          records: records,
+        );
       }
     }
     return null;
@@ -218,8 +227,9 @@ class SyncEngine {
   /// Notes what the server answered to [batch].
   Future<void> _note(String device, _Batch batch, List<PushResult> results) =>
       _writing(() async {
+        final place = await _place(device);
         // Another tab took over a new set: these numbers mean nothing in it.
-        if ((await _place(device)).epoch != batch.epoch) return;
+        if (place.epoch != batch.epoch) return;
         final winners = <ServerRecord>[];
         var readPast = false;
         for (final (i, result) in results.indexed) {
@@ -228,13 +238,16 @@ class SyncEngine {
             case PushOutcome.accepted:
               if (await _store.sent(entry, no: result.no!)) readPast = true;
             case PushOutcome.lost:
-              if (await _store.lost(entry)) winners.add(result.current!);
+              if (!await _store.lost(entry)) break;
+              final winner = result.current!;
+              winners.add(winner);
+              if (place.cursor > max(batch.cursor, winner.no)) readPast = true;
             case PushOutcome.tooLarge || PushOutcome.full:
               break;
           }
         }
-        // Another tab has read that far and left these alone, as they waited. A
-        // later version of one, by another device, went by with them.
+        // Another tab has read further meanwhile and left these alone, as they
+        // waited. A later version of one, by another device, went by with them.
         if (readPast) await _store.readAgain(true);
         if (winners.isEmpty) return;
         try {

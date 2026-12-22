@@ -608,6 +608,29 @@ void main() {
       expect(calls, ['pull']);
     });
 
+    test('another tab reads past a second change while the reply that the push '
+        'lost to the first is on its way', () async {
+      final ref = await spend(a, 5000);
+      await settle();
+      pass();
+      await a.moves.replace(ref, expense(6000));
+      pass();
+      await b.moves.replace(ref, expense(7000));
+      await b.engine.run();
+      final tab = a.newEngine();
+      server.after = once('push', () async {
+        pass();
+        await b.moves.replace(ref, expense(8000));
+        await b.engine.run();
+        await tab.pull();
+      });
+
+      await a.engine.run();
+
+      expect(await amount(a, ref), 8000);
+      expect((await a.store.whereAt()).again, isNull);
+    });
+
     /// Whether [run] reads the whole account.
     Future<bool> readsAll(Future<Object?> Function() run) async {
       var all = false;
@@ -634,6 +657,22 @@ void main() {
         expect(await waiting(a), isEmpty);
       },
     );
+
+    test('nor does one that had read past the winner before', () async {
+      final ref = await spend(a, 5000);
+      await settle();
+      pass();
+      await a.moves.replace(ref, expense(6000));
+      pass();
+      await b.moves.replace(ref, expense(7000));
+      await b.engine.run();
+      await spend(b, 100);
+      await b.engine.run();
+      await a.engine.pull();
+
+      expect(await readsAll(a.engine.run), isFalse);
+      expect(await amount(a, ref), 7000);
+    });
 
     test('a page read before another tab sent a change', () async {
       final tab = a.newEngine();
