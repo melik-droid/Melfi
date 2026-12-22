@@ -260,6 +260,7 @@ class _Days {
     _server.before = _server.after = null;
     final set = await collectAccount(
       _server.as(syncUser),
+      user: syncUser,
       schema: _devices.first.db.schemaVersion,
     );
     _server

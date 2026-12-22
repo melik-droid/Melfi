@@ -158,6 +158,17 @@ class _Device {
   Map<String, Object?> get body =>
       jsonDecode(requests.last.body) as Map<String, Object?>;
 
+  /// Another tab signs in with [session].
+  Future<void> signedInElsewhere(Map<String, Object?> session) async {
+    await client.auth.setInitialSession(jsonEncode(session));
+    // ignore: invalid_use_of_internal_member
+    client.auth.notifyAllSubscribers(
+      AuthChangeEvent.signedIn,
+      broadcast: false,
+    );
+    await pumpEventQueue();
+  }
+
   /// The session the library sends requests with.
   String? get inUse => client.auth.currentSession?.refreshToken;
 }
@@ -718,15 +729,7 @@ void main() {
 
   test('another tab signs in', () async {
     final device = await _started(_session('one'));
-    await device.client.auth.setInitialSession(
-      jsonEncode(_session('b', user: 'b')),
-    );
-    // ignore: invalid_use_of_internal_member
-    device.client.auth.notifyAllSubscribers(
-      AuthChangeEvent.signedIn,
-      broadcast: false,
-    );
-    await pumpEventQueue();
+    await device.signedInElsewhere(_session('b', user: 'b'));
     expect(device.auth.user?.id, 'b');
     // Writing is up to the other tab.
     expect(device.store.token, 'one');
@@ -742,6 +745,7 @@ void main() {
       );
       final server = SupabaseSyncServer(
         device.client,
+        userId: () => device.auth.user?.id,
         freshen: device.auth.freshen,
       );
       await server.overwritten();
@@ -764,9 +768,63 @@ void main() {
       );
       final server = SupabaseSyncServer(
         device.client,
+        userId: () => device.auth.user?.id,
         freshen: device.auth.freshen,
       );
       await expectLater(server.overwritten(), throwsA(isA<SyncSignedOut>()));
+      expect(device.paths, isNot(contains(startsWith('/rest'))));
+    });
+
+    test('does not go out when another tab signs in before it', () async {
+      final device = await _started(_session('one'));
+      final server = SupabaseSyncServer(
+        device.client,
+        userId: () => device.auth.user?.id,
+        freshen: () async {
+          await device.auth.freshen();
+          await device.signedInElsewhere(_session('b', user: 'b'));
+        },
+      );
+      expect(server.userId, 'a');
+      await expectLater(server.overwritten(), throwsA(isA<SyncSignedOut>()));
+      expect(device.paths, isEmpty);
+      expect(server.userId, 'b');
+    });
+
+    test('has the token of the account it is for, even if another tab signs in '
+        'while it goes out', () async {
+      final device = await _started(
+        _session('one'),
+        (_) => _json({'versions': <Object?>[]}),
+      );
+      final token = device.client.auth.currentSession!.accessToken;
+      var asked = 0;
+      final server = SupabaseSyncServer(
+        device.client,
+        userId: () {
+          // Right after the last look before the request.
+          if (++asked == 2) {
+            device.signedInElsewhere(_session('b', user: 'b')).ignore();
+            return 'a';
+          }
+          return device.auth.user?.id;
+        },
+        freshen: device.auth.freshen,
+      );
+      await server.overwritten();
+      expect((asked, device.auth.user?.id), (2, 'b'));
+      expect(device.requests.single.headers['Authorization'], 'Bearer $token');
+    });
+
+    test('waits for the library to have its session back', () async {
+      final device = await _started(_session('one'));
+      final server = SupabaseSyncServer(
+        device.client,
+        userId: () => device.auth.user?.id,
+        freshen: () async => device.client.auth.signOut().ignore(),
+      );
+      // Not signed out: the account is still the one of this device.
+      await expectLater(server.overwritten(), throwsA(isA<SyncOffline>()));
       expect(device.paths, isNot(contains(startsWith('/rest'))));
     });
 
@@ -778,6 +836,7 @@ void main() {
       );
       final server = SupabaseSyncServer(
         device.client,
+        userId: () => device.auth.user?.id,
         freshen: () async {
           await device.auth.freshen();
           if (device.requests.isNotEmpty) return;

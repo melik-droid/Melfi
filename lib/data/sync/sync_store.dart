@@ -58,12 +58,23 @@ class SyncStore {
     await db.delete(db.syncEntries).go();
   });
 
-  /// What this device calls itself to the server. Made once per link.
+  /// What this device calls itself to the server. Made once per link, and by
+  /// [renewDevice].
   Future<String> device() => db.transaction(() async {
     if ((await whereAt()).device case final device?) return device;
     final device = newId();
     await _write(_device, device);
     return device;
+  });
+
+  /// Gives this device another name, for when its user signs in again: a
+  /// database copied from another device came with the name of that one, and the
+  /// server would take the changes of both for those of one.
+  ///
+  /// The rest stays, the count of the changes too. So what waits is still
+  /// earlier than what comes after it. Does nothing without an account.
+  Future<void> renewDevice() => db.transaction(() async {
+    if (await account() != null) await _write(_device, newId());
   });
 
   /// The set the records here belong to; 0 before the first one.

@@ -327,7 +327,8 @@ begin
 end $$;
 
 -- A page of the records numbered above `p_after`. Stable, so all of it reads one
--- snapshot: a replacement committed meanwhile cannot leave half a set.
+-- snapshot: a replacement committed meanwhile cannot leave half a set. The first
+-- page also says how many records the set has.
 create function public.sync_pull(p_schema int, p_after bigint, p_limit int)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -353,7 +354,11 @@ begin
       'records', coalesce(jsonb_agg(private.sync_record(page.r) order by page.n)
         filter (where page.n <= p_limit), '[]'),
       'cursor', coalesce(max((page.r).no) filter (where page.n <= p_limit), p_after),
-      'more', count(*) > p_limit)
+      'more', count(*) > p_limit,
+      'total', case when p_after = 0 then (
+        select count(*) from public.sync_records r
+        where r.user_id = v_user and r.epoch = v_account.epoch
+      ) end)
     into v_result
     from (
       select r, row_number() over (order by r.no) as n

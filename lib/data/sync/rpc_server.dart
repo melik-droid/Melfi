@@ -7,8 +7,10 @@ import 'dart:math';
 import 'sync_server.dart';
 
 /// Runs one function of the server with its parameters and gives its answer,
-/// decoded from JSON. Throws a [SyncException] when there is none.
+/// decoded from JSON. Throws a [SyncException] when there is none, and
+/// [SyncSignedOut] rather than run it for anyone but [user].
 typedef Rpc = Future<Object?> Function(
+  String user,
   String function,
   Map<String, Object?> params,
 );
@@ -23,17 +25,24 @@ const _perCall = 200, _perPage = 500;
 /// What goes wrong leaves here as a [SyncException] and nothing else: the
 /// original error may hold a record.
 class RpcSyncServer implements SyncServer {
-  RpcSyncServer(this._rpc);
+  RpcSyncServer(this._rpc, {required this._userId});
 
   final Rpc _rpc;
+  final String? Function() _userId;
+
+  @override
+  String? get userId => _userId();
 
   Future<T> _call<T>(
+    String? user,
     String function,
     Map<String, Object?> params,
     T Function(Map<String, Object?> answer) read,
   ) async {
+    if (user == null) throw const SyncSignedOut();
     try {
       final answer = await _rpc(
+        user,
         function,
         params,
       ).timeout(_timeout) as Map<String, Object?>;
@@ -55,24 +64,29 @@ class RpcSyncServer implements SyncServer {
     required int schema,
     required DateTime now,
     required List<OutgoingRecord> records,
-  }) async => [
-    for (final (_, part) in _parts(records))
-      ...await _call(
-        'sync_push',
-        {
-          'p_epoch': epoch,
-          'p_device': device,
-          'p_schema': schema,
-          'p_now': now.millisecondsSinceEpoch,
-          'p_records': part,
-        },
-        (answer) {
-          final results = answer['results']! as List;
-          if (results.length != part.length) throw const SyncServerFailure();
-          return [for (final result in results) _result(result)];
-        },
-      ),
-  ];
+  }) async {
+    // Asked once: every part has to go to the same account.
+    final user = userId;
+    return [
+      for (final (_, part) in _parts(records))
+        ...await _call(
+          user,
+          'sync_push',
+          {
+            'p_epoch': epoch,
+            'p_device': device,
+            'p_schema': schema,
+            'p_now': now.millisecondsSinceEpoch,
+            'p_records': part,
+          },
+          (answer) {
+            final results = answer['results']! as List;
+            if (results.length != part.length) throw const SyncServerFailure();
+            return [for (final result in results) _result(result)];
+          },
+        ),
+    ];
+  }
 
   @override
   Future<PullPage> pull({
@@ -80,6 +94,7 @@ class RpcSyncServer implements SyncServer {
     required int after,
     int limit = _perPage,
   }) => _call(
+    userId,
     'sync_pull',
     {'p_schema': schema, 'p_after': after, 'p_limit': min(limit, _perPage)},
     (answer) => PullPage(
@@ -89,6 +104,7 @@ class RpcSyncServer implements SyncServer {
       ],
       cursor: answer['cursor']! as int,
       more: answer['more']! as bool,
+      total: answer['total'] as int?,
     ),
   );
 
@@ -97,7 +113,7 @@ class RpcSyncServer implements SyncServer {
     required int epoch,
     required int lastNo,
     required int schema,
-  }) => _call('sync_replace_start', {
+  }) => _call(userId, 'sync_replace_start', {
     'p_epoch': epoch,
     'p_last_no': lastNo,
     'p_schema': schema,
@@ -111,8 +127,9 @@ class RpcSyncServer implements SyncServer {
     required int firstNo,
     required List<OutgoingRecord> records,
   }) async {
+    final user = userId;
     for (final (start, part) in _parts(records)) {
-      await _call('sync_replace_add', {
+      await _call(user, 'sync_replace_add', {
         'p_replacement': replacement,
         'p_device': device,
         'p_now': now.millisecondsSinceEpoch,
@@ -126,13 +143,14 @@ class RpcSyncServer implements SyncServer {
   Future<void> commitReplacement({
     required int replacement,
     required int count,
-  }) => _call('sync_replace_commit', {
+  }) => _call(userId, 'sync_replace_commit', {
     'p_replacement': replacement,
     'p_count': count,
   }, _done);
 
   @override
   Future<List<OverwrittenVersion>> overwritten() => _call(
+    userId,
     'sync_overwritten_list',
     const {},
     (answer) => [
@@ -141,7 +159,8 @@ class RpcSyncServer implements SyncServer {
   );
 
   @override
-  Future<void> deleteAccount() => _call('sync_delete_account', const {}, _done);
+  Future<void> deleteAccount() =>
+      _call(userId, 'sync_delete_account', const {}, _done);
 }
 
 /// [records] as the server takes them, in parts no larger than a call may be,

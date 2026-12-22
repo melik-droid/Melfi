@@ -158,8 +158,8 @@ List<String> _trigger(
 
 /// Counts one more change of this device; [lastChange] is its number. One count
 /// for all records and kept apart from their entries, which come and go: the
-/// server takes a lower number for an earlier change. It ends with the device's
-/// name. The first is 2, as an entry that came without a change has 1.
+/// server takes a lower number for an earlier change. It ends with the link; a new
+/// name for the device does not touch it. The first is 2, as an entry that came without a change has 1.
 const countChange =
     "INSERT INTO sync_state (key, value) VALUES ('changes', 2) "
     'ON CONFLICT (key) DO UPDATE SET value = value + 1';

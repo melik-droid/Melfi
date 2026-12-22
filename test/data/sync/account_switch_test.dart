@@ -269,13 +269,14 @@ void main() {
         ),
       );
       await phone.engine.run();
-      final counts = <int>[];
+      final counts = <(int, int?)>[];
 
       final sides = await Device(server).switcher
-          .compare(onProgress: counts.add);
+          .compare(onProgress: (count, total) => counts.add((count, total)));
 
       expect(sides.account.records, 2);
-      expect(counts, [(await account()).records.length]);
+      final all = (await account()).records.length;
+      expect(counts, [(all, all)]);
     });
   });
 

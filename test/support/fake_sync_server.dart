@@ -33,7 +33,6 @@ class FakeSyncServer {
   final _deleted = <String>{};
 
   // Shared by all users, as a sequence in a database would be.
-  var _replacements = 0;
   var _lost = 0;
 
   SyncServer as(String user) => _FakeSession(this, user);
@@ -79,6 +78,9 @@ class _Account {
 
   /// The replacement that was committed last.
   int? committed;
+
+  /// How many were started. Another account comes to the same numbers.
+  var replacements = 0;
 
   /// Refuses an app older than the account's data.
   void check(int schema) {
@@ -140,6 +142,9 @@ class _FakeSession implements SyncServer {
 
   final FakeSyncServer server;
   final String user;
+
+  @override
+  String get userId => user;
 
   @override
   Future<List<PushResult>> push({
@@ -249,6 +254,7 @@ class _FakeSession implements SyncServer {
       records: page,
       cursor: page.isEmpty ? after : page.last.no,
       more: newer.length > page.length,
+      total: after == 0 ? account.records.length : null,
     );
   });
 
@@ -262,7 +268,7 @@ class _FakeSession implements SyncServer {
     if (epoch != account.epoch || lastNo != account.lastNo) {
       throw const AccountChanged();
     }
-    final number = ++server._replacements;
+    final number = ++account.replacements;
     account.open = _Replacement(number, epoch, lastNo, schema);
     return number;
   });

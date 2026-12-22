@@ -31,7 +31,7 @@ const syncUser = 'user';
 class Device {
   Device(FakeSyncServer server) : now = server.clock() {
     addTearDown(db.close);
-    session = _Line(this, server.as(syncUser));
+    session = _Line(this, server);
   }
 
   /// This device's clock. It starts at the server's time.
@@ -40,6 +40,9 @@ class Device {
   /// While on, no call of this device reaches the server.
   /// [FakeSyncServer.offline] is for all devices.
   bool offline = false;
+
+  /// Who is signed in here, or null. Another tab can change it at any time.
+  String? user = syncUser;
 
   /// How often the engine said that another set took the records' place.
   int replaced = 0;
@@ -110,11 +113,16 @@ class _Line implements SyncServer {
   _Line(this.device, this.server);
 
   final Device device;
-  final SyncServer server;
+  final FakeSyncServer server;
 
-  Future<T> _call<T>(Future<T> Function() call) async {
+  @override
+  String? get userId => device.user;
+
+  /// Makes [call] for who is signed in now, whoever is when it arrives.
+  Future<T> _call<T>(Future<T> Function(SyncServer account) call) async {
     if (device.offline) throw const SyncOffline();
-    return call();
+    if (userId case final user?) return call(server.as(user));
+    throw const SyncSignedOut();
   }
 
   @override
@@ -125,7 +133,7 @@ class _Line implements SyncServer {
     required DateTime now,
     required List<OutgoingRecord> records,
   }) => _call(
-    () => server.push(
+    (account) => account.push(
       epoch: epoch,
       device: device,
       schema: schema,
@@ -139,7 +147,9 @@ class _Line implements SyncServer {
     required int schema,
     required int after,
     int limit = 500,
-  }) => _call(() => server.pull(schema: schema, after: after, limit: limit));
+  }) => _call(
+    (account) => account.pull(schema: schema, after: after, limit: limit),
+  );
 
   @override
   Future<int> startReplacement({
@@ -147,7 +157,8 @@ class _Line implements SyncServer {
     required int lastNo,
     required int schema,
   }) => _call(
-    () => server.startReplacement(epoch: epoch, lastNo: lastNo, schema: schema),
+    (account) =>
+        account.startReplacement(epoch: epoch, lastNo: lastNo, schema: schema),
   );
 
   @override
@@ -158,7 +169,7 @@ class _Line implements SyncServer {
     required int firstNo,
     required List<OutgoingRecord> records,
   }) => _call(
-    () => server.addToReplacement(
+    (account) => account.addToReplacement(
       replacement: replacement,
       device: device,
       now: now,
@@ -172,14 +183,16 @@ class _Line implements SyncServer {
     required int replacement,
     required int count,
   }) => _call(
-    () => server.commitReplacement(replacement: replacement, count: count),
+    (account) =>
+        account.commitReplacement(replacement: replacement, count: count),
   );
 
   @override
-  Future<List<OverwrittenVersion>> overwritten() => _call(server.overwritten);
+  Future<List<OverwrittenVersion>> overwritten() =>
+      _call((account) => account.overwritten());
 
   @override
-  Future<void> deleteAccount() => _call(server.deleteAccount);
+  Future<void> deleteAccount() => _call((account) => account.deleteAccount());
 }
 
 /// [count] devices on one account, all with the same records: those of the

@@ -363,10 +363,16 @@ void main() {
     });
 
     scenario('another account linked during a run gets its own', (world) {
-      world.link();
+      final owner = Device(world.server)..user = 'another';
+      world
+        ..wait(owner.switcher.link('another', keepDevice: true))
+        ..wait(owner.db.close())
+        ..link();
       final release = Completer<void>();
       world.hook = (_) => release.future;
       final app = world.start();
+      // As another tab does: it signs in, then links.
+      world.device.user = 'another';
       world.wait(world.device.store.link('another'));
       world.hook = null;
       release.complete();

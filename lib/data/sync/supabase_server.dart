@@ -8,21 +8,33 @@ import 'sync_server.dart';
 
 /// [SyncServer] as the user signed in to [SupabaseClient] sees it.
 class SupabaseSyncServer extends RpcSyncServer {
+  /// [userId] says who is signed in. The client cannot: it loses its session
+  /// for a moment when another tab renews it.
+  ///
   /// [freshen] is waited for before every request: it sees to a token that is
   /// good, or throws a [SyncException].
   SupabaseSyncServer(
     SupabaseClient client, {
+    required super.userId,
     required Future<void> Function() freshen,
-  }) : super(_rpcOf(client, freshen));
+  }) : super(_rpcOf(client, userId, freshen));
 }
 
 Rpc _rpcOf(
   SupabaseClient client,
+  String? Function() userId,
   Future<void> Function() freshen,
-) => (function, params) async {
+) => (user, function, params) async {
   await freshen();
+  final session = client.auth.currentSession;
+  if (userId() != user) throw const SyncSignedOut();
+  // The library is about to get its session back. The next call has it.
+  if (session?.user.id != user) throw const SyncOffline();
   try {
-    return await client.rpc<Object?>(function, params: params);
+    // This token, whatever session the library has by the time it sends.
+    return await client
+        .rpc<Object?>(function, params: params)
+        .setHeader('Authorization', 'Bearer ${session!.accessToken}');
   } on PostgrestException catch (e) {
     throw _failure(e.code);
   } on AuthException catch (e) {

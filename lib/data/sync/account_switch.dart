@@ -69,6 +69,9 @@ class AccountComparison {
     required this.account,
     required this.choice,
     required this.keepDevice,
+    required this.userId,
+    required this.linked,
+    required this.set,
   });
 
   final SideSummary device, account;
@@ -78,13 +81,30 @@ class AccountComparison {
 
   /// What [AccountSwitch.link] takes when there is nothing to ask.
   final bool keepDevice;
+
+  /// Whose account this is.
+  final String userId;
+
+  /// The account this device was linked to, or null.
+  final String? linked;
+
+  /// The account's records, for [AccountSwitch.link].
+  final AccountSet set;
 }
+
+/// Whose list a version comes from. One that stays on the screen must not get
+/// into another account.
+final _accountOf = Expando<String>();
 
 /// What happens around the engine: linking this device to an account, putting
 /// another set in place of all its records, and bringing an old version back.
 ///
 /// Each step leaves the old records or the new ones, never a mix, and a backup
 /// of what went away.
+///
+/// Another tab can sign in to another account at any time. So whose the session
+/// is, and which account is linked, is looked at again wherever records are
+/// read to be sent or written: see [SyncServer.userId].
 class AccountSwitch {
   AccountSwitch({
     required this.db,
@@ -115,9 +135,12 @@ class AccountSwitch {
 
   /// Downloads the account's records and compares; changes nothing.
   Future<AccountComparison> compare({
-    void Function(int count)? onProgress,
+    void Function(int count, int? total)? onProgress,
   }) async {
-    final set = await _collect(onProgress);
+    final userId = server.userId;
+    if (userId == null) throw const SyncSignedOut();
+    final linked = await store.account();
+    final set = await _collect(userId, onProgress);
     final account = _summary([
       for (final r in set.records)
         (kind: r.kind, id: r.id, changedAt: r.changedAt, data: r.data),
@@ -128,32 +151,77 @@ class AccountSwitch {
       account: account,
       choice: device.own && account.own ? LinkChoice.ask : LinkChoice.none,
       keepDevice: device.own || set.epoch == 0,
+      userId: userId,
+      linked: linked,
+      set: set,
     );
   }
 
   /// Keeps one side and links the device. The other side becomes an automatic
   /// backup first (reasons `kept_device`, `kept_account`).
   ///
+  /// With the [comparison] the user chose by, the account's records are not
+  /// read again to be kept. What the account got since comes with the next run,
+  /// and what was typed here since is in the backup. To keep the device's, both
+  /// sides are read as they are now.
+  ///
   /// Throws a [SyncException] with the device as it was, and [StateError] when
   /// an account without records is to be kept.
-  Future<void> link(String accountId, {required bool keepDevice}) => keepDevice
-      ? _startingOver(() => _linkWithOwn(accountId))
-      : _linkWithTheirs(accountId);
+  Future<void> link(
+    String accountId, {
+    required bool keepDevice,
+    AccountComparison? comparison,
+  }) async {
+    // The choice was about another account.
+    if (comparison != null && comparison.userId != accountId) {
+      throw const SyncSignedOut();
+    }
+    final before = comparison == null
+        ? await store.account()
+        : comparison.linked;
+    if (keepDevice) {
+      await _startingOver(() => _linkWithOwn(accountId, before));
+    } else {
+      await _linkWithTheirs(accountId, before, comparison?.set);
+    }
+  }
 
-  Future<void> _linkWithTheirs(String accountId) async {
-    final set = await _collect();
+  /// Throws unless the session is still [accountId]'s and the records here are
+  /// still those of a device linked to [before]. Returns whether another tab
+  /// has linked [accountId] since.
+  Future<bool> _linkedSince(String accountId, String? before) async {
+    server.mustBeOf(accountId);
+    final linked = await store.account();
+    if (linked == null || linked == before) return false;
+    if (linked == accountId) return true;
+    // It took a third account over: what is here now belongs to that one.
+    throw const SyncSignedOut();
+  }
+
+  Future<void> _linkWithTheirs(
+    String accountId,
+    String? before,
+    AccountSet? known,
+  ) async {
+    // Without a set then, it may have one by now.
+    final set = known == null || known.epoch == 0
+        ? await _collect(accountId)
+        : known;
     if (set.epoch == 0) throw StateError('The account holds no records.');
-    await _writing(() async {
+    final placed = await _writing(() async {
+      // Its engine is ahead of this set, and changes may wait already.
+      if (await _linkedSince(accountId, before)) return false;
       await backups.save('kept_account');
       await store.link(accountId);
       await store.device();
       await _placer.put(set);
+      return true;
     });
-    await onReplaced();
+    if (placed) await onReplaced();
   }
 
-  Future<void> _linkWithOwn(String accountId) async {
-    final theirs = await _collect();
+  Future<void> _linkWithOwn(String accountId, String? before) async {
+    final theirs = await _collect(accountId);
     final replaced = theirs.epoch == 0
         ? null
         : await _rolledBack(() async {
@@ -161,12 +229,14 @@ class AccountSwitch {
             return backups.backup.export();
           });
     final records = await _rolledBack(() async {
+      await _linkedSince(accountId, before);
       final records = await _codec.readAll();
       await _tryOut(records);
       return records;
     });
     final device = newId();
     final replacement = await _upload(
+      accountId,
       records,
       epoch: theirs.epoch,
       lastNo: theirs.cursor,
@@ -177,6 +247,7 @@ class AccountSwitch {
         ? null
         : await backups.save('kept_device', content: replaced);
     await _commit(
+      accountId,
       replacement,
       records.length,
       refused: () async {
@@ -189,6 +260,7 @@ class AccountSwitch {
           await store.epoch() == replacement) {
         return;
       }
+      await _linkedSince(accountId, before);
       final entries = await _entriesSince(records);
       await store.unlink();
       await store.link(accountId, device: device);
@@ -238,7 +310,8 @@ class AccountSwitch {
   // Replacing everything
 
   /// Runs [change] (wipe or restore) for the whole account. Throws
-  /// [SyncOffline] without a connection.
+  /// [SyncOffline] without a connection, and [SyncSignedOut] without a session
+  /// of the linked account.
   ///
   /// [change] may only touch the database: it runs at least twice, and first
   /// in a transaction that is rolled back, to know the new records before the
@@ -250,7 +323,11 @@ class AccountSwitch {
   Future<void> replaceEverything(Future<void> Function() change) async {
     final account = await db.transaction(() async {
       final account = await store.account();
-      if (account == null) await change();
+      if (account == null) {
+        await change();
+      } else {
+        server.mustBeOf(account);
+      }
       return account;
     });
     if (account == null) return;
@@ -271,6 +348,7 @@ class AccountSwitch {
 
     final (:place, :records) = await _rolledBack(() async {
       if (await store.account() != account) throw _unlinked();
+      server.mustBeOf(account);
       final place = await store.whereAt();
       // Something of the account is not here yet, so no backup would hold it.
       if (place.again != null) throw const AccountChanged();
@@ -282,18 +360,20 @@ class AccountSwitch {
       });
     });
     final replacement = await _upload(
+      account,
       records,
       epoch: place.epoch,
       lastNo: place.cursor,
       device: place.device!,
     );
-    await _commit(replacement, records.length);
+    await _commit(account, replacement, records.length);
 
+    // The account has the new set, so this device gets it too, even if its
+    // session has just ended: nothing here comes from the server.
     final here = await _writing(() async {
-      final now = await store.whereAt();
-      if (now.device != place.device) throw _unlinked();
+      if (await store.account() != account) throw _unlinked();
       // A run was faster: it has put the new set here, with a backup.
-      if (now.epoch != place.epoch) return false;
+      if (await store.epoch() != place.epoch) return false;
       await backups.save('replaced');
       await store.applying(() async {
         // For the settings that never travel. The records it writes have the
@@ -310,8 +390,15 @@ class AccountSwitch {
 
   // Both
 
-  Future<AccountSet> _collect([void Function(int count)? onProgress]) =>
-      collectAccount(server, schema: db.schemaVersion, onProgress: onProgress);
+  Future<AccountSet> _collect(
+    String user, [
+    void Function(int count, int? total)? onProgress,
+  ]) => collectAccount(
+    server,
+    user: user,
+    schema: db.schemaVersion,
+    onProgress: onProgress,
+  );
 
   /// Runs [attempt] again when the account moved on meanwhile.
   Future<void> _startingOver(Future<void> Function() attempt) async {
@@ -360,58 +447,68 @@ class AccountSwitch {
     cursor: records.length,
   );
 
-  /// Sends [records] as a new set for the account as it was at [epoch] and
+  /// Sends [records] as a new set for [user]'s account as it was at [epoch] and
   /// [lastNo], numbered from 1. Nobody sees it before [_commit].
   Future<int> _upload(
+    String user,
     List<_Record> records, {
     required int epoch,
     required int lastNo,
     required String device,
   }) async {
-    final replacement = await server.startReplacement(
-      epoch: epoch,
-      lastNo: lastNo,
-      schema: db.schemaVersion,
-    );
+    final replacement = await server
+        .of(user)
+        .startReplacement(
+          epoch: epoch,
+          lastNo: lastNo,
+          schema: db.schemaVersion,
+        );
     for (var start = 0, end = 0; start < records.length; start = end) {
       var bytes = 0;
       do {
         bytes += bytesOf(records[end++].data);
       } while (end < min(start + _partSize, records.length) &&
           bytes + bytesOf(records[end].data) <= callBytes);
-      await server.addToReplacement(
-        replacement: replacement,
-        device: device,
-        now: db.now(),
-        firstNo: start + 1,
-        records: [
-          for (final r in records.sublist(start, end))
-            OutgoingRecord(
-              kind: r.kind,
-              id: r.id,
-              data: r.data,
-              changedAt: r.changedAt,
-              // Every change made from here on comes after the set.
-              version: 0,
-            ),
-        ],
-      );
+      await server
+          .of(user)
+          .addToReplacement(
+            replacement: replacement,
+            device: device,
+            now: db.now(),
+            firstNo: start + 1,
+            records: [
+              for (final r in records.sublist(start, end))
+                OutgoingRecord(
+                  kind: r.kind,
+                  id: r.id,
+                  data: r.data,
+                  changedAt: r.changedAt,
+                  // Every change made from here on comes after the set.
+                  version: 0,
+                ),
+            ],
+          );
     }
     return replacement;
   }
 
-  /// Makes [replacement] the account's set. [refused] runs when it surely did
-  /// not become that.
+  /// Makes [replacement] the set of [user]'s account. [refused] runs when it
+  /// surely did not become that.
   Future<void> _commit(
+    String user,
     int replacement,
     int count, {
     Future<void> Function()? refused,
   }) async {
-    Future<void> commit() =>
-        server.commitReplacement(replacement: replacement, count: count);
+    Future<void> commit() async => server
+        .of(user)
+        .commitReplacement(replacement: replacement, count: count);
     try {
       await commit();
     } on AccountChanged {
+      await refused?.call();
+      rethrow;
+    } on SyncSignedOut {
       await refused?.call();
       rethrow;
     } on SyncOffline {
@@ -442,14 +539,21 @@ class AccountSwitch {
 
   // Bringing back
 
-  /// The versions that lost a conflict, the latest first.
-  Future<List<OverwrittenVersion>> overwritten() async =>
-      [...await server.overwritten()]
-        ..sort((a, b) => b.lostAt.compareTo(a.lostAt));
+  /// The versions that lost a conflict in the linked account, the latest first.
+  /// Throws [SyncSignedOut] without a session of that account.
+  Future<List<OverwrittenVersion>> overwritten() async {
+    final account = await store.account();
+    if (account == null) throw const SyncSignedOut();
+    final versions = await server.of(account).overwritten();
+    for (final version in versions) {
+      _accountOf[version] = account;
+    }
+    return [...versions]..sort((a, b) => b.lostAt.compareTo(a.lostAt));
+  }
 
   /// Writes the old version as a change made now. Throws [StateError], with
-  /// nothing changed, when what it points at is gone, or another record has
-  /// taken its name or date.
+  /// nothing changed, when what it points at is gone, another record has taken
+  /// its name or date, or the device is not linked to its account any more.
   Future<void> bringBack(OverwrittenVersion version) async {
     try {
       await db.transaction(() => _bringBack(version));
@@ -464,6 +568,10 @@ class AccountSwitch {
     final OverwrittenVersion(:kind, recordId: id) = version;
     // It goes into statements as a table name.
     if (!syncOrder.contains(kind)) throw const FormatException();
+    final account = _accountOf[version];
+    if (account != null && await store.account() != account) {
+      throw const FormatException();
+    }
     final table = db.dataTables.firstWhere((t) => t.actualTableName == kind);
     final row = {...version.data, 'updated_at': _seconds(db.now())};
 

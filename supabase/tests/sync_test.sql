@@ -237,7 +237,7 @@ begin
   assert jsonb_array_length(pg_temp.lost(a)) = 1, 'A has an overwritten version';
   v_before := pg_temp.pull(a);
 
-  assert pg_temp.pull(b) = '{"epoch": 1, "records": [], "cursor": 0, "more": false}',
+  assert pg_temp.pull(b) = '{"epoch": 1, "records": [], "cursor": 0, "more": false, "total": 0}',
     'B pulls none of A''s records';
   assert pg_temp.lost(b) = '[]', 'B lists none of A''s versions';
 
@@ -533,7 +533,7 @@ declare
   u uuid := pg_temp.new_user(false);
   v_record jsonb := jsonb_build_array(pg_temp.mov('m', '{}'));
 begin
-  assert pg_temp.pull(u) = '{"epoch": 0, "records": [], "cursor": 0, "more": false}',
+  assert pg_temp.pull(u) = '{"epoch": 0, "records": [], "cursor": 0, "more": false, "total": 0}',
     'a new account is empty';
   assert pg_temp.pull(u, 9) ->> 'cursor' = '9', 'an empty page keeps the cursor';
   assert pg_temp.push(u, 'a', v_record, 0) = '{"error": "epoch"}', 'no push without a set';
@@ -567,17 +567,26 @@ begin
   perform pg_temp.push(u, 'a', jsonb_build_array(
     pg_temp.mov('1', '{}'), pg_temp.mov('2', '{}'), pg_temp.mov('3', '{}')));
   v_page := pg_temp.pull(u, 0, 2);
-  assert v_page @> '{"epoch": 1, "cursor": 2, "more": true}'
+  assert v_page @> '{"epoch": 1, "cursor": 2, "more": true, "total": 3}'
     and v_page -> 'records' -> 0 ->> 'id' = '1' and v_page -> 'records' -> 1 ->> 'id' = '2'
     and jsonb_array_length(v_page -> 'records') = 2, 'the first page';
 
   perform pg_temp.push1(u, 'b', pg_temp.mov('1', '{"note": "new"}', 0, 1));
   v_page := pg_temp.pull(u, 2, 2);
-  assert v_page @> '{"cursor": 4, "more": false}'
+  assert v_page @> '{"cursor": 4, "more": false, "total": null}'
     and v_page -> 'records' -> 0 ->> 'id' = '3'
     and v_page -> 'records' -> 1 @> '{"id": "1", "no": 4, "data": {"note": "new"}}',
     'an update between the pages is seen';
-  assert pg_temp.pull(u, 4) = '{"epoch": 1, "records": [], "cursor": 4, "more": false}', 'the end';
+  assert pg_temp.pull(u, 4) = '{"epoch": 1, "records": [], "cursor": 4, "more": false, "total": null}',
+    'the end';
+
+  -- Only the first page counts: the set of this user, deleted records and all.
+  perform pg_temp.push1(u, 'b', pg_temp.mov('2', '{"deleted_at": 1}', 0, 2));
+  perform pg_temp.start(u, 1, 5);
+  perform pg_temp.add(u, 2, 1, jsonb_build_array(pg_temp.mov('n', '{}')));
+  assert pg_temp.pull(u, 0, 1) @> '{"more": true, "total": 3}', 'a set on its way is not in it';
+  perform pg_temp.commit(u, 2, 1);
+  assert pg_temp.pull(u) @> '{"total": 1}', 'the new set is counted, not the old one';
 end $$;
 
 -- Replacements ---------------------------------------------------------------
