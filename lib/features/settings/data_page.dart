@@ -210,13 +210,19 @@ class _DataState extends ConsumerState<_Data> {
           toast.show(everywhere, haptic: haptic);
           return;
         }
-        undoToast(toast, done, () async {
-          try {
-            await undo();
-          } catch (_) {
-            failedToast(toast);
-          }
-        }, haptic: haptic);
+        // Not an [undoToast]: this one reads all screens anew as well, and only
+        // runs without an account.
+        toast.show(
+          done,
+          haptic: haptic,
+          onUndo: () async {
+            try {
+              await undo();
+            } catch (_) {
+              failedToast(toast);
+            }
+          },
+        );
       },
       failed: (e) => _why(l10n, e, failed: failed),
       keepPicked: true,

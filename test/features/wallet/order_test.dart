@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/data/sync/user_edits.dart';
 import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/seed.dart';
@@ -11,6 +12,7 @@ import 'package:melfi/design/design.dart';
 import 'package:melfi/features/wallet/order_sheet.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
+import '../../support/edits.dart';
 import '../../support/host.dart';
 import '../../support/wallet.dart';
 
@@ -54,6 +56,7 @@ void main() {
         textScale: textScale,
         overrides: [
           walletProvider.overrideWithValue(AsyncData(value ?? wallet)),
+          userEditsProvider.overrideWithValue(PlainEdits()),
           reservedProvider.overrideWithValue(const {}),
           initialPrefsProvider.overrideWithValue(prefs),
           cardsRepoProvider.overrideWithValue(cards),

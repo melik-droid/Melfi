@@ -9,6 +9,7 @@ import '../../core/format/dates.dart';
 import '../../data/db/database.dart';
 import '../../data/db/providers.dart';
 import '../../data/repos/moves_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/opening.dart';
 import '../debts/debts_model.dart';
@@ -222,6 +223,7 @@ class _PaymentState extends ConsumerState<_Payment> {
       _heldDebts = widget.debtId == null ? null : ref.read(debtsProvider).value;
     });
     final repo = ref.read(movesRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final prefs = ref.read(prefsProvider);
@@ -237,7 +239,7 @@ class _PaymentState extends ConsumerState<_Payment> {
         );
       } else {
         final before = MoveRef(old.id);
-        final edit = await repo.replace(before, draft);
+        final edit = await edits.over([old], () => repo.replace(before, draft));
         undoToast(toast, l10n.entryChangeSaved, () => repo.undoReplace(edit));
       }
       if (mounted) sheet.close();

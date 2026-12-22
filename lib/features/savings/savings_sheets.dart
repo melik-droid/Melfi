@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show DataClass;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/savings_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/savings.dart';
 import '../../l10n/l10n.dart';
@@ -111,6 +113,9 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
   /// The stored amount when editing; a blank field keeps it (amounts may be
   /// hidden, so the field starts empty).
   int? _current;
+
+  /// The goal or item the form opened with.
+  DataClass? _opened;
   late final AppPrefs _prefs;
   String? _nameError, _amountError;
   bool _saving = false;
@@ -124,6 +129,7 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
       case GoalRef(:final id):
         final g = data?.goals.where((g) => g.goal.id == id).firstOrNull?.goal;
         if (g != null) {
+          _opened = g;
           _current = g.targetKurus;
           _name.text = g.name;
           _amount.text = amountPrefill(g.targetKurus, prefs);
@@ -131,6 +137,7 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
       case ItemRef(:final id):
         final i = data?.items.where((i) => i.item.id == id).firstOrNull?.item;
         if (i != null) {
+          _opened = i;
           _current = i.priceKurus;
           _name.text = i.name;
           _amount.text = amountPrefill(i.priceKurus, prefs);
@@ -175,6 +182,7 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
     setState(() => _saving = true);
     final repo = ref.read(savingsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final edits = ref.read(userEditsProvider);
     final sheet = SheetController.of(context);
     final draft = WishDraft(
       name: name,
@@ -193,10 +201,12 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
           final id = await repo.addItem(draft);
           undoToast(toast, l10n.savingsAdded(name), () => repo.deleteItem(id));
         case GoalRef(:final id):
-          await repo.updateGoal(id, name: name, targetKurus: amount);
+          await edits.over([
+            ?_opened,
+          ], () => repo.updateGoal(id, name: name, targetKurus: amount));
           toast.show(l10n.savingsUpdated(name));
         case ItemRef(:final id):
-          await repo.updateItem(id, draft);
+          await edits.over([?_opened], () => repo.updateItem(id, draft));
           toast.show(l10n.savingsUpdated(name));
       }
       if (mounted) sheet.close();
@@ -212,11 +222,12 @@ class _TargetFormState extends ConsumerState<_TargetForm> {
   Future<void> _delete(String id) async {
     final repo = ref.read(savingsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
+    final edits = ref.read(userEditsProvider);
     final name = _name.text.trim();
     final l10n = context.l10n;
     SheetController.of(context).close();
     try {
-      await repo.deleteGoal(id);
+      await edits.over([?_opened], () => repo.deleteGoal(id), revive: false);
       undoToast(
         toast,
         l10n.savingsGoalDeleted(name),

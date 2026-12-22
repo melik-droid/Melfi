@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show DataClass;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
 import '../../data/repos/wallet_settings.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../data/repos/recurring_repo.dart';
 import '../../domain/recurrence.dart';
@@ -40,6 +42,7 @@ class EntryEdit {
     required this.payment,
     this.installments = 1,
     this.isLoan = false,
+    this.opened,
   });
 
   factory EntryEdit.fromView(MoveView v) {
@@ -54,6 +57,7 @@ class EntryEdit {
         categoryId: p.categoryId,
         payment: PaymentRef(PaymentKind.card, p.cardId),
         installments: p.installmentCount,
+        opened: p,
       );
     }
     if (m.purchaseId != null) {
@@ -80,6 +84,7 @@ class EntryEdit {
       categoryId: m.categoryId ?? '',
       payment: payment,
       isLoan: m.loanId != null,
+      opened: m,
     );
   }
 
@@ -94,6 +99,9 @@ class EntryEdit {
 
   /// A loan's installment: it stays a single expense.
   final bool isLoan;
+
+  /// The row this shows: a movement or an installment purchase.
+  final DataClass? opened;
 }
 
 /// What a new expense starts with, such as a wish item being bought. It is
@@ -519,6 +527,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     setState(() => _saving = true);
 
     final repo = ref.read(movesRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final today = ref.read(todayProvider);
@@ -548,7 +557,9 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
         await saveEntry(ref, draft, statementDay: statementDay);
       } else {
         final openingAt = cardOpeningAt(ref, draft);
-        final edit = await repo.replace(editing.ref, draft);
+        final edit = await edits.over([
+          ?editing.opened,
+        ], () => repo.replace(editing.ref, draft));
         final message =
             beforeOpeningNote(l10n, draft, openingAt: openingAt) ??
             firstInstallmentNote(

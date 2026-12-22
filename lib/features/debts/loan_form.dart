@@ -7,6 +7,7 @@ import '../../core/format/dates.dart';
 import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/debts_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../data/repos/wallet_settings.dart';
 import '../../design/design.dart';
 import '../../domain/debts.dart';
@@ -245,6 +246,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
 
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
@@ -265,7 +267,10 @@ class _LoanFormState extends ConsumerState<LoanForm> {
         final id = await repo.addLoan(draft);
         undoToast(toast, l10n.debtSaved(name), () => repo.undoAddLoan(id));
       } else {
-        final wrote = await repo.updateLoan(editing.loan.id, draft);
+        final wrote = await edits.over([
+          editing.loan,
+          editing.rule,
+        ], () => repo.updateLoan(editing.loan.id, draft));
         undoToast(
           toast,
           l10n.debtSaved(name),
@@ -284,12 +289,17 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     if (_saving) return;
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final loan = editing.loan;
     try {
-      await repo.removeLoan(loan.id);
+      await edits.over(
+        [loan, editing.rule],
+        () => repo.removeLoan(loan.id),
+        revive: false,
+      );
       undoToast(
         toast,
         l10n.debtRemoved(loan.name),

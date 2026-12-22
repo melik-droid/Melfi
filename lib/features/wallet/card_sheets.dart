@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../core/format/money.dart';
 import '../../data/repos/cards_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import 'card_face.dart';
 import 'day_grid.dart';
@@ -224,6 +225,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
 
     setState(() => _saving = true);
     final repo = ref.read(cardsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
@@ -243,16 +245,19 @@ class _CardFormState extends ConsumerState<_CardForm> {
         );
         undoToast(toast, l10n.cardAdded, () => repo.remove(id));
       } else {
-        await repo.update(
-          editing.card.id,
-          name: name,
-          bankName: bank,
-          last4: last4.isEmpty ? null : last4,
-          theme: _theme,
-          pattern: _pattern,
-          limitKurus: limit!,
-          statementDay: _cut!,
-          dueDay: _due!,
+        await edits.over(
+          [editing.card],
+          () => repo.update(
+            editing.card.id,
+            name: name,
+            bankName: bank,
+            last4: last4.isEmpty ? null : last4,
+            theme: _theme,
+            pattern: _pattern,
+            limitKurus: limit!,
+            statementDay: _cut!,
+            dueDay: _due!,
+          ),
         );
         undoToast(
           toast,
@@ -560,12 +565,13 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     }
     setState(() => _saving = true);
     final repo = ref.read(cardsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final card = widget.v.card;
     try {
-      await repo.correctDebt(card.id, debt!);
+      await edits.over([card], () => repo.correctDebt(card.id, debt!));
       undoToast(toast, l10n.cardDebtFixed(card.name), () => repo.restore(card));
       // The user may have closed the sheet while it saved.
       if (mounted) sheet.close();

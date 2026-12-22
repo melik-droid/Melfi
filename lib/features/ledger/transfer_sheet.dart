@@ -8,6 +8,7 @@ import '../../core/format/dates.dart';
 import '../../core/format/keypad.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/moves_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/opening.dart';
 import '../payments/amount_parts.dart';
@@ -159,6 +160,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
     setState(() => _saving = true);
 
     final repo = ref.read(movesRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final prefs = ref.read(prefsProvider);
@@ -183,7 +185,9 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
         );
       } else {
         final oldRef = MoveRef(editing.id);
-        final edit = await repo.replace(oldRef, draft);
+        final edit = await edits.over([
+          editing,
+        ], () => repo.replace(oldRef, draft));
         undoToast(toast, l10n.entryChangeSaved, () => repo.undoReplace(edit));
       }
       if (mounted) sheet.close();
