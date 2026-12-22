@@ -4,26 +4,34 @@ import '../../domain/recurrence.dart';
 import '../db/database.dart';
 import 'sync_store.dart';
 
-/// Removes the generated records of [rules] that were never sent and that
-/// their rule, as it now is, would not write. Returns how many went.
+/// Removes the generated records that were never sent and that their rule, as
+/// it now is, would not write. Returns how many went.
 ///
 /// [rules] are those a pull has just replaced with another device's version: a
 /// device that was offline writes for a rule that another one has since
 /// deleted, paused or moved. A device's own edits never withdraw its records:
 /// what it wrote before the user deleted or moved the rule stays, as it does
-/// without sync. No other device has the rows that go, so they go for good,
-/// and nothing of it is noted.
+/// without sync.
+///
+/// For the other rules only the month counts. A device that moved a rule itself
+/// writes on the new day, while the others, which did not know, have written
+/// on the old one: the month then has its record, and a second one would be
+/// paid twice.
+///
+/// No other device has the rows that go, so they go for good, and nothing of
+/// it is noted.
 Future<int> withdrawGenerated(
   AppDatabase db,
   SyncStore store, {
   required Set<String> rules,
 }) async {
-  if (rules.isEmpty) return 0;
   return store.applying(() async {
-    final unsent = await _unsent(db, rules);
+    final unsent = await _unsent(db);
     final gone = <String>[];
     for (final MapEntry(key: ruleId, value: records) in unsent.entries) {
-      gone.addAll(await _withdrawn(db, ruleId, records));
+      gone.addAll(
+        await _withdrawn(db, ruleId, records, replaced: rules.contains(ruleId)),
+      );
     }
     if (gone.isNotEmpty) {
       await (db.delete(db.movements)..where((m) => m.id.isIn(gone))).go();
@@ -38,11 +46,8 @@ Future<int> withdrawGenerated(
   });
 }
 
-/// The records [rules] wrote that were never sent, by rule, earliest date first.
-Future<Map<String, List<Movement>>> _unsent(
-  AppDatabase db,
-  Set<String> rules,
-) async {
+/// The records rules wrote that were never sent, by rule, earliest date first.
+Future<Map<String, List<Movement>>> _unsent(AppDatabase db) async {
   final query =
       db.select(db.movements).join([
           innerJoin(
@@ -54,7 +59,7 @@ Future<Map<String, List<Movement>>> _unsent(
         ])
         ..where(
           db.movements.generated.equals(true) &
-              db.movements.ruleId.isIn(rules) &
+              db.movements.ruleId.isNotNull() &
               db.syncEntries.waiting.equals(true) &
               db.syncEntries.serverNo.isNull(),
         )
@@ -70,11 +75,13 @@ Future<Map<String, List<Movement>>> _unsent(
 /// The ids of [unsent] that the rule does not write. Each is judged against the
 /// records that stay anyway and the earlier ones kept: one that goes, or is not
 /// judged yet, must not use up a month or a count, or both of two would go.
+/// Unless the rule was [replaced], only a filled month counts.
 Future<List<String>> _withdrawn(
   AppDatabase db,
   String ruleId,
-  List<Movement> unsent,
-) async {
+  List<Movement> unsent, {
+  required bool replaced,
+}) async {
   final rule = await (db.select(
     db.recurringRules,
   )..where((r) => r.id.equals(ruleId))).getSingle();
@@ -87,16 +94,24 @@ Future<List<String>> _withdrawn(
           .toList();
   final gone = <String>[];
   for (final record in unsent) {
+    final dates = [
+      for (final m in others) (date: m.ruleDate!, live: m.deletedAt == null),
+    ];
     // A deleted one was waiting when the rule was deleted here.
+    final deleted = record.deletedAt != null;
+    if (!replaced) {
+      // Among a device's own there is nothing to choose, so none is added.
+      if (!deleted && monthFilled(rule, record.ruleDate!, dates)) {
+        gone.add(record.id);
+      }
+      continue;
+    }
     final stays =
-        record.deletedAt == null &&
+        !deleted &&
         fallsOn(
           rule,
           record.ruleDate!,
-          others: [
-            for (final m in others)
-              (date: m.ruleDate!, live: m.deletedAt == null),
-          ],
+          others: dates,
           // As generating counts them.
           counted: rule.loanId == null
               ? others.length

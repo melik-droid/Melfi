@@ -215,8 +215,14 @@ bool fallsOn(
   if (r.endKind == 'count' && (counted ?? others.length) >= (r.endCount ?? 0)) {
     return false;
   }
-  return !(_onceAMonth(schedule.frequency) && _monthFilled(day, others));
+  return !monthFilled(r, day, others);
 }
+
+/// Whether [r] writes once a month at most and one of [others], live, already
+/// lies in the month of [date].
+bool monthFilled(RecurringRule r, DateTime date, Iterable<RuleDate> others) =>
+    _onceAMonth(Frequency.values.byName(r.frequency)) &&
+    _monthFilled(date, others);
 
 /// Up to when a rule counts as generated once it is saved with [frequency] on
 /// [today]: a month that has its record is done, whatever the new day is.

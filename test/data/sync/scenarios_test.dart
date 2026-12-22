@@ -4,7 +4,9 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
+import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/domain/recurrence.dart';
 
 import '../../support/devices.dart';
 import '../../support/fake_sync_server.dart';
@@ -16,13 +18,13 @@ void main() {
   late DateTime time;
   late FakeSyncServer server;
   late List<Device> all;
-  late Device phone, web;
+  late Device phone, web, tablet;
 
   setUp(() async {
     time = DateTime(2026, 11, 30, 10);
     server = FakeSyncServer(clock: () => time);
     all = await linkedDevices(server, 3);
-    [phone, web, _] = all;
+    [phone, web, tablet] = all;
   });
 
   final market = seedId('cat-exp-0');
@@ -36,6 +38,16 @@ void main() {
     }
   }
 
+  /// The morning of [month]/[day]; January and later are in 2027.
+  void goTo(int month, int day) =>
+      pass(DateTime(month < 11 ? 2027 : 2026, month, day, 10).difference(time));
+
+  /// The app starts, or comes back: pull if possible, then generate.
+  Future<void> open(Device on) async {
+    if (!on.offline) await on.engine.pull();
+    await on.rules.generate(on.now);
+  }
+
   EntryDraft expense(int amount, {String? category}) => EntryDraft(
     kind: EntryKind.expense,
     amountKurus: amount,
@@ -46,6 +58,21 @@ void main() {
 
   Future<EntryRef> spend(Device on, int amount, {String? category}) =>
       on.moves.add(expense(amount, category: category));
+
+  RuleDraft rent(int day, {int amount = 900000, bool auto = true}) => RuleDraft(
+    kind: 'expense',
+    name: 'Kira',
+    amountKurus: amount,
+    isVariable: false,
+    schedule: Schedule(
+      frequency: Frequency.monthly,
+      dayOfMonth: day,
+      startDate: time,
+    ),
+    autoPost: auto,
+    payment: cash,
+    categoryId: market,
+  );
 
   Future<Movement?> move(Device on, String id) => (on.db.select(
     on.db.movements,
@@ -80,6 +107,34 @@ void main() {
 
   Future<String> addCategory(Device on, String name) =>
       on.categories.add(kind: 'expense', name: name, icon: 'book');
+
+  /// [device] is back: it starts, and syncs.
+  Future<void> back(Device device) async {
+    device.offline = false;
+    await open(device);
+    await settle(all);
+  }
+
+  group('a rule changed on the device that was offline', () {
+    test('moved to the 20th there, while the others wrote the 5th: one rent in '
+        'December', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      tablet.offline = true;
+      goTo(12, 3);
+      await open(tablet);
+      await tablet.rules.update(id, rent(20));
+      goTo(12, 5);
+      await open(phone);
+      await phone.engine.run();
+      goTo(12, 20);
+      await open(tablet);
+
+      await back(tablet);
+
+      await expectLedger(['5.12 900000']);
+    });
+  });
 
   group('a category deleted on one device', () {
     /// The phone deletes Kitap while the web, offline, spends 700 in it.
