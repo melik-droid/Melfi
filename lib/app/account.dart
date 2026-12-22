@@ -402,6 +402,7 @@ class SignIn extends Notifier<SignInState> {
     String digits,
     DateTime resendAt,
   ) async {
+    final email = _email;
     final AuthUser user;
     AuthUser? before;
     try {
@@ -413,7 +414,7 @@ class SignIn extends Notifier<SignInState> {
       await _store.renewDevice();
       if (attempt.over) return;
       before = _auth.user;
-      user = await _auth.verify(_email, digits);
+      user = await _auth.verify(email, digits);
     } catch (e) {
       if (attempt.over) return;
       state = SignInCode(
@@ -423,12 +424,14 @@ class SignIn extends Notifier<SignInState> {
       );
       return;
     }
+    // A code works once, also for someone who has turned away by now. Another
+    // may have gone out since, to another address.
+    if (_sent.email == email) _sent.email = null;
     if (attempt.over) {
       // Another tab was in this account already, and stays there.
       if (before?.id != user.id) await _endSession(user);
       return;
     }
-    _sent.email = null;
     attempt.user = user;
     await _enter(attempt);
   }
@@ -558,7 +561,7 @@ class SignIn extends Notifier<SignInState> {
 
   /// Ends the session, with everything as it was before. If the device is being
   /// linked at this moment, it waits for that: [SignInDone] then means that the
-  /// user is in all the same.
+  /// user is in all the same. It does not wait for an account being read.
   Future<void> cancel() async {
     if (state is SignInDone) return;
     final attempt = _attempt;
@@ -593,7 +596,7 @@ class SignIn extends Notifier<SignInState> {
   Future<void> _leave(_Attempt attempt) {
     attempt.over = true;
     final left = _undo(attempt);
-    _exits.last = Future.wait([_exits.last, left]);
+    _exits.last = Future.wait([_exits.last, left.then((_) => attempt.work)]);
     return left;
   }
 
@@ -601,16 +604,21 @@ class SignIn extends Notifier<SignInState> {
     // A session goes at once, which also stops what is running. Only the step
     // that links has to end first.
     if (attempt.linking) await attempt.work;
-    if (attempt.user case final user? when !await _isLinked(user)) {
-      await _endSession(user);
+    if (attempt.user case final user?) {
+      // Whatever still waits for the server finds that this is over.
+      if (!await _isLinked(user)) await _endSession(user);
+    } else {
+      // A code on its way still brings a session, and ends it.
+      await attempt.work;
     }
-    // A code on its way still brings a session, and ends it.
-    await attempt.work;
   }
 
+  /// Whether this device is in [user]'s account. One that was signed out of is
+  /// still linked, but nobody is in it.
   Future<bool> _isLinked(AuthUser user) async {
     try {
-      return await _store.account() == user.id;
+      final (:account, :left) = await _store.linked();
+      return account == user.id && !left;
     } catch (_) {
       return false;
     }

@@ -950,6 +950,105 @@ void main() {
       world.expectWhole(_a);
     });
 
+    scenario('after signing out never keeps the session', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      final account = world.app.read(accountProvider.notifier);
+      // At every step behind the session, up to where it is done.
+      var done = false;
+      for (var hops = 0; !done; hops++) {
+        world.wait(account.signOut());
+        world.openPage();
+        world.wait(world.signIn.sendCode(_ayse));
+        var armed = true;
+        final sessions = world.auth.watch().listen((user) {
+          if (user == null || !armed) return;
+          armed = false;
+          void hop(int left) => left == 0
+              ? unawaited(world.signIn.cancel())
+              : scheduleMicrotask(() => hop(left - 1));
+          hop(hops);
+        });
+        unawaited(world.signIn.submit(_code));
+        world.pass(1);
+        unawaited(sessions.cancel());
+        done = world.state is SignInDone;
+        final on = world.account.state == AccountState.on;
+        expect(on, done, reason: 'after $hops');
+        expect(world.auth.user != null, on, reason: 'after $hops');
+        expect(world.linked, (account: _a, left: !on), reason: 'after $hops');
+        world
+          ..closePage()
+          ..pass(60);
+      }
+    });
+
+    scenario('with the code used, it is not asked for again', (world) {
+      world
+        ..open()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      world.hook = (call) async {
+        if (call == 'verify') unawaited(world.signIn.cancel());
+      };
+      unawaited(world.signIn.submit(_code));
+      world.pass(1);
+      world.hook = null;
+      expect(world.auth.user, isNull);
+      world.wait(world.signIn.sendCode(_ayse));
+      expect(world.auth.sent, [_ayse, _ayse]);
+    });
+
+    scenario('with the code used, one sent elsewhere since stays', (world) {
+      world
+        ..open()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      final release = Completer<void>();
+      world.hook = (call) async {
+        if (call == 'verify') await release.future;
+      };
+      unawaited(world.signIn.submit(_code));
+      world.pass(1);
+      unawaited(world.signIn.cancel());
+      world.wait(world.signIn.sendCode(_bora));
+      release.complete();
+      world.pass(1);
+      unawaited(world.signIn.cancel());
+      world.pass(1);
+      world.wait(world.signIn.sendCode(_bora));
+      expect(world.state, isA<SignInCode>());
+      expect(world.auth.sent, [_ayse, _bora]);
+    });
+
+    scenario('during a retry waits for no answer', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..server.offline = true
+        ..enter(_ayse)
+        ..server.offline = false;
+      final release = Completer<void>();
+      world.hook = (call) async {
+        if (call == 'pull') await release.future;
+      };
+      unawaited(world.signIn.retry());
+      world.pass(0);
+      expect(world.state, isA<SignInReading>());
+      world.wait(world.signIn.cancel());
+      world.expectWhole(null);
+
+      // The answer does nothing, and the next one waits for it.
+      world.hook = null;
+      world.wait(world.signIn.sendCode(_ayse));
+      release.complete();
+      world.pass(1);
+      expect(world.state, isA<SignInCode>());
+      world.expectWhole(null);
+      expect(world.here, isEmpty);
+    });
+
     scenario('done, cancel and closing change nothing', (world) {
       world
         ..open()
