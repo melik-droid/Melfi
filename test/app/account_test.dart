@@ -402,6 +402,40 @@ void main() {
       );
     });
 
+    scenario('the same address again leads to the code that was sent', (world) {
+      world
+        ..full(_bora)
+        ..own()
+        ..open()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      final resendAt = (world.state as SignInCode).resendAt;
+      world.wait(world.signIn.cancel());
+      world.closePage();
+      world
+        ..pass(20)
+        ..openPage();
+      world.wait(world.signIn.sendCode(' $_ayse'));
+      expect((world.state as SignInCode).resendAt, resendAt);
+      expect(world.auth.sent, hasLength(1));
+
+      // Another address gets its own, and so does this one after a minute.
+      world.wait(world.signIn.cancel());
+      world.wait(world.signIn.sendCode(_bora));
+      expect(world.auth.sent, [_ayse, _bora]);
+      world.wait(world.signIn.cancel());
+      world.pass(60);
+      world.wait(world.signIn.sendCode(_bora));
+      expect(world.auth.sent, [_ayse, _bora, _bora]);
+
+      // A code works once.
+      world.wait(world.signIn.submit(_code));
+      expect(world.state, isA<SignInChoice>());
+      world.wait(world.signIn.cancel());
+      world.wait(world.signIn.sendCode(_bora));
+      expect(world.auth.sent, hasLength(4));
+    });
+
     scenario('needs six digits, and goes once', (world) {
       world
         ..open()

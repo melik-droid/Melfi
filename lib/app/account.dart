@@ -272,6 +272,15 @@ class _Exits {
 
 final _exitsProvider = Provider<_Exits>((ref) => _Exits());
 
+/// The code sent last, until it was used. It outlives the page: the server
+/// refuses another within a minute, and this one still works.
+class _Sent {
+  String? email;
+  DateTime? resendAt;
+}
+
+final _sentProvider = Provider<_Sent>((ref) => _Sent());
+
 /// Signing in, from the address to the linked device. The pages of the settings
 /// and the first launch both show it; only where there is a [SyncAuth].
 ///
@@ -287,6 +296,7 @@ class SignIn extends Notifier<SignInState> {
   late SyncStore _store;
   late AccountSwitch _switch;
   late _Exits _exits;
+  late _Sent _sent;
   late Future<void> _ready;
 
   var _email = '';
@@ -298,16 +308,23 @@ class SignIn extends Notifier<SignInState> {
     _store = ref.watch(syncStoreProvider);
     _switch = ref.watch(accountSwitchProvider)!;
     _exits = ref.watch(_exitsProvider);
+    _sent = ref.watch(_sentProvider);
     _ready = ref.watch(sessionReadyProvider);
     _attempt = _Attempt();
     ref.onDispose(() => unawaited(_leave(_attempt)));
     return SignInEmail(email: _email);
   }
 
-  /// Sends a code to [email]. Does nothing while busy or past the address.
+  /// Sends a code to [email], unless one is there that was sent less than a
+  /// minute ago. Does nothing while busy or past the address.
   Future<void> sendCode(String email) async {
     if (state case SignInEmail(busy: false)) {
       _email = email.trim();
+      if (_sent case _Sent(email: final sent, :final resendAt?)
+          when sent == _email && ref.read(clockProvider)().isBefore(resendAt)) {
+        state = SignInCode(email: _email, resendAt: resendAt);
+        return;
+      }
       final attempt = _attempt;
       state = SignInEmail(email: _email, busy: true);
       final problem = await _send();
@@ -337,7 +354,11 @@ class SignIn extends Notifier<SignInState> {
   Future<AuthProblem?> _send() async {
     if (!_email.contains('@')) return const AuthBadEmail();
     try {
-      await _auth.sendCode(_email);
+      final email = _email;
+      await _auth.sendCode(email);
+      _sent
+        ..email = email
+        ..resendAt = _nextSend();
       return null;
     } catch (e) {
       return e is AuthProblem ? e : const AuthFailed();
@@ -388,6 +409,7 @@ class SignIn extends Notifier<SignInState> {
       if (before?.id != user.id) await _endSession(user);
       return;
     }
+    _sent.email = null;
     attempt.user = user;
     await _enter(attempt);
   }
