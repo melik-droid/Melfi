@@ -94,7 +94,7 @@ class _SyncState extends ConsumerState<_Sync> {
     Widget part(_Part part) => switch (part) {
       _Part.signIn => MButton(
         label: l10n.syncSignIn,
-        onPressed: () => sheet.push(emailPage()),
+        onPressed: () => sheet.push(emailPage(aboveSync: true)),
       ),
       _Part.account => _Rows([
         if (email != null) ('email', _Email(email)),

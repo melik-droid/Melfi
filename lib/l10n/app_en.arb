@@ -2444,6 +2444,133 @@
       }
     }
   },
+  "signInText": "You see the same records on every device you sign in to. You can add records offline too.",
+  "signInEmail": "Email",
+  "signInSend": "Send code",
+  "signInSending": "Sending",
+  "signInNoPassword": "There is no password: you get a 6-digit code by email. If you have no account, this creates one.",
+  "signInPrivacy": "Your records are kept on Melfi’s server. The {link} says who can see what.",
+  "@signInPrivacy": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "signInPrivacyLink": "privacy policy",
+  "privacyOpenFailed": "Could not open the privacy policy.",
+  "signInCodeTitle": "Enter the code",
+  "signInCodeSent": "We sent a 6-digit code to {email}.",
+  "@signInCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signInCodeLabel": "6-digit code",
+  "signInCodeHint": "If the code has not arrived, check your spam folder.",
+  "signInCodeWait": "If the code has not arrived, check your spam folder. You can ask for a new one in {time}.",
+  "@signInCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signInResend": "Send a new code",
+  "signInChangeEmail": "Change email",
+  "signInChecking": "Checking the code.",
+  "signInOpening": "Opening your account",
+  "signInReading": "Getting your records",
+  "signInReadingCount": "{count, plural, =1{1 record so far.} other{{count} records so far.}}",
+  "@signInReadingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInReadingOf": "{count} of {total} records so far.",
+  "@signInReadingOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInLinking": "Turning on sync",
+  "signInRetry": "Try again",
+  "signInGiveUp": "Cancel and go on without sync",
+  "signInDone": "Sync is on",
+  "authWrongCode": "The code is wrong or has expired. Try again.",
+  "authOffline": "You are offline. Try again once you are connected.",
+  "authBadEmail": "This email address does not look right.",
+  "authTooMany": "Too many tries. Try again in a while.",
+  "authFailed": "That did not work. Try again.",
+  "keepTitle": "Which records to keep?",
+  "keepText": "There are records both {device, select, phone{on this phone} other{in this browser}} and in your account. One set stays, and a backup of the other is saved {device, select, phone{on this phone} other{in this browser}}.",
+  "@keepText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyTitle": "This account is empty",
+  "keepEmptyText": "The records {device, select, phone{on this phone} other{in this browser}} belong to another account. Use them in this one too? If you start empty, a backup of them is saved {device, select, phone{on this phone} other{in this browser}}.",
+  "@keepEmptyText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepDevice": "{device, select, phone{On this phone} other{In this browser}}",
+  "@keepDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccount": "In your account",
+  "keepEmpty": "Start empty",
+  "keepSide": "{count, plural, =1{1 record, from {day}} other{{count} records, latest {day}}}",
+  "@keepSide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "keepNoRecords": "No records",
+  "keepChoose": "Choose one",
+  "keepDeviceButton": "{device, select, phone{Keep the ones on this phone} other{Keep the ones in this browser}}",
+  "@keepDeviceButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccountButton": "Keep the ones in my account",
+  "keepMoveButton": "{device, select, phone{Use the ones on this phone} other{Use the ones in this browser}}",
+  "@keepMoveButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyButton": "Start empty",
+  "keepChanged": "The records in your account changed meanwhile. The counts are new, so choose again.",
   "deleteAccountTitle": "Delete account",
   "deleteAccountText": "Your account and all your records on the server are deleted. This cannot be undone.",
   "deleteAccountStays": "The records {device, select, phone{on this phone} other{in this browser}} stay. They also stay on other devices where you signed in, but no longer sync.",

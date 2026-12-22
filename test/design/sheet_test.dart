@@ -393,6 +393,102 @@ void main() {
     expect(find.byKey(sheet), findsNothing);
   });
 
+  group('replace', () {
+    SheetPage page(int n, {int pages = 1}) => SheetPage(
+      title: 'Sayfa $n',
+      builder: (context) => Column(
+        children: [
+          Text('sayfa $n'),
+          const TextField(),
+          MButton(
+            label: 'ileri $n',
+            onPressed: () => SheetController.of(context).push(page(n + 1)),
+          ),
+          MButton(
+            label: 'yerine $n',
+            onPressed: () =>
+                SheetController.of(context).replace(page(n + 10), pages: pages),
+          ),
+        ],
+      ),
+    );
+
+    testWidgets('puts a page where the last one was', (t) async {
+      await open(t, page: page(1));
+      await t.tap(find.text('ileri 1'));
+      await t.pumpAndSettle();
+      await t.showKeyboard(find.byType(TextField));
+      await t.tap(find.text('yerine 2'));
+      await t.pumpAndSettle();
+      expect(find.text('sayfa 12'), findsOneWidget);
+      expect(find.text('Sayfa 12'), findsOneWidget);
+      expect(find.text('sayfa 2', skipOffstage: false), findsNothing);
+      // The field that had the focus is gone.
+      expect(t.testTextInput.isVisible, isFalse);
+      await t.tap(find.byKey(back));
+      await t.pumpAndSettle();
+      expect(find.text('sayfa 1'), findsOneWidget);
+    });
+
+    testWidgets('the only page, so that back closes the sheet', (t) async {
+      await open(t, page: page(1));
+      await t.tap(find.text('yerine 1'));
+      await t.pumpAndSettle();
+      expect(find.text('sayfa 11'), findsOneWidget);
+      expect(find.byKey(back), findsNothing);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byKey(sheet), findsNothing);
+    });
+
+    testWidgets('several pages by one', (t) async {
+      await open(t, page: page(1));
+      await t.tap(find.text('ileri 1'));
+      await t.pumpAndSettle();
+      final controller = SheetController.of(t.element(find.text('sayfa 2')));
+      controller.push(page(3));
+      await t.pumpAndSettle();
+      controller.replace(page(4), pages: 2);
+      // The page in between is not seen on the way.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      expect(find.text('sayfa 2'), findsNothing);
+      await t.pumpAndSettle();
+      expect(find.text('sayfa 4'), findsOneWidget);
+      await t.tap(find.byKey(back));
+      await t.pumpAndSettle();
+      expect(find.text('sayfa 1'), findsOneWidget);
+      controller.replace(page(5), pages: 3);
+      await t.pumpAndSettle();
+      expect(find.text('sayfa 5'), findsOneWidget);
+      expect(find.byKey(back), findsNothing);
+    });
+  });
+
+  testWidgets('a page can take going back into its own hands', (t) async {
+    var asked = 0;
+    await open(t);
+    final controller = SheetController.of(t.element(find.text('içerik')));
+    controller.push(
+      SheetPage(
+        title: 'Soran',
+        onBack: () => asked++,
+        builder: (_) => const Text('soran'),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(back));
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(asked, 2);
+    expect(find.text('soran'), findsOneWidget);
+    controller.pop();
+    await t.pumpAndSettle();
+    expect(asked, 2);
+    expect(find.text('içerik'), findsOneWidget);
+  });
+
   testWidgets('system back pops the page, then closes', (t) async {
     await open(t);
     await t.tap(find.text('ileri'));

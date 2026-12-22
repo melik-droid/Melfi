@@ -3172,6 +3172,191 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get signInText =>
+      'Giriş yaptığın her cihazda aynı kayıtları görürsün. İnternet yokken de kayıt girebilirsin.';
+
+  @override
+  String get signInEmail => 'E-posta';
+
+  @override
+  String get signInSend => 'Kod gönder';
+
+  @override
+  String get signInSending => 'Gönderiliyor';
+
+  @override
+  String get signInNoPassword =>
+      'Şifre yok, e-postana 6 haneli kod gelir. Hesabın yoksa bu adımda açılır.';
+
+  @override
+  String signInPrivacy(String link) {
+    return 'Kayıtların Melfi’nin sunucusunda durur. Kimin neyi görebildiği $link yazar.';
+  }
+
+  @override
+  String get signInPrivacyLink => 'gizlilik metninde';
+
+  @override
+  String get privacyOpenFailed => 'Gizlilik metni açılamadı.';
+
+  @override
+  String get signInCodeTitle => 'Kodu gir';
+
+  @override
+  String signInCodeSent(String email) {
+    return '$email adresine 6 haneli kod gönderdik.';
+  }
+
+  @override
+  String get signInCodeLabel => '6 haneli kod';
+
+  @override
+  String get signInCodeHint => 'Kod gelmediyse gereksiz kutusuna bak.';
+
+  @override
+  String signInCodeWait(String time) {
+    return 'Kod gelmediyse gereksiz kutusuna bak. $time sonra yeniden isteyebilirsin.';
+  }
+
+  @override
+  String get signInResend => 'Yeni kod gönder';
+
+  @override
+  String get signInChangeEmail => 'E-postayı değiştir';
+
+  @override
+  String get signInChecking => 'Kod kontrol ediliyor.';
+
+  @override
+  String get signInOpening => 'Hesabın açılıyor';
+
+  @override
+  String get signInReading => 'Kayıtların iniyor';
+
+  @override
+  String signInReadingCount(int count) {
+    return '$count kayıt geldi.';
+  }
+
+  @override
+  String signInReadingOf(int total, int count) {
+    return '$total kayıttan $count tanesi geldi.';
+  }
+
+  @override
+  String get signInLinking => 'Eşitleme açılıyor';
+
+  @override
+  String get signInRetry => 'Yeniden dene';
+
+  @override
+  String get signInGiveUp => 'Vazgeç, eşitlemeden devam et';
+
+  @override
+  String get signInDone => 'Eşitleme açıldı';
+
+  @override
+  String get authWrongCode => 'Kod yanlış ya da süresi dolmuş. Yeniden dene.';
+
+  @override
+  String get authOffline => 'İnternet yok. Bağlanınca yeniden dene.';
+
+  @override
+  String get authBadEmail => 'Bu e-posta adresi geçerli görünmüyor.';
+
+  @override
+  String get authTooMany => 'Çok fazla deneme oldu. Biraz sonra yeniden dene.';
+
+  @override
+  String get authFailed => 'Olmadı. Yeniden dene.';
+
+  @override
+  String get keepTitle => 'Hangisi kalsın?';
+
+  @override
+  String keepText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefona',
+      'other': 'bu tarayıcıya',
+    });
+    return 'Hem $_temp0 hem hesabında kayıt var. Biri kalır, diğerinin yedeğini $_temp1 kaydederiz.';
+  }
+
+  @override
+  String get keepEmptyTitle => 'Bu hesap boş';
+
+  @override
+  String keepEmptyText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondaki',
+      'other': 'Bu tarayıcıdaki',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefona',
+      'other': 'bu tarayıcıya',
+    });
+    return '$_temp0 kayıtlar başka bir hesabın. Bu hesaba da geçsinler mi? Boş başlarsan yedeklerini $_temp1 kaydederiz.';
+  }
+
+  @override
+  String keepDevice(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondakiler',
+      'other': 'Bu tarayıcıdakiler',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccount => 'Hesabındakiler';
+
+  @override
+  String get keepEmpty => 'Boş başla';
+
+  @override
+  String keepSide(int count, String day) {
+    return '$count kayıt, son kayıt $day';
+  }
+
+  @override
+  String get keepNoRecords => 'Kayıt yok';
+
+  @override
+  String get keepChoose => 'Birini seç';
+
+  @override
+  String keepDeviceButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondakiler kalsın',
+      'other': 'Bu tarayıcıdakiler kalsın',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccountButton => 'Hesabımdakiler kalsın';
+
+  @override
+  String keepMoveButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondakiler geçsin',
+      'other': 'Bu tarayıcıdakiler geçsin',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepEmptyButton => 'Boş başlasın';
+
+  @override
+  String get keepChanged =>
+      'Hesabındaki kayıtlar bu sırada değişti. Sayılar yeni, bir daha seç.';
+
+  @override
   String get deleteAccountTitle => 'Hesabı sil';
 
   @override

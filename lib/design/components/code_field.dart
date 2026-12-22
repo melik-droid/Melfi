@@ -16,6 +16,7 @@ class CodeField extends StatefulWidget {
     super.key,
     required this.onDone,
     required this.label,
+    this.onChanged,
     this.error = false,
     this.enabled = true,
     this.autofocus = false,
@@ -24,6 +25,9 @@ class CodeField extends StatefulWidget {
 
   /// Called with the six digits when the last one arrives.
   final ValueChanged<String> onDone;
+
+  /// Called with the digits so far whenever the user edits them.
+  final ValueChanged<String>? onChanged;
 
   /// What screen readers call the field.
   final String label;
@@ -91,6 +95,7 @@ class _CodeFieldState extends State<CodeField> {
 
   void _changed(String code) {
     setState(() => _edited = true);
+    widget.onChanged?.call(code);
     if (code == _sent) return;
     _sent = code.length == _length ? code : null;
     if (_sent != null) widget.onDone(code);

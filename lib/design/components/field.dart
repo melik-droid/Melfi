@@ -17,6 +17,8 @@ class MTextField extends StatelessWidget {
     this.errorText,
     this.autofocus = false,
     this.maxLength,
+    this.autocorrect = true,
+    this.autofillHints = const [],
     this.showLabel = true,
     this.compact = false,
   });
@@ -32,6 +34,12 @@ class MTextField extends StatelessWidget {
   final String? errorText;
   final bool autofocus;
   final int? maxLength;
+
+  /// Off for what is no word, such as an address. Turns suggestions off too.
+  final bool autocorrect;
+
+  /// What the system may offer to fill in.
+  final Iterable<String> autofillHints;
   final bool showLabel;
   final bool compact;
 
@@ -59,6 +67,9 @@ class MTextField extends StatelessWidget {
         onSubmitted: onSubmitted,
         autofocus: autofocus,
         maxLength: maxLength,
+        autocorrect: autocorrect,
+        enableSuggestions: autocorrect,
+        autofillHints: autofillHints,
         style: style,
         decoration: InputDecoration(
           hintText: hint,

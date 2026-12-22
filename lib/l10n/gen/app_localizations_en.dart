@@ -3314,6 +3314,205 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get signInText =>
+      'You see the same records on every device you sign in to. You can add records offline too.';
+
+  @override
+  String get signInEmail => 'Email';
+
+  @override
+  String get signInSend => 'Send code';
+
+  @override
+  String get signInSending => 'Sending';
+
+  @override
+  String get signInNoPassword =>
+      'There is no password: you get a 6-digit code by email. If you have no account, this creates one.';
+
+  @override
+  String signInPrivacy(String link) {
+    return 'Your records are kept on Melfi’s server. The $link says who can see what.';
+  }
+
+  @override
+  String get signInPrivacyLink => 'privacy policy';
+
+  @override
+  String get privacyOpenFailed => 'Could not open the privacy policy.';
+
+  @override
+  String get signInCodeTitle => 'Enter the code';
+
+  @override
+  String signInCodeSent(String email) {
+    return 'We sent a 6-digit code to $email.';
+  }
+
+  @override
+  String get signInCodeLabel => '6-digit code';
+
+  @override
+  String get signInCodeHint =>
+      'If the code has not arrived, check your spam folder.';
+
+  @override
+  String signInCodeWait(String time) {
+    return 'If the code has not arrived, check your spam folder. You can ask for a new one in $time.';
+  }
+
+  @override
+  String get signInResend => 'Send a new code';
+
+  @override
+  String get signInChangeEmail => 'Change email';
+
+  @override
+  String get signInChecking => 'Checking the code.';
+
+  @override
+  String get signInOpening => 'Opening your account';
+
+  @override
+  String get signInReading => 'Getting your records';
+
+  @override
+  String signInReadingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records so far.',
+      one: '1 record so far.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signInReadingOf(int total, int count) {
+    return '$count of $total records so far.';
+  }
+
+  @override
+  String get signInLinking => 'Turning on sync';
+
+  @override
+  String get signInRetry => 'Try again';
+
+  @override
+  String get signInGiveUp => 'Cancel and go on without sync';
+
+  @override
+  String get signInDone => 'Sync is on';
+
+  @override
+  String get authWrongCode => 'The code is wrong or has expired. Try again.';
+
+  @override
+  String get authOffline =>
+      'You are offline. Try again once you are connected.';
+
+  @override
+  String get authBadEmail => 'This email address does not look right.';
+
+  @override
+  String get authTooMany => 'Too many tries. Try again in a while.';
+
+  @override
+  String get authFailed => 'That did not work. Try again.';
+
+  @override
+  String get keepTitle => 'Which records to keep?';
+
+  @override
+  String keepText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'There are records both $_temp0 and in your account. One set stays, and a backup of the other is saved $_temp1.';
+  }
+
+  @override
+  String get keepEmptyTitle => 'This account is empty';
+
+  @override
+  String keepEmptyText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'The records $_temp0 belong to another account. Use them in this one too? If you start empty, a backup of them is saved $_temp1.';
+  }
+
+  @override
+  String keepDevice(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'On this phone',
+      'other': 'In this browser',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccount => 'In your account';
+
+  @override
+  String get keepEmpty => 'Start empty';
+
+  @override
+  String keepSide(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records, latest $day',
+      one: '1 record, from $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepNoRecords => 'No records';
+
+  @override
+  String get keepChoose => 'Choose one';
+
+  @override
+  String keepDeviceButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Keep the ones on this phone',
+      'other': 'Keep the ones in this browser',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccountButton => 'Keep the ones in my account';
+
+  @override
+  String keepMoveButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Use the ones on this phone',
+      'other': 'Use the ones in this browser',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepEmptyButton => 'Start empty';
+
+  @override
+  String get keepChanged =>
+      'The records in your account changed meanwhile. The counts are new, so choose again.';
+
+  @override
   String get deleteAccountTitle => 'Delete account';
 
   @override

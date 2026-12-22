@@ -11,7 +11,6 @@ import 'package:melfi/app/language.dart';
 import 'package:melfi/app/platform.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/app/router.dart';
-import 'package:melfi/app/sync_config.dart';
 import 'package:melfi/app/sync_service.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
@@ -129,7 +128,8 @@ void main() {
         databaseProvider.overrideWithValue(db),
         ...ledgerOverrides(clock: () => now),
         phoneProvider.overrideWithValue(phone),
-        syncOfferedProvider.overrideWithValue(true),
+        // The e-mail page asks them.
+        ...syncOverrides(FakeSyncAuth(), FakeSyncServer()),
         accountProvider.overrideWith(() => account),
         syncServiceProvider.overrideWith(() => service),
         overwrittenProvider.overrideWith(

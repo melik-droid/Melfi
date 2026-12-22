@@ -2454,6 +2454,133 @@
       }
     }
   },
+  "signInText": "Giriş yaptığın her cihazda aynı kayıtları görürsün. İnternet yokken de kayıt girebilirsin.",
+  "signInEmail": "E-posta",
+  "signInSend": "Kod gönder",
+  "signInSending": "Gönderiliyor",
+  "signInNoPassword": "Şifre yok, e-postana 6 haneli kod gelir. Hesabın yoksa bu adımda açılır.",
+  "signInPrivacy": "Kayıtların Melfi’nin sunucusunda durur. Kimin neyi görebildiği {link} yazar.",
+  "@signInPrivacy": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "signInPrivacyLink": "gizlilik metninde",
+  "privacyOpenFailed": "Gizlilik metni açılamadı.",
+  "signInCodeTitle": "Kodu gir",
+  "signInCodeSent": "{email} adresine 6 haneli kod gönderdik.",
+  "@signInCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signInCodeLabel": "6 haneli kod",
+  "signInCodeHint": "Kod gelmediyse gereksiz kutusuna bak.",
+  "signInCodeWait": "Kod gelmediyse gereksiz kutusuna bak. {time} sonra yeniden isteyebilirsin.",
+  "@signInCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signInResend": "Yeni kod gönder",
+  "signInChangeEmail": "E-postayı değiştir",
+  "signInChecking": "Kod kontrol ediliyor.",
+  "signInOpening": "Hesabın açılıyor",
+  "signInReading": "Kayıtların iniyor",
+  "signInReadingCount": "{count} kayıt geldi.",
+  "@signInReadingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInReadingOf": "{total} kayıttan {count} tanesi geldi.",
+  "@signInReadingOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInLinking": "Eşitleme açılıyor",
+  "signInRetry": "Yeniden dene",
+  "signInGiveUp": "Vazgeç, eşitlemeden devam et",
+  "signInDone": "Eşitleme açıldı",
+  "authWrongCode": "Kod yanlış ya da süresi dolmuş. Yeniden dene.",
+  "authOffline": "İnternet yok. Bağlanınca yeniden dene.",
+  "authBadEmail": "Bu e-posta adresi geçerli görünmüyor.",
+  "authTooMany": "Çok fazla deneme oldu. Biraz sonra yeniden dene.",
+  "authFailed": "Olmadı. Yeniden dene.",
+  "keepTitle": "Hangisi kalsın?",
+  "keepText": "Hem {device, select, phone{bu telefonda} other{bu tarayıcıda}} hem hesabında kayıt var. Biri kalır, diğerinin yedeğini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.",
+  "@keepText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyTitle": "Bu hesap boş",
+  "keepEmptyText": "{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar başka bir hesabın. Bu hesaba da geçsinler mi? Boş başlarsan yedeklerini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.",
+  "@keepEmptyText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepDevice": "{device, select, phone{Bu telefondakiler} other{Bu tarayıcıdakiler}}",
+  "@keepDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccount": "Hesabındakiler",
+  "keepEmpty": "Boş başla",
+  "keepSide": "{count} kayıt, son kayıt {day}",
+  "@keepSide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "keepNoRecords": "Kayıt yok",
+  "keepChoose": "Birini seç",
+  "keepDeviceButton": "{device, select, phone{Bu telefondakiler kalsın} other{Bu tarayıcıdakiler kalsın}}",
+  "@keepDeviceButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccountButton": "Hesabımdakiler kalsın",
+  "keepMoveButton": "{device, select, phone{Bu telefondakiler geçsin} other{Bu tarayıcıdakiler geçsin}}",
+  "@keepMoveButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyButton": "Boş başlasın",
+  "keepChanged": "Hesabındaki kayıtlar bu sırada değişti. Sayılar yeni, bir daha seç.",
   "deleteAccountTitle": "Hesabı sil",
   "deleteAccountText": "Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.",
   "deleteAccountStays": "{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar kalır. Giriş yaptığın diğer cihazlarda da kayıtlar durur, ama artık eşitlenmez.",
