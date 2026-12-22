@@ -1,0 +1,1094 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/app/account.dart';
+import 'package:melfi/app/data_reset.dart';
+import 'package:melfi/app/sync_service.dart';
+import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/providers.dart';
+import 'package:melfi/data/repos/accounts_repo.dart';
+import 'package:melfi/data/sync/sync_auth.dart';
+import 'package:melfi/data/sync/sync_server.dart';
+import 'package:melfi/data/sync/sync_store.dart';
+import 'package:melfi/features/recurring/recurring_model.dart';
+
+import '../support/account.dart';
+import '../support/db.dart';
+import '../support/fake_sync_auth.dart';
+import '../support/fake_sync_server.dart';
+
+const _ayse = 'ayse@example.com', _bora = 'bora@example.com';
+const _code = '482915';
+final _a = FakeSyncAuth.idOf(_ayse), _b = FakeSyncAuth.idOf(_bora);
+final _start = DateTime(2026, 12, 22, 9);
+
+AuthUser _user(String email) =>
+    AuthUser(id: FakeSyncAuth.idOf(email), email: email);
+
+/// One device with the app's providers, all inside [async].
+class _World {
+  _World(this.async) {
+    server = FakeSyncServer(clock: () => _start.add(async.elapsed));
+    server.before = (call) async {
+      calls.add(call);
+      await hook?.call(call);
+    };
+    auth.before = (call) async {
+      calls.add(call);
+      await hook?.call(call);
+    };
+    db = testDb(
+      clock: () {
+        onClock?.call();
+        return _start.add(async.elapsed);
+      },
+    );
+    store = SyncStore(db);
+  }
+
+  final FakeAsync async;
+  late final FakeSyncServer server;
+  late final AppDatabase db;
+  late final SyncStore store;
+  final auth = FakeSyncAuth();
+
+  /// Everything asked of the server and of sign-in, in order.
+  final calls = <String>[];
+  Future<void> Function(String call)? hook;
+
+  /// Run whenever the database asks for the time, as it does for a backup.
+  void Function()? onClock;
+
+  late ProviderContainer app;
+  ProviderSubscription<SignInState>? _page;
+  final states = <SignInState>[];
+
+  /// The app as it runs, up to where nothing more happens by itself.
+  void open({Future<void> Function()? onReset}) {
+    app = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        ...syncOverrides(auth, server),
+        if (onReset != null) dataResetProvider.overrideWithValue(onReset),
+      ],
+    );
+    app
+      ..listen(syncServiceProvider, (_, _) {})
+      ..listen(accountProvider, (_, _) {});
+    pass(0);
+  }
+
+  void openPage() {
+    _page = app.listen(
+      signInProvider,
+      (_, state) => states.add(state),
+      fireImmediately: true,
+    );
+  }
+
+  void closePage() {
+    _page?.close();
+    pass(0);
+  }
+
+  SignIn get signIn => app.read(signInProvider.notifier);
+  SignInState get state => app.read(signInProvider);
+  AccountStatus get account => app.read(accountProvider);
+  SyncStatus get sync => app.read(syncServiceProvider);
+  SyncLink get linked => wait(store.linked());
+
+  /// Opens the page and comes as far as the accepted code.
+  void enter(String email, {bool settle = true}) {
+    openPage();
+    wait(signIn.sendCode(email));
+    unawaited(signIn.submit(_code));
+    if (settle) pass(0);
+  }
+
+  void own([String name = 'Kasa']) =>
+      wait(AccountsRepo(db).add(name: name, balanceKurus: 500));
+
+  /// The names of the user's bank accounts here, and in the account [id].
+  Set<String> get here => {
+    for (final row in wait(db.select(db.accounts).get()))
+      if (row.kind != 'cash') row.name,
+  };
+  Set<Object?> held(String id) => {
+    for (final r in wait(
+      server.as(id).pull(schema: db.schemaVersion, after: 0),
+    ).records)
+      if (r.kind == 'accounts' && r.data['kind'] != 'cash') r.data['name'],
+  };
+
+  Set<String> get backups => {
+    for (final row in wait(db.select(db.autoBackups).get())) row.reason,
+  };
+
+  void full(String email, {int records = 1}) {
+    wait(wait(accountOf(server, email, records: records)).db.close());
+    calls.clear();
+  }
+
+  /// Links this device to [email]'s account, with "Kasa" in it, signed in.
+  void link(String email) {
+    own();
+    enter(email);
+    expect(state, isA<SignInDone>());
+    closePage();
+    states.clear();
+    calls.clear();
+  }
+
+  T wait<T>(Future<T> future) {
+    late T result;
+    (Object, StackTrace)? failure;
+    var done = false;
+    unawaited(
+      future.then(
+        (value) {
+          result = value;
+          done = true;
+        },
+        onError: (Object error, StackTrace stack) {
+          failure = (error, stack);
+          done = true;
+        },
+      ),
+    );
+    pass(0);
+    expect(done, isTrue, reason: 'still waiting');
+    if (failure case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
+    }
+    return result;
+  }
+
+  void pass(int seconds) {
+    async
+      ..elapse(Duration(seconds: seconds))
+      ..flushMicrotasks();
+  }
+
+  /// The device is in [id]'s account with a session, or in none without one.
+  void expectWhole(String? id, {String? reason}) {
+    expect(linked.account, id, reason: reason);
+    expect(auth.user?.id, id, reason: reason);
+  }
+
+  void close() {
+    app.dispose();
+    pass(0);
+    wait(db.close());
+  }
+}
+
+void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  void scenario(String name, void Function(_World world) body) {
+    test(name, () {
+      fakeAsync((async) {
+        final world = _World(async);
+        body(world);
+        world.close();
+      });
+    });
+  }
+
+  group('at the start', () {
+    scenario('without anything it is off', (world) {
+      world.open();
+      expect(world.account, (state: AccountState.off, email: null));
+      expect(world.calls, ['restore']);
+    });
+
+    scenario('the kept session of the linked account goes on', (world) {
+      world.wait(world.store.link(_a));
+      world.full(_ayse);
+      world.auth.kept = _user(_ayse);
+      world.open();
+      expect(world.account, (state: AccountState.on, email: _ayse));
+      // Finding the session is no reason for a second run.
+      expect(world.calls, ['restore', 'pull']);
+      expect(world.sync.phase, SyncPhase.upToDate);
+    });
+
+    scenario('linked without a session, it has ended', (world) {
+      world.wait(world.store.link(_a));
+      world.open();
+      expect(world.account, (state: AccountState.ended, email: null));
+      expect(world.sync.phase, SyncPhase.signedOut);
+      expect(world.calls, ['restore']);
+    });
+
+    scenario('a session without a link is signed out', (world) {
+      world.own();
+      world.auth.kept = _user(_ayse);
+      world.open();
+      world.expectWhole(null);
+      expect(world.here, {'Kasa'});
+    });
+
+    scenario('a session of another account is signed out', (world) {
+      world.wait(world.store.link(_a));
+      world.auth.kept = _user(_bora);
+      world.open();
+      expect(world.auth.user, isNull);
+      expect(world.linked, (account: _a, left: false));
+      expect(world.calls, ['restore', 'signOut']);
+    });
+
+    scenario('closed while signing out, it is out', (world) {
+      world.wait(world.store.link(_a));
+      world.wait(world.store.leave(true));
+      world.auth.kept = _user(_ayse);
+      world.open();
+      expect(world.auth.user, isNull);
+      expect(world.account.state, AccountState.off);
+    });
+
+    scenario('nothing waits for a session that is slow to read', (world) {
+      world.full(_ayse);
+      world.wait(world.store.link(_a));
+      world.auth.kept = _user(_ayse);
+      final release = Completer<void>();
+      world.hook = (call) async {
+        if (call == 'restore') await release.future;
+      };
+      world.open();
+      var written = -1;
+      unawaited(
+        world.app.read(generationProvider.future).then((n) => written = n),
+      );
+      world.pass(3);
+      expect(written, 0);
+      // Not called ended, nor signed out, before that is known.
+      expect(world.account, (state: AccountState.on, email: null));
+      expect(world.sync.phase, isNot(SyncPhase.signedOut));
+      expect(world.calls, ['restore']);
+
+      release.complete();
+      world.pass(0);
+      expect(world.account, (state: AccountState.on, email: _ayse));
+      expect(world.sync.phase, SyncPhase.upToDate);
+      expect(world.here, {'Banka 1'});
+    });
+  });
+
+  group('a session that changes elsewhere', () {
+    scenario('stops sync without a call, and starts it again', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.auth.become(null);
+      world.pass(0);
+      expect(world.account.state, AccountState.ended);
+      expect(world.sync.phase, SyncPhase.signedOut);
+      world.own('Yeni');
+      world.pass(3600);
+      expect(world.calls, isEmpty);
+
+      world.auth.become(_user(_ayse));
+      world.pass(0);
+      expect(world.account, (state: AccountState.on, email: _ayse));
+      expect(world.sync.phase, SyncPhase.upToDate);
+      expect(world.held(_a), {'Kasa', 'Yeni'});
+    });
+
+    scenario('another account gets nothing of this one', (world) {
+      world
+        ..open()
+        ..link(_ayse)
+        ..full(_bora);
+      world.auth.become(_user(_bora));
+      world.own('Yeni');
+      world.pass(3600);
+      expect(world.calls, isEmpty);
+      expect(world.held(_b), {'Banka 1'});
+      expect(world.here, {'Kasa', 'Yeni'});
+      expect(world.account.state, AccountState.ended);
+    });
+
+    scenario('back during the run that found it gone, it runs again', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      final release = Completer<void>();
+      world.hook = (_) async {
+        await release.future;
+        throw const SyncSignedOut();
+      };
+      world.pass(30);
+      expect(world.calls, ['pull']);
+      world.auth.become(null);
+      world.auth.become(_user(_ayse));
+      world.pass(0);
+      world.hook = null;
+      release.complete();
+      world.pass(0);
+      expect(world.sync.phase, SyncPhase.upToDate);
+    });
+  });
+
+  group('the code', () {
+    scenario('is sent to the address, which stays', (world) {
+      world
+        ..open()
+        ..openPage();
+      expect((world.state as SignInEmail).email, '');
+      final release = Completer<void>();
+      world.hook = (_) => release.future;
+      unawaited(world.signIn.sendCode(' $_ayse '));
+      expect((world.state as SignInEmail).busy, isTrue);
+      unawaited(world.signIn.sendCode(_ayse));
+      release.complete();
+      world.pass(0);
+
+      expect(world.auth.sent, [_ayse]);
+      final state = world.state as SignInCode;
+      expect((state.email, state.busy, state.problem), (_ayse, false, null));
+      expect(state.resendAt, _start.add(const Duration(seconds: 60)));
+
+      world.signIn.back();
+      world.pass(0);
+      expect((world.state as SignInEmail).email, _ayse);
+      expect(world.calls, isNot(contains('signOut')));
+    });
+
+    scenario('problems keep the address', (world) {
+      world
+        ..open()
+        ..openPage()
+        ..auth.offline = true;
+      world.wait(world.signIn.sendCode(_ayse));
+      var state = world.state as SignInEmail;
+      expect((state.email, state.busy), (_ayse, false));
+      expect(state.problem, isA<AuthOffline>());
+
+      world.wait(world.signIn.sendCode('ayse'));
+      state = world.state as SignInEmail;
+      expect(state.email, 'ayse');
+      expect(state.problem, isA<AuthBadEmail>());
+    });
+
+    scenario('another one only after 60 seconds', (world) {
+      world
+        ..open()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      world.pass(59);
+      world.wait(world.signIn.resend());
+      expect(world.auth.sent, hasLength(1));
+
+      world.pass(1);
+      world.auth.offline = true;
+      world.wait(world.signIn.resend());
+      expect((world.state as SignInCode).problem, isA<AuthOffline>());
+      world.auth.offline = false;
+      world.wait(world.signIn.resend());
+      expect(world.auth.sent, hasLength(2));
+      expect(
+        (world.state as SignInCode).resendAt,
+        _start.add(const Duration(seconds: 120)),
+      );
+    });
+
+    scenario('needs six digits, and goes once', (world) {
+      world
+        ..open()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      world.calls.clear();
+      world.wait(world.signIn.submit('48291'));
+      expect(world.calls, isEmpty);
+
+      final release = Completer<void>();
+      world.hook = (_) => release.future;
+      unawaited(world.signIn.submit('482 915'));
+      world.pass(0);
+      expect((world.state as SignInCode).busy, isTrue);
+      unawaited(world.signIn.submit(_code));
+      world.pass(0);
+      expect(world.calls, ['verify']);
+      world.hook = null;
+      release.complete();
+      world.pass(0);
+      expect(world.state, isA<SignInDone>());
+    });
+
+    scenario('wrong, then right', (world) {
+      world
+        ..open()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      final resendAt = (world.state as SignInCode).resendAt;
+      world.wait(world.signIn.submit('111111'));
+      final state = world.state as SignInCode;
+      expect(state.problem, isA<AuthWrongCode>());
+      expect((state.busy, state.resendAt), (false, resendAt));
+      world.expectWhole(null);
+      world.wait(world.signIn.submit(_code));
+      expect(world.state, isA<SignInDone>());
+    });
+  });
+
+  group('linking', () {
+    scenario('own records go to an empty account', (world) {
+      world
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      expect((world.state as SignInDone).newAccount, isTrue);
+      world.expectWhole(_a);
+      expect(world.held(_a), {'Kasa'});
+      expect(world.account, (state: AccountState.on, email: _ayse));
+      expect(world.sync.phase, SyncPhase.upToDate);
+
+      world.closePage();
+      world.pass(60);
+      world.expectWhole(_a);
+    });
+
+    scenario('an empty device takes a full account', (world) {
+      world
+        ..full(_ayse, records: 3)
+        ..open()
+        ..enter(_ayse);
+      expect((world.state as SignInDone).newAccount, isFalse);
+      expect(world.states.whereType<SignInChoice>(), isEmpty);
+      final read = world.states.whereType<SignInReading>().last;
+      expect(read.total, isNotNull);
+      expect(read.count, read.total);
+      expect(world.here, {'Banka 1', 'Banka 2', 'Banka 3'});
+      world.expectWhole(_a);
+    });
+
+    for (final keepDevice in [true, false]) {
+      scenario('with records on both sides it asks: $keepDevice', (world) {
+        world
+          ..full(_ayse, records: 2)
+          ..open()
+          ..own()
+          ..enter(_ayse);
+        final choice = world.state as SignInChoice;
+        expect((choice.device.records, choice.account.records), (1, 2));
+        expect((choice.busy, choice.failed), (false, false));
+        expect(world.linked.account, isNull);
+        expect(world.here, {'Kasa'});
+
+        unawaited(world.signIn.choose(keepDevice: keepDevice));
+        expect((world.state as SignInChoice).busy, isTrue);
+        world.pass(0);
+        expect((world.state as SignInDone).newAccount, isFalse);
+        final kept = keepDevice ? {'Kasa'} : {'Banka 1', 'Banka 2'};
+        expect(world.here, kept);
+        expect(world.held(_a), kept);
+        expect(world.backups, {keepDevice ? 'kept_device' : 'kept_account'});
+        world.expectWhole(_a);
+      });
+    }
+
+    scenario('the linked account again goes on without a question', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.wait(world.app.read(accountProvider.notifier).signOut());
+      world.own('Yeni');
+      final device = world.wait(world.store.device());
+      String? sentAs;
+      world.server.stalls = (device) {
+        sentAs ??= device;
+        return false;
+      };
+      world.enter(_ayse);
+
+      expect((world.state as SignInDone).newAccount, isFalse);
+      expect(world.states.whereType<SignInReading>(), isEmpty);
+      expect(world.calls, isNot(contains('commitReplacement')));
+      expect(world.linked, (account: _a, left: false));
+      expect(world.account, (state: AccountState.on, email: _ayse));
+      expect(world.held(_a), {'Kasa', 'Yeni'});
+      // Nothing went out under the name a copied database would share.
+      expect(sentAs, isNotNull);
+      expect(sentAs, isNot(device));
+    });
+
+    scenario('also when the server refused a session still here', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.hook = (_) async => throw const SyncSignedOut();
+      world.pass(30);
+      expect(world.sync.phase, SyncPhase.signedOut);
+      world.hook = null;
+      world.enter(_ayse);
+      expect(world.state, isA<SignInDone>());
+      expect(world.sync.phase, SyncPhase.upToDate);
+    });
+
+    scenario('another account asks, and cancel keeps the link', (world) {
+      world
+        ..full(_bora)
+        ..open()
+        ..link(_ayse);
+      world.wait(world.app.read(accountProvider.notifier).signOut());
+      world.enter(_bora);
+      expect(world.state, isA<SignInChoice>());
+      world.wait(world.signIn.cancel());
+
+      expect((world.state as SignInEmail).email, _bora);
+      expect(world.auth.user, isNull);
+      expect(world.linked, (account: _a, left: true));
+      expect(world.here, {'Kasa'});
+      expect(world.held(_a), {'Kasa'});
+      expect(world.held(_b), {'Banka 1'});
+      expect(world.backups, isEmpty);
+    });
+  });
+
+  group('a break', () {
+    scenario('while reading: retry needs no new code', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..server.offline = true
+        ..enter(_ayse);
+      expect((world.state as SignInStopped).offline, isTrue);
+      expect(world.auth.user?.id, _a);
+      expect(world.linked.account, isNull);
+      world.wait(world.signIn.retry());
+      expect(world.state, isA<SignInStopped>());
+
+      world.server.offline = false;
+      world.calls.clear();
+      world.wait(world.signIn.retry());
+      expect(world.state, isA<SignInDone>());
+      expect(world.calls, isNot(contains('verify')));
+      expect(world.here, {'Banka 1'});
+      world.expectWhole(_a);
+    });
+
+    scenario('that is not the connection says so', (world) {
+      world
+        ..open()
+        ..hook = (call) async {
+          if (call == 'pull') throw const SyncServerFailure();
+        }
+        ..enter(_ayse);
+      expect((world.state as SignInStopped).offline, isFalse);
+    });
+
+    scenario('while linking: retry keeps the side chosen', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse)
+        ..server.offline = true;
+      world.wait(world.signIn.choose(keepDevice: true));
+      expect((world.state as SignInStopped).offline, isTrue);
+      expect(world.linked.account, isNull);
+
+      world.server.offline = false;
+      world.states.clear();
+      world.wait(world.signIn.retry());
+      expect(world.states.whereType<SignInChoice>().map((s) => s.busy), [true]);
+      expect(world.state, isA<SignInDone>());
+      expect(world.held(_a), {'Kasa'});
+    });
+
+    scenario('nothing was asked: retry asks if it has to by now', (world) {
+      world
+        ..open()
+        ..own()
+        ..hook = (call) async {
+          if (call == 'startReplacement') throw const SyncOffline();
+        }
+        ..enter(_ayse);
+      expect(world.state, isA<SignInStopped>());
+      // Meanwhile another device fills the account.
+      world.hook = null;
+      world.full(_ayse);
+      world.wait(world.signIn.retry());
+      expect(world.state, isA<SignInChoice>());
+      expect(world.held(_a), {'Banka 1'});
+    });
+
+    scenario('the account keeps changing: the user chooses again', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse)
+        ..hook = (call) async {
+          if (call == 'commitReplacement') throw const AccountChanged();
+        };
+      world.wait(world.signIn.choose(keepDevice: true));
+      final choice = world.state as SignInChoice;
+      expect((choice.busy, choice.failed), (false, true));
+      expect(world.held(_a), {'Banka 1'});
+      expect(world.backups, isEmpty);
+
+      world.hook = null;
+      world.wait(world.signIn.choose(keepDevice: false));
+      expect(world.state, isA<SignInDone>());
+      expect(world.here, {'Banka 1'});
+    });
+
+    scenario('the session is gone by then: back to the address', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..server.offline = true
+        ..enter(_ayse)
+        ..server.offline = false;
+      world.auth.become(null);
+      world.wait(world.signIn.retry());
+      final state = world.state as SignInEmail;
+      expect((state.email, state.busy), (_ayse, false));
+      expect(state.problem, isA<AuthFailed>());
+      world.expectWhole(null);
+
+      // And the way is open again.
+      world.wait(world.signIn.sendCode(_ayse));
+      world.wait(world.signIn.submit(_code));
+      expect(world.state, isA<SignInDone>());
+    });
+
+    scenario('the server refuses the new session: nobody is in', (world) {
+      world
+        ..open()
+        ..hook = (call) async {
+          if (call == 'pull') throw const SyncSignedOut();
+        }
+        ..enter(_ayse);
+      expect(world.state, isA<SignInEmail>());
+      world.expectWhole(null);
+    });
+
+    scenario('linked, but what follows fails: it is done', (world) {
+      world
+        ..full(_ayse)
+        ..open(onReset: () async => throw StateError('secret'))
+        ..enter(_ayse);
+      expect(world.state, isA<SignInDone>());
+      world.expectWhole(_a);
+    });
+  });
+
+  group('leaving', () {
+    scenario('at the choice signs out', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse)
+        ..closePage();
+      world.expectWhole(null);
+      expect(world.here, {'Kasa'});
+      expect(world.held(_a), {'Banka 1'});
+    });
+
+    scenario('while reading signs out before the answer', (world) {
+      world
+        ..full(_ayse)
+        ..open();
+      final release = Completer<void>();
+      world.hook = (call) async {
+        if (call == 'pull') await release.future;
+      };
+      world
+        ..enter(_ayse)
+        ..closePage();
+      expect(world.auth.user, isNull);
+      release.complete();
+      world.pass(60);
+      world.expectWhole(null);
+      expect(world.here, isEmpty);
+    });
+
+    scenario('while the code is checked signs out after it', (world) {
+      world
+        ..full(_ayse)
+        ..open();
+      final release = Completer<void>();
+      world.hook = (call) async {
+        if (call == 'verify') await release.future;
+      };
+      world
+        ..enter(_ayse)
+        ..closePage();
+      release.complete();
+      world.pass(60);
+      world.expectWhole(null);
+      expect(world.calls, isNot(contains('pull')));
+    });
+
+    scenario('does not end the sign-in after it', (world) {
+      world
+        ..full(_ayse)
+        ..open();
+      final release = Completer<void>();
+      var held = false;
+      world.hook = (call) async {
+        if (call != 'verify' || held) return;
+        held = true;
+        await release.future;
+      };
+      world
+        ..enter(_ayse)
+        ..closePage()
+        ..enter(_ayse);
+      expect((world.state as SignInCode).busy, isTrue);
+      release.complete();
+      world.pass(0);
+      expect(world.state, isA<SignInDone>());
+      world.expectWhole(_a);
+    });
+
+    scenario('done, cancel and closing change nothing', (world) {
+      world
+        ..open()
+        ..enter(_ayse);
+      world.wait(world.signIn.cancel());
+      expect(world.state, isA<SignInDone>());
+      world.closePage();
+      world.expectWhole(_a);
+    });
+
+    scenario('before the device is linked, its records stay', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      world.hook = (call) async {
+        if (call == 'addToReplacement') unawaited(world.signIn.cancel());
+      };
+      unawaited(world.signIn.choose(keepDevice: true));
+      world.pass(0);
+      expect(world.state, isA<SignInEmail>());
+      world.expectWhole(null);
+      expect(world.calls, isNot(contains('commitReplacement')));
+      expect(world.held(_a), {'Banka 1'});
+      expect(world.backups, isEmpty);
+    });
+
+    scenario('once the account is being replaced, it is done', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      Future<void>? cancelled;
+      world.hook = (call) async {
+        if (call == 'commitReplacement') cancelled ??= world.signIn.cancel();
+      };
+      unawaited(world.signIn.choose(keepDevice: true));
+      world.pass(0);
+      world.wait(cancelled!);
+      expect(world.state, isA<SignInDone>());
+      world.expectWhole(_a);
+      expect(world.held(_a), {'Kasa'});
+      expect(world.backups, {'kept_device'});
+    });
+
+    scenario('once the records are being replaced, it is done', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      Future<void>? cancelled;
+      // The backup, inside the transaction that links.
+      world.onClock = () => cancelled ??= world.signIn.cancel();
+      unawaited(world.signIn.choose(keepDevice: false));
+      world.pass(0);
+      world.wait(cancelled!);
+      expect(world.state, isA<SignInDone>());
+      world.expectWhole(_a);
+      expect(world.here, {'Banka 1'});
+      expect(world.backups, {'kept_account'});
+    });
+
+    scenario('during a last step that fails, it is left', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      Future<void>? cancelled;
+      world.hook = (call) async {
+        if (call != 'commitReplacement') return;
+        cancelled ??= world.signIn.cancel();
+        throw const SyncOffline();
+      };
+      unawaited(world.signIn.choose(keepDevice: true));
+      world.pass(0);
+      world.wait(cancelled!);
+      expect(world.state, isA<SignInEmail>());
+      world.expectWhole(null);
+      expect(world.held(_a), {'Banka 1'});
+      expect(world.here, {'Kasa'});
+    });
+
+    // The page is closed at each call in turn, before it or after its answer.
+    // Whatever that hits, the device is in the account with a session, or in
+    // neither with its records as they were.
+    for (final keepDevice in [true, false]) {
+      test('at any moment is clean, keepDevice: $keepDevice', () {
+        for (var at = 0, ended = false; !ended; at++) {
+          fakeAsync((async) {
+            final world = _World(async)
+              ..full(_ayse)
+              ..open()
+              ..own()
+              ..openPage();
+            world.wait(world.signIn.sendCode(_ayse));
+            var moment = 0;
+            var closed = false;
+            Future<void> count(String _) async {
+              if (moment++ == at) {
+                closed = true;
+                world._page!.close();
+              }
+              // Lets the closing go as far as it can by itself.
+              await Future<void>.delayed(Duration.zero);
+            }
+
+            world.hook = count;
+            world.server.after = count;
+            unawaited(world.signIn.submit(_code));
+            world.pass(1);
+            if (!closed) {
+              unawaited(world.signIn.choose(keepDevice: keepDevice));
+              world.pass(1);
+            }
+            ended = !closed;
+            world.hook = null;
+            world.server.after = null;
+            world.closePage();
+            world.pass(60);
+
+            final reason = 'closed at $at';
+            final linked = world.linked.account;
+            world.expectWhole(linked, reason: reason);
+            if (linked == null) {
+              expect(world.here, {'Kasa'}, reason: reason);
+              expect(world.held(_a), {'Banka 1'}, reason: reason);
+            } else {
+              expect(world.held(_a), world.here, reason: reason);
+            }
+            world.close();
+          });
+        }
+      });
+    }
+  });
+
+  group('another tab', () {
+    scenario('links the same account while the choice is open', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      world.wait(world.store.link(_a));
+      world.pass(0);
+      world.wait(world.signIn.cancel());
+      // It is that tab's by now.
+      world.expectWhole(_a);
+    });
+
+    scenario('signs in to another account while the choice is open', (world) {
+      world
+        ..full(_ayse)
+        ..full(_bora)
+        ..open()
+        ..own()
+        ..enter(_ayse);
+      world.auth.become(_user(_bora));
+      world.wait(world.signIn.choose(keepDevice: true));
+      expect((world.state as SignInEmail).email, _ayse);
+      // That session is not this page's to end.
+      expect(world.auth.user?.id, _b);
+      expect(world.linked.account, isNull);
+      expect(world.held(_a), {'Banka 1'});
+      expect(world.held(_b), {'Banka 1'});
+      expect(world.here, {'Kasa'});
+    });
+
+    scenario('signs in to another account before a retry', (world) {
+      world
+        ..full(_ayse)
+        ..full(_bora)
+        ..open()
+        ..server.offline = true
+        ..enter(_ayse)
+        ..server.offline = false
+        ..calls.clear();
+      world.auth.become(_user(_bora));
+      world.wait(world.signIn.retry());
+      expect(world.state, isA<SignInEmail>());
+      // Nothing of the other account was read for this page.
+      expect(world.calls, isEmpty);
+      expect(world.auth.user?.id, _b);
+      expect(world.here, isEmpty);
+    });
+
+    scenario('signs in to another account just before the reading', (world) {
+      world
+        ..full(_ayse)
+        ..full(_bora, records: 2)
+        ..open()
+        ..own()
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      world.states.clear();
+      // The first state after the code comes right before the request.
+      final page = world.app.listen(signInProvider, (_, state) {
+        if (state is SignInReading && state.total == null) {
+          world.auth.become(_user(_bora));
+        }
+      });
+      world.wait(world.signIn.submit(_code));
+      page.close();
+      expect(world.states.whereType<SignInChoice>(), isEmpty);
+      expect(world.state, isA<SignInEmail>());
+      expect(world.auth.user?.id, _b);
+      expect(world.linked.account, isNull);
+      expect(world.here, {'Kasa'});
+    });
+
+    scenario('was in the account already: cancelling leaves it there', (world) {
+      world
+        ..open()
+        ..link(_ayse)
+        ..openPage();
+      world.wait(world.signIn.sendCode(_ayse));
+      world.hook = (call) async {
+        if (call == 'verify') unawaited(world.signIn.cancel());
+      };
+      unawaited(world.signIn.submit(_code));
+      world.pass(0);
+      world.expectWhole(_a);
+      expect(world.state, isA<SignInEmail>());
+    });
+  });
+
+  group('signing out', () {
+    scenario('keeps the records and the link, and is no alarm', (world) {
+      world
+        ..open()
+        ..link(_ayse)
+        ..auth.offline = true
+        ..server.offline = true;
+      world.wait(world.app.read(accountProvider.notifier).signOut());
+      expect(world.account, (state: AccountState.off, email: null));
+      expect(world.linked, (account: _a, left: true));
+      expect(world.auth.user, isNull);
+      world.own('Yeni');
+      world.pass(60);
+      expect(world.here, {'Kasa', 'Yeni'});
+      expect(world.wait(world.store.waiting()), isNotEmpty);
+      expect(world.calls, ['signOut']);
+    });
+  });
+
+  group('deleting the account', () {
+    AccountNotifier notifier(_World world) =>
+        world.app.read(accountProvider.notifier);
+
+    scenario('leaves the records here and nothing else', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.wait(notifier(world).deleteAccount());
+      expect(world.account, (state: AccountState.off, email: null));
+      world.expectWhole(null);
+      expect(world.linked.left, isFalse);
+      expect(world.here, {'Kasa'});
+      expect(world.calls.take(2), ['deleteAccount', 'signOut']);
+      expect(() => world.held(_a), throwsA(isA<SyncSignedOut>()));
+    });
+
+    scenario('offline changes nothing', (world) {
+      world
+        ..open()
+        ..link(_ayse)
+        ..server.offline = true;
+      expect(
+        () => world.wait(notifier(world).deleteAccount()),
+        throwsA(isA<SyncOffline>()),
+      );
+      world.expectWhole(_a);
+      expect(world.account.state, AccountState.on);
+      world.server.offline = false;
+      expect(world.held(_a), {'Kasa'});
+    });
+
+    scenario('never deletes who else is signed in', (world) {
+      world
+        ..full(_bora)
+        ..open()
+        ..link(_ayse);
+      world.auth.become(_user(_bora));
+      expect(
+        () => world.wait(notifier(world).deleteAccount()),
+        throwsA(isA<SyncSignedOut>()),
+      );
+      expect(world.held(_a), {'Kasa'});
+      expect(world.held(_b), {'Banka 1'});
+    });
+
+    scenario('signs out though the link cannot be removed', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.wait(
+        world.db.customStatement(
+          'CREATE TEMP TRIGGER stuck BEFORE DELETE ON sync_state '
+          "WHEN OLD.key = 'account' BEGIN SELECT RAISE(ABORT, 'no'); END",
+        ),
+      );
+      world.wait(notifier(world).deleteAccount());
+      expect(world.auth.user, isNull);
+      expect(world.account.state, AccountState.ended);
+    });
+
+    scenario('unlinks though signing out fails', (world) {
+      world
+        ..open()
+        ..link(_ayse)
+        ..hook = (call) async {
+          if (call == 'signOut') throw const AuthFailed();
+        };
+      world.wait(notifier(world).deleteAccount());
+      expect(world.linked.account, isNull);
+      expect(world.account.state, AccountState.off);
+    });
+
+    scenario('goes on when the app has let go of it', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      final release = Completer<void>();
+      world.server.after = (call) async {
+        if (call == 'deleteAccount') await release.future;
+      };
+      final deleting = notifier(world).deleteAccount();
+      world.pass(0);
+      world.app.dispose();
+      release.complete();
+      world.wait(deleting);
+      world.expectWhole(null);
+    });
+  });
+}

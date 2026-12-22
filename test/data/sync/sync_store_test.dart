@@ -32,6 +32,39 @@ void main() {
     return device;
   }
 
+  test('signing out is noted, and goes with signing in or the link', () async {
+    final seen = <SyncLink>[];
+    final watch = store.watchLinked().listen(seen.add);
+    final device = await settled();
+    final place = await store.whereAt();
+    await store.leave(true);
+    expect(await store.linked(), (account: 'a', left: true));
+    // The rest stays, and so does the noting.
+    expect(await store.whereAt(), place);
+    expect(place.device, device);
+    await add();
+    expect(await store.waiting(), hasLength(2));
+    await store.leave(false);
+    expect(await store.linked(), (account: 'a', left: false));
+
+    await store.leave(true);
+    await store.link('b');
+    expect(await store.linked(), (account: 'b', left: false));
+    await store.unlink();
+    await store.leave(true);
+    expect(await store.linked(), (account: null, left: false));
+    await pumpEventQueue();
+    expect(seen.last, (account: null, left: false));
+    await watch.cancel();
+  });
+
+  test('only the account named is unlinked', () async {
+    await store.unlinkFrom('b');
+    expect(await store.account(), 'a');
+    await store.unlinkFrom('a');
+    expect(await store.account(), isNull);
+  });
+
   test('a new link starts with no place', () async {
     final place = await store.whereAt();
     expect(place, (device: null, epoch: 0, cursor: 0, again: null));

@@ -31,7 +31,7 @@ const syncUser = 'user';
 class Device {
   Device(FakeSyncServer server) : now = server.clock() {
     addTearDown(db.close);
-    session = _Line(this, server);
+    session = server.session(() => user, offline: () => offline);
   }
 
   /// This device's clock. It starts at the server's time.
@@ -106,93 +106,6 @@ class Device {
     backups: backups,
     onReplaced: () async => replaced++,
   );
-}
-
-/// The device's connection.
-class _Line implements SyncServer {
-  _Line(this.device, this.server);
-
-  final Device device;
-  final FakeSyncServer server;
-
-  @override
-  String? get userId => device.user;
-
-  /// Makes [call] for who is signed in now, whoever is when it arrives.
-  Future<T> _call<T>(Future<T> Function(SyncServer account) call) async {
-    if (device.offline) throw const SyncOffline();
-    if (userId case final user?) return call(server.as(user));
-    throw const SyncSignedOut();
-  }
-
-  @override
-  Future<List<PushResult>> push({
-    required int epoch,
-    required String device,
-    required int schema,
-    required DateTime now,
-    required List<OutgoingRecord> records,
-  }) => _call(
-    (account) => account.push(
-      epoch: epoch,
-      device: device,
-      schema: schema,
-      now: now,
-      records: records,
-    ),
-  );
-
-  @override
-  Future<PullPage> pull({
-    required int schema,
-    required int after,
-    int limit = 500,
-  }) => _call(
-    (account) => account.pull(schema: schema, after: after, limit: limit),
-  );
-
-  @override
-  Future<int> startReplacement({
-    required int epoch,
-    required int lastNo,
-    required int schema,
-  }) => _call(
-    (account) =>
-        account.startReplacement(epoch: epoch, lastNo: lastNo, schema: schema),
-  );
-
-  @override
-  Future<void> addToReplacement({
-    required int replacement,
-    required String device,
-    required DateTime now,
-    required int firstNo,
-    required List<OutgoingRecord> records,
-  }) => _call(
-    (account) => account.addToReplacement(
-      replacement: replacement,
-      device: device,
-      now: now,
-      firstNo: firstNo,
-      records: records,
-    ),
-  );
-
-  @override
-  Future<void> commitReplacement({
-    required int replacement,
-    required int count,
-  }) => _call(
-    (account) =>
-        account.commitReplacement(replacement: replacement, count: count),
-  );
-
-  @override
-  Future<List<OverwrittenVersion>> overwritten() =>
-      _call((account) => account.overwritten());
-
-  @override
-  Future<void> deleteAccount() => _call((account) => account.deleteAccount());
 }
 
 /// [count] devices on one account, all with the same records: those of the

@@ -53,6 +53,7 @@ class SyncEngine {
     required this.server,
     required this.backups,
     required this.onReplaced,
+    this.ready = _atOnce,
   }) : _store = store,
        _codec = RecordCodec(db),
        _applier = RecordApplier(db, store),
@@ -65,6 +66,11 @@ class SyncEngine {
   /// Called after another set took the place of this device's records. The run
   /// waits for it, so it must not wait for a run.
   final Future<void> Function() onReplaced;
+
+  /// Waited for before every run: whose session it is has to be known by then.
+  /// Must not throw.
+  final Future<void> Function() ready;
+  static Future<void> _atOnce() => Future.value();
 
   final SyncStore _store;
   final RecordCodec _codec;
@@ -106,6 +112,7 @@ class SyncEngine {
 
   /// Runs [sync] for the linked account, if there is one.
   Future<bool> _linked(Future<void> Function(_Link link) sync) async {
+    await ready();
     String? account;
     while (true) {
       final link = await db.transaction(() async {

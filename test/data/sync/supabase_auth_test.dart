@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:melfi/data/sync/session_store.dart';
 import 'package:melfi/data/sync/supabase_auth.dart';
+import 'package:melfi/data/sync/supabase_client.dart';
 import 'package:melfi/data/sync/supabase_server.dart';
 import 'package:melfi/data/sync/sync_auth.dart';
 import 'package:melfi/data/sync/sync_server.dart';
@@ -109,26 +110,26 @@ class _Store implements SessionStore {
 
 /// A [SupabaseAuth] whose requests go to [answer].
 class _Device {
-  _Device(this.store, [http.Response Function(http.Request)? answer])
-    : answer = answer ?? ((_) => _json(const <String, Object?>{})) {
-    client = SupabaseClient(
+  _Device(
+    this.store, [
+    http.Response Function(http.Request)? answer,
+    http.Client Function(http.Client line)? through,
+  ]) : answer = answer ?? ((_) => _json(const <String, Object?>{})) {
+    final line = MockClient((request) async {
+      requests.add(request);
+      await waiting;
+      final response = this.answer(request);
+      return http.Response.bytes(
+        response.bodyBytes,
+        response.statusCode,
+        headers: response.headers,
+        request: request,
+      );
+    });
+    client = newSupabaseClient(
       'http://server.test',
       'key',
-      authOptions: const AuthClientOptions(
-        autoRefreshToken: false,
-        authFlowType: AuthFlowType.implicit,
-      ),
-      httpClient: MockClient((request) async {
-        requests.add(request);
-        await waiting;
-        final response = this.answer(request);
-        return http.Response.bytes(
-          response.bodyBytes,
-          response.statusCode,
-          headers: response.headers,
-          request: request,
-        );
-      }),
+      through?.call(line) ?? line,
     );
     client.auth.onAuthStateChange.listen(
       (state) => events.add(state.event),
@@ -455,6 +456,36 @@ void main() {
       final device = _Device(_Store());
       await expectLater(device.auth.freshen(), throwsA(isA<SyncSignedOut>()));
       expect(device.requests, isEmpty);
+    });
+
+    test('a renewal that hangs does not hold up the next', () {
+      fakeAsync((async) {
+        final device = _Device(
+          _Store(_session('one', left: _over)),
+          (_) => _json(_session('two')),
+          PatientClient.new,
+        );
+        device.waiting = Completer<void>().future;
+        Object? error;
+        unawaited(
+          device.auth.restore().then(
+            (_) => device.auth.freshen().then<void>(
+              (_) {},
+              onError: (Object e) => error = e,
+            ),
+          ),
+        );
+        // The library counts its own tries by the real clock, which stands
+        // still here; outside it gives up after the first.
+        async.elapse(const Duration(minutes: 5));
+        expect(error, isA<SyncOffline>());
+        expect(device.auth.user?.id, 'a');
+
+        device.waiting = null;
+        unawaited(device.auth.freshen());
+        async.elapse(const Duration(seconds: 1));
+        expect(device.inUse, 'two');
+      });
     });
 
     test('renews once for two calls', () async {

@@ -165,12 +165,17 @@ class AccountSwitch {
   /// and what was typed here since is in the backup. To keep the device's, both
   /// sides are read as they are now.
   ///
+  /// [goOn] is asked right before the step that cannot be taken back. With
+  /// false it ends there, as [SyncSignedOut]; after true it has to be waited
+  /// for. It is asked again when that step was refused and is tried once more.
+  ///
   /// Throws a [SyncException] with the device as it was, and [StateError] when
   /// an account without records is to be kept.
   Future<void> link(
     String accountId, {
     required bool keepDevice,
     AccountComparison? comparison,
+    bool Function() goOn = _always,
   }) async {
     // The choice was about another account.
     if (comparison != null && comparison.userId != accountId) {
@@ -180,11 +185,13 @@ class AccountSwitch {
         ? await store.account()
         : comparison.linked;
     if (keepDevice) {
-      await _startingOver(() => _linkWithOwn(accountId, before));
+      await _startingOver(() => _linkWithOwn(accountId, before, goOn));
     } else {
-      await _linkWithTheirs(accountId, before, comparison?.set);
+      await _linkWithTheirs(accountId, before, comparison?.set, goOn);
     }
   }
+
+  static bool _always() => true;
 
   /// Throws unless the session is still [accountId]'s and the records here are
   /// still those of a device linked to [before]. Returns whether another tab
@@ -202,6 +209,7 @@ class AccountSwitch {
     String accountId,
     String? before,
     AccountSet? known,
+    bool Function() goOn,
   ) async {
     // Without a set then, it may have one by now.
     final set = known == null || known.epoch == 0
@@ -211,6 +219,7 @@ class AccountSwitch {
     final placed = await _writing(() async {
       // Its engine is ahead of this set, and changes may wait already.
       if (await _linkedSince(accountId, before)) return false;
+      if (!goOn()) throw const SyncSignedOut();
       await backups.save('kept_account');
       await store.link(accountId);
       await store.device();
@@ -220,7 +229,11 @@ class AccountSwitch {
     if (placed) await onReplaced();
   }
 
-  Future<void> _linkWithOwn(String accountId, String? before) async {
+  Future<void> _linkWithOwn(
+    String accountId,
+    String? before,
+    bool Function() goOn,
+  ) async {
     final theirs = await _collect(accountId);
     final replaced = theirs.epoch == 0
         ? null
@@ -242,6 +255,7 @@ class AccountSwitch {
       lastNo: theirs.cursor,
       device: device,
     );
+    if (!goOn()) throw const SyncSignedOut();
     // Before the commit, which is what makes it go away.
     final backup = replaced == null
         ? null
