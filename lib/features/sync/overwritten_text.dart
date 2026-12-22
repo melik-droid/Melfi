@@ -16,34 +16,37 @@ typedef OverwrittenLine = ({
   String before,
 });
 
-/// Says what a person would name first about the difference. The versions can
-/// be of an older or a newer app, so any field may be missing or strange; what
-/// cannot be told is "diğer ayrıntılar".
+/// Says what a person would name first about the difference between [version]
+/// and [record], which is what the record says now: the user may have changed it
+/// since it won. When and how the version lost is told of the one that won.
+///
+/// Both can be of an older or a newer app, so any field may be missing or
+/// strange; what cannot be told is "diğer ayrıntılar".
 ///
 /// [names] has the live records that others point at.
 OverwrittenLine describe(
   AppLocalizations l10n,
   OverwrittenVersion version, {
+  required Map<String, Object?> record,
   required Map<(String kind, String id), String> names,
   required AppPrefs prefs,
   required DateTime today,
 }) {
   final words = _Words(l10n, names, prefs, today);
-  final OverwrittenVersion(:kind, :recordId, winner: now, data: before) =
-      version;
+  final OverwrittenVersion(:kind, :recordId, :winner, data: before) = version;
   final lostAt = version.lostAt.toLocal();
   final day = l10n.relativeDay(lostAt, today: today);
   final time = l10n.timeOfDay(lostAt);
   final (a, b) = kind == 'settings'
-      ? words.settings(recordId, now, before)
-      : words.records(kind, now, before);
+      ? words.settings(recordId, record, before)
+      : words.records(kind, record, before);
   return (
     title: kind == 'settings'
         ? words.settingTitle(recordId)
-        : words.title(kind, now) ??
+        : words.title(kind, record) ??
               words.title(kind, before) ??
               l10n.overwrittenRecord,
-    how: _deleted(now)
+    how: _deleted(winner)
         ? l10n.overwrittenDeleted(day, time)
         : l10n.overwrittenChanged(day, time),
     now: a,

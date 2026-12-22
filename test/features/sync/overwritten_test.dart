@@ -228,9 +228,11 @@ OverwrittenLine _say(
   AppPrefs prefs = const AppPrefs(),
   AppLocalizations? l10n,
   Map<(String, String), String> names = _names,
+  Map<String, Object?>? record,
 }) => describe(
   l10n ?? l10nTr,
   version,
+  record: record ?? version.winner,
   names: names,
   prefs: prefs,
   today: DateTime(2026, 12, 22),
@@ -337,6 +339,32 @@ void main() {
     );
     // The server tells the time in UTC.
     expect(how(DateTime(2026, 12, 22, 10, 12).toUtc()), 'Bugün 10.12, değişti');
+  });
+
+  test('now is the record of now, how is of the version that won', () {
+    final lost = _records['movements']!;
+    final version = _version('movements', {
+      ...lost,
+      'amount_kurus': 120000,
+      'note': 'Kira',
+    }, lost);
+    OverwrittenLine say(Map<String, Object?> now) =>
+        _say(version, record: {...lost, ...now});
+
+    expect(say({'amount_kurus': 140000, 'note': 'Ev'}), (
+      title: 'Ev',
+      how: 'Bugün 10.12, değişti',
+      now: '₺1.400',
+      before: '₺1.325',
+    ));
+    final gone = say({'deleted_at': 5});
+    expect((gone.now, gone.how), ('silinmiş', 'Bugün 10.12, değişti'));
+    // It won by deleting, and the user undid that.
+    final undone = _say(
+      _version('movements', {...lost, 'deleted_at': 5}, lost),
+      record: {...lost, 'amount_kurus': 140000},
+    );
+    expect((undone.now, undone.how), ('₺1.400', 'Bugün 10.12, silindi'));
   });
 
   group('the difference', () {
@@ -897,6 +925,34 @@ void main() {
       await closeApp(t);
     });
 
+    testWidgets('shows what the user made of it since', (t) async {
+      final refs = (await t.runAsync(() => disagree(['Kira', 'Kahve'])))!;
+      await launch(t);
+      await t.tapAt(const Offset(195, 10));
+      await settle(t);
+      final moves = MovesRepo(db);
+      // One at a time: the app reads each change before the next can be made.
+      await t.runAsync(
+        () => moves.replace(refs[0], expense(140, note: 'Kira')),
+      );
+      await settle(t);
+      await t.runAsync(() => moves.remove(refs[1]));
+      await settle(t);
+      await tap(t, find.text('Telefon ve web’i eşitle'));
+      expect(find.text('2'), findsOneWidget);
+      await tap(t, find.text('Üzerine yazılanlar'));
+      expect(
+        find.text('Şimdi ₺140 · önceki ₺110', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Şimdi silinmiş · önceki ₺110', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('silindi'), findsNothing);
+      await closeApp(t);
+    });
+
     testWidgets('the last one brought back closes the page', (t) async {
       final refs = (await t.runAsync(() => disagree(['Kira'])))!;
       await open(t);
@@ -991,7 +1047,7 @@ void main() {
     });
 
     group('with a list that', () {
-      late FutureOr<List<OverwrittenVersion>> Function() answer;
+      late FutureOr<List<OverwrittenRow>> Function() answer;
 
       Future<ProviderContainer> show(
         WidgetTester t, {
@@ -1017,13 +1073,18 @@ void main() {
         );
       }
 
-      final one = _version('movements', {
-        ..._records['movements']!,
-        'note': 'Kira',
-      }, _records['movements']!);
+      OverwrittenRow row(OverwrittenVersion version) =>
+          (version: version, record: version.winner);
+
+      final one = row(
+        _version('movements', {
+          ..._records['movements']!,
+          'note': 'Kira',
+        }, _records['movements']!),
+      );
 
       testWidgets('is on its way says so', (t) async {
-        final reply = Completer<List<OverwrittenVersion>>();
+        final reply = Completer<List<OverwrittenRow>>();
         answer = () => reply.future;
         await show(t);
         expect(find.text('Liste yükleniyor.'), findsOneWidget);
@@ -1069,16 +1130,20 @@ void main() {
       testWidgets('has long words fits 320 with scale 2', (t) async {
         final long = 'Muvaffakiyetsizleştiricileştiriveremeyebileceklerimiz';
         answer = () => [
-          _version(
-            'movements',
-            {..._records['movements']!, 'note': '$long $long'},
-            {..._records['movements']!, 'note': 'Eski $long'},
+          row(
+            _version(
+              'movements',
+              {..._records['movements']!, 'note': '$long $long'},
+              {..._records['movements']!, 'note': 'Eski $long'},
+            ),
           ),
-          _version(
-            'movements',
-            {..._records['movements']!, 'amount_kurus': 123456789012},
-            _records['movements']!,
-            id: '2',
+          row(
+            _version(
+              'movements',
+              {..._records['movements']!, 'amount_kurus': 123456789012},
+              _records['movements']!,
+              id: '2',
+            ),
           ),
         ];
         await show(t, size: const Size(320, 640), textScale: 2);

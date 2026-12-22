@@ -627,23 +627,27 @@ class AccountSwitch {
     return [...versions]..sort((a, b) => b.lostAt.compareTo(a.lostAt));
   }
 
-  /// Whether the record here is as [version] has it, so that bringing it back
-  /// would change nothing. The server goes on listing a version that was
-  /// brought back, on this device or another.
-  Future<bool> isBack(OverwrittenVersion version) async {
-    final OverwrittenVersion(:kind, recordId: id, :data) = version;
-    if (!syncOrder.contains(kind)) return false;
-    final current = await _codec.read(kind, id);
-    if (current == null || current.isEmpty != data.isEmpty) return false;
+  /// What the record of [version] says on this device now, or the version that
+  /// won where it is not here yet. It is `back` when it says what [version]
+  /// does, so that bringing that one back would change nothing: the server goes
+  /// on listing a version that was brought back, here or on another device.
+  Future<({Map<String, Object?> record, bool back})> now(
+    OverwrittenVersion version,
+  ) async {
+    final OverwrittenVersion(:kind, recordId: id, :data, :winner) = version;
+    final record = syncOrder.contains(kind)
+        ? await _codec.read(kind, id)
+        : null;
+    if (record == null) return (record: winner, back: false);
     // An older or a newer app has other columns.
-    return _content({
-          for (final key in current.keys)
-            if (data.containsKey(key)) key: current[key],
-        }) ==
-        _content({
-          for (final key in current.keys)
-            if (data.containsKey(key)) key: data[key],
-        });
+    final shared = record.keys.where(data.containsKey).toList();
+    return (
+      record: record,
+      back:
+          record.isEmpty == data.isEmpty &&
+          _content({for (final key in shared) key: record[key]}) ==
+              _content({for (final key in shared) key: data[key]}),
+    );
   }
 
   /// Writes the old version as a change made now. Throws [StateError], with

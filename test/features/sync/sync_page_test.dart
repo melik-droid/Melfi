@@ -77,13 +77,16 @@ class _Service extends SyncService {
   void become(SyncStatus status) => state = status;
 }
 
-OverwrittenVersion _lost(int i) => OverwrittenVersion(
-  id: '$i',
-  kind: 'accounts',
-  recordId: '$i',
-  data: const {},
-  winner: const {},
-  lostAt: _now,
+OverwrittenRow _lost(int i) => (
+  version: OverwrittenVersion(
+    id: '$i',
+    kind: 'accounts',
+    recordId: '$i',
+    data: const {},
+    winner: const {},
+    lostAt: _now,
+  ),
+  record: const {},
 );
 
 void main() {
@@ -113,7 +116,7 @@ void main() {
     WidgetTester t, {
     AccountStatus status = _on,
     SyncStatus sync = const SyncStatus(phase: SyncPhase.upToDate),
-    FutureOr<List<OverwrittenVersion>> Function()? overwritten,
+    FutureOr<List<OverwrittenRow>> Function()? overwritten,
     bool phone = true,
     Size size = const Size(390, 1200),
     double textScale = 1,
@@ -145,7 +148,7 @@ void main() {
     WidgetTester t, {
     AccountStatus status = _on,
     SyncStatus sync = const SyncStatus(phase: SyncPhase.upToDate),
-    FutureOr<List<OverwrittenVersion>> Function()? overwritten,
+    FutureOr<List<OverwrittenRow>> Function()? overwritten,
     bool phone = true,
     Size size = const Size(390, 1200),
     double textScale = 1,
@@ -476,7 +479,7 @@ void main() {
       expect(find.textContaining('telefonda'), findsNothing);
     });
 
-    for (final (name, ask) in <(String, List<OverwrittenVersion> Function())>[
+    for (final (name, ask) in <(String, List<OverwrittenRow> Function())>[
       ('none', () => const []),
       ('an unknown number of', () => throw const SyncServerFailure()),
     ]) {

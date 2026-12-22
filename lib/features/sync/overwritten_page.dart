@@ -14,31 +14,37 @@ import '../../l10n/l10n.dart';
 import '../wallet/wallet_ui.dart';
 import 'overwritten_text.dart';
 
+/// A version that lost, and what its record says on this device now.
+typedef OverwrittenRow = ({
+  OverwrittenVersion version,
+  Map<String, Object?> record,
+});
+
 /// The versions that lost a conflict in the account, without those that are
 /// back. Asked for when a page that shows them opens, after a run that brought
 /// changes and once the connection is back. An error means that they are not
 /// known.
-final overwrittenProvider =
-    FutureProvider.autoDispose<List<OverwrittenVersion>>(
-      (ref) async {
-        ref.watch(syncArrivalsProvider);
-        ref.watch(accountProvider);
-        ref.listen(
-          syncServiceProvider.select((s) => s.phase == SyncPhase.offline),
-          (was, offline) {
-            if (was == true && !offline) ref.invalidateSelf();
-          },
-        );
-        final account = ref.watch(accountSwitchProvider);
-        if (account == null) return const [];
-        return [
-          for (final version in await account.overwritten())
-            if (!await account.isBack(version)) version,
-        ];
+final overwrittenProvider = FutureProvider.autoDispose<List<OverwrittenRow>>(
+  (ref) async {
+    ref.watch(syncArrivalsProvider);
+    ref.watch(accountProvider);
+    ref.listen(
+      syncServiceProvider.select((s) => s.phase == SyncPhase.offline),
+      (was, offline) {
+        if (was == true && !offline) ref.invalidateSelf();
       },
-      // The three above are when an answer can have changed.
-      retry: (_, _) => null,
     );
+    final account = ref.watch(accountSwitchProvider);
+    if (account == null) return const [];
+    return [
+      for (final version in await account.overwritten())
+        if (await account.now(version) case (:final record, back: false))
+          (version: version, record: record),
+    ];
+  },
+  // The three above are when an answer can have changed.
+  retry: (_, _) => null,
+);
 
 /// What the records are called that a version can point at. Read again with
 /// every list.
@@ -65,7 +71,7 @@ class _OverwrittenState extends ConsumerState<_Overwritten> {
   final _back = <String>{};
 
   /// The rows drawn last. They stay as the page leaves.
-  List<OverwrittenVersion> _rows = const [];
+  List<OverwrittenRow> _rows = const [];
 
   bool _bringing = false;
   bool _left = false;
@@ -127,8 +133,8 @@ class _OverwrittenState extends ConsumerState<_Overwritten> {
     }
 
     final left = [
-      for (final version in asked.requireValue)
-        if (!_back.contains(version.id)) version,
+      for (final row in asked.requireValue)
+        if (!_back.contains(row.version.id)) row,
     ];
     if (left.isNotEmpty) {
       _rows = left;
@@ -147,8 +153,8 @@ class _OverwrittenState extends ConsumerState<_Overwritten> {
             padding: EdgeInsets.zero,
             child: AnimatedRows(
               items: _rows,
-              keyOf: (version) => version.id,
-              builder: (context, version, first) => Column(
+              keyOf: (row) => row.version.id,
+              builder: (context, row, first) => Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -161,12 +167,13 @@ class _OverwrittenState extends ConsumerState<_Overwritten> {
                   _Version(
                     describe(
                       l10n,
-                      version,
+                      row.version,
+                      record: row.record,
                       names: names.requireValue,
                       prefs: prefs,
                       today: today,
                     ),
-                    onBringBack: () => _bringBack(version),
+                    onBringBack: () => _bringBack(row.version),
                   ),
                 ],
               ),

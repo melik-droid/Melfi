@@ -1185,6 +1185,9 @@ void main() {
       expect(await a.switcher.overwritten(), hasLength(1));
     });
 
+    Future<bool> isBack(Device on, OverwrittenVersion version) async =>
+        (await on.switcher.now(version)).back;
+
     test('a version is back while the record is as it was', () async {
       final ref = await spend(a, 100);
       await settle([a, b]);
@@ -1192,16 +1195,16 @@ void main() {
         () => a.moves.replace(ref, expense(110)),
         () => b.moves.replace(ref, expense(120)),
       );
-      expect(await a.switcher.isBack(lost), isFalse);
+      expect(await isBack(a, lost), isFalse);
       pass([a, b]);
       await a.switcher.bringBack(lost);
-      expect(await a.switcher.isBack(lost), isTrue);
+      expect(await isBack(a, lost), isTrue);
       // The server keeps it; another device sees that nothing is left to do.
-      expect(await b.switcher.isBack(lost), isFalse);
+      expect(await isBack(b, lost), isFalse);
       await settle([a, b]);
-      expect(await b.switcher.isBack(lost), isTrue);
+      expect(await isBack(b, lost), isTrue);
       await a.moves.replace(ref, expense(130));
-      expect(await a.switcher.isBack(lost), isFalse);
+      expect(await isBack(a, lost), isFalse);
     });
 
     test('a removed setting is back once it is gone', () async {
@@ -1214,18 +1217,46 @@ void main() {
             winner: const {},
             lostAt: time,
           );
-      expect(await a.switcher.isBack(version('settings', const {})), isTrue);
+      expect(await isBack(a, version('settings', const {})), isTrue);
       await a.db.setSetting(cardOrderKey, 'x');
-      expect(await a.switcher.isBack(version('settings', const {})), isFalse);
+      expect(await isBack(a, version('settings', const {})), isFalse);
       expect(
-        await a.switcher.isBack(
+        await isBack(
+          a,
           version('settings', const {'key': cardOrderKey, 'value': 'x'}),
         ),
         isTrue,
       );
       // Of a newer app.
-      expect(await a.switcher.isBack(version('pets', const {})), isFalse);
-      expect(await a.switcher.isBack(version('accounts', const {})), isFalse);
+      expect(await isBack(a, version('pets', const {})), isFalse);
+      expect(await isBack(a, version('accounts', const {})), isFalse);
+    });
+
+    test('next to a version stands the record of now', () async {
+      final ref = await spend(a, 100);
+      await settle([a, b]);
+      final lost = await conflict(
+        () => a.moves.replace(ref, expense(110)),
+        () => b.moves.replace(ref, expense(120)),
+      );
+      Future<Map<String, Object?>> now(Device on, [String? id]) async =>
+          (await on.switcher.now(
+            OverwrittenVersion(
+              id: lost.id,
+              kind: lost.kind,
+              recordId: id ?? lost.recordId,
+              data: lost.data,
+              winner: lost.winner,
+              lostAt: lost.lostAt,
+            ),
+          )).record;
+      expect((await now(a))['amount_kurus'], 120);
+      await a.moves.replace(ref, expense(130));
+      expect((await now(a))['amount_kurus'], 130);
+      await a.moves.remove(ref);
+      expect((await now(a))['deleted_at'], isNotNull);
+      // Not pulled yet.
+      expect(await now(a, 'elsewhere'), lost.winner);
     });
 
     test("a rule's untouched record becomes the user's", () async {
@@ -1304,7 +1335,7 @@ void main() {
 
         await a.switcher.bringBack(lost);
 
-        expect(await a.switcher.isBack(lost), isTrue);
+        expect((await a.switcher.now(lost)).back, isTrue);
         expect(await amounts(a), List.filled(mine, 1200 ~/ mine));
         expect(await waiting(a), {ref.id});
         await settle([a, b]);
