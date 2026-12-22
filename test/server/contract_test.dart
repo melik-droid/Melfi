@@ -143,6 +143,7 @@ void _contract(Future<SyncServer> Function() newUser) {
             'note': 'a${String.fromCharCodes([0, 0xD800])}b',
           },
           changedAt: 0,
+          version: 1,
         ),
       ],
     );

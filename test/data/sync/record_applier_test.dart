@@ -370,6 +370,12 @@ void main() {
         (true, 3, 100000, version + 1),
       );
       expect(await waiting(), {'c2'});
+
+      // Counted with the user's changes, or the server would take the next of
+      // them for an old one.
+      await db.delete(db.syncEntries).go();
+      await change('categories', category('c3', 'Roman'));
+      expect((await entry('c3'))!.version, greaterThan(e.version));
     });
 
     test('the next free number is taken', () async {

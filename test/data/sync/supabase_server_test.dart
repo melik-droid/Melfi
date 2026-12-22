@@ -19,6 +19,7 @@ OutgoingRecord _record(String id, [Map<String, Object?>? data]) =>
       id: id,
       data: data ?? {'id': id, 'note': _secret},
       changedAt: 1000,
+      version: 7,
       baseNo: 3,
     );
 
@@ -112,6 +113,7 @@ void main() {
             'id': '1',
             'data': {'id': '1', 'note': _secret},
             'changedAt': 1000,
+            'version': 7,
             'baseNo': 3,
           },
         ],

@@ -159,6 +159,7 @@ Iterable<(int, List<Object?>)> _parts(List<OutgoingRecord> records) sync* {
             'id': record.id,
             'data': _storable(record.data),
             'changedAt': record.changedAt,
+            'version': record.version,
             'baseNo': record.baseNo,
           },
       ],

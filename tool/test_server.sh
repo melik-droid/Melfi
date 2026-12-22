@@ -134,7 +134,8 @@ test_parallel_pushes() {
     session "$device" "
   for i in 1..100 loop
     v_page := public.sync_push(1, '$device', 4, 0, jsonb_build_array(jsonb_build_object(
-      'kind', 'movements', 'id', '$device-' || i, 'data', '{}'::jsonb, 'changedAt', 0)));
+      'kind', 'movements', 'id', '$device-' || i, 'data', '{}'::jsonb, 'changedAt', 0,
+      'version', i)));
     if v_page #>> '{results,0,outcome}' is distinct from 'accepted' then
       raise exception 'push % answered %', i, v_page;
     end if;

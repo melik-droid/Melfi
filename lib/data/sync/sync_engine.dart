@@ -194,6 +194,7 @@ class SyncEngine {
             id: entry.recordId,
             data: data,
             changedAt: entry.changedAt,
+            version: entry.version,
             baseNo: entry.serverNo,
           ),
         );

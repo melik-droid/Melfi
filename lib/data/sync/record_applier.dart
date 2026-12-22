@@ -361,11 +361,13 @@ class RecordApplier {
   Future<void> _noteAsWaiting(List<(String kind, _Row row)> repaired) =>
       db.batch((batch) {
         for (final (kind, row) in repaired) {
+          batch.customStatement(countChange);
           batch.customStatement(
-            'INSERT INTO sync_entries (kind, record_id, waiting, changed_at) '
-            'VALUES (?, ?, 1, ?) '
+            'INSERT INTO sync_entries '
+            '(kind, record_id, waiting, version, changed_at) '
+            'VALUES (?, ?, 1, $lastChange, ?) '
             'ON CONFLICT (kind, record_id) DO UPDATE SET waiting = 1, '
-            'version = version + 1, '
+            'version = excluded.version, '
             'changed_at = MIN(changed_at, excluded.changed_at)',
             [kind, _id(row), _time(row) * 1000],
           );

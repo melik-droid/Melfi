@@ -144,6 +144,7 @@ void main() {
     id: r.id,
     data: r.data,
     changedAt: r.changedAt,
+    version: 0,
   );
 
   group('two devices', () {
@@ -474,6 +475,7 @@ void main() {
             id: 'filler-$i',
             data: const {},
             changedAt: 0,
+            version: 0,
           ),
       ]);
       await a.engine.run();
@@ -906,6 +908,7 @@ void main() {
                 id: 'm',
                 data: {...row, 'id': 'm', 'category_id': 'nowhere'},
                 changedAt: 0,
+                version: 1,
               ),
             ],
           );

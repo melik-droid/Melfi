@@ -9,6 +9,7 @@ class OutgoingRecord {
     required this.id,
     required this.data,
     required this.changedAt,
+    required this.version,
     this.baseNo,
   });
 
@@ -17,6 +18,10 @@ class OutgoingRecord {
 
   /// When the user changed it, in milliseconds by this device's clock.
   final int changedAt;
+
+  /// Which of this device's changes it was: higher for every later one. Tells
+  /// the server what was sent before a request that comes in late.
+  final int version;
 
   /// The number of the version this change was made on, or null without one.
   final int? baseNo;

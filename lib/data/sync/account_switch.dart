@@ -387,6 +387,8 @@ class AccountSwitch {
               id: r.id,
               data: r.data,
               changedAt: r.changedAt,
+              // Every change made from here on comes after the set.
+              version: 0,
             ),
         ],
       );

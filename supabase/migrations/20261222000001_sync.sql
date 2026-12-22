@@ -34,8 +34,10 @@ create table public.sync_records (
   id text not null,
   data jsonb not null,
   changed_at bigint not null,
-  -- The device that wrote this version. A device never conflicts with itself.
+  -- The device that wrote this version, and which of its changes it was. The
+  -- count only grows, so it tells a request that was long on its way.
   device text not null,
+  version bigint not null,
   no bigint not null,
   primary key (user_id, epoch, kind, id)
 );
@@ -173,6 +175,10 @@ begin
       and jsonb_typeof(r -> 'data') = 'object'
       and jsonb_typeof(r -> 'changedAt') = 'number'
       and coalesce(jsonb_typeof(r -> 'baseNo'), 'null') in ('number', 'null')
+      and case when jsonb_typeof(r -> 'version') = 'number' then
+        (r ->> 'version')::numeric between 0 and 9223372036854775807
+        and (r ->> 'version')::numeric % 1 = 0
+      end
     ) is not true
   ) then
     raise invalid_parameter_value using message = 'p_records holds a malformed record';
@@ -196,14 +202,16 @@ create function public.sync_push(
 declare
   v_user constant uuid := private.sync_user();
   v_now constant bigint := private.sync_now();
-  -- A push repeated after a lost reply only differs by the delay on the way.
-  c_repeat_ms constant bigint := 10000;
   v_account public.sync_accounts;
   v_count int;
   v_in jsonb;
   v_data jsonb;
   v_time bigint;
+  v_version bigint;
   v_old public.sync_records;
+  -- How many of its device's changes this one is ahead of the stored version;
+  -- null when another device wrote that.
+  v_ahead numeric;
   v_generated boolean;
   v_old_generated boolean;
   v_wins boolean;
@@ -233,10 +241,12 @@ begin
       continue;
     end if;
     v_time := private.sync_time((v_in ->> 'changedAt')::numeric, p_now, v_now);
+    v_version := (v_in ->> 'version')::bigint;
 
     select * into v_old from public.sync_records
       where user_id = v_user and epoch = v_account.epoch
         and kind = v_in ->> 'kind' and id = v_in ->> 'id';
+    v_ahead := case when v_old.device = p_device then v_version::numeric - v_old.version end;
 
     if not found then
       if v_count >= 20000 then
@@ -245,17 +255,18 @@ begin
       end if;
       v_count := v_count + 1;
 
-    elsif private.sync_content(v_data) = private.sync_content(v_old.data) then
-      -- Nothing new, unless it was made again later. That one is stored anew: a
+    elsif private.sync_content(v_data) = private.sync_content(v_old.data)
+      and coalesce(v_ahead <= 0, v_time <= v_old.changed_at)
+    then
+      -- Nothing new: a push repeated after a lost reply, or what another device
+      -- did as well, before. If made again later it is stored anew, below: a
       -- change from in between must not win over it, whatever its device knew.
-      if v_time <= v_old.changed_at
-        or (v_old.device = p_device and v_time <= v_old.changed_at + c_repeat_ms)
-      then
-        v_results := v_results || jsonb_build_object('outcome', 'accepted', 'no', v_old.no);
-        continue;
-      end if;
+      v_results := v_results || jsonb_build_object('outcome', 'accepted', 'no', v_old.no);
+      continue;
 
-    elsif (v_in ->> 'baseNo')::numeric = v_old.no or v_old.device = p_device then
+    elsif private.sync_content(v_data) = private.sync_content(v_old.data)
+      or (v_in ->> 'baseNo')::numeric = v_old.no or v_ahead > 0
+    then
       -- The device knew the stored version. A wrong clock must not make the new
       -- one look older than it.
       v_time := greatest(v_time, v_old.changed_at);
@@ -264,6 +275,9 @@ begin
       v_generated := private.sync_generated(v_data);
       v_old_generated := private.sync_generated(v_old.data);
       v_wins := case
+        -- Sent before the stored version and long on its way. That delay looks
+        -- like a later time, but the device has changed the record since.
+        when v_ahead < 0 then false
         when v_generated <> v_old_generated then v_old_generated
         when v_generated then false
         else v_time > v_old.changed_at
@@ -289,11 +303,13 @@ begin
     end if;
 
     v_account.last_no := v_account.last_no + 1;
-    insert into public.sync_records (user_id, epoch, kind, id, data, changed_at, device, no)
+    insert into public.sync_records
+        (user_id, epoch, kind, id, data, changed_at, device, version, no)
       values (v_user, v_account.epoch, v_in ->> 'kind', v_in ->> 'id', v_data, v_time,
-        p_device, v_account.last_no)
+        p_device, v_version, v_account.last_no)
       on conflict (user_id, epoch, kind, id) do update set data = excluded.data,
-        changed_at = excluded.changed_at, device = excluded.device, no = excluded.no;
+        changed_at = excluded.changed_at, device = excluded.device,
+        version = excluded.version, no = excluded.no;
     v_results := v_results
       || jsonb_build_object('outcome', 'accepted', 'no', v_account.last_no);
   end loop;
@@ -412,10 +428,11 @@ begin
 
   -- What is there already stays: a part may be sent twice. A number or a record
   -- that comes twice by mistake leaves a gap, which the commit refuses.
-  insert into public.sync_records (user_id, epoch, kind, id, data, changed_at, device, no)
+  insert into public.sync_records
+      (user_id, epoch, kind, id, data, changed_at, device, version, no)
     select v_user, p_replacement, r.value ->> 'kind', r.value ->> 'id', r.value -> 'data',
       private.sync_time((r.value ->> 'changedAt')::numeric, p_now, v_now), p_device,
-      p_first_no + r.n - 1
+      (r.value ->> 'version')::bigint, p_first_no + r.n - 1
     from jsonb_array_elements(p_records) with ordinality as r(value, n)
     on conflict do nothing;
   return '{"ok": true}';

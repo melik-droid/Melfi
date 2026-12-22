@@ -7,9 +7,6 @@ import 'package:melfi/data/sync/sync_server.dart';
 const _maxBytes = 32768;
 const _maxRecords = 20000;
 
-/// A push repeated after a lost reply only differs by the delay on the way.
-const _repeatMs = 10000;
-
 typedef _Key = (String kind, String id);
 
 /// The server, in memory: the same rules as the SQL functions, for tests of
@@ -22,6 +19,11 @@ class FakeSyncServer {
 
   /// While on, no call reaches the server.
   bool offline = false;
+
+  /// Which pushes are held up: the device gives up on them, and they reach the
+  /// server with [arrive].
+  bool Function(String device)? stalls;
+  final _stalled = <void Function()>[];
 
   /// Run before and after every call, with its name. Throwing from [after]
   /// loses the reply of a call that was done.
@@ -36,13 +38,30 @@ class FakeSyncServer {
 
   SyncServer as(String user) => _FakeSession(this, user);
 
+  /// Handles the pushes that were held up. Nobody waits for the answers.
+  void arrive() {
+    for (final push in [..._stalled]) {
+      try {
+        push();
+      } on SyncException {
+        // Refused, as any other push would be.
+      }
+    }
+    _stalled.clear();
+  }
+
   Future<T> _call<T>(
     String name,
     String user,
-    T Function(_Account account) run,
-  ) async {
+    T Function(_Account account) run, {
+    bool stalls = false,
+  }) async {
     await before?.call(name);
     if (offline) throw const SyncOffline();
+    if (stalls) {
+      _stalled.add(() => run(_accounts.putIfAbsent(user, _Account.new)));
+      throw const SyncOffline();
+    }
     if (_deleted.contains(user)) throw const SyncSignedOut();
     final result = run(_accounts.putIfAbsent(user, _Account.new));
     await after?.call(name);
@@ -78,14 +97,29 @@ class _Replacement {
 }
 
 class _Version {
-  _Version(this.data, this.changedAt, this.device, [this.no = 0]);
+  _Version(
+    this.data, {
+    required this.changedAt,
+    required this.device,
+    required this.version,
+    this.no = 0,
+  });
 
   final Map<String, Object?> data;
   final int changedAt;
   final String device;
+
+  /// Which of [device]'s changes this was.
+  final int version;
   final int no;
 
-  _Version numbered(int no) => _Version(data, changedAt, device, no);
+  _Version stored({required int no, int? changedAt}) => _Version(
+    data,
+    changedAt: changedAt ?? this.changedAt,
+    device: device,
+    version: version,
+    no: no,
+  );
 
   bool get generated => data['generated'] == 1;
 
@@ -116,7 +150,7 @@ class _FakeSession implements SyncServer {
     if (epoch == 0 || epoch != account.epoch) throw const EpochChanged();
     account.schema = schema;
     return [for (final record in records) _store(account, device, now, record)];
-  });
+  }, stalls: server.stalls?.call(device) ?? false);
 
   PushResult _store(
     _Account account,
@@ -134,24 +168,33 @@ class _FakeSession implements SyncServer {
     }
     final version = _incoming(record, device, now);
 
-    PushResult accept(_Version version) {
-      account.records[key] = version.numbered(++account.lastNo);
+    PushResult accept([int changedAt = 0]) {
+      account.records[key] = version.stored(
+        no: ++account.lastNo,
+        changedAt: max(version.changedAt, changedAt),
+      );
       return PushResult(outcome: PushOutcome.accepted, no: account.lastNo);
     }
 
-    if (stored == null) return accept(version);
-    if (_same(stored.data, version.data)) {
-      // Made again later, it is the latest version, whatever others knew.
-      final repeat = stored.device == device ? _repeatMs : 0;
-      if (version.changedAt > stored.changedAt + repeat) return accept(version);
+    if (stored == null) return accept();
+    // How many of its device's changes this one is ahead of the stored one.
+    final ahead = stored.device == device
+        ? version.version - stored.version
+        : null;
+    final same = _same(stored.data, version.data);
+    // Repeated after a lost reply, or done by another device as well, before.
+    if (same &&
+        (ahead == null ? version.changedAt <= stored.changedAt : ahead <= 0)) {
       return PushResult(outcome: PushOutcome.accepted, no: stored.no);
     }
-    if (record.baseNo == stored.no || stored.device == device) {
-      final changedAt = max(version.changedAt, stored.changedAt);
-      return accept(_Version(version.data, changedAt, device));
+    if (same || record.baseNo == stored.no || (ahead ?? 0) > 0) {
+      return accept(stored.changedAt);
     }
 
-    final wins = stored.generated != version.generated
+    // One long on its way seems later than it is.
+    final wins = (ahead ?? 0) < 0
+        ? false
+        : stored.generated != version.generated
         ? stored.generated
         : !stored.generated && version.changedAt > stored.changedAt;
     if (!stored.generated && !version.generated) {
@@ -168,7 +211,7 @@ class _FakeSession implements SyncServer {
       );
     }
     return wins
-        ? accept(version)
+        ? accept()
         : PushResult(outcome: PushOutcome.lost, current: stored.record(key));
   }
 
@@ -176,7 +219,12 @@ class _FakeSession implements SyncServer {
   _Version _incoming(OutgoingRecord record, String device, DateTime now) {
     final time = server.clock().millisecondsSinceEpoch;
     final shifted = record.changedAt + time - now.millisecondsSinceEpoch;
-    return _Version(_copy(record.data), min(shifted, time), device);
+    return _Version(
+      _copy(record.data),
+      changedAt: min(shifted, time),
+      device: device,
+      version: record.version,
+    );
   }
 
   @override
@@ -262,7 +310,7 @@ class _FakeSession implements SyncServer {
       ..records = {
         for (final MapEntry(key: no, value: (key, version))
             in open.records.entries)
-          key: version.numbered(no),
+          key: version.stored(no: no),
       }
       ..epoch = open.number
       ..lastNo = count

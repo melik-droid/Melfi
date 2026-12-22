@@ -68,6 +68,33 @@ class Device {
     onReplaced: () async => replaced++,
   );
 
+  /// Another device with this one's database as it is now, the name it has for
+  /// the account included: a phone set up from a backup of another phone.
+  Future<Device> copy(FakeSyncServer server) async {
+    final other = Device(server)..now = now;
+    await other.db.transaction(() async {
+      await other.db.customStatement('PRAGMA defer_foreign_keys = ON');
+      // Without an account nothing is noted; the state comes last.
+      final tables = [...db.allTables]
+        ..remove(db.syncState)
+        ..add(db.syncState);
+      for (final table in tables) {
+        final name = table.actualTableName;
+        await other.db.customStatement('DELETE FROM "$name"');
+        for (final row
+            in await db.customSelect('SELECT * FROM "$name"').get()) {
+          final columns = row.data.keys.map((c) => '"$c"').join(', ');
+          final values = row.data.keys.map((_) => '?').join(', ');
+          await other.db.customStatement(
+            'INSERT INTO "$name" ($columns) VALUES ($values)',
+            [...row.data.values],
+          );
+        }
+      }
+    });
+    return other;
+  }
+
   /// Another engine on this database, as a second browser tab has.
   SyncEngine newEngine() => SyncEngine(
     db: db,
@@ -191,6 +218,7 @@ Future<void> uploadAll(Device device) async {
         id: r.id,
         data: r.data,
         changedAt: r.changedAt,
+        version: 0,
       ),
   ];
   for (var i = 0; i < records.length; i += 200) {

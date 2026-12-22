@@ -11,6 +11,10 @@ const _hour = Duration(hours: 1);
 /// Room for the time between two calls.
 const _slack = 60000;
 
+/// Every record made here is a newer change than those before, unless its
+/// version is given.
+var _changes = 0;
+
 /// A record changed [age] before the push that will carry it, by a clock that
 /// runs [ahead].
 OutgoingRecord _record(
@@ -20,6 +24,7 @@ OutgoingRecord _record(
   Duration age = Duration.zero,
   Duration ahead = Duration.zero,
   int? baseNo,
+  int? version,
   String kind = 'movements',
   Map<String, Object?>? data,
 }) => OutgoingRecord(
@@ -28,6 +33,7 @@ OutgoingRecord _record(
   data: data ?? {'id': id, 'note': note, 'generated': generated},
   changedAt: _now.add(ahead).subtract(age).millisecondsSinceEpoch,
   baseNo: baseNo,
+  version: version ?? ++_changes,
 );
 
 Future<List<PushResult>> _pushAll(
@@ -263,7 +269,11 @@ void syncServerContract(
     for (final generated in [0, 1]) {
       test('the same content sent with an earlier time keeps the later one, '
           'generated: $generated', () async {
-        await _push(a, epoch, _record('1', generated: generated, age: _hour));
+        await _push(
+          a,
+          epoch,
+          _record('1', generated: generated, age: _hour, version: 7),
+        );
         final before = (await _pull(a)).records.single;
         for (final (device, age) in [
           ('web', _hour * 2),
@@ -272,7 +282,7 @@ void syncServerContract(
           final result = await _push(
             a,
             epoch,
-            _record('1', generated: generated, age: age),
+            _record('1', generated: generated, age: age, version: 7),
             device: device,
           );
           expect((result.outcome, result.no), (PushOutcome.accepted, 1));
@@ -293,11 +303,11 @@ void syncServerContract(
     }
 
     test('one repeated after a lost reply keeps its number', () async {
-      await _push(a, epoch, _record('1', age: _hour));
+      await _push(a, epoch, _record('1', age: _hour, version: 7));
       final before = (await _pull(a)).records.single;
 
-      // The reply never came. The second try took two seconds longer to arrive.
-      final again = _record('1', age: _hour - const Duration(seconds: 2));
+      // The reply never came. The second try took much longer to arrive.
+      final again = _record('1', age: _hour ~/ 2, version: 7);
       final result = await _push(a, epoch, again);
       expect((result.outcome, result.no), (PushOutcome.accepted, 1));
       expect((await _pull(a)).records.single.changedAt, before.changedAt);
@@ -313,21 +323,87 @@ void syncServerContract(
       expect(await a.overwritten(), isEmpty);
     });
 
-    for (final (device, seconds) in [('web', 1), ('phone', 60)]) {
+    for (final (device, version, age) in [
+      // Another device counts its own changes.
+      ('web', 7, _hour ~/ 2),
+      ('phone', 8, _hour ~/ 2),
+      // Its clock may have been set back meanwhile.
+      ('phone', 8, _hour * 2),
+    ]) {
       test(
-        'the same content $seconds s later from $device is no repeat',
+        'the same content as change $version of $device, made ${age.inMinutes} '
+        'minutes ago, is no repeat',
         () async {
-          await _push(a, epoch, _record('1', age: _hour));
+          await _push(a, epoch, _record('1', age: _hour, version: 7));
+          final before = (await _pull(a)).records.single;
           final result = await _push(
             a,
             epoch,
-            _record('1', age: _hour - Duration(seconds: seconds)),
+            _record('1', age: age, version: version),
             device: device,
           );
           expect((result.outcome, result.no), (PushOutcome.accepted, 2));
+          expect(
+            (await _pull(a)).records.single.changedAt,
+            greaterThanOrEqualTo(before.changedAt),
+          );
+          expect(await a.overwritten(), isEmpty);
         },
       );
     }
+
+    for (final baseNo in [null, 1]) {
+      test('a request that arrives after a later one of its device loses, base '
+          'number $baseNo', () async {
+        await _push(a, epoch, _record('1', note: 'old', age: _hour * 2));
+        await _push(
+          a,
+          epoch,
+          _record('1', note: 'later', age: _hour, baseNo: 1, version: 1001),
+        );
+        // On its way for so long that it looks like the last change.
+        final result = await _push(
+          a,
+          epoch,
+          _record('1', note: 'earlier', baseNo: baseNo, version: 1000),
+        );
+        expect(result.outcome, PushOutcome.lost);
+        expect(result.current!.data['note'], 'later');
+
+        final record = (await _pull(a)).records.single;
+        expect((record.data['note'], record.no), ('later', 2));
+        final lost = (await a.overwritten()).single;
+        expect(lost.data['note'], 'earlier');
+        expect(lost.winner['note'], 'later');
+      });
+    }
+
+    test(
+      'two changes with one count are of a copied device: a conflict',
+      () async {
+        await _push(
+          a,
+          epoch,
+          _record('1', note: 'one', age: _hour, version: 7),
+        );
+        final later = await _push(
+          a,
+          epoch,
+          _record('1', note: 'two', age: _hour ~/ 2, version: 7),
+        );
+        expect((later.outcome, later.no), (PushOutcome.accepted, 2));
+        final earlier = await _push(
+          a,
+          epoch,
+          _record('1', note: 'three', age: _hour * 2, version: 7),
+        );
+        expect(earlier.outcome, PushOutcome.lost);
+        expect(
+          {for (final v in await a.overwritten()) v.data['note']},
+          {'one', 'three'},
+        );
+      },
+    );
 
     test('the same change made later beats one made in between', () async {
       await _push(a, epoch, _record('1', note: 'six', age: _hour * 3));
@@ -389,7 +465,7 @@ void syncServerContract(
       expect(await a.overwritten(), isEmpty);
     });
 
-    test('a device never conflicts with itself', () async {
+    test('a later change of the same device is no conflict', () async {
       await _push(a, epoch, _record('1'));
       final first = (await _pull(a)).records.single;
 
@@ -622,8 +698,12 @@ void syncServerContract(
     });
 
     test('keeps each change time, and who wrote it', () async {
-      final next = await _replace(a, [_record('1'), _record('2', age: _hour)]);
-      final [now, earlier] = [
+      final next = await _replace(a, [
+        _record('1'),
+        _record('2', age: _hour),
+        _record('3', age: _hour, version: 1000),
+      ]);
+      final [now, earlier, _] = [
         for (final r in (await _pull(a)).records) r.changedAt,
       ];
       expect(now - earlier, closeTo(_hour.inMilliseconds, _slack));
@@ -638,6 +718,8 @@ void syncServerContract(
         device: 'web',
       );
       expect(other.outcome, PushOutcome.lost);
+      final late = await _push(a, next, _record('3', note: 'b', version: 999));
+      expect(late.outcome, PushOutcome.lost);
     });
 
     test('a part sent twice counts once', () async {

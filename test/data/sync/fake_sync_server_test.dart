@@ -32,6 +32,7 @@ void main() {
     epoch = (await a.pull(schema: 4, after: 0)).epoch;
   });
 
+  var changes = 0;
   OutgoingRecord record(
     String id, {
     Map<String, Object?>? data,
@@ -42,6 +43,7 @@ void main() {
     id: id,
     data: data ?? {'id': id},
     changedAt: changedAt ?? time.millisecondsSinceEpoch,
+    version: ++changes,
     baseNo: baseNo,
   );
 

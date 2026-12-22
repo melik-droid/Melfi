@@ -7,6 +7,7 @@ import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/domain/recurrence.dart';
 import 'package:melfi/domain/savings.dart';
 
@@ -948,6 +949,109 @@ void main() {
       for (final amount in [24, ...expected]) '30.11 $amount',
     ]);
     expect(await overwritten(), isEmpty);
+  });
+
+  group('a push that arrives after the device gave up on it', () {
+    /// The phone's first push is held up; what it carried has changed by the
+    /// time it gets there.
+    Future<void> late(
+      Future<void> Function() first,
+      Future<void> Function() then,
+    ) async {
+      await first();
+      server.stalls = (_) => true;
+      await expectLater(phone.engine.run(), throwsA(isA<SyncOffline>()));
+      server.stalls = null;
+      pass(const Duration(seconds: 25));
+      await then();
+      await phone.engine.run();
+      pass(const Duration(seconds: 5));
+      server.arrive();
+    }
+
+    test('does not undo the edit made since, and is listed', () async {
+      final ref = await spend(phone, 5000);
+      await settle(all);
+      pass();
+      await late(
+        () => phone.moves.replace(ref, expense(10000)),
+        () => phone.moves.replace(ref, expense(12000)),
+      );
+
+      await settle(all);
+
+      await expectLedger(['30.11 12000']);
+      expect(await overwritten(), [10000]);
+    });
+
+    test('does not bring back the record deleted since', () async {
+      late final EntryRef ref;
+      await late(
+        () async => ref = await spend(phone, 5000),
+        () => phone.moves.remove(ref),
+      );
+
+      await settle(all);
+
+      await expectLedger([]);
+      expect((await move(web, ref.id))!.deletedAt, isNotNull);
+    });
+
+    test('does not undo a change taken back since', () async {
+      final ref = await spend(phone, 5000);
+      await settle(all);
+      pass();
+      await late(
+        () => phone.moves.replace(ref, expense(10000)),
+        () => phone.moves.replace(ref, expense(5000)),
+      );
+
+      await settle(all);
+
+      await expectLedger(['30.11 5000']);
+    });
+
+    test('also when the device took the account over since', () async {
+      final ref = await spend(phone, 5000);
+      for (final amount in [6000, 7000, 8000]) {
+        pass();
+        await phone.moves.replace(ref, expense(amount));
+        await phone.engine.run();
+      }
+      await late(() => phone.moves.replace(ref, expense(9000)), () async {
+        // Drops what waits, and all that was noted. It is in a backup.
+        await phone.switcher.link(syncUser, keepDevice: false);
+        await phone.moves.replace(ref, expense(12000));
+      });
+
+      await settle(all);
+
+      await expectLedger(['30.11 12000']);
+      expect(await overwritten(), [9000]);
+    });
+  });
+
+  test('an old copy of the phone, still to send what the phone has changed '
+      'since: the later amount stays', () async {
+    final ref = await spend(phone, 5000);
+    await settle(all);
+    pass();
+    await phone.moves.replace(ref, expense(10000));
+    final copy = await phone.copy(server);
+    pass(const Duration(hours: 9));
+    await phone.engine.run();
+    await phone.moves.replace(ref, expense(12000));
+    await settle(all);
+    pass(const Duration(days: 1));
+    copy.now = time;
+
+    // It calls itself what the phone does.
+    expect(await copy.store.device(), await phone.store.device());
+    await copy.engine.run();
+    await settle([web, tablet, copy]);
+
+    expect((await move(web, ref.id))!.amountKurus, 12000);
+    expect(await overwritten(), [10000]);
   });
 
   test('two devices make one change, before and after another one: it is the '

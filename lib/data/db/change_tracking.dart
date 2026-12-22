@@ -156,12 +156,23 @@ List<String> _trigger(
       'WHEN $when BEGIN $body; END',
 ];
 
+/// Counts one more change of this device; [lastChange] is its number. One count
+/// for all records and kept apart from their entries, which come and go: the
+/// server takes a lower number for an earlier change. It ends with the device's
+/// name. The first is 2, as an entry that came without a change has 1.
+const countChange =
+    "INSERT INTO sync_state (key, value) VALUES ('changes', 2) "
+    'ON CONFLICT (key) DO UPDATE SET value = value + 1';
+const lastChange =
+    "(SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'changes')";
+
 /// Notes a record as waiting. [seconds] is when it changed.
 String _note(String kind, String id, String seconds) =>
+    '$countChange; '
     'INSERT INTO sync_entries (kind, record_id, waiting, version, changed_at) '
-    'VALUES ($kind, $id, 1, 1, $seconds * 1000) '
+    'VALUES ($kind, $id, 1, $lastChange, $seconds * 1000) '
     'ON CONFLICT (kind, record_id) DO UPDATE SET waiting = 1, '
-    'version = version + 1, changed_at = excluded.changed_at';
+    'version = excluded.version, changed_at = excluded.changed_at';
 
 /// Whether an update changed more than the row's time and [ignored].
 String _changed(TableInfo table, [Set<String> ignored = const {}]) {

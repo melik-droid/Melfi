@@ -47,18 +47,25 @@ begin
   return null;
 end $$;
 
+-- Every record made here is a newer change than those before, unless its
+-- version is given.
+create temp sequence changes;
+
 create function pg_temp.rec(
-  p_kind text, p_id text, p_data jsonb, p_changed bigint, p_base bigint default null
+  p_kind text, p_id text, p_data jsonb, p_changed bigint, p_base bigint default null,
+  p_version bigint default null
 ) returns jsonb language sql as $$
   select jsonb_build_object('kind', p_kind, 'id', p_id, 'data', p_data,
-    'changedAt', p_changed, 'baseNo', p_base)
+    'changedAt', p_changed, 'baseNo', p_base,
+    'version', coalesce(p_version, nextval('pg_temp.changes')))
 $$;
 
 -- `p_ago` is how many milliseconds ago the record changed, by the server's time.
 create function pg_temp.mov(
-  p_id text, p_data jsonb, p_ago bigint default 0, p_base bigint default null
+  p_id text, p_data jsonb, p_ago bigint default 0, p_base bigint default null,
+  p_version bigint default null
 ) returns jsonb language sql as $$
-  select pg_temp.rec('movements', p_id, p_data, pg_temp.ms() - p_ago, p_base)
+  select pg_temp.rec('movements', p_id, p_data, pg_temp.ms() - p_ago, p_base, p_version)
 $$;
 
 create function pg_temp.push(
@@ -279,8 +286,9 @@ begin
     ->> 'outcome' = 'tooLarge', 'one byte more in the nested part does not fit';
   assert pg_temp.seen(u, 'large') is null, 'a large record is not stored';
 
-  insert into public.sync_records (user_id, epoch, kind, id, data, changed_at, device, no)
-    select u, 1, 'cards', 'c' || n, '{}', 0, 'd', n from generate_series(3, 19999) n;
+  insert into public.sync_records
+      (user_id, epoch, kind, id, data, changed_at, device, version, no)
+    select u, 1, 'cards', 'c' || n, '{}', 0, 'd', 1, n from generate_series(3, 19999) n;
   update public.sync_accounts set last_no = 19999 where user_id = u;
   v_result := pg_temp.push(u, 'd', jsonb_build_array(
     pg_temp.mov('last', '{"a": 1}'), pg_temp.mov('over', '{"a": 1}'), pg_temp.mov('last', '{"a": 2}')));
@@ -379,20 +387,35 @@ declare
   u uuid := pg_temp.new_user();
   v_time bigint;
 begin
-  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 180000));
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 180000, p_version => 7));
   v_time := (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint;
-  assert pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 178000))
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 100000, p_version => 7))
     = '{"outcome": "accepted", "no": 1}', 'a repeated push keeps its number';
   assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint = v_time, 'and its time';
   assert pg_temp.push1(u, 'c', pg_temp.mov('m', '{"note": "2"}', 90000, 1))
     = '{"outcome": "accepted", "no": 2}', 'a change made on it is a normal later edit';
   assert pg_temp.lost(u) = '[]', 'and no conflict';
 
-  perform pg_temp.push1(u, 'a', pg_temp.mov('n', '{"note": "1"}', 180000));
-  assert pg_temp.push1(u, 'b', pg_temp.mov('n', '{"note": "1"}', 179000)) ->> 'no' = '4',
-    'another device repeats nothing';
-  assert pg_temp.push1(u, 'b', pg_temp.mov('n', '{"note": "1"}', 119000)) ->> 'no' = '5',
-    'a minute later it was made again';
+  perform pg_temp.push1(u, 'a', pg_temp.mov('n', '{"note": "1"}', 180000, p_version => 7));
+  assert pg_temp.push1(u, 'b', pg_temp.mov('n', '{"note": "1"}', 120000, p_version => 7))
+    ->> 'no' = '4', 'another device repeats nothing';
+  assert pg_temp.push1(u, 'b', pg_temp.mov('n', '{"note": "1"}', 240000, p_version => 8))
+    ->> 'no' = '5', 'nor does a later change, also by a clock set back';
+  assert pg_temp.lost(u) = '[]', 'all of it without a conflict';
+end $$;
+
+-- A request that arrives after a later one of its device.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+begin
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 180000, p_version => 1));
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "3"}', 60000, 1, 3));
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "2"}', 0, 1, 2))
+    @> '{"outcome": "lost", "no": 2}', 'the earlier change loses, whatever its time';
+  assert pg_temp.seen(u, 'm') -> 'data' = '{"note": "3"}', 'the later one stays';
+  assert pg_temp.lost(u) -> 0 @> '{"data": {"note": "2"}, "winner": {"note": "3"}}',
+    'and the earlier one is listed';
 end $$;
 
 -- The same content inside a purchase, and a kind that shares an id.
@@ -478,7 +501,8 @@ declare
 begin
   assert pg_temp.push(u, 'a', jsonb_build_array(
     pg_temp.mov('m', '{"note": "1"}'), pg_temp.mov('n', '{}'),
-    pg_temp.mov('m', '{"note": "2"}'), pg_temp.mov('m', '{"note": "2"}')))
+    pg_temp.mov('m', '{"note": "2"}', p_version => 9000),
+    pg_temp.mov('m', '{"note": "2"}', p_version => 9000)))
     = '{"results": [{"outcome": "accepted", "no": 1}, {"outcome": "accepted", "no": 2},
       {"outcome": "accepted", "no": 3}, {"outcome": "accepted", "no": 3}]}',
     'each takes its turn';
@@ -668,6 +692,11 @@ begin
     jsonb_build_array(v_good || '{"changedAt": "1"}'),
     jsonb_build_array(v_good - 'changedAt'),
     jsonb_build_array(v_good || '{"baseNo": "1"}'),
+    jsonb_build_array(v_good - 'version'),
+    jsonb_build_array(v_good || '{"version": "1"}'),
+    jsonb_build_array(v_good || '{"version": -1}'),
+    jsonb_build_array(v_good || '{"version": 1.5}'),
+    jsonb_build_array(v_good || '{"version": 9223372036854775808}'),
     (select jsonb_agg(v_good) from generate_series(1, 201))
   ]::jsonb[] loop
     assert pg_temp.fails('authenticated', u,
