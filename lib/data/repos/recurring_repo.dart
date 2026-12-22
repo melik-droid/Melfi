@@ -134,7 +134,9 @@ class RecurringRepo {
               ),
             );
         final rule = await _rule(id);
-        if (backfill != null) await _insert(rule, dateOnly(backfill));
+        if (backfill != null) {
+          await _insert(rule, dateOnly(backfill), byUser: true);
+        }
         await _generate(rule, today);
         return id;
       });
@@ -174,7 +176,7 @@ class RecurringRepo {
         );
         final rule = await _rule(id);
         return [
-          if (adds) await _insert(rule, passed),
+          if (adds) await _insert(rule, passed, byUser: true),
           ...await _generate(rule, today),
         ];
       });
@@ -338,9 +340,19 @@ class RecurringRepo {
   /// Writes the record of [r] for [date]; returns its id. If a row with that
   /// id already exists, an undo freed it (deleted and unlinked), so every
   /// column is overwritten with the new record.
-  Future<String> _insert(RecurringRule r, DateTime date) async {
+  ///
+  /// The record is marked as the rule's own unless the user chose the date
+  /// ([byUser]) or the row comes back after an undo: that is a change made now.
+  Future<String> _insert(
+    RecurringRule r,
+    DateTime date, {
+    bool byUser = false,
+  }) async {
     final now = db.now();
     final id = ruleRecordId(r.id, date);
+    final undone = await (db.select(
+      db.movements,
+    )..where((m) => m.id.equals(id))).getSingleOrNull();
     await db
         .into(db.movements)
         .insertOnConflictUpdate(
@@ -361,6 +373,7 @@ class RecurringRepo {
             ruleDate: Value(date),
             loanId: Value(r.loanId),
             status: Value(r.autoPost && !r.isVariable ? 'posted' : 'pending'),
+            generated: Value(!byUser && undone == null),
             createdAt: now,
             updatedAt: now,
             deletedAt: const Value(null),

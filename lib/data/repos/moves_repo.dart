@@ -237,7 +237,10 @@ class MovesRepo {
       return;
     }
     if (edit.move case final move?) {
-      await db.update(db.movements).replace(move.copyWith(updatedAt: now));
+      // An undo is a change by the user too, so a rule's record stays theirs.
+      await db
+          .update(db.movements)
+          .replace(move.copyWith(updatedAt: now, generated: false));
       return;
     }
     if (edit.purchase case final purchase?) {

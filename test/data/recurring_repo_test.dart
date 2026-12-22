@@ -383,6 +383,7 @@ void main() {
       final id = await repo.add(draft(day: 13), backfill: passed);
       final m = (await live()).single;
       expect((m.date, m.ruleId, m.ruleDate), (passed, id, passed));
+      expect(m.generated, isFalse, reason: 'the user chose the date');
       expect(m.status, 'posted');
       expect(await repo.watchDates().first, {
         id: [(date: passed, live: true)],
@@ -415,6 +416,7 @@ void main() {
       final before = await rule(id);
       final added = await repo.update(id, draft(day: 13), backfill: passed);
       expect((await live()).single.date, passed);
+      expect((await live()).single.generated, isFalse);
       expect(added, [(await live()).single.id]);
       await repo.restore(before, remove: added);
       expect(await live(), isEmpty);
@@ -486,6 +488,7 @@ void main() {
     now = DateTime(2026, 12, 15, 9);
     final first = await repo.resume(id);
     expect(first, [ruleRecordId(id, DateTime(2026, 12, 15))]);
+    expect((await live()).single.generated, isTrue);
 
     now = DateTime(2026, 12, 15, 9, 5);
     await repo.restore(paused, remove: first);
@@ -506,6 +509,7 @@ void main() {
     expect(m.deletedAt, isNull);
     expect(m.createdAt, secondClock);
     expect(m.updatedAt, secondClock);
+    expect(m.generated, isFalse, reason: 'written again after an undo');
   });
 
   test('a date written with a random id is not written again', () async {

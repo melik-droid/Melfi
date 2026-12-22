@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'change_tracking.dart';
 import 'converters.dart';
 import 'seed.dart';
 import 'tables.dart';
@@ -102,7 +103,12 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('PRAGMA user_version = $to');
       });
     },
-    beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      for (final statement in changeTracking(this)) {
+        await customStatement(statement);
+      }
+    },
   );
 
   /// The tables that hold the user's data, as a backup file does; the others

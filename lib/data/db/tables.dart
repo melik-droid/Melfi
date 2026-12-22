@@ -374,7 +374,7 @@ class SyncEntries extends Table {
   BoolColumn get waiting => boolean()();
   IntColumn get version => integer().withDefault(const Constant(1))();
 
-  /// In milliseconds: record timestamps are too coarse to order changes.
+  /// The record's own `updatedAt`, in milliseconds.
   IntColumn get changedAt => integer()();
 
   @override
