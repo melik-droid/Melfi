@@ -2635,7 +2635,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String autoBackupReason(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'kept_account': 'Before taking the account’s records',
-      'kept_device': 'What was in the account',
+      'kept_device': 'The account’s old records',
       'account_replaced': 'Before another device replaced everything',
       'replaced': 'Before deleting or restoring',
       'other': 'Backup',
@@ -3755,6 +3755,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountFailed =>
       'Could not delete it. Try again in a while.';
+
+  @override
+  String get deleteAccountLater => 'Try again in a while.';
 
   @override
   String deleteAccountFailedToast(String why) {

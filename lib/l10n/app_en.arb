@@ -1910,7 +1910,7 @@
   "dataWhyUpdate": "Your account has records from a newer version; update Melfi first.",
   "dataWhyFull": "Your account has no room for this many records.",
   "autoBackupsTitle": "Automatic backups",
-  "autoBackupReason": "{reason, select, kept_account{Before taking the account’s records} kept_device{What was in the account} account_replaced{Before another device replaced everything} replaced{Before deleting or restoring} other{Backup}}",
+  "autoBackupReason": "{reason, select, kept_account{Before taking the account’s records} kept_device{The account’s old records} account_replaced{Before another device replaced everything} replaced{Before deleting or restoring} other{Backup}}",
   "@autoBackupReason": {
     "placeholders": {
       "reason": {
@@ -2740,6 +2740,7 @@
   "deleteAccountOffline": "You need to be online.",
   "deleteAccountSignedOut": "You were signed out. Sign in again to delete the account.",
   "deleteAccountFailed": "Could not delete it. Try again in a while.",
+  "deleteAccountLater": "Try again in a while.",
   "deleteAccountFailedToast": "The account was not deleted. {why}",
   "@deleteAccountFailedToast": {
     "placeholders": {

@@ -47,11 +47,14 @@ class _Deletion {
 
 final _deletionProvider = Provider<_Deletion>(_Deletion.new);
 
-String _why(AppLocalizations l10n, Object problem) => switch (problem) {
-  SyncOffline() => l10n.deleteAccountOffline,
-  SyncSignedOut() => l10n.deleteAccountSignedOut,
-  _ => l10n.deleteAccountFailed,
-};
+/// What was in the way. [said] is whether it follows a sentence that says that
+/// the account was not deleted.
+String _why(AppLocalizations l10n, Object problem, {bool said = false}) =>
+    switch (problem) {
+      SyncOffline() => l10n.deleteAccountOffline,
+      SyncSignedOut() => l10n.deleteAccountSignedOut,
+      _ => said ? l10n.deleteAccountLater : l10n.deleteAccountFailed,
+    };
 
 class _DeleteAccount extends ConsumerStatefulWidget {
   const _DeleteAccount();
@@ -105,7 +108,7 @@ class _DeleteAccountState extends ConsumerState<_DeleteAccount> {
       toast.show(l10n.deleteAccountDone, haptic: Haptic.warning);
     } else if (!onTop) {
       toast.show(
-        l10n.deleteAccountFailedToast(_why(l10n, problem)),
+        l10n.deleteAccountFailedToast(_why(l10n, problem, said: true)),
         haptic: Haptic.error,
       );
     }

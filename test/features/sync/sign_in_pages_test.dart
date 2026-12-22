@@ -932,7 +932,7 @@ void main() {
       await tap(t, find.text('Bu telefondakiler'));
       expect(enabled(t, 'Bu telefondakiler geçsin'), isTrue);
       await tap(t, find.text('Boş başla'));
-      await tap(t, button('Boş başlasın'));
+      await tap(t, button('Boş başla'));
       expectDone(t);
       expect(await accounts(t), isEmpty);
       await closeApp(t);

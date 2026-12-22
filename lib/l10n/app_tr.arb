@@ -1919,7 +1919,7 @@
   "dataWhyUpdate": "Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.",
   "dataWhyFull": "Bu kadar kayıt hesabına sığmıyor.",
   "autoBackupsTitle": "Otomatik yedekler",
-  "autoBackupReason": "{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesapta duran kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}",
+  "autoBackupReason": "{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesaptaki eski kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}",
   "@autoBackupReason": {
     "placeholders": {
       "reason": {
@@ -2732,7 +2732,7 @@
       }
     }
   },
-  "keepEmptyButton": "Boş başlasın",
+  "keepEmptyButton": "Boş başla",
   "keepChanged": "Hesabındaki kayıtlar bu sırada değişti. Sayılar yeni, bir daha seç.",
   "deleteAccountTitle": "Hesabı sil",
   "deleteAccountText": "Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.",
@@ -2750,6 +2750,7 @@
   "deleteAccountOffline": "İnternet gerekiyor.",
   "deleteAccountSignedOut": "Oturumun kapandı. Hesabı silmek için tekrar giriş yap.",
   "deleteAccountFailed": "Silinemedi. Biraz sonra yeniden dene.",
+  "deleteAccountLater": "Biraz sonra yeniden dene.",
   "deleteAccountFailedToast": "Hesap silinemedi. {why}",
   "@deleteAccountFailedToast": {
     "placeholders": {

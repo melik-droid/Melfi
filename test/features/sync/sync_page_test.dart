@@ -809,6 +809,21 @@ void main() {
         await closeApp(t);
       });
 
+      for (final (where, words) in [
+        ('here', 'Silinemedi. Biraz sonra yeniden dene.'),
+        ('unseen', 'Hesap silinemedi. Biraz sonra yeniden dene.'),
+      ]) {
+        testWidgets('that the server refuses says so once, $where', (t) async {
+          await start(t);
+          if (where == 'unseen') await t.tapAt(const Offset(195, 10));
+          await settle(t);
+          answer.completeError(const SyncServerFailure());
+          await settle(t);
+          expect(find.text(words), findsOneWidget);
+          await closeApp(t);
+        });
+      }
+
       testWidgets('is told of once, by the page opened last', (t) async {
         final (_, server) = await start(t);
         await t.tap(find.byKey(const Key('sheetBack')));

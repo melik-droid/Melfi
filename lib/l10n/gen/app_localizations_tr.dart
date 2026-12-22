@@ -2550,7 +2550,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String autoBackupReason(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'kept_account': 'Hesaptakiler alınmadan önce',
-      'kept_device': 'Hesapta duran kayıtlar',
+      'kept_device': 'Hesaptaki eski kayıtlar',
       'account_replaced': 'Başka cihaz hepsini değiştirmeden önce',
       'replaced': 'Silmeden veya yedekten dönmeden önce',
       'other': 'Yedek',
@@ -3555,7 +3555,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get keepEmptyButton => 'Boş başlasın';
+  String get keepEmptyButton => 'Boş başla';
 
   @override
   String get keepChanged =>
@@ -3595,6 +3595,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get deleteAccountFailed => 'Silinemedi. Biraz sonra yeniden dene.';
+
+  @override
+  String get deleteAccountLater => 'Biraz sonra yeniden dene.';
 
   @override
   String deleteAccountFailedToast(String why) {

@@ -4216,7 +4216,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoBackupReason.
   ///
   /// In tr, this message translates to:
-  /// **'{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesapta duran kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}'**
+  /// **'{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesaptaki eski kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}'**
   String autoBackupReason(String reason);
 
   /// No description provided for @autoBackupAt.
@@ -5818,7 +5818,7 @@ abstract class AppLocalizations {
   /// No description provided for @keepEmptyButton.
   ///
   /// In tr, this message translates to:
-  /// **'Boş başlasın'**
+  /// **'Boş başla'**
   String get keepEmptyButton;
 
   /// No description provided for @keepChanged.
@@ -5880,6 +5880,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Silinemedi. Biraz sonra yeniden dene.'**
   String get deleteAccountFailed;
+
+  /// No description provided for @deleteAccountLater.
+  ///
+  /// In tr, this message translates to:
+  /// **'Biraz sonra yeniden dene.'**
+  String get deleteAccountLater;
 
   /// No description provided for @deleteAccountFailedToast.
   ///

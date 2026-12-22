@@ -593,7 +593,7 @@ void main() {
       var above = t.getTopLeft(find.text('Otomatik yedekler')).dy;
       for (final reason in [
         'Başka cihaz hepsini değiştirmeden önce',
-        'Hesapta duran kayıtlar',
+        'Hesaptaki eski kayıtlar',
         'Hesaptakiler alınmadan önce',
       ]) {
         final top = t.getTopLeft(find.text(reason)).dy;
@@ -638,7 +638,7 @@ void main() {
 
     testWidgets('one that is gone by now says so', (t) async {
       await open(t, link: false, before: three);
-      final row = find.text('Hesapta duran kayıtlar');
+      final row = find.text('Hesaptaki eski kayıtlar');
       await real(t, () => db.customStatement('DELETE FROM auto_backups'));
       await t.tap(row);
       await settle(t);
@@ -666,10 +666,10 @@ void main() {
     }
 
     await tap(t, 'My data');
-    expect(find.text('What was in the account'), findsOneWidget);
+    expect(find.text('The account’s old records'), findsOneWidget);
     expect(find.text('December 22, 2026 at 10:14'), findsOneWidget);
     expectEnglish('page');
-    await tap(t, 'What was in the account');
+    await tap(t, 'The account’s old records');
     expectEnglish('question');
     server.offline = true;
     await tap(t, 'Restore');
