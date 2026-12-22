@@ -1,12 +1,18 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import 'converters.dart';
 
 const _uuid = Uuid();
 
+/// Where new ids come from. A test that has to play out the same each time sets
+/// its own.
+@visibleForTesting
+String Function() makeId = _uuid.v4;
+
 /// A new record id. Public because the generated code calls it.
-String newId() => _uuid.v4();
+String newId() => makeId();
 
 /// Columns every synced record has. Rows are soft deleted.
 mixin SyncColumns on Table {

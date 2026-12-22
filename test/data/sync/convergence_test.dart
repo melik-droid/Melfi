@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/db/tables.dart' show makeId;
 import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
@@ -13,6 +14,8 @@ import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/domain/recurrence.dart';
 import 'package:melfi/domain/savings.dart';
+import 'package:uuid/data.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../support/devices.dart';
 import '../../support/fake_sync_server.dart';
@@ -26,11 +29,19 @@ const _to = int.fromEnvironment('TO', defaultValue: 40);
 /// these are what the users made of them: [_Diary] keeps its own account of
 /// that, from what each action changed on its device.
 ///
-/// A seed gives the same days each time, but record ids are random: where the
-/// larger id decides, a rare failure may need a few runs to show again.
+/// A seed gives the same days each time, record ids included.
 void main() {
+  tearDown(() => makeId = const Uuid().v4);
   for (var seed = _from; seed <= _to; seed++) {
-    test('seed $seed', () => _Days(seed).play());
+    test('seed $seed', () {
+      final ids = Random(seed);
+      makeId = () => const Uuid().v4(
+        config: V4Options([
+          for (var i = 0; i < 16; i++) ids.nextInt(256),
+        ], null),
+      );
+      return _Days(seed).play();
+    });
   }
 }
 
@@ -41,8 +52,14 @@ typedef _Data = Map<String, Object?>;
 typedef _Records = Map<(String kind, String id), _Data>;
 
 /// One user's change of one record: what they saw, and what they made of it.
-/// Null where the record was not there.
-typedef _Change = ({_Data? before, _Data? after, Object? by, String step});
+/// Null where the record was not there. [at] counts the steps.
+typedef _Change = ({
+  _Data? before,
+  _Data? after,
+  Object? by,
+  int at,
+  String step,
+});
 
 const _rules = 'recurring_rules';
 const _movements = 'movements';
@@ -206,8 +223,8 @@ class _Days {
         ]);
       case 9:
         await _late(device);
-      case 10 when _oneIn(2):
-        await _unheard(device);
+      case 10:
+        await _any([_unheard, _early, _unanswered])(device);
       default:
         await _open(device);
         // The clock of an action is ahead of the calls before it.
@@ -280,15 +297,8 @@ class _Days {
   /// A rule is raised, or rests for some days, while another device that does
   /// not know goes on writing for it.
   Future<void> _unheard(Device device) async {
-    final other = _any([..._devices.where((d) => d != device)]);
-    _interrupt(false);
-    for (final knows in [device, other]) {
-      knows.offline = false;
-      await _sync([(knows, knows.engine)]);
-    }
+    final other = await _two(device);
     other.offline = true;
-    _undo.clear();
-    // As the app does before anybody can change a rule.
     await _open(device);
     _pass(_shortest);
     final rules = await device.rules.watchRules().first;
@@ -320,6 +330,89 @@ class _Days {
     other.offline = false;
     await _sync([(other, other.engine)]);
     _interrupt(true);
+  }
+
+  /// A rule is changed before the app has written what was due, while another
+  /// device has.
+  Future<void> _early(Device device) async {
+    final other = await _two(device);
+    other.offline = true;
+    _pass(Duration(days: 3 + _below(10)));
+    await _open(other);
+    await _changeRule(device);
+    await _open(device);
+    await _sync([(device, device.engine)]);
+    _pass(_shortest);
+    other.offline = false;
+    await _sync([(other, other.engine)]);
+    _interrupt(true);
+  }
+
+  /// Two devices have written what was due, and one changes the rule. The reply
+  /// to a push of its next run is lost, and then the other one changes the rule.
+  Future<void> _unanswered(Device device) async {
+    final other = await _two(device);
+    device.offline = other.offline = true;
+    _pass(Duration(days: 3 + _below(10)));
+    await _open(device);
+    if (_oneIn(2)) await _open(other);
+    _pass(_shortest);
+    await _changeRule(device);
+    device.offline = other.offline = false;
+    var heard = _below(2);
+    _server.after = (call) async {
+      if (call == 'push' && heard-- == 0) throw const SyncOffline();
+    };
+    await _sync([(device, device.engine)]);
+    _server.after = null;
+    await _sync([(other, other.engine)]);
+    _pass(_shortest);
+    await _changeRule(other);
+    await _sync([(other, other.engine)]);
+    _pass(_shortest);
+    await _sync([(device, device.engine)]);
+    _interrupt(true);
+  }
+
+  /// [device] and another one, returned, with nothing to tell each other.
+  Future<Device> _two(Device device) async {
+    final other = _any([..._devices.where((d) => d != device)]);
+    _interrupt(false);
+    for (final knows in [device, other]) {
+      knows.offline = false;
+      await _sync([(knows, knows.engine)]);
+    }
+    _undo.clear();
+    return other;
+  }
+
+  Future<void> _changeRule(Device on) async {
+    final rules = [
+      ...(await on.rules.watchRules().first).where((r) => r.pausedAt == null),
+    ];
+    if (rules.isEmpty) return;
+    final rule = _any(rules);
+    final id = rule.id;
+    switch (_below(6)) {
+      case 0:
+        await _noted(
+          on,
+          'deletes rule $id',
+          () => on.rules.delete(id),
+          kind: _Action.deleteRule,
+        );
+      case 1:
+        await _noted(on, 'pauses $id', () => on.rules.pause(id));
+      case 2:
+        await _noted(on, 'pauses $id', () => on.rules.pause(id));
+        await _noted(on, 'resumes $id', () => on.rules.resume(id));
+      default:
+        await _noted(
+          on,
+          'raises $id',
+          () => on.rules.update(id, _raised(rule)),
+        );
+    }
   }
 
   Future<void> _call(Device device, Future<bool> Function() call) async {
@@ -696,12 +789,17 @@ class _Diary {
   /// What rules wrote on any device.
   final _generated = <(String, String), _Data>{};
 
+  /// The step in which a device wrote one of [_generated].
+  final _written = <((String, String), Object), int>{};
+
   /// What a device sent though its rule does not say so.
   final _wrong = <String>[];
 
   void start(_Records records) {
     for (final MapEntry(:key, :value) in records.entries) {
-      _changes[key] = [(before: null, after: value, by: null, step: 'start')];
+      _changes[key] = [
+        (before: null, after: value, by: null, at: 0, step: 'start'),
+      ];
     }
   }
 
@@ -717,6 +815,7 @@ class _Diary {
       if (_equal(old, now)) continue;
       if (old == null && now!['generated'] == 1) {
         _generated[key] = now;
+        _written[(key, by)] = _steps.length;
         continue;
       }
       if (old != null && now != null) {
@@ -735,6 +834,7 @@ class _Diary {
         before: old,
         after: now,
         by: by,
+        at: _steps.length,
         step: _steps.last,
       ));
     }
@@ -743,14 +843,19 @@ class _Diary {
   /// Compares what rules wrote on [by] and it has now sent with the rule as the
   /// account has it. Rule 4: what a device wrote for a rule that another one
   /// has changed since follows that change, unless it was sent before. With a
-  /// rule as its own user left it, a device keeps what it wrote.
+  /// rule as its own user left it, a device keeps what it wrote, and also what
+  /// it wrote before its user's own change of the rule: that went out, and the
+  /// rule may say since that these dates are written.
   void sent(_Records before, _Records after, {required Object by}) {
     for (final MapEntry(:key, value: record) in after.entries) {
       if (before.containsKey(key) || record['generated'] != 1) continue;
       final ruleKey = (_rules, '${record['rule_id']}');
       final rule = after[ruleKey]!;
       if (_changes[ruleKey]!.any(
-        (c) => c.by == by && _equal(c.after, rule, category: false),
+        (c) =>
+            c.by == by &&
+            (c.at >= _written[(key, by)]! ||
+                _equal(c.after, rule, category: false)),
       )) {
         continue;
       }
