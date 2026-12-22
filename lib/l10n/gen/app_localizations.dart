@@ -4986,6 +4986,66 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Başla'**
   String get welcomeStart;
+
+  /// No description provided for @welcomeText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.'**
+  String get welcomeText;
+
+  /// No description provided for @welcomeNoticesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son ödeme gününü kaçırma'**
+  String get welcomeNoticesTitle;
+
+  /// No description provided for @welcomeNoticesText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekstre kesilince ve son ödeme yaklaşınca haber verelim. Hangilerini istediğini Ayarlar’dan seçersin.'**
+  String get welcomeNoticesText;
+
+  /// No description provided for @welcomeNoticesAllow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirimlere izin ver'**
+  String get welcomeNoticesAllow;
+
+  /// No description provided for @welcomeNoticesSkip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi değil'**
+  String get welcomeNoticesSkip;
+
+  /// No description provided for @welcomeSyncTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefonda ve web’de aynı kayıtlar'**
+  String get welcomeSyncTitle;
+
+  /// No description provided for @welcomeSyncText.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.'**
+  String get welcomeSyncText;
+
+  /// No description provided for @welcomeSyncEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postayla devam et'**
+  String get welcomeSyncEmail;
+
+  /// No description provided for @welcomeSyncSkip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitlemeden devam et'**
+  String get welcomeSyncSkip;
+
+  /// No description provided for @welcomeStep.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adım {step} / {count}'**
+  String welcomeStep(int step, int count);
 }
 
 class _AppLocalizationsDelegate

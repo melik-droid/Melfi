@@ -3135,4 +3135,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeStart => 'Get started';
+
+  @override
+  String get welcomeText =>
+      'Melfi keeps your income, spending, cards and debts in one place.';
+
+  @override
+  String get welcomeNoticesTitle => 'Never miss a payment day';
+
+  @override
+  String get welcomeNoticesText =>
+      'We can tell you when a statement is out and when a payment is due soon. Choose which ones you want in Settings.';
+
+  @override
+  String get welcomeNoticesAllow => 'Allow notifications';
+
+  @override
+  String get welcomeNoticesSkip => 'Not now';
+
+  @override
+  String get welcomeSyncTitle => 'The same records on your phone and the web';
+
+  @override
+  String get welcomeSyncText =>
+      'Sign in with your email to see the same records in both places. You can also turn this on later in Settings.';
+
+  @override
+  String get welcomeSyncEmail => 'Continue with email';
+
+  @override
+  String get welcomeSyncSkip => 'Continue without syncing';
+
+  @override
+  String welcomeStep(int step, int count) {
+    return 'Step $step of $count';
+  }
 }

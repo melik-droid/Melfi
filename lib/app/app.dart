@@ -185,10 +185,15 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
         onPalette: openPalette,
         child: WideLayout(
           allowed: web,
-          child: Builder(
-            builder: (context) => ToastHost(
-              bottomOffset: context.isWide ? 24 : 90,
-              child: child!,
+          // The first launch sets the icons for its own colours; without this
+          // they would stay that way in the app.
+          child: StatusBarIcons(
+            on: context.colors.bg,
+            child: Builder(
+              builder: (context) => ToastHost(
+                bottomOffset: context.isWide ? 24 : 90,
+                child: child!,
+              ),
             ),
           ),
         ),

@@ -222,10 +222,15 @@ void main() {
       return ProviderScope.containerOf(t.element(find.byType(MelfiApp)));
     }
 
-    Future<void> start(WidgetTester t) async {
-      await t.tap(find.text('Başla'));
-      await t.runAsync(pumpEventQueue);
-      await t.pumpAndSettle();
+    /// Goes through the first launch; the phone also asks about
+    /// notifications.
+    Future<void> start(WidgetTester t, {String notices = 'Şimdi değil'}) async {
+      for (final label in ['Başla', if (gateway.supported) notices]) {
+        await t.ensureVisible(find.text(label));
+        await t.tap(find.text(label));
+        await t.runAsync(pumpEventQueue);
+        await t.pumpAndSettle();
+      }
     }
 
     Future<void> tapNotice(WidgetTester t, String route) async {
@@ -248,9 +253,7 @@ void main() {
     setUp(() => db = testDb(firstLaunch: true));
     tearDown(() => db.close());
 
-    testWidgets('starts on the first page, and "Başla" ends it for good', (
-      t,
-    ) async {
+    testWidgets('starts on the first page, and its end is for good', (t) async {
       await launch(t);
       expectWelcome();
       await start(t);
@@ -354,7 +357,7 @@ void main() {
       testWidgets('the question for the permission', (t) async {
         await launch(t, notices: FakeNotices(granted: false));
         expect(gateway.calls, isNot(contains('request')));
-        await start(t);
+        await start(t, notices: 'Bildirimlere izin ver');
         expect(gateway.calls, contains('request'));
       });
     });

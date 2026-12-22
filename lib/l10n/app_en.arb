@@ -2328,5 +2328,25 @@
     }
   },
   "welcomeTitle": "See now what will be left at the end of the month",
-  "welcomeStart": "Get started"
+  "welcomeStart": "Get started",
+  "welcomeText": "Melfi keeps your income, spending, cards and debts in one place.",
+  "welcomeNoticesTitle": "Never miss a payment day",
+  "welcomeNoticesText": "We can tell you when a statement is out and when a payment is due soon. Choose which ones you want in Settings.",
+  "welcomeNoticesAllow": "Allow notifications",
+  "welcomeNoticesSkip": "Not now",
+  "welcomeSyncTitle": "The same records on your phone and the web",
+  "welcomeSyncText": "Sign in with your email to see the same records in both places. You can also turn this on later in Settings.",
+  "welcomeSyncEmail": "Continue with email",
+  "welcomeSyncSkip": "Continue without syncing",
+  "welcomeStep": "Step {step} of {count}",
+  "@welcomeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

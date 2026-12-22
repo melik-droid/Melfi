@@ -3006,4 +3006,39 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get welcomeStart => 'Başla';
+
+  @override
+  String get welcomeText =>
+      'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.';
+
+  @override
+  String get welcomeNoticesTitle => 'Son ödeme gününü kaçırma';
+
+  @override
+  String get welcomeNoticesText =>
+      'Ekstre kesilince ve son ödeme yaklaşınca haber verelim. Hangilerini istediğini Ayarlar’dan seçersin.';
+
+  @override
+  String get welcomeNoticesAllow => 'Bildirimlere izin ver';
+
+  @override
+  String get welcomeNoticesSkip => 'Şimdi değil';
+
+  @override
+  String get welcomeSyncTitle => 'Telefonda ve web’de aynı kayıtlar';
+
+  @override
+  String get welcomeSyncText =>
+      'E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.';
+
+  @override
+  String get welcomeSyncEmail => 'E-postayla devam et';
+
+  @override
+  String get welcomeSyncSkip => 'Eşitlemeden devam et';
+
+  @override
+  String welcomeStep(int step, int count) {
+    return 'Adım $step / $count';
+  }
 }

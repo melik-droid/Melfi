@@ -2337,5 +2337,25 @@
     }
   },
   "welcomeTitle": "Ay sonunda ne kalacağını şimdiden gör",
-  "welcomeStart": "Başla"
+  "welcomeStart": "Başla",
+  "welcomeText": "Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.",
+  "welcomeNoticesTitle": "Son ödeme gününü kaçırma",
+  "welcomeNoticesText": "Ekstre kesilince ve son ödeme yaklaşınca haber verelim. Hangilerini istediğini Ayarlar’dan seçersin.",
+  "welcomeNoticesAllow": "Bildirimlere izin ver",
+  "welcomeNoticesSkip": "Şimdi değil",
+  "welcomeSyncTitle": "Telefonda ve web’de aynı kayıtlar",
+  "welcomeSyncText": "E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.",
+  "welcomeSyncEmail": "E-postayla devam et",
+  "welcomeSyncSkip": "Eşitlemeden devam et",
+  "welcomeStep": "Adım {step} / {count}",
+  "@welcomeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
