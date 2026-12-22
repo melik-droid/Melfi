@@ -608,6 +608,33 @@ void main() {
       expect(calls, ['pull']);
     });
 
+    /// Whether [run] reads the whole account.
+    Future<bool> readsAll(Future<Object?> Function() run) async {
+      var all = false;
+      server.before = (call) async {
+        if (call != 'pull') return;
+        all |= (await a.store.whereAt()).again != null;
+      };
+      await run();
+      return all;
+    }
+
+    test(
+      'two tabs that send one change do not read the whole account',
+      () async {
+        final ref = await spend(a, 5000);
+        await settle();
+        pass();
+        await a.moves.replace(ref, expense(6000));
+        final tab = a.newEngine();
+        server.after = once('push', tab.run);
+
+        expect(await readsAll(a.engine.run), isFalse);
+        expect((await a.store.whereAt()).again, isNull);
+        expect(await waiting(a), isEmpty);
+      },
+    );
+
     test('a page read before another tab sent a change', () async {
       final tab = a.newEngine();
       final ref = await spend(a, 5000);

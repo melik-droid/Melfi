@@ -125,7 +125,15 @@ class SyncStore {
   /// Returns whether this device had read as far as [no] without the record.
   Future<bool> sent(SyncEntry pushed, {required int no}) =>
       db.transaction(() async {
-        final readPast = await cursor() >= no && (pushed.serverNo ?? 0) < no;
+        // As it is now: another tab may have sent the same change meanwhile.
+        final entry =
+            await (db.select(db.syncEntries)..where(
+                  (e) =>
+                      e.kind.equals(pushed.kind) &
+                      e.recordId.equals(pushed.recordId),
+                ))
+                .getSingleOrNull();
+        final readPast = await cursor() >= no && (entry?.serverNo ?? 0) < no;
         await db.customUpdate(
           'UPDATE sync_entries SET server_no = MAX(COALESCE(server_no, 0), ?), '
           'waiting = CASE WHEN version = ? THEN 0 ELSE waiting END '
