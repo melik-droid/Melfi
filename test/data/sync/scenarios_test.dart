@@ -320,6 +320,38 @@ void main() {
       await expectLedger([]);
     });
 
+    // Its rule says that the date is written, which nobody else can check.
+    final edits = <String, Future<Object?> Function(String id)>{
+      'raised': (id) => web.rules.update(id, rent(5, amount: 1300000)),
+      'paused': (id) => web.rules.pause(id),
+    };
+    for (final MapEntry(key: name, value: edit) in edits.entries) {
+      test('has sent, but not yet its own record, before the rule was $name '
+          'here: the rent is there', () async {
+        final id = await phone.rules.add(rent(5));
+        await settle(all);
+        goTo(12, 5);
+        for (final device in [phone, web]) {
+          await device.rules.generate(device.now);
+        }
+        goTo(12, 10);
+        await phone.rules.update(id, rent(5, amount: 1200000));
+        server.before = (call) async {
+          if (call == 'pull') throw const SyncOffline();
+        };
+        await expectLater(phone.engine.run(), throwsA(isA<SyncOffline>()));
+        server.before = null;
+        await web.engine.run();
+        pass();
+        await edit(id);
+        await web.engine.run();
+
+        await settle(all);
+
+        await expectLedger(['5.12 900000']);
+      });
+    }
+
     test('has deleted there: it stays deleted', () async {
       final id = await phone.rules.add(rent(5));
       await settle(all);

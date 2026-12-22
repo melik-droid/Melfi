@@ -13,7 +13,8 @@ import 'sync_store.dart';
 /// again, as the rule now says, when records are next generated. One that the
 /// other device was already done with is not: it wrote nothing there, as while
 /// the rule was paused, or its record is here with the rule. If that record is
-/// yet to be sent it comes later.
+/// yet to be sent it comes later. The device that has to send it keeps it, even
+/// if a third one changes the rule before ([SyncStore.sent]).
 ///
 /// A device's own edits never withdraw its records: what it wrote before the
 /// user deleted or moved the rule stays, as it does without sync.
@@ -51,15 +52,18 @@ Future<int> withdrawGenerated(
   });
 }
 
+/// `vouched`: the account knows, by the rule as this device sent it, that the
+/// record is to come.
+typedef _Unsent = ({Movement record, bool vouched});
+
 /// The records rules wrote that were never sent, by rule, earliest date first.
-Future<Map<String, List<Movement>>> _unsent(AppDatabase db) async {
+Future<Map<String, List<_Unsent>>> _unsent(AppDatabase db) async {
   final query =
       db.select(db.movements).join([
           innerJoin(
             db.syncEntries,
             db.syncEntries.kind.equals(db.movements.actualTableName) &
                 db.syncEntries.recordId.equalsExp(db.movements.id),
-            useColumns: false,
           ),
         ])
         ..where(
@@ -69,10 +73,11 @@ Future<Map<String, List<Movement>>> _unsent(AppDatabase db) async {
               db.syncEntries.serverNo.isNull(),
         )
         ..orderBy([OrderingTerm(expression: db.movements.ruleDate)]);
-  final byRule = <String, List<Movement>>{};
+  final byRule = <String, List<_Unsent>>{};
   for (final row in await query.get()) {
     final record = row.readTable(db.movements);
-    (byRule[record.ruleId!] ??= []).add(record);
+    final vouched = row.readTable(db.syncEntries).version == 0;
+    (byRule[record.ruleId!] ??= []).add((record: record, vouched: vouched));
   }
   return byRule;
 }
@@ -84,13 +89,13 @@ Future<Map<String, List<Movement>>> _unsent(AppDatabase db) async {
 Future<List<String>> _withdrawn(
   AppDatabase db,
   String ruleId,
-  List<Movement> unsent, {
+  List<_Unsent> unsent, {
   required bool replaced,
 }) async {
   final rule = await (db.select(
     db.recurringRules,
   )..where((r) => r.id.equals(ruleId))).getSingle();
-  final judged = {for (final m in unsent) m.id};
+  final judged = {for (final u in unsent) u.record.id};
   final others =
       (await (db.select(
             db.movements,
@@ -98,7 +103,7 @@ Future<List<String>> _withdrawn(
           .where((m) => !judged.contains(m.id))
           .toList();
   final gone = <String>[];
-  for (final record in unsent) {
+  for (final (:record, :vouched) in unsent) {
     final dates = [
       for (final m in others) (date: m.ruleDate!, live: m.deletedAt == null),
     ];
@@ -114,8 +119,9 @@ Future<List<String>> _withdrawn(
     final through = rule.generatedThrough;
     final stays =
         !deleted &&
-        (through == null || through.isBefore(record.ruleDate!)) &&
-        _asWritten(rule, record) &&
+        (through == null || through.isBefore(record.ruleDate!)
+            ? _asWritten(rule, record)
+            : vouched) &&
         fallsOn(
           rule,
           record.ruleDate!,

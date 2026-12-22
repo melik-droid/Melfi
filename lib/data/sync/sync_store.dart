@@ -138,8 +138,24 @@ class SyncStore {
           ],
           updates: {db.syncEntries},
         );
+        if (pushed.kind == db.recurringRules.actualTableName) {
+          await _vouchFor(pushed.recordId);
+        }
         return readPast;
       });
+
+  /// The account's version of the rule now says that its dates are written, up to
+  /// what this device wrote but has yet to send. Should another device change
+  /// the rule before that, these records are not to be taken for ones the rule
+  /// never wrote: version 0 marks them, which no change has.
+  Future<void> _vouchFor(String ruleId) => db.customUpdate(
+    'UPDATE sync_entries SET version = 0 '
+    "WHERE kind = 'movements' AND waiting = 1 AND server_no IS NULL "
+    'AND record_id IN '
+    '(SELECT id FROM movements WHERE rule_id = ? AND generated = 1)',
+    variables: [Variable(ruleId)],
+    updates: {db.syncEntries},
+  );
 
   /// Gives up [pushed], which lost to the account's version. Returns whether
   /// that version may be written: not when the record changed again since.
