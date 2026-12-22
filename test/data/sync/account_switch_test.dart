@@ -230,6 +230,16 @@ void main() {
       expect((await side()).records, 1);
     });
 
+    test('a monthly limit on a starting category is the user\'s own', () async {
+      final device = Device(server);
+      await device.categories.setLimit(market, 500000);
+
+      final sides = await device.switcher.compare();
+
+      expect(sides.device.own, isTrue);
+      expect(sides.device.records, 1);
+    });
+
     test('a purchase counts once, and a page twice read too', () async {
       final [phone] = await linkedDevices(server, 1);
       final card = await phone.db

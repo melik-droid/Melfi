@@ -615,6 +615,9 @@ SideSummary _summary(List<_Record> records) {
 bool _isUsers(_Record record) {
   final (:kind, :id, changedAt: _, :data) = record;
   if (kind == 'settings' || data['deleted_at'] != null) return false;
-  if (kind == 'categories') return !starterCategoryIds.contains(id);
+  if (kind == 'categories') {
+    return !starterCategoryIds.contains(id) ||
+        data['monthly_limit_kurus'] != null;
+  }
   return id != cashAccountId || data['opening_balance_kurus'] != 0;
 }
