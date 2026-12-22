@@ -10,6 +10,7 @@ import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/savings_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/data/sync/account_set.dart';
 import 'package:melfi/data/sync/account_switch.dart';
 import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
@@ -244,7 +245,30 @@ void main() {
       await web.store.link('someone else');
       final sides = await web.switcher.compare();
       expect(sides.choice, LinkChoice.none);
-      expect(sides.keepDevice, isTrue);
+      expect(sides.keepDevice, isFalse);
+    });
+
+    test('what was deleted for one account does not go to another', () async {
+      final web = Device(server);
+      await web.store.link('someone else');
+      await web.moves.remove(await spend(web, 100));
+
+      final sides = await web.switcher.compare();
+      expect(sides.choice, LinkChoice.none);
+      await web.switcher.link(
+        syncUser,
+        keepDevice: sides.keepDevice,
+        comparison: sides,
+      );
+
+      expect(await web.store.account(), syncUser);
+      final set = await collectAccount(
+        server.as(syncUser),
+        user: syncUser,
+        schema: web.db.schemaVersion,
+      );
+      expect(set.records, isNotEmpty);
+      expect(set.records.where((r) => r.kind == 'movements'), isEmpty);
     });
 
     test('what every device starts with is nobody\'s own', () async {

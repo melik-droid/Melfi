@@ -159,7 +159,9 @@ class AccountSwitch {
       choice: device.own && (account.own || elsewhere)
           ? LinkChoice.ask
           : LinkChoice.none,
-      keepDevice: device.own || set.epoch == 0,
+      // Without records of its own, a device of another account still has the
+      // deleted ones, which are not for this one either.
+      keepDevice: device.own || (set.epoch == 0 && !elsewhere),
       userId: userId,
       linked: linked,
       set: set,
