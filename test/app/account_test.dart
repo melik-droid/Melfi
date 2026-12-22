@@ -648,7 +648,7 @@ void main() {
       leaveFirst(world);
       world.server.offline = true;
       world.wait(world.signIn.choose(keepDevice: false));
-      expect((world.state as SignInStopped).offline, isTrue);
+      expect((world.state as SignInStopped).why, StopReason.offline);
       expect(world.linked.account, _a);
       expect(world.here, {'Kasa', 'Yeni'});
       world.server.offline = false;
@@ -666,7 +666,7 @@ void main() {
         ..open()
         ..server.offline = true
         ..enter(_ayse);
-      expect((world.state as SignInStopped).offline, isTrue);
+      expect((world.state as SignInStopped).why, StopReason.offline);
       expect(world.auth.user?.id, _a);
       expect(world.linked.account, isNull);
       world.wait(world.signIn.retry());
@@ -688,7 +688,98 @@ void main() {
           if (call == 'pull') throw const SyncServerFailure();
         }
         ..enter(_ayse);
-      expect((world.state as SignInStopped).offline, isFalse);
+      expect((world.state as SignInStopped).why, StopReason.failed);
+    });
+
+    scenario('for an account of a newer app says so, at every try', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..hook = (call) async {
+          if (call == 'pull') throw const SyncUpdateRequired();
+        }
+        ..enter(_ayse);
+      expect((world.state as SignInStopped).why, StopReason.updateRequired);
+      world.wait(world.signIn.retry());
+      expect((world.state as SignInStopped).why, StopReason.updateRequired);
+      expect(world.linked.account, isNull);
+    });
+
+    scenario('for more records than fit says so, and asks anew', (world) {
+      world
+        ..full(_ayse)
+        ..open()
+        ..own()
+        ..enter(_ayse)
+        ..hook = (call) async {
+          if (call == 'addToReplacement') throw const SyncAccountFull();
+        };
+      world.wait(world.signIn.choose(keepDevice: true));
+      expect((world.state as SignInStopped).why, StopReason.full);
+      expect(world.held(_a), {'Banka 1'});
+
+      // The same side would not fit the next time either.
+      world.wait(world.signIn.retry());
+      final choice = world.state as SignInChoice;
+      expect((choice.busy, choice.failed), (false, false));
+      world.wait(world.signIn.choose(keepDevice: false));
+      expect(world.state, isA<SignInDone>());
+      expect(world.here, {'Banka 1'});
+    });
+
+    group('knows of records in the account', () {
+      void breakAt(_World world, String call, {int from = 1}) {
+        var calls = 0;
+        world.hook = (name) async {
+          if (name == call && ++calls >= from) throw const SyncOffline();
+        };
+      }
+
+      bool known(_World world) => (world.state as SignInStopped).hasRecords;
+
+      scenario('not before one came', (world) {
+        world
+          ..full(_ayse)
+          ..open();
+        breakAt(world, 'pull');
+        world.enter(_ayse);
+        expect(known(world), isFalse);
+      });
+
+      scenario('once some came', (world) {
+        world
+          ..full(_ayse, records: 700)
+          ..open();
+        breakAt(world, 'pull', from: 2);
+        world.enter(_ayse);
+        expect(known(world), isTrue);
+        // The next try gets none, which does not make them go away.
+        world.wait(world.signIn.retry());
+        expect(known(world), isTrue);
+      });
+
+      scenario('when it was compared', (world) {
+        world
+          ..full(_ayse)
+          ..open()
+          ..own()
+          ..enter(_ayse);
+        breakAt(world, 'startReplacement');
+        world.wait(world.signIn.choose(keepDevice: true));
+        expect(known(world), isTrue);
+      });
+
+      for (final starters in [false, true]) {
+        scenario('not in a new one, starting set: $starters', (world) {
+          if (starters) world.full(_ayse, records: 0);
+          world
+            ..open()
+            ..own();
+          breakAt(world, 'startReplacement');
+          world.enter(_ayse);
+          expect(known(world), isFalse);
+        });
+      }
     });
 
     scenario('while linking: retry keeps the side chosen', (world) {
@@ -699,7 +790,7 @@ void main() {
         ..enter(_ayse)
         ..server.offline = true;
       world.wait(world.signIn.choose(keepDevice: true));
-      expect((world.state as SignInStopped).offline, isTrue);
+      expect((world.state as SignInStopped).why, StopReason.offline);
       expect(world.linked.account, isNull);
 
       world.server.offline = false;

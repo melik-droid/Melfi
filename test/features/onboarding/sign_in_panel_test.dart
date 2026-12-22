@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/account.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/onboarding/onboarding_step.dart';
 
@@ -19,6 +20,8 @@ const _code = 'Kodu yaz';
 const _reading = 'Kayıtların iniyor';
 const _stopped = 'İndirme yarıda kaldı';
 const _wrong = 'Kod yanlış. Tekrar yaz veya yeni kod iste.';
+const _offline = 'İnternet yok. Bağlanınca yeniden dene.';
+const _stay = 'Kayıtların hesabında duruyor.';
 const _skip = 'Eşitlemeden devam et';
 
 final _panel = find.byType(StepPanel);
@@ -352,7 +355,9 @@ void main() {
       app.server.offline = true;
       await enterCode(t);
       expect(find.text(_stopped), findsOneWidget);
-      expect(find.text('Kayıtların hesabında duruyor.'), findsOneWidget);
+      // None came, so nobody knows whether there are any.
+      expect(find.text(_offline), findsOneWidget);
+      expect(find.text(_stay), findsNothing);
     }
 
     testWidgets('goes on with "Tekrar dene"', (t) async {
@@ -364,6 +369,65 @@ void main() {
       app.expectInside(t);
       expect(app.auth.sent, hasLength(1));
       expect(await app.accounts(t), {'Banka 1', 'Banka 2'});
+      await closeApp(t);
+    });
+
+    testWidgets('on its way says that the records are there', (t) async {
+      await t.runAsync(() => accountOf(app.server, _ayse, records: 700));
+      var pulls = 0;
+      await app.start(t);
+      await toEmail(t);
+      await toCode(t);
+      app.server.before = (call) async {
+        if (call == 'pull' && ++pulls > 1) throw const SyncOffline();
+      };
+      await enterCode(t);
+      expect(find.text(_stopped), findsOneWidget);
+      expect(find.text(_stay), findsOneWidget);
+      await closeApp(t);
+    });
+
+    testWidgets('of a newer app says to update, and only leads on', (t) async {
+      await t.runAsync(() => accountOf(app.server, _ayse, records: 2));
+      await app.start(t);
+      await toEmail(t);
+      await toCode(t);
+      app.server.before = (call) async {
+        if (call == 'pull') throw const SyncUpdateRequired();
+      };
+      await enterCode(t);
+      expect(find.text('Güncelleme gerekli'), findsOneWidget);
+      expect(
+        find.text(
+          'Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için '
+          'Melfi’yi güncelle.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_stopped), findsNothing);
+      expect(button('Tekrar dene'), findsNothing);
+      await tap(t, _skip);
+      app.expectInside(t);
+      expect(app.auth.user, isNull);
+      await closeApp(t);
+    });
+
+    testWidgets('as there are more here than fit says so', (t) async {
+      await app.own(t, 'Maaş');
+      await app.start(t);
+      await toEmail(t);
+      await toCode(t);
+      app.server.before = (call) async {
+        if (call == 'addToReplacement') throw const SyncAccountFull();
+      };
+      await enterCode(t);
+      expect(find.text('Yer kalmadı'), findsOneWidget);
+      expect(find.text('Bu kadar kayıt hesabına sığmıyor.'), findsOneWidget);
+      expect(find.text(_stopped), findsNothing);
+      expect(button('Tekrar dene'), findsOneWidget);
+      await tap(t, _skip);
+      app.expectInside(t);
+      expect(await app.accounts(t), {'Maaş'});
       await closeApp(t);
     });
 

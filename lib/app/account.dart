@@ -220,12 +220,28 @@ final class SignInChoice extends SignInState {
   final bool failed;
 }
 
+/// Why signing in stopped behind the code.
+enum StopReason {
+  offline,
+
+  /// The account has records of a newer app. Trying again does not help.
+  updateRequired,
+
+  /// The records here are more than an account holds.
+  full,
+  failed,
+}
+
 /// Reading or linking broke. The session is kept, so that [SignIn.retry] goes
 /// on from there.
 final class SignInStopped extends SignInState {
-  const SignInStopped({required this.offline});
+  const SignInStopped({required this.why, this.hasRecords = false});
 
-  final bool offline;
+  final StopReason why;
+
+  /// Whether the account is known to have records of the user's. Without it
+  /// there may be none, or none came to tell.
+  final bool hasRecords;
 }
 
 /// This device is linked and signed in.
@@ -249,6 +265,9 @@ class _Attempt {
   AuthUser? user;
 
   AccountComparison? comparison;
+
+  /// See [SignInStopped.hasRecords].
+  var hasRecords = false;
 
   /// The side to keep, once the user chose it.
   bool? keepDevice;
@@ -440,10 +459,14 @@ class SignIn extends Notifier<SignInState> {
         state = const SignInReading();
         comparison = attempt.comparison = await _switch.compare(
           onProgress: (count, total) {
+            // What every account starts with fits on the first page, and is
+            // told apart by the comparison right behind it.
+            attempt.hasRecords |= count > 0;
             if (attempt.over) return;
             state = SignInReading(count: count, total: total);
           },
         );
+        attempt.hasRecords = comparison.account.own;
         if (attempt.over) return;
         // Another tab was in between: these are someone else's.
         if (comparison.userId != user.id) throw const SyncSignedOut();
@@ -485,8 +508,9 @@ class SignIn extends Notifier<SignInState> {
     }
     final chosen = attempt.keepDevice != null;
     final outdated = error is AccountChanged;
-    if (!chosen || outdated) {
-      // Nobody was asked about what the account may hold by the next try.
+    if (!chosen || outdated || error is SyncAccountFull) {
+      // Nobody was asked about what the account may hold by the next try, and
+      // what does not fit now will not fit then: the other side might.
       attempt
         ..comparison = null
         ..keepDevice = null;
@@ -497,7 +521,15 @@ class SignIn extends Notifier<SignInState> {
         ..linking = false;
       return _enter(attempt);
     }
-    state = SignInStopped(offline: error is SyncOffline);
+    state = SignInStopped(
+      why: switch (error) {
+        SyncOffline() => StopReason.offline,
+        SyncUpdateRequired() => StopReason.updateRequired,
+        SyncAccountFull() => StopReason.full,
+        _ => StopReason.failed,
+      },
+      hasRecords: attempt.hasRecords,
+    );
   }
 
   /// Keeps one side and links the device.

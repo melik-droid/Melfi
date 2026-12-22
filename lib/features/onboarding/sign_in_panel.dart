@@ -60,6 +60,7 @@ class SignInFlow extends ChangeNotifier {
   /// How these stood last: a state in between leaves the page as it is.
   SignInCode? _code;
   SignInReading? _reading;
+  SignInStopped? _stopped;
   SignInChoice? _choice;
 
   SignInPart? _part;
@@ -89,6 +90,8 @@ class SignInFlow extends ChangeNotifier {
         _code = state;
       case SignInReading(count: > 0):
         _reading = state;
+      case SignInStopped():
+        _stopped = state;
       case SignInChoice():
         _choice = state;
       case _:
@@ -157,7 +160,11 @@ class SignInFlow extends ChangeNotifier {
   /// Tells the page of the part apart from the others.
   Key get pageKey => ValueKey((
     _part,
-    _part == SignInPart.choice && asksToStartEmpty(_choice!),
+    switch (_part) {
+      SignInPart.choice => asksToStartEmpty(_choice!),
+      SignInPart.stopped => _stopped!.why,
+      _ => null,
+    },
   ));
 
   /// The page of the part [look] gave, as it stands now. It does not change
@@ -179,6 +186,7 @@ class SignInFlow extends ChangeNotifier {
     SignInPart.reading => _Reading(_reading!, web: web),
     SignInPart.stopped => _Stopped(
       flow: this,
+      state: _stopped!,
       busy: _state is! SignInStopped,
       leaving: _leaving,
       web: web,
@@ -727,12 +735,14 @@ class _Bar extends StatelessWidget {
 class _Stopped extends StatelessWidget {
   const _Stopped({
     required this.flow,
+    required this.state,
     required this.busy,
     required this.leaving,
     required this.web,
   });
 
   final SignInFlow flow;
+  final SignInStopped state;
 
   /// It is being tried again.
   final bool busy;
@@ -742,20 +752,31 @@ class _Stopped extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final retry = busy || leaving ? null : flow.retry;
+    final SignInStopped(:why, :hasRecords) = state;
+    final helps = why != StopReason.updateRequired;
+    final retry = busy || leaving || !helps ? null : flow.retry;
     return SubmitOnEnter(
       onSubmit: retry,
       child: StepContent(
-        title: l10n.welcomeStoppedTitle,
-        text: l10n.welcomeStoppedText,
+        title: switch (why) {
+          StopReason.updateRequired => l10n.syncUpdate,
+          StopReason.full => l10n.syncFull,
+          StopReason.offline || StopReason.failed => l10n.welcomeStoppedTitle,
+        },
+        text: switch (why) {
+          StopReason.offline ||
+          StopReason.failed when hasRecords => l10n.welcomeStoppedText,
+          _ => stopText(l10n, why),
+        },
         spacing: 8,
         start: web,
         takesFocus: true,
         buttons: [
-          StepButton(
-            label: busy && !leaving ? l10n.signInOpening : l10n.welcomeRetry,
-            onPressed: retry,
-          ),
+          if (helps)
+            StepButton(
+              label: busy && !leaving ? l10n.signInOpening : l10n.welcomeRetry,
+              onPressed: retry,
+            ),
           StepButton(
             label: l10n.welcomeSyncSkip,
             quiet: true,

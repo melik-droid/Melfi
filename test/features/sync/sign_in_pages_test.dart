@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/app/account.dart';
 import 'package:melfi/app/app.dart';
 import 'package:melfi/app/language.dart';
 import 'package:melfi/app/platform.dart';
@@ -15,6 +16,7 @@ import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
 import 'package:melfi/data/sync/sync_auth.dart';
+import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/data/sync/sync_store.dart';
 import 'package:melfi/design/design.dart';
 import 'package:melfi/features/settings/settings_page.dart';
@@ -33,6 +35,9 @@ const _ayse = 'ayse@example.com';
 const _row = 'Telefon ve web’i eşitle';
 const _wrong = 'Kod yanlış ya da süresi dolmuş. Yeniden dene.';
 const _offline = 'İnternet yok. Bağlanınca yeniden dene.';
+const _update =
+    'Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için Melfi’yi '
+    'güncelle.';
 const _giveUp = 'Vazgeç, eşitlemeden devam et';
 const _keepText =
     'Hem bu telefonda hem hesabında kayıt var. Biri kalır, diğerinin '
@@ -788,6 +793,50 @@ void main() {
       await closeApp(t);
     });
 
+    testWidgets('of a newer app: says to update, and only leads out', (
+      t,
+    ) async {
+      await t.runAsync(() => accountOf(server, _ayse));
+      await launch(t);
+      await tap(t, find.text(_row));
+      await toCode(t);
+      server.before = (call) async {
+        if (call == 'pull') throw const SyncUpdateRequired();
+      };
+      await enterCode(t);
+      expect(find.text(_update), findsOneWidget);
+      expect(find.textContaining('Yeniden dene'), findsNothing);
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(t);
+      expect(find.text(_update), findsOneWidget);
+      await tap(t, button(_giveUp));
+      expect(_sheet, findsNothing);
+      expect(auth.user, isNull);
+      expect(await linked(t), isNull);
+      await closeApp(t);
+    });
+
+    testWidgets('and more here than fits: says so, and asks again', (t) async {
+      await own(t, 'Maaş');
+      await t.runAsync(() => accountOf(server, _ayse));
+      await launch(t);
+      await tap(t, find.text(_row));
+      await toCode(t);
+      await enterCode(t);
+      server.before = (call) async {
+        if (call == 'addToReplacement') throw const SyncAccountFull();
+      };
+      await tap(t, find.text('Bu telefondakiler'));
+      await tap(t, button('Bu telefondakiler kalsın'));
+      expect(find.text('Bu kadar kayıt hesabına sığmıyor.'), findsOneWidget);
+      await tap(t, button('Yeniden dene'));
+      await tap(t, find.text('Hesabındakiler'));
+      await tap(t, button('Hesabımdakiler kalsın'));
+      expectDone(t);
+      expect(await accounts(t), {'Banka 1'});
+      await closeApp(t);
+    });
+
     testWidgets('a choice that did not go out goes again', (t) async {
       await own(t, 'Maaş');
       await t.runAsync(() => accountOf(server, _ayse));
@@ -997,6 +1046,21 @@ void main() {
     expect({
       for (final p in problems) authProblemText(l10nEn, p),
     }, hasLength(5));
+  });
+
+  test('every reason to stop has its words, in both languages', () {
+    expect(
+      [for (final why in StopReason.values) stopText(l10nTr, why)],
+      [
+        _offline,
+        _update,
+        'Bu kadar kayıt hesabına sığmıyor.',
+        'Olmadı. Yeniden dene.',
+      ],
+    );
+    expect({
+      for (final why in StopReason.values) stopText(l10nEn, why),
+    }, hasLength(4));
   });
 
   test('emailPage names itself', () {

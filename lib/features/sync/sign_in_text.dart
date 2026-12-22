@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account.dart';
 import '../../data/db/providers.dart';
 import '../../data/sync/sync_auth.dart';
 import '../../l10n/l10n.dart';
@@ -18,6 +19,14 @@ String authProblemText(AppLocalizations l10n, AuthProblem problem) =>
       AuthTooMany() => l10n.authTooMany,
       AuthFailed() => l10n.authFailed,
     };
+
+/// Why it stopped behind the code, and what helps.
+String stopText(AppLocalizations l10n, StopReason why) => switch (why) {
+  StopReason.offline => l10n.authOffline,
+  StopReason.updateRequired => l10n.syncUpdateDetail,
+  StopReason.full => l10n.dataWhyFull,
+  StopReason.failed => l10n.authFailed,
+};
 
 /// Where a code that did not come may be, and for as long as [left] says, when
 /// another can be asked for: `… 0:42 sonra yeniden isteyebilirsin.`

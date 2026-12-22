@@ -524,8 +524,7 @@ class _ReadingState extends ConsumerState<_Reading> {
       _state = state;
     }
     final stopped = switch (_state) {
-      SignInStopped(:final offline) =>
-        offline ? const AuthOffline() : const AuthFailed(),
+      SignInStopped(:final why) => why,
       _ => null,
     };
     final (title, detail) = switch (_state) {
@@ -539,10 +538,12 @@ class _ReadingState extends ConsumerState<_Reading> {
       SignInChoice() => (l10n.signInLinking, null),
       _ => (l10n.signInOpening, null),
     };
-    void retry() => unawaited(ref.read(signInProvider.notifier).retry());
+    final retry = stopped == null || stopped == StopReason.updateRequired
+        ? null
+        : () => unawaited(ref.read(signInProvider.notifier).retry());
 
     return SubmitOnEnter(
-      onSubmit: stopped == null ? null : retry,
+      onSubmit: retry,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -551,10 +552,7 @@ class _ReadingState extends ConsumerState<_Reading> {
             container: true,
             liveRegion: true,
             child: stopped != null
-                ? Text(
-                    authProblemText(l10n, stopped),
-                    style: walletText(context, 15),
-                  )
+                ? Text(stopText(l10n, stopped), style: walletText(context, 15))
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -571,9 +569,9 @@ class _ReadingState extends ConsumerState<_Reading> {
                   ),
           ),
           AnimatedRows(
-            items: [if (stopped != null) 'retry'],
-            keyOf: (item) => item,
-            builder: (context, _, _) => Padding(
+            items: [?retry],
+            keyOf: (_) => 'retry',
+            builder: (context, retry, _) => Padding(
               padding: const EdgeInsets.only(top: 16),
               child: MButton(label: l10n.signInRetry, onPressed: retry),
             ),
