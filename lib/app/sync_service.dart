@@ -108,6 +108,19 @@ final Provider<SyncEngine?> syncEngineProvider = Provider<SyncEngine?>((ref) {
   );
 });
 
+/// Counts the runs that brought changes, for what has to ask the account again
+/// after one.
+class SyncArrivals extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+final syncArrivalsProvider = NotifierProvider<SyncArrivals, int>(
+  SyncArrivals.new,
+);
+
 /// Between two runs in the foreground.
 const _interval = Duration(seconds: 30);
 
@@ -345,6 +358,7 @@ class SyncService extends Notifier<SyncStatus> {
   }
 
   Future<void> _refresh() async {
+    ref.read(syncArrivalsProvider.notifier).add();
     try {
       await ref.read(dataRefreshProvider)();
     } catch (_) {

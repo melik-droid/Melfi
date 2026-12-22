@@ -175,19 +175,7 @@ class _DataState extends ConsumerState<_Data> {
         purchases != null;
 
     Widget action(String label, VoidCallback? onTap, {Color? color}) =>
-        Pressable(
-          insetRing: true,
-          onTap: _busy ? null : onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              label,
-              style: walletText(context, 15, color: color ?? c.accent),
-            ),
-          ),
-        );
+        SettingAction(label, onTap: _busy ? null : onTap, color: color);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

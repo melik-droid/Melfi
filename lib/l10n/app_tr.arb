@@ -2357,5 +2357,126 @@
         "type": "int"
       }
     }
-  }
+  },
+  "clockTime": "{hour}.{minute}",
+  "@clockTime": {
+    "description": "A time of day; both parts have two digits.",
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsGroupSync": "Eşitleme",
+  "syncRow": "Telefon ve web’i eşitle",
+  "syncTitle": "Eşitleme",
+  "syncOff": "Kapalı",
+  "syncOffDetail": "Kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} duruyor ama eşitlenmiyor.",
+  "@syncOffDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUpToDate": "Güncel",
+  "syncStarting": "Kayıtların eşitleniyor.",
+  "syncLastNow": "Son eşitleme az önce",
+  "syncLastToday": "Son eşitleme bugün {time}",
+  "@syncLastToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLastOn": "Son eşitleme {date} {time}",
+  "@syncLastOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaiting": "Bekliyor",
+  "syncSending": "Gönderiliyor",
+  "syncSendingDetail": "{count} değişiklik gönderiliyor.",
+  "@syncSendingDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "İnternet yok",
+  "syncOfflineDetail": "{count} değişiklik bekliyor. Bağlanınca kendiliğinden gider.",
+  "@syncOfflineDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOfflineNothing": "Bağlanınca kendiliğinden eşitlenir.",
+  "syncAttention": "Dikkat",
+  "syncSignInAgain": "Tekrar giriş yap",
+  "syncSignInAgainDetail": "Oturumun kapandı. Kayıtların burada duruyor.",
+  "syncUpdate": "Güncelleme gerekli",
+  "syncUpdateDetail": "Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için Melfi’yi güncelle.",
+  "syncFull": "Yer kalmadı",
+  "syncFullDetail": "Hesabın dolu. Yeni kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} kalıyor.",
+  "@syncFullDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Eşitlenemedi",
+  "syncFailedDetail": "Birazdan yeniden denenecek.",
+  "syncAccount": "Hesap",
+  "overwrittenTitle": "Üzerine yazılanlar",
+  "syncNow": "Şimdi eşitle",
+  "syncNowRunning": "Eşitleniyor",
+  "syncSignIn": "Giriş yap",
+  "syncSignOut": "Çıkış yap",
+  "syncNote": "Çıkış yapınca kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} kalır, eşitleme durur. Tema, dil ve bildirimler her cihazda ayrıdır.",
+  "@syncNote": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountTitle": "Hesabı sil",
+  "deleteAccountText": "Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.",
+  "deleteAccountStays": "{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar kalır. Giriş yaptığın diğer cihazlarda da kayıtlar durur, ama artık eşitlenmez.",
+  "@deleteAccountStays": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountButton": "Hesabı ve sunucudaki kayıtları sil",
+  "deleteAccountRunning": "Siliniyor",
+  "deleteAccountKeep": "Vazgeç",
+  "deleteAccountOffline": "İnternet gerekiyor.",
+  "deleteAccountSignedOut": "Oturumun kapandı. Hesabı silmek için tekrar giriş yap.",
+  "deleteAccountFailed": "Silinemedi. Biraz sonra yeniden dene.",
+  "deleteAccountFailedToast": "Hesap silinemedi. {why}",
+  "@deleteAccountFailedToast": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountDone": "Hesap silindi"
 }

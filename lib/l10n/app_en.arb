@@ -2348,5 +2348,125 @@
         "type": "int"
       }
     }
-  }
+  },
+  "clockTime": "{hour}:{minute}",
+  "@clockTime": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsGroupSync": "Sync",
+  "syncRow": "Sync phone and web",
+  "syncTitle": "Sync",
+  "syncOff": "Off",
+  "syncOffDetail": "Your records are still {device, select, phone{on this phone} other{in this browser}}, but they are not synced.",
+  "@syncOffDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUpToDate": "Up to date",
+  "syncStarting": "Your records are syncing.",
+  "syncLastNow": "Last synced just now",
+  "syncLastToday": "Last synced today at {time}",
+  "@syncLastToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLastOn": "Last synced {date} at {time}",
+  "@syncLastOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaiting": "Waiting",
+  "syncSending": "Sending",
+  "syncSendingDetail": "{count, plural, =1{Sending 1 change.} other{Sending {count} changes.}}",
+  "@syncSendingDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "Offline",
+  "syncOfflineDetail": "{count, plural, =1{1 change is waiting. It will be sent once you are online.} other{{count} changes are waiting. They will be sent once you are online.}}",
+  "@syncOfflineDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOfflineNothing": "Syncing goes on once you are online.",
+  "syncAttention": "Needs attention",
+  "syncSignInAgain": "Sign in again",
+  "syncSignInAgainDetail": "You were signed out. Your records are still here.",
+  "syncUpdate": "Update needed",
+  "syncUpdateDetail": "Your account has records from a newer version. Update Melfi to sync.",
+  "syncFull": "No space left",
+  "syncFullDetail": "Your account is full. New records stay {device, select, phone{on this phone} other{in this browser}}.",
+  "@syncFullDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Could not sync",
+  "syncFailedDetail": "Melfi will try again shortly.",
+  "syncAccount": "Account",
+  "overwrittenTitle": "Overwritten versions",
+  "syncNow": "Sync now",
+  "syncNowRunning": "Syncing",
+  "syncSignIn": "Sign in",
+  "syncSignOut": "Sign out",
+  "syncNote": "If you sign out, your records stay {device, select, phone{on this phone} other{in this browser}} and syncing stops. Theme, language and notifications are separate on each device.",
+  "@syncNote": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountTitle": "Delete account",
+  "deleteAccountText": "Your account and all your records on the server are deleted. This cannot be undone.",
+  "deleteAccountStays": "The records {device, select, phone{on this phone} other{in this browser}} stay. They also stay on other devices where you signed in, but no longer sync.",
+  "@deleteAccountStays": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountButton": "Delete account and synced records",
+  "deleteAccountRunning": "Deleting",
+  "deleteAccountKeep": "Cancel",
+  "deleteAccountOffline": "You need to be online.",
+  "deleteAccountSignedOut": "You were signed out. Sign in again to delete the account.",
+  "deleteAccountFailed": "Could not delete it. Try again in a while.",
+  "deleteAccountFailedToast": "The account was not deleted. {why}",
+  "@deleteAccountFailedToast": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountDone": "Account deleted"
 }

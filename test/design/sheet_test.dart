@@ -357,6 +357,42 @@ void main() {
     expect(t.getTopLeft(find.text('ileri')).dy, closeTo(before, 0.5));
   });
 
+  testWidgets('pops several pages at once, or closes', (t) async {
+    SheetPage page(int n) => SheetPage(
+      title: 'Sayfa $n',
+      builder: (context) => Column(
+        children: [
+          Text('sayfa $n'),
+          MButton(
+            label: 'ileri $n',
+            onPressed: () => SheetController.of(context).push(page(n + 1)),
+          ),
+          MButton(
+            label: 'iki geri $n',
+            onPressed: () => SheetController.of(context).pop(2),
+          ),
+        ],
+      ),
+    );
+    await open(t, page: page(1));
+    await t.tap(find.text('ileri 1'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('ileri 2'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('iki geri 3'));
+    // The page in between is not seen on the way.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    expect(find.text('sayfa 2'), findsNothing);
+    await t.pumpAndSettle();
+    expect(find.text('sayfa 1'), findsOneWidget);
+    await t.tap(find.text('ileri 1'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('iki geri 2'));
+    await t.pumpAndSettle();
+    expect(find.byKey(sheet), findsNothing);
+  });
+
   testWidgets('system back pops the page, then closes', (t) async {
     await open(t);
     await t.tap(find.text('ileri'));

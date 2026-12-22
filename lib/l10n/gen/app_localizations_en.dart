@@ -3170,4 +3170,190 @@ class AppLocalizationsEn extends AppLocalizations {
   String welcomeStep(int step, int count) {
     return 'Step $step of $count';
   }
+
+  @override
+  String clockTime(String hour, String minute) {
+    return '$hour:$minute';
+  }
+
+  @override
+  String get settingsGroupSync => 'Sync';
+
+  @override
+  String get syncRow => 'Sync phone and web';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String get syncOff => 'Off';
+
+  @override
+  String syncOffDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'Your records are still $_temp0, but they are not synced.';
+  }
+
+  @override
+  String get syncUpToDate => 'Up to date';
+
+  @override
+  String get syncStarting => 'Your records are syncing.';
+
+  @override
+  String get syncLastNow => 'Last synced just now';
+
+  @override
+  String syncLastToday(String time) {
+    return 'Last synced today at $time';
+  }
+
+  @override
+  String syncLastOn(String date, String time) {
+    return 'Last synced $date at $time';
+  }
+
+  @override
+  String get syncWaiting => 'Waiting';
+
+  @override
+  String get syncSending => 'Sending';
+
+  @override
+  String syncSendingDetail(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sending $count changes.',
+      one: 'Sending 1 change.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncOffline => 'Offline';
+
+  @override
+  String syncOfflineDetail(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes are waiting. They will be sent once you are online.',
+      one: '1 change is waiting. It will be sent once you are online.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncOfflineNothing => 'Syncing goes on once you are online.';
+
+  @override
+  String get syncAttention => 'Needs attention';
+
+  @override
+  String get syncSignInAgain => 'Sign in again';
+
+  @override
+  String get syncSignInAgainDetail =>
+      'You were signed out. Your records are still here.';
+
+  @override
+  String get syncUpdate => 'Update needed';
+
+  @override
+  String get syncUpdateDetail =>
+      'Your account has records from a newer version. Update Melfi to sync.';
+
+  @override
+  String get syncFull => 'No space left';
+
+  @override
+  String syncFullDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'Your account is full. New records stay $_temp0.';
+  }
+
+  @override
+  String get syncFailed => 'Could not sync';
+
+  @override
+  String get syncFailedDetail => 'Melfi will try again shortly.';
+
+  @override
+  String get syncAccount => 'Account';
+
+  @override
+  String get overwrittenTitle => 'Overwritten versions';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncNowRunning => 'Syncing';
+
+  @override
+  String get syncSignIn => 'Sign in';
+
+  @override
+  String get syncSignOut => 'Sign out';
+
+  @override
+  String syncNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'If you sign out, your records stay $_temp0 and syncing stops. Theme, language and notifications are separate on each device.';
+  }
+
+  @override
+  String get deleteAccountTitle => 'Delete account';
+
+  @override
+  String get deleteAccountText =>
+      'Your account and all your records on the server are deleted. This cannot be undone.';
+
+  @override
+  String deleteAccountStays(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'The records $_temp0 stay. They also stay on other devices where you signed in, but no longer sync.';
+  }
+
+  @override
+  String get deleteAccountButton => 'Delete account and synced records';
+
+  @override
+  String get deleteAccountRunning => 'Deleting';
+
+  @override
+  String get deleteAccountKeep => 'Cancel';
+
+  @override
+  String get deleteAccountOffline => 'You need to be online.';
+
+  @override
+  String get deleteAccountSignedOut =>
+      'You were signed out. Sign in again to delete the account.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Could not delete it. Try again in a while.';
+
+  @override
+  String deleteAccountFailedToast(String why) {
+    return 'The account was not deleted. $why';
+  }
+
+  @override
+  String get deleteAccountDone => 'Account deleted';
 }

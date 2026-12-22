@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melfi/app/app.dart';
@@ -25,6 +26,7 @@ Future<AppDatabase> pumpWebApp(
   FakeRecurring? recurring,
   FakeCategories? categories,
   bool phone = false,
+  List<Override> overrides = const [],
 }) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -47,6 +49,7 @@ Future<AppDatabase> pumpWebApp(
           recurring: recurring,
           categories: categories,
         ),
+        ...overrides,
       ],
       child: MelfiApp(router: router),
     ),

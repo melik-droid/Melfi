@@ -3041,4 +3041,176 @@ class AppLocalizationsTr extends AppLocalizations {
   String welcomeStep(int step, int count) {
     return 'Adım $step / $count';
   }
+
+  @override
+  String clockTime(String hour, String minute) {
+    return '$hour.$minute';
+  }
+
+  @override
+  String get settingsGroupSync => 'Eşitleme';
+
+  @override
+  String get syncRow => 'Telefon ve web’i eşitle';
+
+  @override
+  String get syncTitle => 'Eşitleme';
+
+  @override
+  String get syncOff => 'Kapalı';
+
+  @override
+  String syncOffDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    return 'Kayıtların $_temp0 duruyor ama eşitlenmiyor.';
+  }
+
+  @override
+  String get syncUpToDate => 'Güncel';
+
+  @override
+  String get syncStarting => 'Kayıtların eşitleniyor.';
+
+  @override
+  String get syncLastNow => 'Son eşitleme az önce';
+
+  @override
+  String syncLastToday(String time) {
+    return 'Son eşitleme bugün $time';
+  }
+
+  @override
+  String syncLastOn(String date, String time) {
+    return 'Son eşitleme $date $time';
+  }
+
+  @override
+  String get syncWaiting => 'Bekliyor';
+
+  @override
+  String get syncSending => 'Gönderiliyor';
+
+  @override
+  String syncSendingDetail(int count) {
+    return '$count değişiklik gönderiliyor.';
+  }
+
+  @override
+  String get syncOffline => 'İnternet yok';
+
+  @override
+  String syncOfflineDetail(int count) {
+    return '$count değişiklik bekliyor. Bağlanınca kendiliğinden gider.';
+  }
+
+  @override
+  String get syncOfflineNothing => 'Bağlanınca kendiliğinden eşitlenir.';
+
+  @override
+  String get syncAttention => 'Dikkat';
+
+  @override
+  String get syncSignInAgain => 'Tekrar giriş yap';
+
+  @override
+  String get syncSignInAgainDetail =>
+      'Oturumun kapandı. Kayıtların burada duruyor.';
+
+  @override
+  String get syncUpdate => 'Güncelleme gerekli';
+
+  @override
+  String get syncUpdateDetail =>
+      'Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için Melfi’yi güncelle.';
+
+  @override
+  String get syncFull => 'Yer kalmadı';
+
+  @override
+  String syncFullDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    return 'Hesabın dolu. Yeni kayıtların $_temp0 kalıyor.';
+  }
+
+  @override
+  String get syncFailed => 'Eşitlenemedi';
+
+  @override
+  String get syncFailedDetail => 'Birazdan yeniden denenecek.';
+
+  @override
+  String get syncAccount => 'Hesap';
+
+  @override
+  String get overwrittenTitle => 'Üzerine yazılanlar';
+
+  @override
+  String get syncNow => 'Şimdi eşitle';
+
+  @override
+  String get syncNowRunning => 'Eşitleniyor';
+
+  @override
+  String get syncSignIn => 'Giriş yap';
+
+  @override
+  String get syncSignOut => 'Çıkış yap';
+
+  @override
+  String syncNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    return 'Çıkış yapınca kayıtların $_temp0 kalır, eşitleme durur. Tema, dil ve bildirimler her cihazda ayrıdır.';
+  }
+
+  @override
+  String get deleteAccountTitle => 'Hesabı sil';
+
+  @override
+  String get deleteAccountText =>
+      'Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.';
+
+  @override
+  String deleteAccountStays(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondaki',
+      'other': 'Bu tarayıcıdaki',
+    });
+    return '$_temp0 kayıtlar kalır. Giriş yaptığın diğer cihazlarda da kayıtlar durur, ama artık eşitlenmez.';
+  }
+
+  @override
+  String get deleteAccountButton => 'Hesabı ve sunucudaki kayıtları sil';
+
+  @override
+  String get deleteAccountRunning => 'Siliniyor';
+
+  @override
+  String get deleteAccountKeep => 'Vazgeç';
+
+  @override
+  String get deleteAccountOffline => 'İnternet gerekiyor.';
+
+  @override
+  String get deleteAccountSignedOut =>
+      'Oturumun kapandı. Hesabı silmek için tekrar giriş yap.';
+
+  @override
+  String get deleteAccountFailed => 'Silinemedi. Biraz sonra yeniden dene.';
+
+  @override
+  String deleteAccountFailedToast(String why) {
+    return 'Hesap silinemedi. $why';
+  }
+
+  @override
+  String get deleteAccountDone => 'Hesap silindi';
 }

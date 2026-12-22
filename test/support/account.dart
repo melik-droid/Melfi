@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/app/sync_config.dart';
 import 'package:melfi/app/sync_service.dart';
 
@@ -28,4 +30,11 @@ Future<Device> accountOf(
   }
   await device.switcher.link(id, keepDevice: true);
   return device;
+}
+
+/// Takes the app off the screen at the end of a test, so that what its sync
+/// watches in the database can let go.
+Future<void> closeApp(WidgetTester t) async {
+  await t.pumpWidget(const SizedBox());
+  await t.pump(const Duration(milliseconds: 1));
 }

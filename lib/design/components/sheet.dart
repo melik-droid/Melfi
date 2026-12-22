@@ -32,7 +32,7 @@ class _InlineSheetHostState extends State<InlineSheetHost>
   void push(SheetPage page) => showMelfiSheet<void>(context, page);
 
   @override
-  void pop() {}
+  void pop([int pages = 1]) {}
 
   @override
   void close<T>([T? result]) {}
@@ -79,7 +79,10 @@ abstract class SheetController {
       context.getInheritedWidgetOfExactType<_SheetScope>()!.controller;
 
   void push(SheetPage page);
-  void pop();
+
+  /// Goes back by [pages] in one move, or closes the sheet where there are no
+  /// more.
+  void pop([int pages = 1]);
   void close<T>([T? result]);
 }
 
@@ -255,13 +258,17 @@ class _SheetViewState extends State<_SheetView>
   }
 
   @override
-  void pop() {
-    if (_pages.length == 1) {
+  void pop([int pages = 1]) {
+    if (_pages.length <= pages) {
       close<Object?>();
       return;
     }
     _dropFocus();
-    setState(() => _turnFrom(_pages.removeLast(), deeper: false));
+    setState(() {
+      final old = _pages.last;
+      _pages.length -= pages;
+      _turnFrom(old, deeper: false);
+    });
   }
 
   /// The sheet has been felt leaving, or leaves for a reason that makes its
