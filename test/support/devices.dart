@@ -69,6 +69,7 @@ class Device {
     backups: backups,
     engine: engine,
     onReplaced: () async => replaced++,
+    language: () => 'tr',
   );
 
   /// Another device with this one's database as it is now, the name it has for

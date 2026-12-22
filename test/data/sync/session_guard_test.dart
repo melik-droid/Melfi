@@ -125,6 +125,7 @@ void main() {
       backups: on.backups,
       engine: on.newEngine(),
       onReplaced: () async {},
+      language: () => 'tr',
     );
     await tab.link(_b, keepDevice: false);
     await on.moves.add(expense(220));
@@ -687,6 +688,7 @@ void main() {
           backups: browser.backups,
           engine: browser.newEngine(),
           onReplaced: () async {},
+          language: () => 'tr',
         );
         await tab.link(_a, keepDevice: false);
         await browser.moves.add(expense(120));

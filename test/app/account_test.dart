@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flutter/widgets.dart' show AppLifecycleState, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/app/account.dart';
 import 'package:melfi/app/data_reset.dart';
+import 'package:melfi/app/language.dart';
 import 'package:melfi/app/sync_service.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
@@ -72,6 +73,7 @@ class _World {
       overrides: [
         databaseProvider.overrideWithValue(db),
         ...syncOverrides(auth, server),
+        localeProvider.overrideWithValue(const Locale('en')),
         if (onReset != null) dataResetProvider.overrideWithValue(onReset),
       ],
     );
@@ -553,6 +555,76 @@ void main() {
     });
   });
 
+  group('linked to one account, signing in to an empty one', () {
+    /// "Kasa" is in the first account, and "Yeni" waits for it.
+    void leaveFirst(_World world, {bool starters = false}) {
+      if (starters) world.full(_bora, records: 0);
+      world
+        ..open()
+        ..link(_ayse);
+      world.wait(world.app.read(accountProvider.notifier).signOut());
+      world
+        ..own('Yeni')
+        ..enter(_bora);
+    }
+
+    for (final starters in [false, true]) {
+      final what = starters ? 'with the starter set' : 'without a set';
+      scenario('$what: it asks, and nothing went there', (world) {
+        leaveFirst(world, starters: starters);
+        final choice = world.state as SignInChoice;
+        expect((choice.device.records, choice.account.records), (2, 0));
+        expect(choice.account.latest, isNull);
+        expect(world.held(_b), isEmpty);
+        world.closePage();
+        expect(world.auth.user, isNull);
+        expect(world.linked, (account: _a, left: true));
+        expect(world.here, {'Kasa', 'Yeni'});
+        expect(world.held(_b), isEmpty);
+      });
+
+      scenario('$what: the account stays, the device starts anew', (world) {
+        leaveFirst(world, starters: starters);
+        world.wait(world.signIn.choose(keepDevice: false));
+        expect((world.state as SignInDone).newAccount, !starters);
+        world.pass(60);
+        world.expectWhole(_b);
+        expect(world.here, isEmpty);
+        expect(world.held(_a), {'Kasa'});
+        expect(world.held(_b), isEmpty);
+        expect(world.backups, {'kept_account'});
+        expect(world.sync.phase, SyncPhase.upToDate);
+        final cash = world.wait(world.db.select(world.db.accounts).get());
+        // The account's own names if it has some, else the app's language.
+        expect(cash.single.name, starters ? 'Nakit' : 'Cash');
+      });
+
+      scenario('$what: the device stays, as the user said', (world) {
+        leaveFirst(world, starters: starters);
+        world.wait(world.signIn.choose(keepDevice: true));
+        expect(world.state, isA<SignInDone>());
+        world.expectWhole(_b);
+        expect(world.here, {'Kasa', 'Yeni'});
+        expect(world.held(_a), {'Kasa'});
+        expect(world.held(_b), {'Kasa', 'Yeni'});
+      });
+    }
+
+    scenario('a break on the way keeps the choice', (world) {
+      leaveFirst(world);
+      world.server.offline = true;
+      world.wait(world.signIn.choose(keepDevice: false));
+      expect((world.state as SignInStopped).offline, isTrue);
+      expect(world.linked.account, _a);
+      expect(world.here, {'Kasa', 'Yeni'});
+      world.server.offline = false;
+      world.wait(world.signIn.retry());
+      expect(world.state, isA<SignInDone>());
+      world.expectWhole(_b);
+      expect(world.here, isEmpty);
+    });
+  });
+
   group('a break', () {
     scenario('while reading: retry needs no new code', (world) {
       world
@@ -893,6 +965,68 @@ void main() {
     }
   });
 
+  // The same for a device in one account and a new, empty other one.
+  for (final keepDevice in [true, false]) {
+    test('leaving at any moment keeps two accounts apart, '
+        'keepDevice: $keepDevice', () {
+      final ends = <String?>{};
+      for (var at = 0, ended = false; !ended; at++) {
+        fakeAsync((async) {
+          final world = _World(async)
+            ..open()
+            ..link(_ayse);
+          world.wait(world.app.read(accountProvider.notifier).signOut());
+          world
+            ..own('Yeni')
+            ..openPage();
+          world.wait(world.signIn.sendCode(_bora));
+          var moment = 0;
+          var closed = false;
+          Future<void> count(String _) async {
+            if (moment++ == at) {
+              closed = true;
+              world._page!.close();
+            }
+            await Future<void>.delayed(Duration.zero);
+          }
+
+          world.hook = count;
+          world.server.after = count;
+          unawaited(world.signIn.submit(_code));
+          world.pass(1);
+          if (!closed) {
+            unawaited(world.signIn.choose(keepDevice: keepDevice));
+            world.pass(1);
+          }
+          ended = !closed;
+          world.hook = null;
+          world.server.after = null;
+          world.closePage();
+          world.pass(60);
+
+          final reason = 'closed at $at';
+          final linked = world.linked.account;
+          ends.add(linked);
+          expect(world.held(_a), {'Kasa'}, reason: reason);
+          if (linked == _a) {
+            expect(world.auth.user, isNull, reason: reason);
+            expect(world.here, {'Kasa', 'Yeni'}, reason: reason);
+            expect(world.held(_b), isEmpty, reason: reason);
+            expect(world.backups, isEmpty, reason: reason);
+            expect(world.wait(world.store.waiting()), hasLength(1));
+          } else {
+            world.expectWhole(_b, reason: reason);
+            final kept = keepDevice ? {'Kasa', 'Yeni'} : <String>{};
+            expect(world.here, kept, reason: reason);
+            expect(world.held(_b), kept, reason: reason);
+          }
+          world.close();
+        });
+      }
+      expect(ends, {_a, _b});
+    });
+  }
+
   group('another tab', () {
     scenario('links the same account while the choice is open', (world) {
       world
@@ -1033,6 +1167,57 @@ void main() {
       world.server.offline = false;
       expect(world.held(_a), {'Kasa'});
     });
+
+    scenario('with only the reply lost goes on as deleted', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.server.after = (call) async {
+        if (call == 'deleteAccount') throw const SyncOffline();
+      };
+      world.wait(notifier(world).deleteAccount());
+      world.expectWhole(null);
+      expect(world.account.state, AccountState.off);
+      expect(world.here, {'Kasa'});
+      expect(world.calls.where((c) => c == 'deleteAccount'), hasLength(2));
+    });
+
+    scenario('that never arrived is asked for again', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      var lost = false;
+      world.hook = (call) async {
+        if (call != 'deleteAccount' || lost) return;
+        lost = true;
+        throw const SyncOffline();
+      };
+      world.wait(notifier(world).deleteAccount());
+      world.expectWhole(null);
+      expect(() => world.held(_a), throwsA(isA<SyncSignedOut>()));
+    });
+
+    for (final other in [null, _bora]) {
+      scenario('lost, then the session is $other: not taken as deleted', (
+        world,
+      ) {
+        world
+          ..open()
+          ..link(_ayse);
+        world.hook = (call) async {
+          if (call != 'deleteAccount') return;
+          world.auth.become(other == null ? null : _user(other));
+          throw const SyncOffline();
+        };
+        expect(
+          () => world.wait(notifier(world).deleteAccount()),
+          throwsA(isA<SyncSignedOut>()),
+        );
+        expect(world.linked.account, _a);
+        expect(world.auth.user?.email, other);
+        expect(world.held(_a), {'Kasa'});
+      });
+    }
 
     scenario('never deletes who else is signed in', (world) {
       world

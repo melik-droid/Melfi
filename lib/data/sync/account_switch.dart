@@ -76,7 +76,9 @@ class AccountComparison {
 
   final SideSummary device, account;
 
-  /// `ask` when both sides are the user's own.
+  /// `ask` when both sides are the user's own, and also for an account without
+  /// records when the device is linked to another one: what is here may be
+  /// somebody else's, and does not go there unasked.
   final LinkChoice choice;
 
   /// What [AccountSwitch.link] takes when there is nothing to ask.
@@ -113,6 +115,7 @@ class AccountSwitch {
     required this.backups,
     required this.engine,
     required this.onReplaced,
+    required this.language,
   }) : _codec = RecordCodec(db),
        _applier = RecordApplier(db, store),
        _placer = SetPlacer(db, store);
@@ -126,6 +129,9 @@ class AccountSwitch {
   /// Called after another set took the place of a linked device's records, as
   /// the engine does when it is the one to put it there.
   final Future<void> Function() onReplaced;
+
+  /// The code of the language the names of a fresh set are in.
+  final String Function() language;
 
   final RecordCodec _codec;
   final RecordApplier _applier;
@@ -146,10 +152,13 @@ class AccountSwitch {
         (kind: r.kind, id: r.id, changedAt: r.changedAt, data: r.data),
     ]);
     final device = _summary(await _codec.readAll());
+    final elsewhere = linked != null && linked != userId;
     return AccountComparison(
       device: device,
       account: account,
-      choice: device.own && account.own ? LinkChoice.ask : LinkChoice.none,
+      choice: device.own && (account.own || elsewhere)
+          ? LinkChoice.ask
+          : LinkChoice.none,
       keepDevice: device.own || set.epoch == 0,
       userId: userId,
       linked: linked,
@@ -165,12 +174,14 @@ class AccountSwitch {
   /// and what was typed here since is in the backup. To keep the device's, both
   /// sides are read as they are now.
   ///
+  /// An account without a set is kept by starting both sides afresh, as a first
+  /// launch does.
+  ///
   /// [goOn] is asked right before the step that cannot be taken back. With
   /// false it ends there, as [SyncSignedOut]; after true it has to be waited
   /// for. It is asked again when that step was refused and is tried once more.
   ///
-  /// Throws a [SyncException] with the device as it was, and [StateError] when
-  /// an account without records is to be kept.
+  /// Throws a [SyncException] with the device as it was.
   Future<void> link(
     String accountId, {
     required bool keepDevice,
@@ -187,7 +198,9 @@ class AccountSwitch {
     if (keepDevice) {
       await _startingOver(() => _linkWithOwn(accountId, before, goOn));
     } else {
-      await _linkWithTheirs(accountId, before, comparison?.set, goOn);
+      await _startingOver(
+        () => _linkWithTheirs(accountId, before, comparison?.set, goOn),
+      );
     }
   }
 
@@ -215,18 +228,65 @@ class AccountSwitch {
     final set = known == null || known.epoch == 0
         ? await _collect(accountId)
         : known;
-    if (set.epoch == 0) throw StateError('The account holds no records.');
+    if (set.epoch == 0) return _linkAfresh(accountId, before, goOn);
+    await _takeSet(accountId, before, set, goOn: goOn);
+  }
+
+  /// Puts [set] in place of the records here, which go into a backup, and links
+  /// the device. [device] is what it already called itself to the server.
+  Future<void> _takeSet(
+    String accountId,
+    String? before,
+    AccountSet set, {
+    String? device,
+    bool Function() goOn = _always,
+  }) async {
     final placed = await _writing(() async {
       // Its engine is ahead of this set, and changes may wait already.
       if (await _linkedSince(accountId, before)) return false;
       if (!goOn()) throw const SyncSignedOut();
       await backups.save('kept_account');
-      await store.link(accountId);
+      await store.link(accountId, device: device);
       await store.device();
       await _placer.put(set);
       return true;
     });
     if (placed) await onReplaced();
+  }
+
+  /// Gives the account the set of a first launch, and this device the same.
+  Future<void> _linkAfresh(
+    String accountId,
+    String? before,
+    bool Function() goOn,
+  ) async {
+    final records = await _rolledBack(() async {
+      await _linkedSince(accountId, before);
+      return store.applying(() async {
+        await backups.backup.wipe(language: language());
+        final records = await _codec.readAll();
+        await _tryOut(records);
+        return records;
+      });
+    });
+    final device = newId();
+    // Refused if another device has filled the account by now; its set is taken
+    // then.
+    final replacement = await _upload(
+      accountId,
+      records,
+      epoch: 0,
+      lastNo: 0,
+      device: device,
+    );
+    if (!goOn()) throw const SyncSignedOut();
+    await _commit(accountId, replacement, records.length);
+    await _takeSet(
+      accountId,
+      before,
+      _asSet(records, epoch: replacement),
+      device: device,
+    );
   }
 
   Future<void> _linkWithOwn(

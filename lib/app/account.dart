@@ -13,6 +13,7 @@ import '../data/sync/sync_auth.dart';
 import '../data/sync/sync_server.dart';
 import '../data/sync/sync_store.dart';
 import 'data_reset.dart';
+import 'language.dart';
 import 'sync_config.dart';
 import 'sync_service.dart';
 
@@ -28,6 +29,7 @@ final accountSwitchProvider = Provider<AccountSwitch?>((ref) {
     backups: ref.watch(autoBackupsRepoProvider),
     engine: engine,
     onReplaced: () => ref.read(dataResetProvider)(),
+    language: () => ref.read(localeProvider).languageCode,
   );
 });
 
@@ -106,6 +108,26 @@ class AccountNotifier extends Notifier<AccountStatus> {
     await auth.signOut();
   }
 
+  /// Without an answer it asks once more, as only that may have been lost. If
+  /// the server then knows no account behind a session that is still here, it
+  /// was.
+  static Future<void> _delete(
+    SyncServer server,
+    String account,
+    SyncAuth auth,
+  ) async {
+    try {
+      await server.of(account).deleteAccount();
+    } on SyncOffline {
+      try {
+        await server.of(account).deleteAccount();
+      } on SyncSignedOut {
+        // Signed out here, or another tab in another account: says nothing.
+        if (auth.user?.id != account) rethrow;
+      }
+    }
+  }
+
   /// Deletes the linked account with all it holds, then lets go of it here.
   /// The records on this device stay. Throws a [SyncException], with nothing
   /// changed here.
@@ -116,7 +138,7 @@ class AccountNotifier extends Notifier<AccountStatus> {
     final store = _store;
     final account = await store.account();
     if (account == null) throw const SyncSignedOut();
-    await server.of(account).deleteAccount();
+    await _delete(server, account, auth);
     // It is gone, so neither step may keep the other from happening, nor may
     // the user's leaving the page.
     try {
@@ -179,7 +201,9 @@ final class SignInReading extends SignInState {
   final int? total;
 }
 
-/// Both sides hold the user's own records: which one stays?
+/// Both sides hold the user's own records: which one stays? Also asked when the
+/// device is linked to another account and this one has none, [account] being
+/// empty then; keeping that side starts both afresh.
 final class SignInChoice extends SignInState {
   const SignInChoice({
     required this.device,
@@ -438,7 +462,7 @@ class SignIn extends Notifier<SignInState> {
       return;
     }
     final chosen = attempt.keepDevice != null;
-    final outdated = error is AccountChanged || error is StateError;
+    final outdated = error is AccountChanged;
     if (!chosen || outdated) {
       // Nobody was asked about what the account may hold by the next try.
       attempt
