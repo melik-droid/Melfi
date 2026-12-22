@@ -459,10 +459,12 @@ void main() {
     testWidgets('deleting ends the link and never reaches the account', (
       t,
     ) async {
-      final other = await open(t, signedIn: false);
+      await open(t, signedIn: false);
       expect(find.textContaining(_everywhere), findsNothing);
       expect(find.textContaining(_leaves), findsOneWidget);
       await add(t, 'Buradaki');
+      final waiting = await real(t, SyncStore(db).waiting);
+      expect(waiting, hasLength(1));
       await tap(t, 'Tüm verileri sil');
       await tap(t, 'Silmek için tekrar dokun');
       expect(find.text('Tüm veriler silindi'), findsOneWidget);
@@ -473,21 +475,9 @@ void main() {
 
       await tap(t, 'Geri al');
       expect(await accountsOf(t, db), {'Banka 1', 'Buradaki'});
-      // The records are back, the link is not: the next sign-in asks.
-      expect(await linked(t), isNull);
-      final comparison = await real(
-        t,
-        () => AccountSwitch(
-          db: db,
-          store: SyncStore(db),
-          server: server.session(() => _ayseId),
-          backups: AutoBackupsRepo(db, BackupRepo(db)),
-          engine: other.engine,
-          onReplaced: () async {},
-          language: () => 'tr',
-        ).compare(),
-      );
-      expect(comparison.choice, LinkChoice.ask);
+      // The link is back too: it is the user's own account that they return to.
+      expect(await linked(t), _ayseId);
+      expect(await real(t, SyncStore(db).waiting), waiting);
       expect(await inAccount(t), {'Banka 1'});
       await closeApp(t);
     });

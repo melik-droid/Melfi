@@ -49,7 +49,7 @@ Every change is written to the device first. The server keeps one row per record
 
 A device can be linked without a session, after signing out or when the session ended. Its changes then wait in `sync_entries`, and signing in to the same account goes on where it stopped. Signing in to another one always asks first what should happen to the records.
 
-**Wiping and restoring** (`app/data_replacement.dart`) reach every device of the account while signed in, need a connection, and leave a copy in the automatic backups. Linked but signed out, they unlink the device in the same transaction, and the account keeps its records.
+**Wiping and restoring** (`app/data_replacement.dart`) reach every device of the account while signed in, need a connection, and leave a copy in the automatic backups. Linked but signed out, they unlink the device in the same transaction, and the account keeps its records. Undoing that brings the link back with the records, and what waited still waits.
 
 **The whole set.** An account's records belong to an epoch. Linking a device, wiping and restoring (`account_switch.dart`) upload a new set beside the old one and switch to it in one step. A device that finds a new epoch saves an automatic backup, then takes the new set. Before linking, `compare` reads the account's records to show both sides; `link` uses the same read when the account's side is kept. `data/repos/auto_backups_repo.dart` keeps the last three.
 

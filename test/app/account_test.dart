@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/app/account.dart';
+import 'package:melfi/app/data_replacement.dart';
 import 'package:melfi/app/data_reset.dart';
 import 'package:melfi/app/language.dart';
 import 'package:melfi/app/sync_service.dart';
@@ -1357,6 +1358,112 @@ void main() {
       expect(world.here, {'Kasa', 'Yeni'});
       expect(world.wait(world.store.waiting()), isNotEmpty);
       expect(world.calls, ['signOut']);
+    });
+  });
+
+  group('an undone wipe while signed out', () {
+    /// "Kasa" is in the account, and "Yeni" waits for it. [ended] is a session
+    /// that ended by itself. Returns what undoes the wipe.
+    Future<void> Function() wipe(_World world, {bool ended = false}) {
+      world
+        ..open()
+        ..link(_ayse);
+      if (ended) {
+        world.auth.become(null);
+        world.pass(0);
+      } else {
+        world.wait(world.app.read(accountProvider.notifier).signOut());
+      }
+      world.own('Yeni');
+      final undo = world.wait(
+        world.app
+            .read(dataReplacementProvider.notifier)
+            .run(
+              DataChange.wipe,
+              (backup) => backup.wipe(language: 'en'),
+              told: DataReach.leaving,
+            ),
+      )!;
+      expect(world.here, isEmpty);
+      expect(world.linked, (account: null, left: false));
+      return undo;
+    }
+
+    /// All that sync knows of this device.
+    List<Object> notes(_World world) => [
+      ...world.wait(world.db.select(world.db.syncState).get()),
+      ...world.wait(world.db.select(world.db.syncEntries).get()),
+    ];
+
+    for (final ended in [false, true]) {
+      scenario('the same account goes on, ended: $ended', (world) {
+        final undo = wipe(world, ended: ended);
+        world.wait(undo());
+        expect(world.here, {'Kasa', 'Yeni'});
+        expect(world.linked, (account: _a, left: !ended));
+        expect(
+          world.account.state,
+          ended ? AccountState.ended : AccountState.off,
+        );
+        expect(world.wait(world.store.waiting()), hasLength(1));
+
+        world.states.clear();
+        world.enter(_ayse);
+        expect(world.states.whereType<SignInChoice>(), isEmpty);
+        expect(world.state, isA<SignInDone>());
+        world.expectWhole(_a);
+        expect(world.held(_a), {'Kasa', 'Yeni'});
+        expect(world.backups, isEmpty);
+        expect(world.sync.phase, SyncPhase.upToDate);
+      });
+    }
+
+    scenario('another account asks first', (world) {
+      final undo = wipe(world);
+      world.wait(undo());
+      world.enter(_bora);
+      expect(world.state, isA<SignInChoice>());
+      expect(world.held(_b), isEmpty);
+      world.wait(world.signIn.cancel());
+      expect(world.linked, (account: _a, left: true));
+      expect(world.held(_b), isEmpty);
+    });
+
+    scenario('all notes are as before, and the count goes on', (world) {
+      world
+        ..open()
+        ..link(_ayse);
+      world.wait(world.app.read(accountProvider.notifier).signOut());
+      world.own('Yeni');
+      final before = notes(world);
+      final undo = world.wait(
+        world.app
+            .read(dataReplacementProvider.notifier)
+            .run(
+              DataChange.wipe,
+              (backup) => backup.wipe(language: 'en'),
+              told: DataReach.leaving,
+            ),
+      )!;
+      expect(notes(world), isEmpty);
+      world.wait(undo());
+      expect(notes(world), unorderedEquals(before));
+
+      final last = world.wait(world.store.waiting()).single.version;
+      world.own('Sonra');
+      expect([
+        for (final e in world.wait(world.store.waiting())) e.version,
+      ], unorderedEquals([last, last + 1]));
+    });
+
+    scenario('linked by another tab since: nothing is touched', (world) {
+      final undo = wipe(world);
+      world.wait(world.store.link(_b));
+      final before = notes(world);
+      expect(() => world.wait(undo()), throwsA(isA<DataReachChanged>()));
+      expect(world.here, isEmpty);
+      expect(world.linked, (account: _b, left: false));
+      expect(notes(world), before);
     });
   });
 

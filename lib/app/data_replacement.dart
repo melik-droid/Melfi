@@ -128,7 +128,7 @@ class DataReplacement extends Notifier<DataChange?> {
     // In one transaction: a device still linked would send the deletions once
     // the user is back, and one that has only left would have to ask which side
     // to keep, for nothing.
-    final (before, copy) = await db.transaction(() async {
+    final (before, notes, copy) = await db.transaction(() async {
       final (:account, :left) = await store.linked();
       final now = account == null
           ? DataReach.device
@@ -141,9 +141,10 @@ class DataReplacement extends Notifier<DataChange?> {
       final id = keepCopy
           ? await copies.save('replaced', content: before)
           : null;
-      if (account != null) await store.unlink();
+      final notes = account == null ? null : await store.notes();
+      if (notes != null) await store.unlink();
       await change(backup);
-      return (before, id == null ? null : (id: id, list: list));
+      return (before, notes, id == null ? null : (id: id, list: list));
     });
     db.markTablesUpdated(db.dataTables);
     await _quietly(reset);
@@ -153,6 +154,9 @@ class DataReplacement extends Notifier<DataChange?> {
         // Linked by another tab since: these are that account's records now.
         if (await store.account() != null) throw const DataReachChanged();
         await backup.restore(before);
+        // They are that account's again. Without the link the next one signed in
+        // to would get them unasked, and what waited would be forgotten.
+        if (notes != null) await store.putBack(notes);
         if (copy != null) await copies.putBack(copy.id, copy.list);
       });
       db.markTablesUpdated(db.dataTables);

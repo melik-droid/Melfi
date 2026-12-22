@@ -65,6 +65,31 @@ void main() {
     expect(await store.account(), isNull);
   });
 
+  test('a link that ended can be put back as it was', () async {
+    await settled();
+    await store.leave(true);
+    final notes = await store.notes();
+    await store.unlink();
+    await add();
+    expect(await store.waiting(), isEmpty);
+
+    await store.putBack(notes);
+    final back = await store.notes();
+    expect(back.state, unorderedEquals(notes.state));
+    expect(back.entries, notes.entries);
+    expect(await store.linked(), (account: 'a', left: true));
+    // The next change has the next number.
+    final last = notes.entries.single.version;
+    await add();
+    expect([
+      for (final e in await store.waiting()) e.version,
+    ], unorderedEquals([last, last + 1]));
+
+    await store.link('b');
+    await expectLater(store.putBack(notes), throwsStateError);
+    expect(await store.account(), 'b');
+  });
+
   test('a new link starts with no place', () async {
     final place = await store.whereAt();
     expect(place, (device: null, epoch: 0, cursor: 0, again: null));

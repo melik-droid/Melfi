@@ -26,6 +26,9 @@ typedef SyncPlace = ({String? device, int epoch, int cursor, String? again});
 /// who did is not asked to sign in again.
 typedef SyncLink = ({String? account, bool left});
 
+/// All that is noted of a link; see [SyncStore.notes].
+typedef SyncNotes = ({List<SyncStateRow> state, List<SyncEntry> entries});
+
 /// The account this device is linked to, and what waits to be sent there. The
 /// triggers of `changeTracking` do the noting.
 class SyncStore {
@@ -88,6 +91,30 @@ class SyncStore {
   /// [unlink], unless another tab has linked another account than [accountId].
   Future<void> unlinkFrom(String accountId) => db.transaction(() async {
     if (await account() == accountId) await unlink();
+  });
+
+  /// The link and everything noted for it, to be [putBack] after an [unlink].
+  Future<SyncNotes> notes() => db.transaction(
+    () async => (
+      state: await (db.select(
+        db.syncState,
+      )..where((s) => s.key.equals(_applying).not())).get(),
+      entries: await db.select(db.syncEntries).get(),
+    ),
+  );
+
+  /// Links this device again as it was at [notes], the count of its changes
+  /// included. The records have to be those of then by now: they are written
+  /// before this, while nothing is linked and so nothing is noted. Only without
+  /// an account.
+  Future<void> putBack(SyncNotes notes) => db.transaction(() async {
+    if (await account() != null) throw StateError('Linked by now.');
+    await unlink();
+    await db.batch((batch) {
+      batch
+        ..insertAll(db.syncState, notes.state)
+        ..insertAll(db.syncEntries, notes.entries);
+    });
   });
 
   /// What this device calls itself to the server. Made once per link, and by
