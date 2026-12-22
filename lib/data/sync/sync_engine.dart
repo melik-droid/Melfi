@@ -204,6 +204,11 @@ class SyncEngine {
         if (records.length == _batchSize) break;
       }
       if (records.isNotEmpty) {
+        if (kind == db.recurringRules.actualTableName) {
+          for (final entry in entries) {
+            await _store.vouchFor(entry.recordId);
+          }
+        }
         return (epoch: place.epoch, entries: entries, records: records);
       }
     }

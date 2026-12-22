@@ -14,7 +14,7 @@ import 'sync_store.dart';
 /// other device was already done with is not: it wrote nothing there, as while
 /// the rule was paused, or its record is here with the rule. If that record is
 /// yet to be sent it comes later. The device that has to send it keeps it, even
-/// if a third one changes the rule before ([SyncStore.sent]).
+/// if a third one changes the rule before ([SyncStore.vouchFor]).
 ///
 /// A device's own edits never withdraw its records: what it wrote before the
 /// user deleted or moved the rule stays, as it does without sync.
@@ -52,8 +52,8 @@ Future<int> withdrawGenerated(
   });
 }
 
-/// `vouched`: the account knows, by the rule as this device sent it, that the
-/// record is to come.
+/// `vouched`: this device has sent the rule since, or tried to, and so may have
+/// told the account that the date is written.
 typedef _Unsent = ({Movement record, bool vouched});
 
 /// The records rules wrote that were never sent, by rule, earliest date first.

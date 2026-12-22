@@ -138,17 +138,19 @@ class SyncStore {
           ],
           updates: {db.syncEntries},
         );
-        if (pushed.kind == db.recurringRules.actualTableName) {
-          await _vouchFor(pushed.recordId);
-        }
         return readPast;
       });
 
-  /// The account's version of the rule now says that its dates are written, up to
-  /// what this device wrote but has yet to send. Should another device change
-  /// the rule before that, these records are not to be taken for ones the rule
-  /// never wrote: version 0 marks them, which no change has.
-  Future<void> _vouchFor(String ruleId) => db.customUpdate(
+  /// Marks what this device wrote for a rule and has yet to send, as the rule
+  /// goes out: from then on the account's version of it may say that these dates
+  /// are written. Should another device change the rule next, they are not to be
+  /// taken for ones the rule never wrote. The mark is version 0, which no change
+  /// has.
+  ///
+  /// Not when the server accepts the rule, as that reply can be lost. If the
+  /// rule never got there, or lost, a date of a pause may come back instead: the
+  /// user sees that one, but not a rent that is missing.
+  Future<void> vouchFor(String ruleId) => db.customUpdate(
     'UPDATE sync_entries SET version = 0 '
     "WHERE kind = 'movements' AND waiting = 1 AND server_no IS NULL "
     'AND record_id IN '

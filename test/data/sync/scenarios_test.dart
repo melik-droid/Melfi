@@ -325,32 +325,108 @@ void main() {
       'raised': (id) => web.rules.update(id, rent(5, amount: 1300000)),
       'paused': (id) => web.rules.pause(id),
     };
-    for (final MapEntry(key: name, value: edit) in edits.entries) {
-      test('has sent, but not yet its own record, before the rule was $name '
-          'here: the rent is there', () async {
-        final id = await phone.rules.add(rent(5));
-        await settle(all);
-        goTo(12, 5);
-        for (final device in [phone, web]) {
-          await device.rules.generate(device.now);
-        }
-        goTo(12, 10);
-        await phone.rules.update(id, rent(5, amount: 1200000));
-        server.before = (call) async {
-          if (call == 'pull') throw const SyncOffline();
-        };
-        await expectLater(phone.engine.run(), throwsA(isA<SyncOffline>()));
-        server.before = null;
-        await web.engine.run();
-        pass();
-        await edit(id);
-        await web.engine.run();
 
-        await settle(all);
-
-        await expectLedger(['5.12 900000']);
-      });
+    /// The phone's next run ends before or after its first [call].
+    Future<void> cutOff({String? before, String? after}) async {
+      Future<void> Function(String) at(String? name) => (call) async {
+        if (call == name) throw const SyncOffline();
+      };
+      server
+        ..before = at(before)
+        ..after = at(after);
+      await expectLater(phone.engine.run(), throwsA(isA<SyncOffline>()));
+      server.before = server.after = null;
     }
+
+    final cuts = <String, Future<void> Function()>{
+      'then cut off': () => cutOff(before: 'pull'),
+      'with the reply lost': () => cutOff(after: 'push'),
+    };
+    for (final MapEntry(key: how, value: cut) in cuts.entries) {
+      for (final MapEntry(key: name, value: edit) in edits.entries) {
+        test('has sent, $how, before its own record went and the rule was '
+            '$name here: the rent is there', () async {
+          final id = await phone.rules.add(rent(5));
+          await settle(all);
+          goTo(12, 5);
+          for (final device in [phone, web]) {
+            await device.rules.generate(device.now);
+          }
+          goTo(12, 10);
+          await phone.rules.update(id, rent(5, amount: 1200000));
+          await cut();
+          await web.engine.run();
+          pass();
+          await edit(id);
+          await web.engine.run();
+
+          await settle(all);
+
+          await expectLedger(['5.12 900000']);
+        });
+      }
+    }
+
+    test('has made and sent with the reply lost, and this one corrected: the '
+        'rent is there', () async {
+      goTo(12, 5);
+      final id = await phone.rules.add(rent(5));
+      await cutOff(after: 'push');
+      await web.engine.run();
+      await web.rules.generate(web.now);
+      pass();
+      await web.rules.update(id, rent(5, amount: 1300000));
+      await web.engine.run();
+
+      await settle(all);
+
+      await expectLedger(['5.12 900000']);
+    });
+
+    test('could not send, being too large, until this one was raised: the rent '
+        'is there', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      goTo(12, 5);
+      await phone.rules.generate(phone.now);
+      goTo(12, 10);
+      final draft = rent(5);
+      await phone.rules.update(id, draft.named('K' * 40000));
+      await expectLater(phone.engine.run(), throwsA(isA<SyncAccountFull>()));
+      await open(web);
+      pass();
+      await web.rules.update(id, rent(5, amount: 1300000));
+      await web.engine.run();
+      pass();
+      await phone.rules.update(id, rent(5, amount: 1200000));
+
+      await settle(all);
+
+      await expectLedger(['5.12 900000']);
+      expect((await rule(tablet, id)).amountKurus, 1200000);
+    });
+
+    // The price of the ones above: the phone cannot tell a push that never left
+    // from one whose reply was lost. A rent too many is seen, one too few not.
+    test('has tried to send, and which was resting here: the rent of the pause '
+        'is there', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      await web.rules.pause(id);
+      goTo(12, 5);
+      await phone.rules.generate(phone.now);
+      goTo(12, 10);
+      await phone.rules.update(id, rent(5, amount: 1200000));
+      await cutOff(before: 'push');
+      pass();
+      await web.rules.resume(id);
+      await web.engine.run();
+
+      await settle(all);
+
+      await expectLedger(['5.12 900000']);
+      expect((await rule(phone, id)).amountKurus, 900000);
+    });
 
     test('has deleted there: it stays deleted', () async {
       final id = await phone.rules.add(rent(5));
@@ -1232,6 +1308,19 @@ const _movedBeforeSent =
 /// takes it for one of its own clock, so the server moves it two days ahead.
 const _repairedBehind =
     'open: a repair by a device whose clock is behind beats a later change';
+
+extension on RuleDraft {
+  RuleDraft named(String name) => RuleDraft(
+    kind: kind,
+    name: name,
+    amountKurus: amountKurus,
+    isVariable: isVariable,
+    schedule: schedule,
+    autoPost: autoPost,
+    payment: payment,
+    categoryId: categoryId,
+  );
+}
 
 extension on EntryDraft {
   EntryDraft on(DateTime date) => EntryDraft(
