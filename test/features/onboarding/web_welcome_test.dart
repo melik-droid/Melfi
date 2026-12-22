@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,6 +102,29 @@ void main() {
     expect(find.text(_title), findsOneWidget);
     await app.tap(t, button('E-postayla devam et'));
     expect(t.widget<TextField>(find.byType(TextField)).controller!.text, _ayse);
+    await closeApp(t);
+  });
+
+  testWidgets('a download can be left', (t) async {
+    await t.runAsync(() => accountOf(app.server, _ayse, records: 700));
+    await start(t);
+    await enter(t);
+    await t.enterText(find.byType(TextField), _ayse);
+    await enter(t);
+    final gate = Completer<void>();
+    var pulls = 0;
+    app.server.before = (call) async {
+      if (call == 'pull' && ++pulls > 1) await gate.future;
+    };
+    await t.enterText(find.byType(TextField), '482915');
+    await app.settle(t);
+    expect(find.text('Kayıtların iniyor'), findsOneWidget);
+    await app.tap(t, _arrow);
+    expect(find.text('E-posta adresin'), findsOneWidget);
+    expect(app.auth.user, isNull);
+    gate.complete();
+    await app.settle(t);
+    expect(await app.accounts(t), isEmpty);
     await closeApp(t);
   });
 

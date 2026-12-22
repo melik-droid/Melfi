@@ -129,7 +129,7 @@ void main() {
       );
       // The keyboard has nothing to do any more.
       expect(t.testTextInput.isVisible, isFalse);
-      expect(_arrow.hitTestable(), findsNothing);
+      expect(_arrow.hitTestable(), findsOneWidget);
       gate.complete();
       await app.settle(t);
       app.expectInside(t);
@@ -266,7 +266,10 @@ void main() {
       };
       await enterCode(t);
       expect(find.text(_reading), findsOneWidget);
-      await app.back(t);
+      await app.tap(t, _arrow);
+      // Without waiting for the rest.
+      expect(find.text(_email), findsOneWidget);
+      expect(app.auth.user, isNull);
       gate.complete();
       await app.settle(t);
       expect(find.text(_email), findsOneWidget);
@@ -444,6 +447,56 @@ void main() {
       await app.settle(t);
       expect(await app.accounts(t), {'Maaş'});
       expect(t.takeException(), isNull);
+      await closeApp(t);
+    });
+
+    testWidgets('or without it while it is tried again', (t) async {
+      await stop(t);
+      app.server.offline = false;
+      final gate = Completer<void>();
+      app.server.before = (call) async {
+        if (call == 'pull') await gate.future;
+      };
+      await tap(t, 'Tekrar dene');
+      expect(button('Hesabın açılıyor'), findsOneWidget);
+      // The answer may take as long as it wants.
+      await tap(t, _skip);
+      app.expectInside(t);
+      expect(app.auth.user, isNull);
+      gate.complete();
+      await app.settle(t);
+      expect(await app.linked(t), isNull);
+      expect(await app.accounts(t), isEmpty);
+      await closeApp(t);
+    });
+
+    testWidgets('while it links says so until it is over', (t) async {
+      await app.own(t, 'Maaş');
+      await t.runAsync(() => accountOf(app.server, _ayse));
+      await app.start(t);
+      await toEmail(t);
+      await toCode(t);
+      await enterCode(t);
+      await app.tap(t, find.text('Bu telefondakiler'));
+      app.server.offline = true;
+      await app.tap(t, find.text('Bu telefondakiler kalsın'));
+      expect(find.text(_stopped), findsOneWidget);
+      expect(find.text(_stay), findsOneWidget);
+
+      app.server.offline = false;
+      final gate = Completer<void>();
+      app.server.before = (call) async {
+        if (call == 'commitReplacement') await gate.future;
+      };
+      await tap(t, 'Tekrar dene');
+      expect(button('Eşitleme açılıyor'), findsOneWidget);
+      await tap(t, _skip);
+      expect(button('Eşitleme açılıyor'), findsOneWidget);
+      expect(t.widget<StepButton>(button(_skip)).onPressed, isNull);
+      gate.complete();
+      await app.settle(t);
+      app.expectInside(t);
+      expect(await app.linked(t), isNotNull);
       await closeApp(t);
     });
 

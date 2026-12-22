@@ -30,9 +30,9 @@ enum SignInPart {
   /// The height of the phone's panel while its texts need no more.
   final double panelHeight;
 
-  /// The others have a button that leads on, or are over soon. The system's
-  /// back works in all of them.
-  bool get hasArrow => this != reading && this != stopped;
+  /// The other one has a button that leads out. The system's back works in all
+  /// of them.
+  bool get hasArrow => this != stopped;
 }
 
 /// Signing in on the pages of the first launch: which [SignInPart] is on
@@ -187,7 +187,7 @@ class SignInFlow extends ChangeNotifier {
     SignInPart.stopped => _Stopped(
       flow: this,
       state: _stopped!,
-      busy: _state is! SignInStopped,
+      now: _state,
       leaving: _leaving,
       web: web,
     ),
@@ -736,7 +736,7 @@ class _Stopped extends StatelessWidget {
   const _Stopped({
     required this.flow,
     required this.state,
-    required this.busy,
+    required this.now,
     required this.leaving,
     required this.web,
   });
@@ -744,8 +744,10 @@ class _Stopped extends StatelessWidget {
   final SignInFlow flow;
   final SignInStopped state;
 
-  /// It is being tried again.
-  final bool busy;
+  /// Tells what is being done while it is tried again.
+  final SignInState now;
+
+  /// The user goes on without it. Only a step that links is waited for.
   final bool leaving;
   final bool web;
 
@@ -754,7 +756,12 @@ class _Stopped extends StatelessWidget {
     final l10n = context.l10n;
     final SignInStopped(:why, :hasRecords) = state;
     final helps = why != StopReason.updateRequired;
-    final retry = busy || leaving || !helps ? null : flow.retry;
+    final busy = switch (now) {
+      SignInReading() => l10n.signInOpening,
+      SignInChoice() || SignInDone() => l10n.signInLinking,
+      _ => null,
+    };
+    final retry = busy != null || leaving || !helps ? null : flow.retry;
     return SubmitOnEnter(
       onSubmit: retry,
       child: StepContent(
@@ -773,10 +780,7 @@ class _Stopped extends StatelessWidget {
         takesFocus: true,
         buttons: [
           if (helps)
-            StepButton(
-              label: busy && !leaving ? l10n.signInOpening : l10n.welcomeRetry,
-              onPressed: retry,
-            ),
+            StepButton(label: busy ?? l10n.welcomeRetry, onPressed: retry),
           StepButton(
             label: l10n.welcomeSyncSkip,
             quiet: true,
