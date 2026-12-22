@@ -70,6 +70,28 @@ Data the user wrote is never translated. The exception is the starter rows: the 
 
 4. Add a case to `test/data/migration_test.dart`.
 5. Rewrite the demo backup (below) and check that an older backup still restores.
+6. A new table that should sync also needs its name in `syncOrder` (`lib/data/sync/record_codec.dart`) and, in a new migration, in `private.sync_check`. The server turns away apps with an older schema once a newer one has written to the account.
+
+## Sync server
+
+The tables and functions are in `supabase/migrations/`. Never edit a migration that has been released; add a new one.
+
+```bash
+tool/test_server.sh             # the SQL tests
+tool/test_server.sh --contract  # the Dart server contract against the same functions
+```
+
+Both start a Postgres of their own (17 or 18, found by itself or through `PG_BINDIR`) and remove it at the end. With `DATABASE_URL` they use that database instead. CI also runs them against a local Supabase, where the contract goes over HTTP; `supabase start` does the same on a machine with Docker.
+
+A build will know its server from two defines (`lib/app/sync_config.dart`). Nothing reads them yet, so no build has sync:
+
+```bash
+flutter build web --release --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_KEY=…
+```
+
+`SUPABASE_KEY` is the publishable key. The service key never goes into a build.
+
+`supabase/config.toml` is for the local Supabase only. Do not run `supabase config push`: its sign-in limits are raised for the tests.
 
 ## Web end-to-end tests
 
