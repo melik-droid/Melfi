@@ -373,8 +373,12 @@ class AccountSwitch {
       lastNo: lastNo,
       schema: db.schemaVersion,
     );
-    for (var start = 0; start < records.length; start += _partSize) {
-      final end = min(start + _partSize, records.length);
+    for (var start = 0, end = 0; start < records.length; start = end) {
+      var bytes = 0;
+      do {
+        bytes += bytesOf(records[end++].data);
+      } while (end < min(start + _partSize, records.length) &&
+          bytes + bytesOf(records[end].data) <= callBytes);
       await server.addToReplacement(
         replacement: replacement,
         device: device,

@@ -181,12 +181,15 @@ class SyncEngine {
     for (final kind in syncOrder) {
       final entries = <SyncEntry>[];
       final records = <OutgoingRecord>[];
+      var bytes = 0;
       for (final entry in waiting.where((e) => e.kind == kind)) {
         final data = await _codec.read(kind, entry.recordId);
         if (data == null) {
           await _store.drop(entry);
           continue;
         }
+        bytes += bytesOf(data);
+        if (records.isNotEmpty && bytes > callBytes) break;
         entries.add(entry);
         records.add(
           OutgoingRecord(

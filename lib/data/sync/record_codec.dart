@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../db/change_tracking.dart';
@@ -22,6 +24,14 @@ const syncOrder = [
 
 /// The key a purchase holds its installments under.
 const _installments = 'movements';
+
+/// How much JSON one call carries at most, unless a single record is larger. A
+/// slow line has to finish a call before it times out, or sync never gets
+/// ahead.
+const callBytes = 500000;
+
+/// How much JSON [data] makes.
+int bytesOf(Map<String, Object?> data) => utf8.encode(jsonEncode(data)).length;
 
 /// Turns rows into the JSON records that sync sends, with the stored column
 /// names and values, as a backup file has them.

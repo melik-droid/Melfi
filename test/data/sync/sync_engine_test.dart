@@ -40,14 +40,19 @@ void main() {
     b.now = b.now.add(by);
   }
 
-  EntryDraft expense(int amount, {String? category, DateTime? date}) =>
-      EntryDraft(
-        kind: EntryKind.expense,
-        amountKurus: amount,
-        date: date ?? DateTime(2026, 11, 30),
-        categoryId: category ?? market,
-        payment: cash,
-      );
+  EntryDraft expense(
+    int amount, {
+    String? category,
+    DateTime? date,
+    String? note,
+  }) => EntryDraft(
+    kind: EntryKind.expense,
+    amountKurus: amount,
+    date: date ?? DateTime(2026, 11, 30),
+    categoryId: category ?? market,
+    payment: cash,
+    note: note,
+  );
 
   Future<EntryRef> spend(Device on, int amount, {String? category}) =>
       on.moves.add(expense(amount, category: category));
@@ -252,6 +257,28 @@ void main() {
       await settle();
       expect(await b.moves.watchAll().first, hasLength(620));
     });
+
+    test('a push ends at half a megabyte, for slow lines', () async {
+      await a.db.transaction(() async {
+        // 10 KB each, in letters of two bytes.
+        for (var i = 1; i <= 120; i++) {
+          await a.moves.add(expense(i, note: 'ş' * 5000));
+        }
+      });
+      await a.engine.run();
+      expect(calls.where((c) => c == 'push'), hasLength(3));
+      await settle();
+      expect(await b.moves.watchAll().first, hasLength(120));
+    });
+
+    test(
+      'a record above that is not held back: the server refuses it',
+      () async {
+        await a.moves.add(expense(1, note: 'a' * 600000));
+        await expectLater(a.engine.run(), throwsA(isA<SyncAccountFull>()));
+        expect(calls, contains('push'));
+      },
+    );
 
     test('screens are told of what came in', () async {
       await spend(a, 5000);

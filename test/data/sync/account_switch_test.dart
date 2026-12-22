@@ -320,6 +320,22 @@ void main() {
       expect(await syncedRows(old), theirs);
     });
 
+    test('many large records go in more parts', () async {
+      await browser.db.transaction(() async {
+        // 10 KB each.
+        for (var i = 1; i <= 120; i++) {
+          await browser.moves.add(expense(i, note: 'a' * 10000));
+        }
+      });
+
+      await browser.switcher.link(syncUser, keepDevice: true);
+
+      expect(calls.where((c) => c == 'addToReplacement'), hasLength(3));
+      await phone.engine.run();
+      expect(await amounts(phone), hasLength(121));
+      await settle([phone, browser]);
+    });
+
     test('keeping the device sends its records to the others', () async {
       final before = data(await everything(browser));
 
