@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/sync_service.dart';
 import '../../app/today.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/recurring_repo.dart';
@@ -26,10 +27,25 @@ final pendingProvider = StreamProvider<List<Movement>>(
   (ref) => ref.watch(recurringRepoProvider).watchPending(),
 );
 
+/// How long writing what is due waits for the account's records.
+const _pullWait = Duration(seconds: 3);
+
 /// Writes what is due, at launch and whenever the day changes.
-final generationProvider = FutureProvider<int>(
-  (ref) => ref.watch(recurringRepoProvider).generate(ref.watch(todayProvider)),
-);
+final generationProvider = FutureProvider<int>((ref) async {
+  final repo = ref.watch(recurringRepoProvider);
+  final today = ref.watch(todayProvider);
+  // With an account, another device may have written it or changed the rule.
+  if (ref.watch(syncEngineProvider) case final engine?) {
+    try {
+      await engine.pull().timeout(_pullWait);
+    } catch (_) {
+      // Sync reports its own failures; what is due is written either way.
+    }
+    // Asked again meanwhile: the newer call writes.
+    if (!ref.mounted) return 0;
+  }
+  return repo.generate(today);
+});
 
 /// A rule with what the screens need to know about it.
 class RuleView {

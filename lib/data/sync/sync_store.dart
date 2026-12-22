@@ -167,6 +167,17 @@ class SyncStore {
       .map((row) => row.read<int>('n'))
       .distinct();
 
+  /// Grows with every change that waits, one to a record already waiting
+  /// included, which [watchWaiting] does not show. Sending lowers it.
+  Stream<int> watchChanges() => db
+      .customSelect(
+        'SELECT COALESCE(SUM(version), 0) AS n FROM sync_entries '
+        'WHERE waiting = 1',
+        readsFrom: {db.syncEntries, ...db.dataTables},
+      )
+      .watchSingle()
+      .map((row) => row.read<int>('n'));
+
   /// Runs [change] in a transaction whose writes are not noted: they came from
   /// the account, or every device makes them by itself. The flag never outlives
   /// the transaction, even if it fails.

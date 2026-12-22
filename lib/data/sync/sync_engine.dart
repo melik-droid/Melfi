@@ -64,13 +64,13 @@ class SyncEngine {
 
   Future<bool>? _running, _pulling;
 
-  /// Records changed and no caller was told yet. It outlives a run that fails,
-  /// so that the next one tells.
+  /// Records changed and no run has told yet. It outlives a run that fails, so
+  /// that the next one tells, and a pull, whose caller may not listen.
   var _changed = false;
 
   /// Push the user's changes, pull, settle, push the rest. Calls made during a
   /// run share it. Returns whether this device's records changed, in this run
-  /// or in one before it that failed.
+  /// or in a pull or a failed run before it.
   ///
   /// Throws a [SyncException]. What waited then goes on waiting.
   Future<bool> run() {
@@ -79,7 +79,15 @@ class SyncEngine {
       // A pull alone sends nothing, so it cannot stand in for a run.
       await pulling?.then<void>((_) {}, onError: (_) {});
       await _run(device);
-    }).whenComplete(() => _running = null);
+    }).then((_) => takeChanges()).whenComplete(() => _running = null);
+  }
+
+  /// Whether records changed and no [run] has told yet; asking counts as told.
+  /// For after a run that failed, which may have written first.
+  bool takeChanges() {
+    final changed = _changed;
+    _changed = false;
+    return changed;
   }
 
   /// Only the pull and the settling, for the start of the app.
@@ -98,9 +106,7 @@ class SyncEngine {
     } on _LinkEnded {
       // Nothing left to do for that account.
     }
-    final changed = _changed;
-    _changed = false;
-    return changed;
+    return _changed;
   }
 
   Future<void> _run(String device) async {

@@ -19,6 +19,7 @@ import 'platform.dart';
 import 'prefs.dart';
 import 'router.dart';
 import 'shortcuts.dart';
+import 'sync_service.dart';
 
 class MelfiApp extends ConsumerStatefulWidget {
   const MelfiApp({super.key, this.router});
@@ -135,6 +136,8 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
     Haptics.enabled = ref.watch(prefsProvider.select((p) => p.haptics));
     // Writes the recurring records that fell due, now and on each new day.
     ref.listen(generationProvider, (_, _) {});
+    // Syncs while an account is linked.
+    ref.listen(syncServiceProvider, (_, _) {});
     // Keeps the phone's notifications in step with the data.
     ref.listen(noticeSyncProvider, (_, _) {});
     ref.listen(seedLanguageProvider, (_, _) {});
