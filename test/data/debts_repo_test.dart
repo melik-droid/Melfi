@@ -164,7 +164,7 @@ void main() {
     final id = await repo.addLoan(draft(day: 30, todayCounted: false));
     final moves = MovesRepo(db);
     final old = MoveRef((await rows()).single.id);
-    final added = await moves.replace(
+    final edit = await moves.replace(
       old,
       EntryDraft(
         kind: EntryKind.expense,
@@ -174,12 +174,18 @@ void main() {
         payment: cash,
       ),
     );
-    expect((await live()).single.loanId, id);
+    expect(edit.current, old);
+    expect(await rows(), hasLength(1));
+    final edited = (await live()).single;
+    expect(
+      (edited.id, edited.loanId, edited.amountKurus),
+      (old.id, id, 100000),
+    );
     expect((await state(id)).paid, 9);
     expect(await run(DateTime(2026, 11, 30, 23)), 0);
-    await moves.undoReplace(added, old);
+    await moves.undoReplace(edit);
     final back = (await live()).single;
-    expect((back.id, back.loanId), (old.id, id));
+    expect((back.id, back.loanId, back.amountKurus), (old.id, id, 345000));
     expect((await state(id)).paid, 9);
   });
 
@@ -360,11 +366,16 @@ void main() {
       date: DateTime(2026, 11, 30),
     );
     final a = await moves.add(pay(100));
-    final b = await moves.replace(a, pay(200));
-    // The edit is undone while its record is open for another edit.
-    await moves.undoReplace(b, a);
-    await expectLater(moves.replace(b, pay(300)), throwsStateError);
-    expect((await live()).map((m) => m.amountKurus), [100]);
+    final edit = await moves.replace(a, pay(200));
+    expect(edit.current, a);
+    await moves.undoReplace(edit);
+    // An in-place undo keeps the record, so editing it again works on the same ref.
+    await moves.replace(a, pay(300));
+    expect((await live()).map((m) => m.amountKurus), [300]);
+
+    await moves.remove(a);
+    await expectLater(moves.replace(a, pay(400)), throwsStateError);
+    expect(await live(), isEmpty);
   });
 
   test('impossible loans are refused', () async {

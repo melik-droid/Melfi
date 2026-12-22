@@ -355,4 +355,46 @@ void main() {
     )..where((m) => m.deletedAt.isNull())).get();
     expect(live, isEmpty);
   });
+
+  test('a set-aside keeps its transfer after an edit', () async {
+    final item = await washer();
+    final id = await repo.setAside(
+      ItemRef(item),
+      accountId: garanti,
+      amountKurus: 150000,
+      date: day,
+      moveToAccountId: enpara,
+    );
+    final record = (await rows()).singleWhere((s) => s.id == id);
+    final transferId = record.transferId!;
+    await MovesRepo(db).replace(
+      MoveRef(transferId),
+      TransferDraft(
+        fromId: garanti,
+        toId: enpara,
+        amountKurus: 200000,
+        date: day,
+      ),
+    );
+    final transfer = await (db.select(
+      db.movements,
+    )..where((m) => m.id.equals(transferId))).getSingle();
+    expect(transfer.deletedAt, isNull);
+    expect(transfer.amountKurus, 200000);
+  });
+
+  test('a bought item keeps its expense after an edit', () async {
+    final item = await washer();
+    await repo.buy(item, expense(1850000));
+    final wish = await (db.select(
+      db.wishItems,
+    )..where((w) => w.id.equals(item))).getSingle();
+    final movementId = wish.movementId!;
+    await MovesRepo(db).replace(MoveRef(movementId), expense(1900000));
+    final move = await (db.select(
+      db.movements,
+    )..where((m) => m.id.equals(movementId))).getSingle();
+    expect(move.deletedAt, isNull);
+    expect(move.amountKurus, 1900000);
+  });
 }

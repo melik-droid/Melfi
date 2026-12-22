@@ -222,7 +222,7 @@ void main() {
     final id = await repo.add(draft());
     final moves = MovesRepo(db);
     final old = MoveRef((await rows()).single.id);
-    final added = await moves.replace(
+    final edit = await moves.replace(
       old,
       EntryDraft(
         kind: EntryKind.expense,
@@ -232,12 +232,18 @@ void main() {
         payment: PaymentRef(PaymentKind.account, cashAccountId),
       ),
     );
-    expect((await live()).single.ruleId, id);
+    expect(edit.current, old);
+    expect(await rows(), hasLength(1));
+    final edited = (await live()).single;
+    expect(
+      (edited.id, edited.ruleId, edited.amountKurus),
+      (old.id, id, 950000),
+    );
     now = DateTime(2026, 11, 30, 23);
     expect(await repo.generate(now), 0);
-    await moves.undoReplace(added, old);
+    await moves.undoReplace(edit);
     final back = (await live()).single;
-    expect((back.id, back.ruleId), (old.id, id));
+    expect((back.id, back.ruleId, back.amountKurus), (old.id, id, 900000));
     expect(await repo.generate(now), 0);
   });
 

@@ -548,7 +548,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
         await saveEntry(ref, draft, statementDay: statementDay);
       } else {
         final openingAt = cardOpeningAt(ref, draft);
-        final added = await repo.replace(editing.ref, draft);
+        final edit = await repo.replace(editing.ref, draft);
         final message =
             beforeOpeningNote(l10n, draft, openingAt: openingAt) ??
             firstInstallmentNote(
@@ -558,7 +558,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
               today: today,
             ) ??
             l10n.entryChangeSaved;
-        undoToast(toast, message, () => repo.undoReplace(added, editing.ref));
+        undoToast(toast, message, () => repo.undoReplace(edit));
       }
       if (mounted) sheet.close();
     } catch (_) {

@@ -249,10 +249,14 @@ class FakeMoves implements MovesRepo {
   }
 
   @override
-  Future<EntryRef> replace(EntryRef old, Draft d) async {
+  Future<ReplacedEntry> replace(EntryRef old, Draft d) async {
     calls.add('replace $old ${_draftText(d)}');
     await delay?.call();
-    return _refFor(d);
+    final next = _refFor(d);
+    return ReplacedEntry(
+      old: old,
+      current: next.runtimeType == old.runtimeType ? old : next,
+    );
   }
 
   @override
@@ -268,8 +272,8 @@ class FakeMoves implements MovesRepo {
   }
 
   @override
-  Future<void> undoReplace(EntryRef added, EntryRef old) async {
-    calls.add('undoReplace $added $old');
+  Future<void> undoReplace(ReplacedEntry edit) async {
+    calls.add('undoReplace ${edit.current} ${edit.old}');
     await delay?.call();
   }
 

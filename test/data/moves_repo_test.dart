@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/ids.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
@@ -156,6 +157,11 @@ void main() {
         DateTime(2027, 2, 25),
       ]);
       expect(rows.map((m) => m.installmentNo), [1, 2, 3]);
+      expect(rows.map((m) => m.id), [
+        installmentId(ref.id, 1),
+        installmentId(ref.id, 2),
+        installmentId(ref.id, 3),
+      ]);
       for (final m in rows) {
         expect(m.kind, 'expense');
         expect(m.cardId, card);
@@ -249,13 +255,208 @@ void main() {
     expect(await db.select(db.installmentPurchases).get(), isEmpty);
   });
 
+  test('an edited movement keeps its id and createdAt', () async {
+    final old = await repo.add(expense());
+    final before = await move(old.id);
+    t = t.add(const Duration(minutes: 5));
+    final edit = await repo.replace(old, expense(amount: 700));
+    expect(edit.current, old);
+    expect(await allMoves(), hasLength(1));
+    final after = await move(old.id);
+    expect(
+      (after.amountKurus, after.createdAt, after.updatedAt),
+      (700, before.createdAt, t),
+    );
+    t = t.add(const Duration(minutes: 1));
+    await repo.undoReplace(edit);
+    expect((await move(old.id)).updatedAt, t);
+    expect((await move(old.id)).copyWith(updatedAt: before.updatedAt), before);
+  });
+
+  test('an expense edited into a transfer leaves nothing behind', () async {
+    final bank = await AccountsRepo(db).add(name: 'Banka', balanceKurus: 0);
+    final old = await repo.add(expense(amount: 5000, note: 'Migros'));
+    final before = await move(old.id);
+    t = t.add(const Duration(minutes: 5));
+    final edit = await repo.replace(
+      old,
+      TransferDraft(
+        fromId: cashAccountId,
+        toId: bank,
+        amountKurus: 2500,
+        date: DateTime(2026, 11, 29),
+      ),
+    );
+    expect(edit.current, old);
+    expect(await allMoves(), hasLength(1));
+    final after = await move(old.id);
+    expect(after.kind, 'transfer');
+    expect(after.amountKurus, 2500);
+    expect(after.date, DateTime(2026, 11, 29));
+    expect(after.categoryId, isNull);
+    expect(after.note, isNull);
+    expect(after.cardId, isNull);
+    expect(after.personalDebtId, isNull);
+    expect(after.accountId, cashAccountId);
+    expect(after.toAccountId, bank);
+    expect(after.createdAt, before.createdAt);
+    expect(after.updatedAt, t);
+
+    // Undo puts back every column, including ones set to null or non-null.
+    t = t.add(const Duration(minutes: 1));
+    await repo.undoReplace(edit);
+    final restored = await move(old.id);
+    expect(restored.updatedAt, t);
+    expect(restored.copyWith(updatedAt: before.updatedAt), before);
+  });
+
+  test('a shortened purchase stays shortened', () async {
+    final card = await addCard();
+    final onCard = PaymentRef(PaymentKind.card, card);
+    final old = await repo.add(
+      expense(amount: 60000, note: 'Telefon', payment: onCard, installments: 6),
+    );
+    t = t.add(const Duration(minutes: 5));
+    final edit = await repo.replace(
+      old,
+      expense(amount: 10000, payment: onCard, installments: 3),
+    );
+    expect(edit.current, old);
+    final p = await purchase(old.id);
+    expect((p.installmentCount, p.totalKurus, p.note), (3, 10000, null));
+    final rows = await installments(old.id);
+    expect(rows, hasLength(3));
+    expect(await allMoves(), hasLength(3));
+    expect(rows.map((m) => m.installmentNo), [1, 2, 3]);
+    expect(rows.fold<int>(0, (s, m) => s + m.amountKurus), 10000);
+
+    await repo.remove(old);
+    await repo.restore(old);
+    final afterRestore = await installments(old.id);
+    expect(afterRestore.where((m) => m.deletedAt == null), hasLength(3));
+
+    // Fresh edit undone brings back all 6 rows with their old ids and amounts.
+    final fresh = await repo.add(
+      expense(amount: 60000, note: 'Laptop', payment: onCard, installments: 6),
+    );
+    final beforePurchase = await purchase(fresh.id);
+    final beforeRows = await installments(fresh.id);
+    t = t.add(const Duration(minutes: 5));
+    final freshEdit = await repo.replace(
+      fresh,
+      expense(amount: 10000, payment: onCard, installments: 3),
+    );
+    t = t.add(const Duration(minutes: 1));
+    await repo.undoReplace(freshEdit);
+    final restoredPurchase = await purchase(fresh.id);
+    expect(restoredPurchase.updatedAt, t);
+    expect(
+      restoredPurchase.copyWith(updatedAt: beforePurchase.updatedAt),
+      beforePurchase,
+    );
+    final restoredRows = await installments(fresh.id);
+    expect(restoredRows, hasLength(6));
+    expect(
+      restoredRows.map((m) => m.id).toList(),
+      beforeRows.map((m) => m.id).toList(),
+    );
+    expect(
+      restoredRows.map((m) => m.amountKurus).toList(),
+      beforeRows.map((m) => m.amountKurus).toList(),
+    );
+    for (var i = 0; i < 6; i++) {
+      expect(restoredRows[i].updatedAt, t);
+      expect(
+        restoredRows[i].copyWith(updatedAt: beforeRows[i].updatedAt),
+        beforeRows[i],
+      );
+    }
+  });
+
+  test('a lengthened purchase from before keeps its rows', () async {
+    final card = await addCard();
+    final onCard = PaymentRef(PaymentKind.card, card);
+    const pid = 'legacy-purchase';
+    final t0 = t;
+    await db
+        .into(db.installmentPurchases)
+        .insert(
+          InstallmentPurchasesCompanion.insert(
+            id: const Value(pid),
+            cardId: card,
+            categoryId: market,
+            totalKurus: 20000,
+            installmentCount: 2,
+            purchaseDate: DateTime(2026, 11, 30),
+            createdAt: t0,
+            updatedAt: t0,
+          ),
+        );
+    for (final (id, no, date) in [
+      ('old-1', 1, DateTime(2026, 12, 25)),
+      ('old-2', 2, DateTime(2027, 1, 25)),
+    ]) {
+      await db
+          .into(db.movements)
+          .insert(
+            MovementsCompanion.insert(
+              id: Value(id),
+              kind: 'expense',
+              amountKurus: 10000,
+              date: date,
+              categoryId: Value(market),
+              cardId: Value(card),
+              purchaseId: const Value(pid),
+              installmentNo: Value(no),
+              createdAt: t0,
+              updatedAt: t0,
+            ),
+          );
+    }
+    final beforePurchase = await purchase(pid);
+    final beforeRows = await installments(pid);
+
+    t = t.add(const Duration(minutes: 5));
+    final edit = await repo.replace(
+      const PurchaseRef(pid),
+      expense(amount: 30000, note: 'Yeni', payment: onCard, installments: 3),
+    );
+    expect(edit.current, const PurchaseRef(pid));
+    final rows = await installments(pid);
+    expect(rows.map((m) => m.id), ['old-1', 'old-2', installmentId(pid, 3)]);
+    expect(rows.map((m) => m.installmentNo), [1, 2, 3]);
+    expect(rows.map((m) => m.amountKurus), [10000, 10000, 10000]);
+    expect(rows.every((m) => m.createdAt == t0 && m.updatedAt == t), isTrue);
+
+    // Undo deletes the inserted 3rd row for good and clears the added note.
+    t = t.add(const Duration(minutes: 1));
+    await repo.undoReplace(edit);
+    expect(await allMoves(), hasLength(2));
+    final restoredPurchase = await purchase(pid);
+    expect(restoredPurchase.note, isNull);
+    expect(
+      restoredPurchase.copyWith(updatedAt: beforePurchase.updatedAt),
+      beforePurchase,
+    );
+    final restoredRows = await installments(pid);
+    expect(restoredRows.map((m) => m.id), ['old-1', 'old-2']);
+    for (var i = 0; i < 2; i++) {
+      expect(restoredRows[i].note, isNull);
+      expect(restoredRows[i].updatedAt, t);
+      expect(
+        restoredRows[i].copyWith(updatedAt: beforeRows[i].updatedAt),
+        beforeRows[i],
+      );
+    }
+  });
+
   test('replace keeps createdAt and swaps rows', () async {
     final card = await addCard();
     final t0 = t;
     final old = await repo.add(expense());
     t = t.add(const Duration(minutes: 5));
     final t1 = t;
-    final added = await repo.replace(
+    final edit = await repo.replace(
       old,
       expense(
         amount: 30000,
@@ -263,6 +464,7 @@ void main() {
         installments: 3,
       ),
     );
+    final added = edit.current;
     expect(added, isA<PurchaseRef>());
     final gone = await move(old.id);
     expect(gone.deletedAt, t1);
@@ -279,7 +481,8 @@ void main() {
 
     // And back to a single expense: the purchase and its rows go.
     t = t.add(const Duration(minutes: 5));
-    final single = await repo.replace(added, expense(amount: 700));
+    final singleEdit = await repo.replace(added, expense(amount: 700));
+    final single = singleEdit.current;
     expect(single, isA<MoveRef>());
     expect((await purchase(added.id)).deletedAt, t);
     for (final m in await installments(added.id)) {
@@ -298,9 +501,9 @@ void main() {
       ),
     );
     t = t.add(const Duration(minutes: 1));
-    final added = await repo.replace(old, expense(amount: 700));
+    final edit = await repo.replace(old, expense(amount: 700));
     t = t.add(const Duration(minutes: 1));
-    await repo.undoReplace(added, old);
+    await repo.undoReplace(edit);
 
     final p = await purchase(old.id);
     expect(p.deletedAt, isNull);
@@ -309,7 +512,7 @@ void main() {
       expect(m.deletedAt, isNull);
       expect(m.updatedAt, t);
     }
-    final m = await move(added.id);
+    final m = await move(edit.current.id);
     expect(m.deletedAt, t);
     expect(m.updatedAt, t);
   });
@@ -578,7 +781,7 @@ void main() {
     );
     final old = await repo.add(draft);
     t = DateTime(2026, 11, 30, 10);
-    final added = await repo.replace(
+    final edit = await repo.replace(
       old,
       CardPaymentDraft(
         accountId: cashAccountId,
@@ -587,12 +790,14 @@ void main() {
         date: DateTime(2026, 11, 20),
       ),
     );
-    expect((await move(added.id)).createdAt, DateTime(2026, 11, 20, 9));
+    expect(edit.current, old);
+    expect((await move(old.id)).createdAt, DateTime(2026, 11, 20, 9));
+    expect((await move(old.id)).deletedAt, isNull);
+    expect((await move(old.id)).amountKurus, 40000);
+    await repo.remove(old);
     expect((await move(old.id)).deletedAt, isNotNull);
-    await repo.remove(added);
-    expect((await move(added.id)).deletedAt, isNotNull);
-    await repo.restore(added);
-    expect((await move(added.id)).deletedAt, isNull);
+    await repo.restore(old);
+    expect((await move(old.id)).deletedAt, isNull);
   });
 
   test('a debt payment goes from an account to a person', () async {

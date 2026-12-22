@@ -344,7 +344,7 @@ void main() {
     expect(container(t).read(toastProvider)?.message, 'Değişiklik kaydedildi');
     container(t).read(toastProvider.notifier).undo();
     await t.pump();
-    expect(moves.calls.last, 'undoReplace move:new move:t1');
+    expect(moves.calls.last, 'undoReplace move:t1 move:t1');
   });
 
   testWidgets('hidden amounts in the rows', (t) async {

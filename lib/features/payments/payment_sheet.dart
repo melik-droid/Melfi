@@ -237,12 +237,8 @@ class _PaymentState extends ConsumerState<_Payment> {
         );
       } else {
         final before = MoveRef(old.id);
-        final added = await repo.replace(before, draft);
-        undoToast(
-          toast,
-          l10n.entryChangeSaved,
-          () => repo.undoReplace(added, before),
-        );
+        final edit = await repo.replace(before, draft);
+        undoToast(toast, l10n.entryChangeSaved, () => repo.undoReplace(edit));
       }
       if (mounted) sheet.close();
     } catch (_) {

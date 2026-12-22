@@ -183,12 +183,8 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
         );
       } else {
         final oldRef = MoveRef(editing.id);
-        final added = await repo.replace(oldRef, draft);
-        undoToast(
-          toast,
-          l10n.entryChangeSaved,
-          () => repo.undoReplace(added, oldRef),
-        );
+        final edit = await repo.replace(oldRef, draft);
+        undoToast(toast, l10n.entryChangeSaved, () => repo.undoReplace(edit));
       }
       if (mounted) sheet.close();
     } catch (_) {

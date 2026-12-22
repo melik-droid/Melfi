@@ -142,7 +142,7 @@ void main() {
       );
       expect(find.text('Değişiklik kaydedildi'), findsOneWidget);
       await tapOn(t, find.text('Geri al'));
-      expect(moves.calls.last, 'undoReplace move:new move:${old.id}');
+      expect(moves.calls.last, 'undoReplace move:${old.id} move:${old.id}');
     });
 
     testWidgets('a date before the cut leaves the statement alone', (t) async {

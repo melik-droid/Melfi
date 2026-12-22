@@ -8,6 +8,7 @@ import '../../domain/ledger.dart';
 import '../../domain/year_month.dart';
 import '../db/converters.dart';
 import '../db/database.dart';
+import '../db/ids.dart';
 import '../db/providers.dart';
 import '../db/tables.dart';
 import 'wallet_settings.dart';
@@ -121,8 +122,30 @@ class PurchaseRef extends EntryRef {
   String get _prefix => 'purchase';
 }
 
-/// Income, expenses, installment purchases, transfers and payments. An edit replaces
-/// the old record with a new one that keeps the old `createdAt`.
+/// What [MovesRepo.replace] changed, so its undo can put it back.
+class ReplacedEntry {
+  const ReplacedEntry({
+    required this.old,
+    required this.current,
+    this.move,
+    this.purchase,
+    this.installments = const [],
+  });
+
+  final EntryRef old;
+
+  /// Equal to [old] when the record was edited in place.
+  final EntryRef current;
+
+  /// The rows as they were before the edit, set only for an edit in place.
+  final Movement? move;
+  final InstallmentPurchase? purchase;
+  final List<Movement> installments;
+}
+
+/// Income, expenses, installment purchases, transfers and payments. An edit
+/// updates the record in place while it keeps its kind (single movement or
+/// installment purchase), and swaps rows only when changing between them.
 class MovesRepo {
   MovesRepo(this.db);
 
@@ -135,21 +158,21 @@ class MovesRepo {
     return db.transaction(() => _insert(d, db.now()));
   }
 
-  /// Soft deletes [old] and saves [d] in its place, keeping [old]'s
-  /// `createdAt` so the opening rule judges it the same way. Throws
-  /// [StateError] if [old] is already gone (an undo while it was open), and
-  /// [ArgumentError] if a loan installment would stop being a single expense.
-  Future<EntryRef> replace(EntryRef old, Draft d) async {
+  /// Edits [old] to [d], keeping its id when it stays a single movement or an
+  /// installment purchase, and otherwise soft-deleting [old] and inserting [d]
+  /// with the old `createdAt` so the opening rule judges it the same way.
+  /// Throws [StateError] if [old] is already gone (an undo while it was open),
+  /// and [ArgumentError] if a loan installment would stop being a single
+  /// expense.
+  Future<ReplacedEntry> replace(EntryRef old, Draft d) async {
     _check(d);
     return db.transaction(() async {
-      final DateTime createdAt;
-      final DateTime? deletedAt;
+      final now = db.now();
       switch (old) {
         case MoveRef(:final id):
           final row = await (db.select(
             db.movements,
           )..where((m) => m.id.equals(id))).getSingle();
-          (createdAt, deletedAt) = (row.createdAt, row.deletedAt);
           final singleExpense =
               d is EntryDraft &&
               d.kind == EntryKind.expense &&
@@ -157,17 +180,43 @@ class MovesRepo {
           if (row.loanId != null && !singleExpense) {
             throw ArgumentError.value(d, 'd', 'a loan installment stays one');
           }
+          if (row.deletedAt != null) {
+            throw StateError('$old is already deleted');
+          }
+          if (d is EntryDraft && d.installments > 1) {
+            await _setDeleted(old, now);
+            final added = await _insert(d, row.createdAt);
+            return ReplacedEntry(old: old, current: added);
+          }
+          await _updateMovement(id, d, now);
+          return ReplacedEntry(old: old, current: old, move: row);
         case PurchaseRef(:final id):
           final row = await (db.select(
             db.installmentPurchases,
           )..where((p) => p.id.equals(id))).getSingle();
-          (createdAt, deletedAt) = (row.createdAt, row.deletedAt);
+          if (row.deletedAt != null) {
+            throw StateError('$old is already deleted');
+          }
+          if (d is EntryDraft && d.installments > 1) {
+            final beforeRows =
+                await (db.select(db.movements)
+                      ..where((m) => m.purchaseId.equals(id))
+                      ..orderBy([
+                        (m) => OrderingTerm(expression: m.installmentNo),
+                      ]))
+                    .get();
+            await _updatePurchase(row, beforeRows, d, now);
+            return ReplacedEntry(
+              old: old,
+              current: old,
+              purchase: row,
+              installments: beforeRows,
+            );
+          }
+          await _setDeleted(old, now);
+          final added = await _insert(d, row.createdAt);
+          return ReplacedEntry(old: old, current: added);
       }
-      if (deletedAt != null) throw StateError('$old is already deleted');
-      await _setDeleted(old, db.now());
-      final added = await _insert(d, createdAt);
-      await _moveRuleLink(old, added);
-      return added;
     });
   }
 
@@ -180,40 +229,35 @@ class MovesRepo {
       db.transaction(() => _setDeleted(r, null));
 
   /// Undo of [replace].
-  Future<void> undoReplace(EntryRef added, EntryRef old) =>
-      db.transaction(() async {
-        await _setDeleted(added, db.now());
-        await _moveRuleLink(added, old);
-        await _setDeleted(old, null);
-      });
-
-  /// Hands a recurring record's rule link (and loan) to the row that replaces
-  /// it, so the rule keeps one record per date (the unique index covers deleted
-  /// rows) and a loan keeps its installment.
-  /// Purchases are never written by rules.
-  Future<void> _moveRuleLink(EntryRef from, EntryRef to) async {
-    if (from is! MoveRef || to is! MoveRef) return;
-    final source = await (db.select(
-      db.movements,
-    )..where((m) => m.id.equals(from.id))).getSingle();
-    if (source.ruleId == null) return;
-    await (db.update(db.movements)..where((m) => m.id.equals(from.id))).write(
-      MovementsCompanion(
-        ruleId: const Value(null),
-        ruleDate: const Value(null),
-        loanId: const Value(null),
-        updatedAt: Value(db.now()),
-      ),
-    );
-    await (db.update(db.movements)..where((m) => m.id.equals(to.id))).write(
-      MovementsCompanion(
-        ruleId: Value(source.ruleId),
-        ruleDate: Value(source.ruleDate),
-        loanId: Value(source.loanId),
-        updatedAt: Value(db.now()),
-      ),
-    );
-  }
+  Future<void> undoReplace(ReplacedEntry edit) => db.transaction(() async {
+    final now = db.now();
+    if (edit.old != edit.current) {
+      await _setDeleted(edit.current, now);
+      await _setDeleted(edit.old, null);
+      return;
+    }
+    if (edit.move case final move?) {
+      await db.update(db.movements).replace(move.copyWith(updatedAt: now));
+      return;
+    }
+    if (edit.purchase case final purchase?) {
+      await db
+          .update(db.installmentPurchases)
+          .replace(purchase.copyWith(updatedAt: now));
+      final keptIds = [for (final m in edit.installments) m.id];
+      await (db.delete(db.movements)..where(
+            (m) => m.purchaseId.equals(purchase.id) & m.id.isNotIn(keptIds),
+          ))
+          .go();
+      for (final m in edit.installments) {
+        final restored = m.copyWith(updatedAt: now);
+        final existed = await db.update(db.movements).replace(restored);
+        if (!existed) {
+          await db.into(db.movements).insert(restored);
+        }
+      }
+    }
+  });
 
   SimpleSelectStatement<$MovementsTable, Movement> _posted() =>
       db.select(db.movements)
@@ -469,6 +513,7 @@ class MovesRepo {
           .into(db.movements)
           .insert(
             MovementsCompanion.insert(
+              id: Value(installmentId(id, i + 1)),
               kind: 'expense',
               amountKurus: amounts[i],
               date: cuts[i],
@@ -483,6 +528,145 @@ class MovesRepo {
           );
     }
     return PurchaseRef(id);
+  }
+
+  /// Inside a transaction: updates movement [id] in place from [d], clearing
+  /// columns the new kind does not use.
+  Future<void> _updateMovement(String id, Draft d, DateTime now) {
+    final values = switch (d) {
+      EntryDraft() => MovementsCompanion(
+        kind: Value(d.kind.name),
+        amountKurus: Value(d.amountKurus),
+        date: Value(dateOnly(d.date)),
+        note: Value(_note(d.note)),
+        categoryId: Value(d.categoryId),
+        accountId: Value(
+          d.payment.kind == PaymentKind.card ? null : d.payment.id,
+        ),
+        cardId: Value(d.payment.kind == PaymentKind.card ? d.payment.id : null),
+        toAccountId: const Value(null),
+        personalDebtId: const Value(null),
+        status: const Value('posted'),
+        updatedAt: Value(now),
+      ),
+      TransferDraft() => MovementsCompanion(
+        kind: const Value('transfer'),
+        amountKurus: Value(d.amountKurus),
+        date: Value(dateOnly(d.date)),
+        note: const Value(null),
+        categoryId: const Value(null),
+        accountId: Value(d.fromId),
+        cardId: const Value(null),
+        toAccountId: Value(d.toId),
+        personalDebtId: const Value(null),
+        status: const Value('posted'),
+        updatedAt: Value(now),
+      ),
+      CardPaymentDraft() => MovementsCompanion(
+        kind: const Value('card_payment'),
+        amountKurus: Value(d.amountKurus),
+        date: Value(dateOnly(d.date)),
+        note: const Value(null),
+        categoryId: const Value(null),
+        accountId: Value(d.accountId),
+        cardId: Value(d.cardId),
+        toAccountId: const Value(null),
+        personalDebtId: const Value(null),
+        status: const Value('posted'),
+        updatedAt: Value(now),
+      ),
+      DebtPaymentDraft() => MovementsCompanion(
+        kind: const Value('debt_payment'),
+        amountKurus: Value(d.amountKurus),
+        date: Value(dateOnly(d.date)),
+        note: const Value(null),
+        categoryId: const Value(null),
+        accountId: Value(d.accountId),
+        cardId: const Value(null),
+        toAccountId: const Value(null),
+        personalDebtId: Value(d.debtId),
+        status: const Value('posted'),
+        updatedAt: Value(now),
+      ),
+    };
+    return (db.update(
+      db.movements,
+    )..where((m) => m.id.equals(id))).write(values);
+  }
+
+  /// Inside a transaction: updates [purchase] and its installments in place,
+  /// keeping existing rows by `installmentNo`, inserting new ones with
+  /// [installmentId], and deleting rows past [d.installments] for good so
+  /// `restore` never brings them back.
+  Future<void> _updatePurchase(
+    InstallmentPurchase purchase,
+    List<Movement> beforeRows,
+    EntryDraft d,
+    DateTime now,
+  ) async {
+    final card = await (db.select(
+      db.cards,
+    )..where((c) => c.id.equals(d.payment.id))).getSingle();
+    final date = dateOnly(d.date);
+    final note = _note(d.note);
+    final amounts = splitInstallments(d.amountKurus, d.installments);
+    final cuts = installmentCuts(card.statementDay, date, d.installments);
+    final byNo = {for (final m in beforeRows) m.installmentNo!: m};
+
+    await (db.update(
+      db.installmentPurchases,
+    )..where((p) => p.id.equals(purchase.id))).write(
+      InstallmentPurchasesCompanion(
+        cardId: Value(card.id),
+        categoryId: Value(d.categoryId),
+        note: Value(note),
+        totalKurus: Value(d.amountKurus),
+        installmentCount: Value(d.installments),
+        purchaseDate: Value(date),
+        updatedAt: Value(now),
+      ),
+    );
+    for (var i = 0; i < d.installments; i++) {
+      final no = i + 1;
+      if (byNo[no] case final existing?) {
+        await (db.update(
+          db.movements,
+        )..where((m) => m.id.equals(existing.id))).write(
+          MovementsCompanion(
+            amountKurus: Value(amounts[i]),
+            date: Value(cuts[i]),
+            note: Value(note),
+            categoryId: Value(d.categoryId),
+            cardId: Value(card.id),
+            updatedAt: Value(now),
+          ),
+        );
+      } else {
+        await db
+            .into(db.movements)
+            .insert(
+              MovementsCompanion.insert(
+                id: Value(installmentId(purchase.id, no)),
+                kind: 'expense',
+                amountKurus: amounts[i],
+                date: cuts[i],
+                note: Value(note),
+                categoryId: Value(d.categoryId),
+                cardId: Value(card.id),
+                purchaseId: Value(purchase.id),
+                installmentNo: Value(no),
+                createdAt: purchase.createdAt,
+                updatedAt: now,
+              ),
+            );
+      }
+    }
+    await (db.delete(db.movements)..where(
+          (m) =>
+              m.purchaseId.equals(purchase.id) &
+              m.installmentNo.isBiggerThanValue(d.installments),
+        ))
+        .go();
   }
 
   /// Inside a transaction: sets `deletedAt` to [at] (null brings it back)

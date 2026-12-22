@@ -407,7 +407,7 @@ void main() {
 
       await t.tap(find.text('Geri al'));
       await t.pumpAndSettle();
-      expect(moves.calls.last, 'undoReplace move:new move:m1');
+      expect(moves.calls.last, 'undoReplace move:m1 move:m1');
     });
   });
 

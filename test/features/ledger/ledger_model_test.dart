@@ -659,7 +659,7 @@ void main() {
           date: DateTime(2026, 11, 30),
         ),
       );
-      await moves.replace(
+      final edit = await moves.replace(
         const MoveRef('m1'),
         EntryDraft(
           kind: EntryKind.expense,
@@ -670,9 +670,10 @@ void main() {
           payment: const PaymentRef(PaymentKind.card, 'max'),
         ),
       );
+      expect(edit.current, const MoveRef('m1'));
       await moves.remove(const PurchaseRef('p1'));
       await moves.restore(const MoveRef('m1'));
-      await moves.undoReplace(const MoveRef('new'), const MoveRef('m1'));
+      await moves.undoReplace(edit);
 
       expect(moves.calls, [
         'add expense 45000 2026-11-30 Migros market card:max 1',
@@ -681,7 +682,7 @@ void main() {
         'replace move:m1 expense 45000 2026-11-30 Migros market card:max 1',
         'remove purchase:p1',
         'restore move:m1',
-        'undoReplace move:new move:m1',
+        'undoReplace move:m1 move:m1',
       ]);
 
       final cats = FakeCategories(duplicates: {'Market'});
