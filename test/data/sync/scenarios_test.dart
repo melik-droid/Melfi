@@ -219,6 +219,29 @@ void main() {
         }
       }
     });
+
+    test('and its name used on another: brought back, both stay with their '
+        'records, this one as "(2)"', () async {
+      final mine = await addCategory(phone, 'Kitap');
+      final spent = await spend(phone, 500, category: mine);
+      await settle(all);
+      pass();
+      final removal = await phone.categories.delete(mine);
+      await settle(all);
+      final theirs = await addCategory(web, 'Kitap');
+      await settle(all);
+      pass();
+      await phone.categories.undoDelete(removal);
+
+      await settle(all);
+
+      for (final device in all) {
+        expect((await category(device, mine)).name, 'Kitap (2)');
+        expect((await category(device, mine)).deletedAt, isNull);
+        expect((await category(device, theirs)).name, 'Kitap');
+        expect((await move(device, spent.id))!.categoryId, mine);
+      }
+    });
   });
 
   for (final (wrong, days) in [('renames', 2), ('numbers', -2)]) {
