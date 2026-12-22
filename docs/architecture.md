@@ -28,7 +28,7 @@ Melfi is a single Flutter app. State is held with Riverpod, navigation with go_r
 
 ## Sync
 
-Sync brings the devices of one account to the same records. No screen offers it yet: `syncServerProvider` (`app/sync_service.dart`) gives no server, so nothing runs and nothing is sent.
+Sync brings the devices of one account to the same records. It is optional: a build that is not told where the server is ([development.md](development.md#sync-server)) offers no account, and a device that is not signed in sends nothing.
 
 Every change is written to the device first. The server keeps one row per record and gives each stored version the account's next number, so a device asks only for what is above the last number it saw.
 
@@ -44,6 +44,12 @@ Every change is written to the device first. The server keeps one row per record
 **Conflicts.** When two devices changed the same record, the later change wins by the server's clock, and the other version stays in a list for 7 days. A device numbers its changes, so a request that arrives late does not undo what the same device changed since. The same change made again later counts as the later one. A record that a rule wrote never beats one the user touched.
 
 **One session, one account.** The tabs of a browser share one session and one database, and another tab can sign in to another account at any moment. So the engine and `account_switch.dart` compare `SyncServer.userId` with the linked account in every transaction that reads what will be sent or writes what came, and again right before each call; otherwise they throw `SyncSignedOut`. `supabase_server.dart` sends each request with the token of the user the call was made for. Signing in again to the linked account gives the device a new name (`SyncStore.renewDevice`), because a copied database came with the name of another device.
+
+**Signing in.** There are no passwords: `SyncAuth` (`data/sync/sync_auth.dart`) sends a code of six digits by e-mail and checks it. `supabase_auth.dart` implements it, renews the session itself before a request, and keeps it in `session_store.dart`, outside the database, so that a backup or a copied database never holds one. `app/account.dart` has the state of the account (`accountProvider`) and the steps of signing in (`signInProvider`): address, code, reading, the choice between two sides, done. The settings (`features/sync/`) and the first launch (`features/onboarding/`) show the same steps in their own look. Until the device is linked nothing on it has changed, and leaving ends the session.
+
+A device can be linked without a session, after signing out or when the session ended. Its changes then wait in `sync_entries`, and signing in to the same account goes on where it stopped. Signing in to another one always asks first what should happen to the records.
+
+**Wiping and restoring** (`app/data_replacement.dart`) reach every device of the account while signed in, need a connection, and leave a copy in the automatic backups. Linked but signed out, they unlink the device in the same transaction, and the account keeps its records.
 
 **The whole set.** An account's records belong to an epoch. Linking a device, wiping and restoring (`account_switch.dart`) upload a new set beside the old one and switch to it in one step. A device that finds a new epoch saves an automatic backup, then takes the new set. Before linking, `compare` reads the account's records to show both sides; `link` uses the same read when the account's side is kept. `data/repos/auto_backups_repo.dart` keeps the last three.
 

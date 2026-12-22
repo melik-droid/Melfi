@@ -6,6 +6,7 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ### Added
 
+- First launch: new users see what Melfi does and choose whether it may send reminders before the app opens. Existing users do not see it.
 - Tekrarlayanlar: when the chosen day has already passed this month, the form offers to add that record too ("13 Aralık kaydını da ekle"). It is on for a new rule and off when editing one.
 
 ### Fixed
