@@ -15,6 +15,16 @@ Future<void> writeStoredRow(
   Map<String, Object?> row, {
   bool replace = false,
 }) async {
+  final (sql, values) = storedRowStatement(table, row, replace: replace);
+  await db.customStatement(sql, values);
+}
+
+/// The statement [writeStoredRow] runs, for writing many rows in one batch.
+(String sql, List<Object?> values) storedRowStatement(
+  TableInfo table,
+  Map<String, Object?> row, {
+  bool replace = false,
+}) {
   final names = <String>[];
   final values = <Object?>[];
   for (final column in table.$columns) {
@@ -49,5 +59,5 @@ Future<void> writeStoredRow(
         ' ON CONFLICT (${key.join(', ')}) '
         'DO UPDATE SET ${updates.join(', ')}';
   }
-  await db.customStatement(sql, values);
+  return (sql, values);
 }
