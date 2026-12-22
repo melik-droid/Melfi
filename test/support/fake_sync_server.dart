@@ -7,6 +7,9 @@ import 'package:melfi/data/sync/sync_server.dart';
 const _maxBytes = 32768;
 const _maxRecords = 20000;
 
+/// A push repeated after a lost reply only differs by the delay on the way.
+const _repeatMs = 10000;
+
 typedef _Key = (String kind, String id);
 
 /// The server, in memory: the same rules as the SQL functions, for tests of
@@ -138,15 +141,9 @@ class _FakeSession implements SyncServer {
 
     if (stored == null) return accept(version);
     if (_same(stored.data, version.data)) {
-      // A change made again counts as made then.
-      if (version.changedAt > stored.changedAt) {
-        account.records[key] = _Version(
-          stored.data,
-          version.changedAt,
-          stored.device,
-          stored.no,
-        );
-      }
+      // Made again later, it is the latest version, whatever others knew.
+      final repeat = stored.device == device ? _repeatMs : 0;
+      if (version.changedAt > stored.changedAt + repeat) return accept(version);
       return PushResult(outcome: PushOutcome.accepted, no: stored.no);
     }
     if (record.baseNo == stored.no || stored.device == device) {

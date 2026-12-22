@@ -988,11 +988,10 @@ void main() {
     await settle(all);
 
     expect((await move(phone, ref.id))!.amountKurus, 6000);
-  }, skip: _knewTheVersion);
+  });
 
   test(
-    'a change made and taken back does not let the earlier of two others win '
-    'over the later',
+    'a change made and taken back is the last, so it wins over two others',
     () async {
       final ref = await spend(phone, 5000);
       await settle(all);
@@ -1009,10 +1008,8 @@ void main() {
 
       await settle(all);
 
-      // The last change is the phone's, and of the others the tablet's.
-      expect((await move(phone, ref.id))!.amountKurus, anyOf(5000, 8000));
+      expect((await move(phone, ref.id))!.amountKurus, 5000);
     },
-    skip: _tookALaterTime,
   );
 }
 
@@ -1025,16 +1022,6 @@ const _movedBeforeSent =
 /// takes it for one of its own clock, so the server moves it two days ahead.
 const _repairedBehind =
     'open: a repair by a device whose clock is behind beats a later change';
-
-/// The phone's return to 5000 moves only the time of the account's version. The
-/// web knew that version, so its change is a later edit, and takes that time.
-const _tookALaterTime =
-    'open: a change on a version made again takes the later time of that one';
-
-/// The tablet changed the version the account has, and the web only made that
-/// one again. No number says so, so the tablet's counts as a normal later edit.
-const _knewTheVersion =
-    'open: needs a new number for a version that was made again';
 
 extension on EntryDraft {
   EntryDraft on(DateTime date) => EntryDraft(

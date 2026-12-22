@@ -334,16 +334,12 @@ begin
   -- The same content.
   v_time := (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint;
   assert pg_temp.push1(u, 'b', pg_temp.mov('m',
-    '{"note": "1", "updated_at": 9, "generated_through": 8}'))
+    '{"note": "1", "updated_at": 9, "generated_through": 8}', 60000))
     = '{"outcome": "accepted", "no": 1}', 'the same content keeps its number';
   assert pg_temp.seen(u, 'm') - 'changedAt' = jsonb_build_object('kind', 'movements',
     'id', 'm', 'data', '{"note": "1"}'::jsonb, 'no', 1), 'and its row';
   assert (select device = 'a' from public.sync_records where user_id = u), 'and its device';
-  assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint - v_time between 500 and 6000,
-    'but counts as made when it was last made';
-  v_time := (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint;
-  perform pg_temp.push1(u, 'b', pg_temp.mov('m', '{"note": "1"}', 60000));
-  assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint = v_time, 'never as made earlier';
+  assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint = v_time, 'and its time';
 
   -- The base is the stored number.
   assert pg_temp.push1(u, 'b', pg_temp.mov('m', '{"note": "2"}', 0, 1))
@@ -368,13 +364,35 @@ declare
 begin
   perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "6"}', 180000));
   assert pg_temp.push1(u, 'b', pg_temp.mov('m', '{"note": "6"}', 60000))
-    = '{"outcome": "accepted", "no": 1}', 'the same change keeps the number';
+    = '{"outcome": "accepted", "no": 2}', 'the same change made later gets a number';
   assert pg_temp.lost(u) = '[]', 'and is no conflict';
   assert pg_temp.push1(u, 'c', pg_temp.mov('m', '{"note": "7"}', 120000))
-    @> '{"outcome": "lost", "no": 1}', 'the one in between loses';
+    @> '{"outcome": "lost", "no": 2}', 'the one in between loses';
   assert pg_temp.seen(u, 'm') -> 'data' = '{"note": "6"}', 'and is not stored';
   assert pg_temp.lost(u) -> 0 @> '{"data": {"note": "7"}, "winner": {"note": "6"}}',
     'but can be brought back';
+end $$;
+
+-- A push repeated after a lost reply, and what only looks like one.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_time bigint;
+begin
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 180000));
+  v_time := (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint;
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "1"}', 178000))
+    = '{"outcome": "accepted", "no": 1}', 'a repeated push keeps its number';
+  assert (pg_temp.seen(u, 'm') ->> 'changedAt')::bigint = v_time, 'and its time';
+  assert pg_temp.push1(u, 'c', pg_temp.mov('m', '{"note": "2"}', 90000, 1))
+    = '{"outcome": "accepted", "no": 2}', 'a change made on it is a normal later edit';
+  assert pg_temp.lost(u) = '[]', 'and no conflict';
+
+  perform pg_temp.push1(u, 'a', pg_temp.mov('n', '{"note": "1"}', 180000));
+  assert pg_temp.push1(u, 'b', pg_temp.mov('n', '{"note": "1"}', 179000)) ->> 'no' = '4',
+    'another device repeats nothing';
+  assert pg_temp.push1(u, 'b', pg_temp.mov('n', '{"note": "1"}', 119000)) ->> 'no' = '5',
+    'a minute later it was made again';
 end $$;
 
 -- The same content inside a purchase, and a kind that shares an id.

@@ -626,8 +626,7 @@ class _Diary {
     }
     final problems = <String>[
       for (final MapEntry(:key, value: changes) in _changes.entries)
-        if (_is(found, key, found[key], changes.last.after, atEnd: true) ||
-            _changedFromIt(found, key, changes)) ...[
+        if (_is(found, key, found[key], changes.last.after, atEnd: true)) ...[
           for (final (i, change) in changes.indexed)
             if (_silentlyLost(found, key, i, lost[key] ?? const []))
               'Lost without a word: $key of ${change.step}\n${change.after}',
@@ -639,38 +638,6 @@ class _Diary {
       ..._mixedPurchases(found),
     ];
     expect(problems.join('\n\n'), isEmpty, reason: when);
-  }
-
-  /// Whether the record is as a device left it that had seen the very version
-  /// the last change went back to.
-  ///
-  /// Conflict rule 3: going back to what the account has is no new version. So
-  /// a device that changed that one had seen the latest, and its change stands,
-  /// though it was made earlier.
-  bool _changedFromIt(
-    _Records found,
-    (String, String) key,
-    List<_Change> changes,
-  ) {
-    final wanted = changes.last.after;
-    final stands = changes.lastIndexWhere(
-      (c) => _is(found, key, found[key], c.after, atEnd: true),
-    );
-    if (stands < 0) return false;
-    final device = changes[stands].by;
-    // Whoever changed it since went back too.
-    final since = {for (final c in changes.skip(stands + 1)) c.by: c.after};
-    if (since.containsKey(device) ||
-        !since.values.every((after) => _equal(after, wanted))) {
-      return false;
-    }
-    // What the device saw before this change, and the ones that led to it.
-    var saw = changes[stands].before;
-    for (final change in changes.take(stands).toList().reversed) {
-      if (_equal(saw, wanted)) return true;
-      if (change.by == device && _equal(change.after, saw)) saw = change.before;
-    }
-    return _equal(saw, wanted);
   }
 
   /// Whether a version a user made is not here, was not seen by anyone who

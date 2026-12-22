@@ -196,6 +196,8 @@ create function public.sync_push(
 declare
   v_user constant uuid := private.sync_user();
   v_now constant bigint := private.sync_now();
+  -- A push repeated after a lost reply only differs by the delay on the way.
+  c_repeat_ms constant bigint := 10000;
   v_account public.sync_accounts;
   v_count int;
   v_in jsonb;
@@ -244,13 +246,14 @@ begin
       v_count := v_count + 1;
 
     elsif private.sync_content(v_data) = private.sync_content(v_old.data) then
-      -- Nothing new for any device, so it keeps its number. But a change made
-      -- again counts as made then: one from in between must not win over it.
-      update public.sync_records set changed_at = v_time
-        where user_id = v_user and epoch = v_account.epoch
-          and kind = v_old.kind and id = v_old.id and changed_at < v_time;
-      v_results := v_results || jsonb_build_object('outcome', 'accepted', 'no', v_old.no);
-      continue;
+      -- Nothing new, unless it was made again later. That one is stored anew: a
+      -- change from in between must not win over it, whatever its device knew.
+      if v_time <= v_old.changed_at
+        or (v_old.device = p_device and v_time <= v_old.changed_at + c_repeat_ms)
+      then
+        v_results := v_results || jsonb_build_object('outcome', 'accepted', 'no', v_old.no);
+        continue;
+      end if;
 
     elsif (v_in ->> 'baseNo')::numeric = v_old.no or v_old.device = p_device then
       -- The device knew the stored version. A wrong clock must not make the new
