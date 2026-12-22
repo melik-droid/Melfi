@@ -640,7 +640,7 @@ class AccountSwitch {
         : null;
     if (record == null) return (record: winner, back: false);
     // An older or a newer app has other columns.
-    final shared = record.keys.where(data.containsKey).toList();
+    final shared = record.keys.where(data.containsKey);
     return (
       record: record,
       back:
@@ -793,13 +793,14 @@ int _seconds(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
 /// Fields that say when a row was written or looked at, not what it holds.
 const _times = {'updated_at', 'generated_through'};
 
-/// What [data] holds, to be compared.
+/// What [data] holds, to be compared. The server gives keys back in an order of
+/// its own, those of the installments in a purchase too, so they are sorted.
 String _content(Map<String, Object?> data) => jsonEncode(_withoutTimes(data));
 
 Object? _withoutTimes(Object? value) => switch (value) {
   Map() => {
-    for (final MapEntry(:key, :value) in value.entries)
-      if (!_times.contains(key)) key: _withoutTimes(value),
+    for (final key in value.keys.cast<String>().toList()..sort())
+      if (!_times.contains(key)) key: _withoutTimes(value[key]),
   },
   List() => [for (final item in value) _withoutTimes(item)],
   _ => value,

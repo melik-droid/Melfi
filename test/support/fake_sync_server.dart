@@ -448,9 +448,29 @@ class _Line implements SyncServer {
   Future<void> deleteAccount() => _call((account) => account.deleteAccount());
 }
 
-/// Through JSON, as over the wire: nothing handed in or out stays shared.
+/// Through JSON, as over the wire: nothing handed in or out stays shared. The
+/// columns are `jsonb`, which gives every object's keys back in its own order.
 Map<String, Object?> _copy(Map<String, Object?> data) =>
-    jsonDecode(jsonEncode(data)) as Map<String, Object?>;
+    _inJsonbOrder(jsonDecode(jsonEncode(data))) as Map<String, Object?>;
+
+Object? _inJsonbOrder(Object? value) => switch (value) {
+  final Map<String, Object?> map => {
+    for (final key in map.keys.toList()..sort(_jsonbOrder))
+      key: _inJsonbOrder(map[key]),
+  },
+  final List<Object?> list => [for (final item in list) _inJsonbOrder(item)],
+  _ => value,
+};
+
+/// The shorter key first, then byte by byte.
+int _jsonbOrder(String a, String b) {
+  final x = utf8.encode(a), y = utf8.encode(b);
+  if (x.length != y.length) return x.length.compareTo(y.length);
+  for (var i = 0; i < x.length; i++) {
+    if (x[i] != y[i]) return x[i].compareTo(y[i]);
+  }
+  return 0;
+}
 
 bool _tooLarge(OutgoingRecord record) =>
     utf8.encode(jsonEncode(record.data)).length > _maxBytes;

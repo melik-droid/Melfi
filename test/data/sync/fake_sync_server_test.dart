@@ -217,6 +217,30 @@ void main() {
     });
   });
 
+  test('keys come back as jsonb orders them, at every depth', () async {
+    List<List<String>> keys(Map<String, Object?> data) => [
+      [...data.keys],
+      [...((data['id']! as List).single as Map<String, Object?>).keys],
+    ];
+    await push([
+      record(
+        '1',
+        data: {
+          'updated_at': 1,
+          'name': 'x',
+          'id': [
+            {'note': 'x', 'date': 1, 'z': 1},
+          ],
+          'kind': 'y',
+        },
+      ),
+    ]);
+    expect(keys((await stored()).single.data), [
+      ['id', 'kind', 'name', 'updated_at'],
+      ['z', 'date', 'note'],
+    ]);
+  });
+
   test('an exception says only what happened', () {
     const all = <SyncException>[
       EpochChanged(),
