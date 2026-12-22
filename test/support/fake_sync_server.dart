@@ -1,0 +1,314 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:melfi/data/db/database.dart' show Clock;
+import 'package:melfi/data/sync/sync_server.dart';
+
+const _maxBytes = 32768;
+const _maxRecords = 20000;
+
+typedef _Key = (String kind, String id);
+
+/// The server, in memory: the same rules as the SQL functions, for tests of
+/// what talks to it.
+class FakeSyncServer {
+  FakeSyncServer({this.clock = DateTime.now});
+
+  /// The server's time.
+  final Clock clock;
+
+  /// While on, no call reaches the server.
+  bool offline = false;
+
+  /// Run before and after every call, with its name. Throwing from [after]
+  /// loses the reply of a call that was done.
+  Future<void> Function(String call)? before, after;
+
+  final _accounts = <String, _Account>{};
+  final _deleted = <String>{};
+
+  // Shared by all users, as a sequence in a database would be.
+  var _replacements = 0;
+  var _lost = 0;
+
+  SyncServer as(String user) => _FakeSession(this, user);
+
+  Future<T> _call<T>(
+    String name,
+    String user,
+    T Function(_Account account) run,
+  ) async {
+    await before?.call(name);
+    if (offline) throw const SyncOffline();
+    if (_deleted.contains(user)) throw const SyncSignedOut();
+    final result = run(_accounts.putIfAbsent(user, _Account.new));
+    await after?.call(name);
+    return result;
+  }
+}
+
+class _Account {
+  var epoch = 0;
+  var lastNo = 0;
+  var schema = 0;
+  var records = <_Key, _Version>{};
+  final overwritten = <OverwrittenVersion>[];
+  _Replacement? open;
+
+  /// The replacement that was committed last.
+  int? committed;
+
+  /// Refuses an app older than the account's data.
+  void check(int schema) {
+    if (schema < this.schema) throw const SyncUpdateRequired();
+  }
+}
+
+class _Replacement {
+  _Replacement(this.number, this.epoch, this.lastNo);
+
+  final int number;
+
+  /// The account as it was to be replaced.
+  final int epoch, lastNo;
+  final records = <int, (_Key, _Version)>{};
+}
+
+class _Version {
+  _Version(this.data, this.changedAt, this.device, [this.no = 0]);
+
+  final Map<String, Object?> data;
+  final int changedAt;
+  final String device;
+  final int no;
+
+  _Version numbered(int no) => _Version(data, changedAt, device, no);
+
+  bool get generated => data['generated'] == 1;
+
+  ServerRecord record(_Key key) => ServerRecord(
+    kind: key.$1,
+    id: key.$2,
+    data: _copy(data),
+    changedAt: changedAt,
+    no: no,
+  );
+}
+
+class _FakeSession implements SyncServer {
+  _FakeSession(this.server, this.user);
+
+  final FakeSyncServer server;
+  final String user;
+
+  @override
+  Future<List<PushResult>> push({
+    required int epoch,
+    required String device,
+    required int schema,
+    required DateTime now,
+    required List<OutgoingRecord> records,
+  }) => server._call('push', user, (account) {
+    account.check(schema);
+    if (epoch == 0 || epoch != account.epoch) throw const EpochChanged();
+    account.schema = schema;
+    return [for (final record in records) _store(account, device, now, record)];
+  });
+
+  PushResult _store(
+    _Account account,
+    String device,
+    DateTime now,
+    OutgoingRecord record,
+  ) {
+    if (_tooLarge(record)) {
+      return const PushResult(outcome: PushOutcome.tooLarge);
+    }
+    final key = (record.kind, record.id);
+    final stored = account.records[key];
+    if (stored == null && account.records.length >= _maxRecords) {
+      return const PushResult(outcome: PushOutcome.full);
+    }
+    final version = _incoming(record, device, now);
+
+    PushResult accept(_Version version) {
+      account.records[key] = version.numbered(++account.lastNo);
+      return PushResult(outcome: PushOutcome.accepted, no: account.lastNo);
+    }
+
+    if (stored == null) return accept(version);
+    if (_same(stored.data, version.data)) {
+      return PushResult(outcome: PushOutcome.accepted, no: stored.no);
+    }
+    if (record.baseNo == stored.no || stored.device == device) {
+      final changedAt = max(version.changedAt, stored.changedAt);
+      return accept(_Version(version.data, changedAt, device));
+    }
+
+    final wins = stored.generated != version.generated
+        ? stored.generated
+        : !stored.generated && version.changedAt > stored.changedAt;
+    if (!stored.generated && !version.generated) {
+      final (loser, winner) = wins ? (stored, version) : (version, stored);
+      account.overwritten.add(
+        OverwrittenVersion(
+          id: '${++server._lost}',
+          kind: record.kind,
+          recordId: record.id,
+          data: loser.data,
+          winner: winner.data,
+          lostAt: server.clock(),
+        ),
+      );
+    }
+    return wins
+        ? accept(version)
+        : PushResult(outcome: PushOutcome.lost, current: stored.record(key));
+  }
+
+  /// [record] with its change time moved onto the server's clock.
+  _Version _incoming(OutgoingRecord record, String device, DateTime now) {
+    final time = server.clock().millisecondsSinceEpoch;
+    final shifted = record.changedAt + time - now.millisecondsSinceEpoch;
+    return _Version(_copy(record.data), min(shifted, time), device);
+  }
+
+  @override
+  Future<PullPage> pull({
+    required int schema,
+    required int after,
+    int limit = 500,
+  }) => server._call('pull', user, (account) {
+    account.check(schema);
+    final newer = [
+      for (final MapEntry(:key, :value) in account.records.entries)
+        if (value.no > after) (key, value),
+    ]..sort((x, y) => x.$2.no.compareTo(y.$2.no));
+    final page = [
+      for (final (key, version) in newer.take(limit)) version.record(key),
+    ];
+    return PullPage(
+      epoch: account.epoch,
+      records: page,
+      cursor: page.isEmpty ? after : page.last.no,
+      more: newer.length > page.length,
+    );
+  });
+
+  @override
+  Future<int> startReplacement({
+    required int epoch,
+    required int lastNo,
+    required int schema,
+  }) => server._call('startReplacement', user, (account) {
+    account.check(schema);
+    if (epoch != account.epoch || lastNo != account.lastNo) {
+      throw const AccountChanged();
+    }
+    account.schema = schema;
+    final number = ++server._replacements;
+    account.open = _Replacement(number, epoch, lastNo);
+    return number;
+  });
+
+  @override
+  Future<void> addToReplacement({
+    required int replacement,
+    required String device,
+    required DateTime now,
+    required int firstNo,
+    required List<OutgoingRecord> records,
+  }) => server._call('addToReplacement', user, (account) {
+    final open = account.open;
+    if (open == null || open.number != replacement) {
+      throw const AccountChanged();
+    }
+    // All or nothing, as one transaction.
+    if (firstNo + records.length - 1 > _maxRecords) {
+      throw const SyncAccountFull();
+    }
+    if (records.any(_tooLarge)) throw const SyncServerFailure();
+    for (final (i, record) in records.indexed) {
+      open.records.putIfAbsent(
+        firstNo + i,
+        () => ((record.kind, record.id), _incoming(record, device, now)),
+      );
+    }
+  });
+
+  @override
+  Future<void> commitReplacement({
+    required int replacement,
+    required int count,
+  }) => server._call('commitReplacement', user, (account) {
+    if (replacement == account.committed) return;
+    final open = account.open;
+    if (open == null ||
+        open.number != replacement ||
+        open.epoch != account.epoch ||
+        open.lastNo != account.lastNo) {
+      throw const AccountChanged();
+    }
+    final numbers = open.records.keys;
+    if (numbers.length != count || numbers.any((n) => n < 1 || n > count)) {
+      throw const SyncServerFailure();
+    }
+    account
+      ..records = {
+        for (final MapEntry(key: no, value: (key, version))
+            in open.records.entries)
+          key: version.numbered(no),
+      }
+      ..epoch = open.number
+      ..lastNo = count
+      ..committed = open.number
+      ..open = null
+      ..overwritten.clear();
+  });
+
+  @override
+  Future<List<OverwrittenVersion>> overwritten() =>
+      server._call('overwritten', user, (account) {
+        return [
+          for (final lost in account.overwritten)
+            OverwrittenVersion(
+              id: lost.id,
+              kind: lost.kind,
+              recordId: lost.recordId,
+              data: _copy(lost.data),
+              winner: _copy(lost.winner),
+              lostAt: lost.lostAt,
+            ),
+        ];
+      });
+
+  @override
+  Future<void> deleteAccount() => server._call('deleteAccount', user, (_) {
+    server._accounts.remove(user);
+    server._deleted.add(user);
+  });
+}
+
+/// Through JSON, as over the wire: nothing handed in or out stays shared.
+Map<String, Object?> _copy(Map<String, Object?> data) =>
+    jsonDecode(jsonEncode(data)) as Map<String, Object?>;
+
+bool _tooLarge(OutgoingRecord record) =>
+    utf8.encode(jsonEncode(record.data)).length > _maxBytes;
+
+/// Fields that say when a row was written or looked at, not what it holds.
+const _times = {'updated_at', 'generated_through'};
+
+/// Whether two versions differ in nothing but times.
+bool _same(Object? a, Object? b) => switch ((a, b)) {
+  (final Map<String, Object?> a, final Map<String, Object?> b) =>
+    {...a.keys, ...b.keys}
+        .difference(_times)
+        .every(
+          (key) =>
+              a.containsKey(key) == b.containsKey(key) && _same(a[key], b[key]),
+        ),
+  (final List<Object?> a, final List<Object?> b) =>
+    a.length == b.length && a.indexed.every((e) => _same(e.$2, b[e.$1])),
+  _ => a == b,
+};
