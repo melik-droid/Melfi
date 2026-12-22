@@ -19,6 +19,7 @@ import 'package:melfi/data/sync/record_codec.dart';
 import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/data/sync/sync_store.dart';
+import 'package:melfi/data/sync/user_edits.dart';
 
 import 'db.dart';
 import 'fake_sync_server.dart';
@@ -53,6 +54,7 @@ class Device {
   late final backups = AutoBackupsRepo(db, BackupRepo(db));
   late final SyncEngine engine = newEngine();
 
+  late final edits = UserEdits(db);
   late final moves = MovesRepo(db);
   late final cards = CardsRepo(db);
   late final accounts = AccountsRepo(db);
