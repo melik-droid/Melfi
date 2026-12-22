@@ -72,11 +72,17 @@ final seedLanguageProvider = FutureProvider<void>((ref) async {
   final db = ref.watch(databaseProvider);
   final sync = ref.watch(syncStoreProvider);
   final language = ref.watch(localeProvider).languageCode;
+  final account = sync.account();
   // Not a query stream: closing one leaves a timer behind in widget tests.
   final changes = db
       .tableUpdates(TableUpdateQuery.onTable(db.syncState))
-      .listen((_) => ref.invalidateSelf());
+      .listen((_) async {
+        // The table also holds what is not the account. Renaming on those
+        // writes could take a name that an undo is about to put back.
+        final changed = await sync.account() != await account;
+        if (changed && ref.mounted) ref.invalidateSelf();
+      });
   ref.onDispose(changes.cancel);
-  if (await sync.account() != null) return;
+  if (await account != null) return;
   await localizeSeed(db, language);
 });

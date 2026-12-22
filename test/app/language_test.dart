@@ -6,6 +6,7 @@ import 'package:melfi/app/language.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/repos/categories_repo.dart';
 import 'package:melfi/data/sync/sync_store.dart';
 
 import '../support/db.dart';
@@ -99,5 +100,41 @@ void main() {
         .watchSingle()
         .firstWhere((c) => c.name == 'Groceries')
         .timeout(const Duration(seconds: 5));
+  });
+
+  test('deleting a category does not rename the starter ones', () async {
+    final db = testDb();
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialPrefsProvider.overrideWithValue(
+          const AppPrefs(language: AppLanguage.en),
+        ),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+    final repo = CategoriesRepo(db);
+    // Takes the English name, so the starter category keeps the Turkish one.
+    final own = await repo.add(kind: 'expense', name: 'Groceries', icon: 'tag');
+    final starter = db.select(db.categories)
+      ..where((c) => c.id.equals(seedId('cat-exp-0')));
+    container.listen(seedLanguageProvider, (_, _) {});
+    await container.read(seedLanguageProvider.future);
+    expect((await starter.getSingle()).name, 'Market');
+
+    final removal = await repo.delete(own);
+    await pumpEventQueue();
+    await container.read(seedLanguageProvider.future);
+    expect((await starter.getSingle()).name, 'Market');
+
+    // A rename would have taken the name that the undo needs back.
+    await repo.undoDelete(removal);
+    final back = await (db.select(
+      db.categories,
+    )..where((c) => c.id.equals(own))).getSingle();
+    expect(back.deletedAt, isNull);
   });
 }

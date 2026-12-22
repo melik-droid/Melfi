@@ -443,6 +443,12 @@ void main() {
       );
     });
 
+    test('deleting its category keeps the mark without an account', () async {
+      final row = await generated();
+      await CategoriesRepo(db).delete(category);
+      expect((await move(row.id)).generated, isTrue);
+    });
+
     test('undoing an edit does not bring it back', () async {
       final row = await generated();
       final edit = await moves.replace(
