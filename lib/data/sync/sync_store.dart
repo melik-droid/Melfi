@@ -39,12 +39,15 @@ class SyncStore {
       _accountRow().watchSingleOrNull().map((row) => row?.value).distinct();
 
   /// From here on, changes are noted for [accountId]. What was noted for
-  /// another account means nothing to this one, so it goes.
-  Future<void> link(String accountId) => db.transaction(() async {
-    if (await account() == accountId) return;
-    await unlink();
-    await _write(_account, accountId);
-  });
+  /// another account means nothing to this one, so it goes. [device] is what
+  /// this device already called itself to the server, if it did.
+  Future<void> link(String accountId, {String? device}) =>
+      db.transaction(() async {
+        if (await account() == accountId) return;
+        await unlink();
+        await _write(_account, accountId);
+        if (device != null) await _write(_device, device);
+      });
 
   /// Forgets the account and everything noted for it. The records stay.
   Future<void> unlink() => db.transaction(() async {

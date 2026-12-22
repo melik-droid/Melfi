@@ -14,6 +14,7 @@ import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/savings_repo.dart';
 import 'package:melfi/data/repos/statements_repo.dart';
+import 'package:melfi/data/sync/account_switch.dart';
 import 'package:melfi/data/sync/record_codec.dart';
 import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
@@ -57,6 +58,15 @@ class Device {
   late final statements = StatementsRepo(db);
   late final debts = DebtsRepo(db);
   late final savings = SavingsRepo(db);
+
+  late final AccountSwitch switcher = AccountSwitch(
+    db: db,
+    store: store,
+    server: session,
+    backups: backups,
+    engine: engine,
+    onReplaced: () async => replaced++,
+  );
 
   /// Another engine on this database, as a second browser tab has.
   SyncEngine newEngine() => SyncEngine(

@@ -21,29 +21,35 @@ class AutoBackupsRepo {
   OrderingTerm get _newestFirst => OrderingTerm.desc(db.autoBackups.rowId);
 
   /// Keeps a copy of everything as it is now, drops all but the last [_kept]
-  /// and returns the new copy's id.
-  Future<String> save(String reason) => db.transaction(() async {
-    final id = newId();
-    await db
-        .into(db.autoBackups)
-        .insert(
-          AutoBackupsCompanion.insert(
-            id: Value(id),
-            createdAt: db.now(),
-            reason: reason,
-            content: await backup.export(),
-          ),
-        );
-    final old =
-        await (db.selectOnly(db.autoBackups)
-              ..addColumns([db.autoBackups.id])
-              ..orderBy([_newestFirst])
-              ..limit(-1, offset: _kept))
-            .map((r) => r.read(db.autoBackups.id)!)
-            .get();
-    await (db.delete(db.autoBackups)..where((b) => b.id.isIn(old))).go();
-    return id;
-  });
+  /// and returns the new copy's id. [content] is a file of [BackupRepo.export]
+  /// to keep instead.
+  Future<String> save(String reason, {Uint8List? content}) =>
+      db.transaction(() async {
+        final id = newId();
+        await db
+            .into(db.autoBackups)
+            .insert(
+              AutoBackupsCompanion.insert(
+                id: Value(id),
+                createdAt: db.now(),
+                reason: reason,
+                content: content ?? await backup.export(),
+              ),
+            );
+        final old =
+            await (db.selectOnly(db.autoBackups)
+                  ..addColumns([db.autoBackups.id])
+                  ..orderBy([_newestFirst])
+                  ..limit(-1, offset: _kept))
+                .map((r) => r.read(db.autoBackups.id)!)
+                .get();
+        await (db.delete(db.autoBackups)..where((b) => b.id.isIn(old))).go();
+        return id;
+      });
+
+  /// Drops the copy [id].
+  Future<void> remove(String id) =>
+      (db.delete(db.autoBackups)..where((b) => b.id.equals(id))).go();
 
   /// The copies, newest first, without their content.
   Stream<List<({String id, DateTime createdAt, String reason})>> watchAll() {

@@ -1,9 +1,6 @@
-import 'package:drift/drift.dart';
-
-import '../db/change_tracking.dart';
 import '../db/database.dart';
-import '../db/seed.dart';
 import '../repos/auto_backups_repo.dart';
+import 'account_set.dart';
 import 'generated.dart';
 import 'record_applier.dart';
 import 'record_codec.dart';
@@ -12,9 +9,6 @@ import 'sync_store.dart';
 
 /// How many records one push carries at most.
 const _batchSize = 200;
-
-/// Points at records, and so leaves with them, though it never travels.
-const _noticesSent = 'budget_notices_sent';
 
 typedef _Key = (String kind, String id);
 
@@ -27,7 +21,7 @@ typedef _Batch = ({
 });
 
 /// What a pull read from the server.
-typedef _Pages = ({int epoch, List<ServerRecord> records, int cursor});
+typedef _Pages = AccountSet;
 
 /// The account was unlinked, or another one linked, while the engine ran.
 class _LinkEnded implements Exception {
@@ -48,7 +42,8 @@ class SyncEngine {
     required this.onReplaced,
   }) : _store = store,
        _codec = RecordCodec(db),
-       _applier = RecordApplier(db, store);
+       _applier = RecordApplier(db, store),
+       _placer = SetPlacer(db, store);
 
   final AppDatabase db;
   final SyncServer server;
@@ -61,6 +56,7 @@ class SyncEngine {
   final SyncStore _store;
   final RecordCodec _codec;
   final RecordApplier _applier;
+  final SetPlacer _placer;
 
   Future<bool>? _running, _pulling;
 
@@ -245,7 +241,14 @@ class SyncEngine {
     while (true) {
       final place = await _place(device);
       final again = place.again != null;
-      final pages = await _collect(place.epoch, again ? 0 : place.cursor);
+      final pages = await collectAccount(
+        server,
+        schema: db.schemaVersion,
+        epoch: place.epoch,
+        after: again ? 0 : place.cursor,
+      );
+      // An account without a set must not empty the device.
+      if (pages.epoch == 0) throw const SyncServerFailure();
       if (pages.epoch != place.epoch) {
         if (!await _takeOver(device, place, pages)) continue;
         await onReplaced();
@@ -259,30 +262,6 @@ class SyncEngine {
         if (again) rethrow;
         await _askAgain(device);
       }
-    }
-  }
-
-  /// All pages after [after]; from the start if the account is not at [epoch]
-  /// any more, since the numbers of another set say nothing.
-  Future<_Pages> _collect(int epoch, int after) async {
-    final records = <ServerRecord>[];
-    var set = epoch;
-    var cursor = after;
-    while (true) {
-      final page = await server.pull(schema: db.schemaVersion, after: cursor);
-      // An account without a set must not empty the device.
-      if (page.epoch == 0) throw const SyncServerFailure();
-      if (page.epoch != set) {
-        set = page.epoch;
-        records.clear();
-        if (cursor > 0) {
-          cursor = 0;
-          continue;
-        }
-      }
-      records.addAll(page.records);
-      cursor = page.cursor;
-      if (!page.more) return (epoch: set, records: records, cursor: cursor);
     }
   }
 
@@ -317,13 +296,8 @@ class SyncEngine {
       return await _writing(() async {
         if (await _place(device) != place) return false;
         await backups.save('account_replaced');
-        await _store.applying(() async {
-          await _empty();
-          await _take(set.records);
-          await _checkUsable();
-        });
-        await _store.place(epoch: set.epoch, cursor: set.cursor);
-        await _store.readAgain(false);
+        await _placer.put(set);
+        _untold = true;
         return true;
       });
     } on SyncException {
@@ -336,42 +310,9 @@ class SyncEngine {
     }
   }
 
-  /// Removes every record, and what is noted about them.
-  Future<void> _empty() async {
-    // Parents go before their children. Checked when the transaction ends.
-    await db.customStatement('PRAGMA defer_foreign_keys = ON');
-    for (final table in db.dataTables) {
-      if (table == db.settings) continue;
-      await db.customStatement('DELETE FROM "${table.actualTableName}"');
-    }
-    await (db.delete(
-      db.settings,
-    )..where((s) => s.key.isIn([...syncedSettings, _noticesSent]))).go();
-    await db.delete(db.syncEntries).go();
-  }
-
-  /// The app cannot work without the cash account and both "Diğer".
-  Future<void> _checkUsable() async {
-    final cash =
-        await (db.select(db.accounts)..where(
-              (a) =>
-                  a.id.equals(cashAccountId) &
-                  a.kind.equals('cash') &
-                  a.deletedAt.isNull(),
-            ))
-            .get();
-    final fallbacks = await (db.select(
-      db.categories,
-    )..where((c) => c.isFallback.equals(true) & c.deletedAt.isNull())).get();
-    final kinds = {for (final c in fallbacks) c.kind};
-    if (cash.isEmpty || !kinds.containsAll(['expense', 'income'])) {
-      throw const SyncServerFailure();
-    }
-  }
-
   // Writing
 
-  /// Whether the last [_take] wrote rows that Drift's watchers do not know of.
+  /// Whether the last step wrote rows that Drift's watchers do not know of.
   var _untold = false;
 
   /// Runs [change] in one transaction, then tells the watchers.
