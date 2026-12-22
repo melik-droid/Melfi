@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../design/components/toast.dart';
 import '../features/ledger/ledger_model.dart';
 import '../features/recurring/recurring_model.dart';
 import '../features/wallet/wallet_view.dart';
@@ -19,6 +20,7 @@ final dataRefreshProvider = Provider<Future<void> Function()>(
 /// to keep past the widget that read it.
 final dataResetProvider = Provider<Future<void> Function()>(
   (ref) => () async {
+    ref.read(toastProvider.notifier).dropUndo();
     ref.read(walletViewProvider.notifier).select(null);
     ref.read(selectedMonthProvider.notifier).thisMonth();
     await ref.read(dataRefreshProvider)();

@@ -112,6 +112,24 @@ void main() {
     expect(undone, ['2']);
   });
 
+  testWidgets('dropUndo takes away only what can be undone', (t) async {
+    await pump(t);
+    toast().dropUndo();
+    toast().show('Eşitlendi');
+    await t.pumpAndSettle();
+    toast().dropUndo();
+    await t.pumpAndSettle();
+    expect(find.text('Eşitlendi'), findsOneWidget);
+    var undone = 0;
+    toast().show('Silindi', onUndo: () => undone++);
+    await t.pumpAndSettle();
+    toast().dropUndo();
+    await t.pumpAndSettle();
+    expect(find.text('Silindi'), findsNothing);
+    toast().undo();
+    expect(undone, 0);
+  });
+
   testWidgets('appears above an open sheet', (t) async {
     await pump(t);
     await t.tap(find.text('Aç'));

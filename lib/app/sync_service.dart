@@ -11,6 +11,7 @@ import '../data/sync/sync_auth.dart';
 import '../data/sync/sync_engine.dart';
 import '../data/sync/sync_server.dart';
 import '../data/sync/sync_store.dart';
+import '../design/components/toast.dart';
 import 'data_reset.dart';
 import 'sync_config.dart';
 
@@ -104,6 +105,9 @@ final Provider<SyncEngine?> syncEngineProvider = Provider<SyncEngine?>((ref) {
     // The run waits for this, and this must not wait for a run: the reset
     // only asks for the generation that does, without waiting for it.
     onReplaced: () => ref.read(dataResetProvider)(),
+    onChanged: () {
+      if (ref.mounted) ref.read(toastProvider.notifier).dropUndo();
+    },
     ready: () => ready,
   );
 });

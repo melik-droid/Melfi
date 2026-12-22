@@ -4123,6 +4123,108 @@ abstract class AppLocalizations {
   /// **'Önce yedek indir. Geri al yalnız birkaç saniye durur.'**
   String get dataWipeNote;
 
+  /// No description provided for @dataOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor'**
+  String get dataOffline;
+
+  /// No description provided for @dataWiping.
+  ///
+  /// In tr, this message translates to:
+  /// **'Siliniyor'**
+  String get dataWiping;
+
+  /// No description provided for @dataRestoring.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri yükleniyor'**
+  String get dataRestoring;
+
+  /// No description provided for @dataEverywhere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yaptığın diğer cihazlarda da değişir.'**
+  String get dataEverywhere;
+
+  /// No description provided for @dataWipeNoteAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yaptığın diğer cihazlarda da değişir. Şimdiki kayıtların Otomatik yedekler’de kalır.'**
+  String get dataWipeNoteAccount;
+
+  /// No description provided for @dataLeaves.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefon} other{Bu tarayıcı}} hesabından ayrılır. Hesabındaki kayıtlar durur.'**
+  String dataLeaves(String device);
+
+  /// No description provided for @dataWipedEverywhere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm veriler silindi. Önceki hali Otomatik yedekler’de duruyor.'**
+  String get dataWipedEverywhere;
+
+  /// No description provided for @dataRestoredEverywhere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedek geri yüklendi. Önceki hali Otomatik yedekler’de duruyor.'**
+  String get dataRestoredEverywhere;
+
+  /// No description provided for @dataWhyOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor.'**
+  String get dataWhyOffline;
+
+  /// No description provided for @dataWhySignedOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun kapandı; önce tekrar giriş yap.'**
+  String get dataWhySignedOut;
+
+  /// No description provided for @dataWhyMoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sırada başka bir cihazdan kayıt geldi; biraz sonra yeniden dene.'**
+  String get dataWhyMoved;
+
+  /// No description provided for @dataWhySession.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sırada oturumun değişti; yeniden dene.'**
+  String get dataWhySession;
+
+  /// No description provided for @dataWhyUpdate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.'**
+  String get dataWhyUpdate;
+
+  /// No description provided for @dataWhyFull.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kadar kayıt hesabına sığmıyor.'**
+  String get dataWhyFull;
+
+  /// No description provided for @autoBackupsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Otomatik yedekler'**
+  String get autoBackupsTitle;
+
+  /// No description provided for @autoBackupReason.
+  ///
+  /// In tr, this message translates to:
+  /// **'{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesapta duran kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}'**
+  String autoBackupReason(String reason);
+
+  /// No description provided for @autoBackupAt.
+  ///
+  /// In tr, this message translates to:
+  /// **'{date} {time}'**
+  String autoBackupAt(String date, String time);
+
   /// No description provided for @percentValue.
   ///
   /// In tr, this message translates to:

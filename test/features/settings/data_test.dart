@@ -14,6 +14,7 @@ import 'package:melfi/features/ledger/ledger_model.dart';
 import 'package:melfi/features/settings/data_page.dart';
 import 'package:melfi/features/wallet/wallet_view.dart';
 
+import '../../support/account.dart';
 import '../../support/backup.dart';
 import '../../support/db.dart';
 import '../../support/files.dart';
@@ -34,7 +35,11 @@ void main() {
     files = FakeFiles();
     backup = FakeBackup();
     final db = testDb();
-    addTearDown(db.close);
+    addTearDown(() async {
+      // Lets go of what the page watches in the database.
+      await closeApp(t);
+      await db.close();
+    });
     await t.runAsync(() async {
       await db.readSettings();
       await db.setSetting('theme_mode', 'dark');

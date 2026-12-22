@@ -59,6 +59,28 @@ void main() {
     expect(await repo.read(id), isNotEmpty);
   });
 
+  test('a save taken back leaves the copies as they were', () async {
+    for (final reason in ['a', 'b', 'c']) {
+      await repo.save(reason);
+    }
+    final before = await repo.all();
+    final id = await repo.save('d');
+    await repo.putBack(id, before);
+    expect(await reasons(), ['c', 'b', 'a']);
+    expect(await repo.read(before.last.id), before.last.content);
+    // The order holds for what comes next.
+    await repo.save('e');
+    expect(await reasons(), ['e', 'c', 'b']);
+  });
+
+  test('a save is not taken back over a later copy', () async {
+    final before = await repo.all();
+    final id = await repo.save('a');
+    await repo.save('b');
+    await repo.putBack(id, before);
+    expect(await reasons(), ['b', 'a']);
+  });
+
   test('a saved backup restores', () async {
     final id = await repo.save('before');
     await MovesRepo(db).add(

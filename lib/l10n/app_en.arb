@@ -1888,6 +1888,47 @@
   "dataTapAgain": "Tap again to delete",
   "dataWipe": "Delete all data",
   "dataWipeNote": "Download a backup first. Undo stays for only a few seconds.",
+  "dataOffline": "You need to be online",
+  "dataWiping": "Deleting",
+  "dataRestoring": "Restoring",
+  "dataEverywhere": "This also changes the other devices where you signed in.",
+  "dataWipeNoteAccount": "This also changes the other devices where you signed in. Your current records stay in Automatic backups.",
+  "dataLeaves": "{device, select, phone{This phone} other{This browser}} leaves your account. The records in your account stay.",
+  "@dataLeaves": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "dataWipedEverywhere": "All data deleted. What was here is in Automatic backups.",
+  "dataRestoredEverywhere": "Backup restored. What was here is in Automatic backups.",
+  "dataWhyOffline": "You need to be online.",
+  "dataWhySignedOut": "You were signed out; sign in again first.",
+  "dataWhyMoved": "Another device sent records in the meantime; try again in a while.",
+  "dataWhySession": "Your sign-in changed in the meantime; try again.",
+  "dataWhyUpdate": "Your account has records from a newer version; update Melfi first.",
+  "dataWhyFull": "Your account has no room for this many records.",
+  "autoBackupsTitle": "Automatic backups",
+  "autoBackupReason": "{reason, select, kept_account{Before taking the account’s records} kept_device{What was in the account} account_replaced{Before another device replaced everything} replaced{Before deleting or restoring} other{Backup}}",
+  "@autoBackupReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBackupAt": "{date} at {time}",
+  "@autoBackupAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "percentValue": "{value}%",
   "@percentValue": {
     "placeholders": {

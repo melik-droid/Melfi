@@ -53,6 +53,7 @@ class SyncEngine {
     required this.server,
     required this.backups,
     required this.onReplaced,
+    this.onChanged = _nothing,
     this.ready = _atOnce,
   }) : _store = store,
        _codec = RecordCodec(db),
@@ -66,6 +67,11 @@ class SyncEngine {
   /// Called after another set took the place of this device's records. The run
   /// waits for it, so it must not wait for a run.
   final Future<void> Function() onReplaced;
+
+  /// Called as soon as something from the account was written here. The run may
+  /// go on after it, and wait for the server.
+  final void Function() onChanged;
+  static void _nothing() {}
 
   /// Waited for before every run: whose session it is has to be known by then.
   /// Must not throw.
@@ -375,6 +381,7 @@ class SyncEngine {
     final result = await db.transaction(change);
     if (_untold) {
       _changed = true;
+      onChanged();
       db.markTablesUpdated([...db.dataTables, db.syncEntries]);
     }
     return result;

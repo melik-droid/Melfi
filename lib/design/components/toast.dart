@@ -53,6 +53,12 @@ class ToastNotifier extends Notifier<ToastData?> {
     callback?.call();
   }
 
+  /// Takes away an undo on screen. It holds a record as it was here, and would
+  /// write that over what another device has changed since.
+  void dropUndo() {
+    if (state?.onUndo != null) dismiss();
+  }
+
   void dismiss() {
     _timer?.cancel();
     state = null;

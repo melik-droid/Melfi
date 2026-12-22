@@ -2491,6 +2491,79 @@ class AppLocalizationsTr extends AppLocalizations {
       'Önce yedek indir. Geri al yalnız birkaç saniye durur.';
 
   @override
+  String get dataOffline => 'İnternet gerekiyor';
+
+  @override
+  String get dataWiping => 'Siliniyor';
+
+  @override
+  String get dataRestoring => 'Geri yükleniyor';
+
+  @override
+  String get dataEverywhere => 'Giriş yaptığın diğer cihazlarda da değişir.';
+
+  @override
+  String get dataWipeNoteAccount =>
+      'Giriş yaptığın diğer cihazlarda da değişir. Şimdiki kayıtların Otomatik yedekler’de kalır.';
+
+  @override
+  String dataLeaves(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefon',
+      'other': 'Bu tarayıcı',
+    });
+    return '$_temp0 hesabından ayrılır. Hesabındaki kayıtlar durur.';
+  }
+
+  @override
+  String get dataWipedEverywhere =>
+      'Tüm veriler silindi. Önceki hali Otomatik yedekler’de duruyor.';
+
+  @override
+  String get dataRestoredEverywhere =>
+      'Yedek geri yüklendi. Önceki hali Otomatik yedekler’de duruyor.';
+
+  @override
+  String get dataWhyOffline => 'İnternet gerekiyor.';
+
+  @override
+  String get dataWhySignedOut => 'Oturumun kapandı; önce tekrar giriş yap.';
+
+  @override
+  String get dataWhyMoved =>
+      'Bu sırada başka bir cihazdan kayıt geldi; biraz sonra yeniden dene.';
+
+  @override
+  String get dataWhySession => 'Bu sırada oturumun değişti; yeniden dene.';
+
+  @override
+  String get dataWhyUpdate =>
+      'Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.';
+
+  @override
+  String get dataWhyFull => 'Bu kadar kayıt hesabına sığmıyor.';
+
+  @override
+  String get autoBackupsTitle => 'Otomatik yedekler';
+
+  @override
+  String autoBackupReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'kept_account': 'Hesaptakiler alınmadan önce',
+      'kept_device': 'Hesapta duran kayıtlar',
+      'account_replaced': 'Başka cihaz hepsini değiştirmeden önce',
+      'replaced': 'Silmeden veya yedekten dönmeden önce',
+      'other': 'Yedek',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String autoBackupAt(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
   String percentValue(int value) {
     return '%$value';
   }

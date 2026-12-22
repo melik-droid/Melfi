@@ -51,6 +51,21 @@ class AutoBackupsRepo {
   Future<void> remove(String id) =>
       (db.delete(db.autoBackups)..where((b) => b.id.equals(id))).go();
 
+  /// The copies, newest first, for [putBack].
+  Future<List<AutoBackup>> all() =>
+      (db.select(db.autoBackups)..orderBy([(_) => _newestFirst])).get();
+
+  /// Takes back the [save] that returned [id]: the copies are [before] again,
+  /// those it dropped included. Does nothing if another one was saved since.
+  Future<void> putBack(String id, List<AutoBackup> before) =>
+      db.transaction(() async {
+        if ((await all()).firstOrNull?.id != id) return;
+        await db.delete(db.autoBackups).go();
+        await db.batch(
+          (batch) => batch.insertAll(db.autoBackups, before.reversed),
+        );
+      });
+
   /// The copies, newest first, without their content.
   Stream<List<({String id, DateTime createdAt, String reason})>> watchAll() {
     final table = db.autoBackups;

@@ -2574,6 +2574,81 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download a backup first. Undo stays for only a few seconds.';
 
   @override
+  String get dataOffline => 'You need to be online';
+
+  @override
+  String get dataWiping => 'Deleting';
+
+  @override
+  String get dataRestoring => 'Restoring';
+
+  @override
+  String get dataEverywhere =>
+      'This also changes the other devices where you signed in.';
+
+  @override
+  String get dataWipeNoteAccount =>
+      'This also changes the other devices where you signed in. Your current records stay in Automatic backups.';
+
+  @override
+  String dataLeaves(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'This phone',
+      'other': 'This browser',
+    });
+    return '$_temp0 leaves your account. The records in your account stay.';
+  }
+
+  @override
+  String get dataWipedEverywhere =>
+      'All data deleted. What was here is in Automatic backups.';
+
+  @override
+  String get dataRestoredEverywhere =>
+      'Backup restored. What was here is in Automatic backups.';
+
+  @override
+  String get dataWhyOffline => 'You need to be online.';
+
+  @override
+  String get dataWhySignedOut => 'You were signed out; sign in again first.';
+
+  @override
+  String get dataWhyMoved =>
+      'Another device sent records in the meantime; try again in a while.';
+
+  @override
+  String get dataWhySession =>
+      'Your sign-in changed in the meantime; try again.';
+
+  @override
+  String get dataWhyUpdate =>
+      'Your account has records from a newer version; update Melfi first.';
+
+  @override
+  String get dataWhyFull => 'Your account has no room for this many records.';
+
+  @override
+  String get autoBackupsTitle => 'Automatic backups';
+
+  @override
+  String autoBackupReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'kept_account': 'Before taking the account’s records',
+      'kept_device': 'What was in the account',
+      'account_replaced': 'Before another device replaced everything',
+      'replaced': 'Before deleting or restoring',
+      'other': 'Backup',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String autoBackupAt(String date, String time) {
+    return '$date at $time';
+  }
+
+  @override
   String percentValue(int value) {
     return '$value%';
   }

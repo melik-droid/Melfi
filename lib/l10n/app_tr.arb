@@ -1897,6 +1897,47 @@
   "dataTapAgain": "Silmek için tekrar dokun",
   "dataWipe": "Tüm verileri sil",
   "dataWipeNote": "Önce yedek indir. Geri al yalnız birkaç saniye durur.",
+  "dataOffline": "İnternet gerekiyor",
+  "dataWiping": "Siliniyor",
+  "dataRestoring": "Geri yükleniyor",
+  "dataEverywhere": "Giriş yaptığın diğer cihazlarda da değişir.",
+  "dataWipeNoteAccount": "Giriş yaptığın diğer cihazlarda da değişir. Şimdiki kayıtların Otomatik yedekler’de kalır.",
+  "dataLeaves": "{device, select, phone{Bu telefon} other{Bu tarayıcı}} hesabından ayrılır. Hesabındaki kayıtlar durur.",
+  "@dataLeaves": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "dataWipedEverywhere": "Tüm veriler silindi. Önceki hali Otomatik yedekler’de duruyor.",
+  "dataRestoredEverywhere": "Yedek geri yüklendi. Önceki hali Otomatik yedekler’de duruyor.",
+  "dataWhyOffline": "İnternet gerekiyor.",
+  "dataWhySignedOut": "Oturumun kapandı; önce tekrar giriş yap.",
+  "dataWhyMoved": "Bu sırada başka bir cihazdan kayıt geldi; biraz sonra yeniden dene.",
+  "dataWhySession": "Bu sırada oturumun değişti; yeniden dene.",
+  "dataWhyUpdate": "Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.",
+  "dataWhyFull": "Bu kadar kayıt hesabına sığmıyor.",
+  "autoBackupsTitle": "Otomatik yedekler",
+  "autoBackupReason": "{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesapta duran kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}",
+  "@autoBackupReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBackupAt": "{date} {time}",
+  "@autoBackupAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "percentValue": "%{value}",
   "@percentValue": {
     "placeholders": {

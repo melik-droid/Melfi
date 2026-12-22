@@ -67,9 +67,18 @@ class SettingRow extends StatelessWidget {
 
 /// A row of a settings card that does something at once.
 class SettingAction extends StatelessWidget {
-  const SettingAction(this.label, {super.key, required this.onTap, this.color});
+  const SettingAction(
+    this.label, {
+    super.key,
+    this.detail,
+    required this.onTap,
+    this.color,
+  });
 
   final String label;
+
+  /// A quieter line below.
+  final String? detail;
   final VoidCallback? onTap;
 
   /// The accent unless given.
@@ -83,9 +92,26 @@ class SettingAction extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       alignment: AlignmentDirectional.centerStart,
-      child: Text(
-        label,
-        style: walletText(context, 15, color: color ?? context.colors.accent),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: walletText(
+              context,
+              15,
+              color: color ?? context.colors.accent,
+            ),
+          ),
+          if (detail case final detail?) ...[
+            const SizedBox(height: 2),
+            Text(
+              detail,
+              style: walletText(context, 13, color: context.colors.muted),
+            ),
+          ],
+        ],
       ),
     ),
   );
