@@ -1,5 +1,7 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/ids.dart';
 import 'package:melfi/data/repos/cards_repo.dart';
 import 'package:melfi/data/repos/statements_repo.dart';
 
@@ -49,7 +51,37 @@ void main() {
     expect(await live(), isEmpty);
 
     await repo.save(card, cut, 90000);
-    expect((await live()).single.amountKurus, 90000);
+    final rows = await db.select(db.cardStatements).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.amountKurus, 90000);
+    expect(rows.single.deletedAt, isNull);
+  });
+
+  test('the same card and cut have the same id everywhere', () async {
+    await repo.save(card, cut, 80000);
+    expect((await live()).single.id, statementId(card, cut));
+  });
+
+  test('a statement from before keeps its id', () async {
+    final now = db.now();
+    await db
+        .into(db.cardStatements)
+        .insert(
+          CardStatementsCompanion.insert(
+            id: const Value('old-1'),
+            cardId: card,
+            cutDate: cut,
+            amountKurus: 80000,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    await repo.save(card, cut, 75000);
+    final rows = await db.select(db.cardStatements).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.id, 'old-1');
+    expect(rows.single.amountKurus, 75000);
   });
 
   test('undo of a correction brings the old amount back', () async {

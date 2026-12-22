@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/converters.dart';
 import '../db/database.dart';
+import '../db/ids.dart';
 import '../db/providers.dart';
 
 /// Card statement amounts, one per card and cut date.
@@ -45,15 +46,19 @@ class StatementsRepo {
       final previous = await _live(cardId, cut);
       if (previous == null) {
         final now = db.now();
+        // A derived id keeps one row per cycle across devices; overwriting on
+        // conflict revives a row soft-deleted by undo.
         await db
             .into(db.cardStatements)
-            .insert(
+            .insertOnConflictUpdate(
               CardStatementsCompanion.insert(
+                id: Value(statementId(cardId, cut)),
                 cardId: cardId,
                 cutDate: cut,
                 amountKurus: amountKurus,
                 createdAt: now,
                 updatedAt: now,
+                deletedAt: const Value(null),
               ),
             );
       } else {
