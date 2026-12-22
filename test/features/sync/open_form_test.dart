@@ -223,36 +223,50 @@ void main() {
       await closeApp(t);
     });
 
-    testWidgets('deleted on the web meanwhile is kept with the edit', (
-      t,
-    ) async {
-      await t.runAsync(() async {
-        [phone, web] = await linkedDevices(server, 2);
-        id = (await phone.moves.add(expense(10000))).id;
-        await sync();
-      });
-      await launch(t);
-      await show(t, moveDetailPage(id));
-      await tap(t, find.text('Düzenle'));
-      await t.runAsync(() async {
+    // A deletion can mean that it lives on as another record. Coming back
+    // beside that one, it would count twice.
+    for (final (what, left) in [
+      ('deleted', 0),
+      ('turned into installments', 10000),
+    ]) {
+      testWidgets('$what on the web meanwhile is not saved', (t) async {
+        late String bonus;
+        await t.runAsync(() async {
+          [phone, web] = await linkedDevices(server, 2);
+          bonus = await card();
+          id = (await phone.moves.add(expense(10000))).id;
+          await sync();
+        });
+        await launch(t);
+        await show(t, moveDetailPage(id));
+        await tap(t, find.text('Düzenle'));
+        await t.runAsync(() async {
+          pass();
+          await (left == 0
+              ? web.moves.remove(MoveRef(id))
+              : web.moves.replace(
+                  MoveRef(id),
+                  expense(10000, parts: 2, card: bonus),
+                ));
+        });
+        await syncAll(t);
         pass();
-        await web.moves.remove(MoveRef(id));
+
+        await typeInto(t, 'Not', 'Kahve');
+        await tap(t, save);
+        expect(find.text('Değişiklik kaydedildi'), findsNothing);
+        expect(find.text('Kaydedilemedi.'), findsOneWidget);
+        await syncAll(t);
+
+        final rows = (await t.runAsync(
+          () => web.db.select(web.db.movements).get(),
+        ))!;
+        final live = rows.where((m) => m.deletedAt == null);
+        expect(live.fold(0, (sum, m) => sum + m.amountKurus), left);
+        expect(await listed(t), isEmpty);
+        await closeApp(t);
       });
-      await syncAll(t);
-      pass();
-
-      await typeInto(t, 'Not', 'Kahve');
-      await tap(t, save);
-      expect(find.text('Değişiklik kaydedildi'), findsOneWidget);
-      await syncAll(t);
-
-      final row = (await t.runAsync(
-        () => web.db.select(web.db.movements).getSingle(),
-      ))!;
-      expect((row.note, row.deletedAt), ('Kahve', null));
-      expect((await listed(t)).single.data['deleted_at'], isNotNull);
-      await closeApp(t);
-    });
+    }
 
     testWidgets('an undo tapped after a pull lists what it writes over', (
       t,

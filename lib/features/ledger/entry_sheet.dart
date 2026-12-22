@@ -557,9 +557,13 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
         await saveEntry(ref, draft, statementDay: statementDay);
       } else {
         final openingAt = cardOpeningAt(ref, draft);
-        final edit = await edits.over([
-          ?editing.opened,
-        ], () => repo.replace(editing.ref, draft));
+        // Deleted elsewhere, it may live on as a purchase in installments or
+        // as a single expense. Back beside that one, it would count twice.
+        final edit = await edits.over(
+          [?editing.opened],
+          () => repo.replace(editing.ref, draft),
+          revive: false,
+        );
         final message =
             beforeOpeningNote(l10n, draft, openingAt: openingAt) ??
             firstInstallmentNote(

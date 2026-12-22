@@ -660,6 +660,40 @@ void main() {
     },
   );
 
+  test('a statement that was there before its sheet opened is not', () async {
+    final id = await card(phone);
+    await settle([phone, web]);
+    final cut = DateTime(2026, 11, 5);
+    pass();
+    await web.statements.save(id, cut, 500);
+    await settle([web, phone]);
+    pass();
+
+    final opened = phone.edits.mark();
+    pass();
+    await phone.edits.since(opened, () => phone.statements.save(id, cut, 400));
+    await settle([phone, web]);
+
+    expect(await listed(), isEmpty);
+  });
+
+  test('nor what was already changed here, on top of what came', () async {
+    final id = await movement.add(phone);
+    await settle([phone, web]);
+    final opened = await open(phone, movement, id);
+    pass();
+    await save(web, movement, await open(web, movement, id), 120);
+    await settle([web, phone]);
+    pass();
+    await save(phone, movement, await open(phone, movement, id), 130);
+    pass();
+    await save(phone, movement, opened, 110);
+    await settle([phone, web]);
+
+    expect(await amount(web, movement, id), 110);
+    expect(await listed(), isEmpty);
+  });
+
   test('without an account the save is all that happens', () async {
     final alone = Device(server);
     final id = await movement.add(alone);
