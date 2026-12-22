@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/ids.dart';
 import 'package:melfi/data/db/seed.dart';
+import 'package:melfi/data/repos/accounts_repo.dart';
 import 'package:melfi/data/repos/debts_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
@@ -53,12 +54,18 @@ void main() {
     return id;
   }
 
-  /// The rule as it arrives from another device.
+  /// The rule as it arrives from another device, which has not looked at it
+  /// since November unless [values] say so.
   Future<void> pulled(String id, RecurringRulesCompanion values) =>
       store.applying(
-        () => (db.update(
-          db.recurringRules,
-        )..where((r) => r.id.equals(id))).write(values),
+        () =>
+            (db.update(db.recurringRules)..where((r) => r.id.equals(id))).write(
+              values.generatedThrough.present
+                  ? values
+                  : values.copyWith(
+                      generatedThrough: Value(DateTime(2026, 11, 30)),
+                    ),
+            ),
       );
 
   /// As after a push that sent the record of [date].
@@ -97,9 +104,68 @@ void main() {
 
   test('a record its rule still writes stays', () async {
     final id = await rent();
+    await pulled(id, const RecurringRulesCompanion());
     expect(await withdraw({id}), 0);
     expect(await dates(id), [dec1]);
     expect(await noted(id, dec1), isTrue);
+  });
+
+  final changes = {
+    'amount': const RecurringRulesCompanion(amountKurus: Value(1200000)),
+    'name': const RecurringRulesCompanion(name: Value('Ev')),
+    'category': RecurringRulesCompanion(categoryId: Value(seedId('cat-exp-1'))),
+    'asking first': const RecurringRulesCompanion(autoPost: Value(false)),
+  };
+  for (final MapEntry(key: name, value: change) in changes.entries) {
+    test('written again when the rule has another $name', () async {
+      final id = await rent();
+      await pulled(id, change);
+
+      expect(await withdraw({id}), 1);
+      await rules.generate(now);
+
+      final rule = await (db.select(
+        db.recurringRules,
+      )..where((r) => r.id.equals(id))).getSingle();
+      final record = await db.select(db.movements).getSingle();
+      expect(record.ruleDate, dec1);
+      expect(
+        (record.amountKurus, record.note, record.categoryId, record.status),
+        (
+          rule.amountKurus,
+          rule.name,
+          rule.categoryId,
+          rule.autoPost ? 'posted' : 'pending',
+        ),
+      );
+      expect(await noted(id, dec1), isTrue);
+    });
+  }
+
+  test('written again when the rule pays from elsewhere', () async {
+    final id = await rent();
+    final bank = await AccountsRepo(db).add(name: 'Banka', balanceKurus: 0);
+    await pulled(id, RecurringRulesCompanion(accountId: Value(bank)));
+    expect(await withdraw({id}), 1);
+    await rules.generate(now);
+    expect((await db.select(db.movements).getSingle()).accountId, bank);
+  });
+
+  test('withdrawn when the other device was done with the date and wrote '
+      'nothing', () async {
+    final id = await rent();
+    // As after a pause and a resume.
+    await pulled(id, RecurringRulesCompanion(generatedThrough: Value(dec1)));
+    await expectWithdrawn(id);
+    await rules.generate(now);
+    expect(await dates(id), isEmpty);
+  });
+
+  test('stays when a pull brought another rule', () async {
+    final id = await rent();
+    await pulled(id, RecurringRulesCompanion(generatedThrough: Value(dec1)));
+    expect(await withdraw({'another'}), 0);
+    expect(await dates(id), [dec1]);
   });
 
   test('withdrawn once the rule is deleted', () async {
@@ -325,6 +391,7 @@ void main() {
     // Skipped, so the installment is owed again and written in January.
     now = DateTime(2027, 1, 1, 9);
     await rules.generate(now);
+    await pulled(rule.id, const RecurringRulesCompanion());
     expect(await withdraw({rule.id}), 0);
     expect(await dates(rule.id), [dec1, DateTime(2027, 1, 1)]);
 
@@ -342,6 +409,7 @@ void main() {
     now = DateTime(2026, 12, 5, 9);
     await rules.generate(now);
     expect(await dates(rule.id), [dec1, DateTime(2026, 12, 5)]);
+    await pulled(rule.id, const RecurringRulesCompanion());
     expect(await withdraw({rule.id}), 1);
     expect(await dates(rule.id), [dec1]);
   });

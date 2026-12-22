@@ -9,9 +9,14 @@ import 'sync_store.dart';
 ///
 /// [rules] are those a pull has just replaced with another device's version: a
 /// device that was offline writes for a rule that another one has since
-/// deleted, paused or moved. A device's own edits never withdraw its records:
-/// what it wrote before the user deleted or moved the rule stays, as it does
-/// without sync.
+/// deleted, paused, moved or raised. A date the rule still writes is written
+/// again, as the rule now says, when records are next generated. One that the
+/// other device was already done with is not: it wrote nothing there, as while
+/// the rule was paused, or its record is here with the rule. If that record is
+/// yet to be sent it comes later.
+///
+/// A device's own edits never withdraw its records: what it wrote before the
+/// user deleted or moved the rule stays, as it does without sync.
 ///
 /// For the other rules only the month counts. A device that moved a rule itself
 /// writes on the new day, while the others, which did not know, have written
@@ -106,8 +111,11 @@ Future<List<String>> _withdrawn(
       }
       continue;
     }
+    final through = rule.generatedThrough;
     final stays =
         !deleted &&
+        (through == null || through.isBefore(record.ruleDate!)) &&
+        _asWritten(rule, record) &&
         fallsOn(
           rule,
           record.ruleDate!,
@@ -123,3 +131,14 @@ Future<List<String>> _withdrawn(
   }
   return gone;
 }
+
+/// Whether [record] is what [rule] would write for its date now.
+bool _asWritten(RecurringRule rule, Movement record) =>
+    record.kind == rule.kind &&
+    record.amountKurus == rule.amountKurus &&
+    record.note == rule.name &&
+    record.categoryId == rule.categoryId &&
+    record.accountId == rule.accountId &&
+    record.cardId == rule.cardId &&
+    record.loanId == rule.loanId &&
+    record.status == statusOf(rule);

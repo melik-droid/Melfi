@@ -266,6 +266,80 @@ void main() {
     });
   });
 
+  group('a date written offline by a rule that another device', () {
+    test('has raised since: the new amount', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      goTo(12, 1);
+      await open(phone);
+      await phone.rules.update(id, rent(5, amount: 1200000));
+      await phone.engine.run();
+      goTo(12, 5);
+      // The web did not wait for its pull.
+      await web.rules.generate(web.now);
+      await web.engine.run();
+      await web.rules.generate(web.now);
+      await open(phone);
+
+      await settle(all);
+
+      await expectLedger(['5.12 1200000']);
+    });
+
+    test('has raised after that date: the old amount, as it was due', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      tablet.offline = true;
+      goTo(12, 5);
+      await open(phone);
+      await open(tablet);
+      await phone.engine.run();
+      goTo(12, 10);
+      await phone.rules.update(id, rent(5, amount: 1200000));
+      await phone.engine.run();
+
+      await back(tablet);
+
+      await expectLedger(['5.12 900000']);
+    });
+
+    test('had paused then, and has resumed since: nothing', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      goTo(12, 1);
+      await phone.rules.pause(id);
+      tablet.offline = true;
+      goTo(12, 5);
+      await open(tablet);
+      goTo(12, 10);
+      await phone.rules.resume(id);
+      await phone.engine.run();
+
+      await back(tablet);
+
+      await expectLedger([]);
+    });
+
+    test('has deleted there: it stays deleted', () async {
+      final id = await phone.rules.add(rent(5));
+      await settle(all);
+      tablet.offline = true;
+      goTo(12, 5);
+      await open(phone);
+      await open(tablet);
+      await phone.moves.remove(
+        MoveRef(ruleRecordId(id, DateTime(2026, 12, 5))),
+      );
+      pass();
+      await phone.rules.update(id, rent(5, amount: 1200000));
+      await phone.engine.run();
+
+      await back(tablet);
+
+      await expectLedger([]);
+    });
+  });
+
   group('a rule changed on the device that was offline', () {
     for (final others in ['asleep', 'awake']) {
       /// The phone, offline, writes the rent of the 1st; on the 10th its user

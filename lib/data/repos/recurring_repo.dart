@@ -380,7 +380,7 @@ class RecurringRepo {
             ruleId: Value(r.id),
             ruleDate: Value(date),
             loanId: Value(r.loanId),
-            status: Value(r.autoPost && !r.isVariable ? 'posted' : 'pending'),
+            status: Value(statusOf(r)),
             generated: Value(!byUser && undone == null),
             createdAt: now,
             updatedAt: now,

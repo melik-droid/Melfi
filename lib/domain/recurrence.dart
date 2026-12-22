@@ -218,6 +218,10 @@ bool fallsOn(
   return !monthFilled(r, day, others);
 }
 
+/// The status a record of [r] begins with.
+String statusOf(RecurringRule r) =>
+    r.autoPost && !r.isVariable ? 'posted' : 'pending';
+
 /// Whether [r] writes once a month at most and one of [others], live, already
 /// lies in the month of [date].
 bool monthFilled(RecurringRule r, DateTime date, Iterable<RuleDate> others) =>
