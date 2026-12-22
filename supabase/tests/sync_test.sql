@@ -401,7 +401,7 @@ declare
   u uuid := pg_temp.new_user();
 begin
   perform pg_temp.push1(u, 'a', pg_temp.rec('installment_purchases', 'p',
-    '{"t": 1, "updated_at": 1, "movements": [{"no": 1, "updated_at": 1}, {"no": 2}]}', 0));
+    '{"t": 1, "updated_at": 1, "movements": [{"no": 1, "updated_at": 1}, {"no": 2}]}', 60000));
   assert pg_temp.push1(u, 'b', pg_temp.rec('installment_purchases', 'p',
     '{"t": 1, "updated_at": 2, "movements": [{"no": 1, "updated_at": 2}, {"no": 2}]}', 0))
     ->> 'no' = '1', 'times inside movements do not count';
