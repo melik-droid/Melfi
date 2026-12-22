@@ -1,0 +1,247 @@
+import 'dart:math';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:melfi/data/db/change_tracking.dart';
+import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/repos/accounts_repo.dart';
+import 'package:melfi/data/repos/auto_backups_repo.dart';
+import 'package:melfi/data/repos/backup_repo.dart';
+import 'package:melfi/data/repos/cards_repo.dart';
+import 'package:melfi/data/repos/categories_repo.dart';
+import 'package:melfi/data/repos/debts_repo.dart';
+import 'package:melfi/data/repos/moves_repo.dart';
+import 'package:melfi/data/repos/recurring_repo.dart';
+import 'package:melfi/data/repos/savings_repo.dart';
+import 'package:melfi/data/repos/statements_repo.dart';
+import 'package:melfi/data/sync/record_codec.dart';
+import 'package:melfi/data/sync/sync_engine.dart';
+import 'package:melfi/data/sync/sync_server.dart';
+import 'package:melfi/data/sync/sync_store.dart';
+
+import 'db.dart';
+import 'fake_sync_server.dart';
+
+/// Who every device here is signed in as.
+const syncUser = 'user';
+
+/// A device of [syncUser] with its own database, clock and connection. The
+/// database closes when the test ends.
+class Device {
+  Device(FakeSyncServer server) : now = server.clock() {
+    addTearDown(db.close);
+    session = _Line(this, server.as(syncUser));
+  }
+
+  /// This device's clock. It starts at the server's time.
+  DateTime now;
+
+  /// While on, no call of this device reaches the server.
+  /// [FakeSyncServer.offline] is for all devices.
+  bool offline = false;
+
+  /// How often the engine said that another set took the records' place.
+  int replaced = 0;
+
+  late final SyncServer session;
+  late final AppDatabase db = testDb(clock: () => now);
+  late final store = SyncStore(db);
+  late final backups = AutoBackupsRepo(db, BackupRepo(db));
+  late final SyncEngine engine = newEngine();
+
+  late final moves = MovesRepo(db);
+  late final cards = CardsRepo(db);
+  late final accounts = AccountsRepo(db);
+  late final categories = CategoriesRepo(db);
+  late final rules = RecurringRepo(db);
+  late final statements = StatementsRepo(db);
+  late final debts = DebtsRepo(db);
+  late final savings = SavingsRepo(db);
+
+  /// Another engine on this database, as a second browser tab has.
+  SyncEngine newEngine() => SyncEngine(
+    db: db,
+    store: SyncStore(db),
+    server: session,
+    backups: backups,
+    onReplaced: () async => replaced++,
+  );
+}
+
+/// The device's connection.
+class _Line implements SyncServer {
+  _Line(this.device, this.server);
+
+  final Device device;
+  final SyncServer server;
+
+  Future<T> _call<T>(Future<T> Function() call) async {
+    if (device.offline) throw const SyncOffline();
+    return call();
+  }
+
+  @override
+  Future<List<PushResult>> push({
+    required int epoch,
+    required String device,
+    required int schema,
+    required DateTime now,
+    required List<OutgoingRecord> records,
+  }) => _call(
+    () => server.push(
+      epoch: epoch,
+      device: device,
+      schema: schema,
+      now: now,
+      records: records,
+    ),
+  );
+
+  @override
+  Future<PullPage> pull({
+    required int schema,
+    required int after,
+    int limit = 500,
+  }) => _call(() => server.pull(schema: schema, after: after, limit: limit));
+
+  @override
+  Future<int> startReplacement({
+    required int epoch,
+    required int lastNo,
+    required int schema,
+  }) => _call(
+    () => server.startReplacement(epoch: epoch, lastNo: lastNo, schema: schema),
+  );
+
+  @override
+  Future<void> addToReplacement({
+    required int replacement,
+    required String device,
+    required DateTime now,
+    required int firstNo,
+    required List<OutgoingRecord> records,
+  }) => _call(
+    () => server.addToReplacement(
+      replacement: replacement,
+      device: device,
+      now: now,
+      firstNo: firstNo,
+      records: records,
+    ),
+  );
+
+  @override
+  Future<void> commitReplacement({
+    required int replacement,
+    required int count,
+  }) => _call(
+    () => server.commitReplacement(replacement: replacement, count: count),
+  );
+
+  @override
+  Future<List<OverwrittenVersion>> overwritten() => _call(server.overwritten);
+
+  @override
+  Future<void> deleteAccount() => _call(server.deleteAccount);
+}
+
+/// [count] devices on one account, all with the same records: those of the
+/// first, which the others took over (each has a backup of its own from that).
+Future<List<Device>> linkedDevices(FakeSyncServer server, int count) async {
+  final devices = [for (var i = 0; i < count; i++) Device(server)];
+  await uploadAll(devices.first);
+  for (final device in devices.skip(1)) {
+    await device.store.link(syncUser);
+    await device.engine.run();
+    device.replaced = 0;
+  }
+  return devices;
+}
+
+/// Links [device] and puts its records in place of what the account holds.
+Future<void> uploadAll(Device device) async {
+  final Device(:db, :store, :session) = device;
+  final account = await session.pull(schema: db.schemaVersion, after: 0);
+  var lastNo = account.cursor;
+  for (var more = account.more; more;) {
+    final page = await session.pull(schema: db.schemaVersion, after: lastNo);
+    lastNo = page.cursor;
+    more = page.more;
+  }
+  await store.link(syncUser);
+  final replacement = await session.startReplacement(
+    epoch: account.epoch,
+    lastNo: lastNo,
+    schema: db.schemaVersion,
+  );
+  final records = [
+    for (final r in await RecordCodec(db).readAll())
+      OutgoingRecord(
+        kind: r.kind,
+        id: r.id,
+        data: r.data,
+        changedAt: r.changedAt,
+      ),
+  ];
+  for (var i = 0; i < records.length; i += 200) {
+    await session.addToReplacement(
+      replacement: replacement,
+      device: await store.device(),
+      now: db.now(),
+      firstNo: i + 1,
+      records: records.sublist(i, min(i + 200, records.length)),
+    );
+  }
+  await session.commitReplacement(
+    replacement: replacement,
+    count: records.length,
+  );
+  await db.transaction(() async {
+    await db.delete(db.syncEntries).go();
+    for (final (i, r) in records.indexed) {
+      await db
+          .into(db.syncEntries)
+          .insert(
+            SyncEntriesCompanion.insert(
+              kind: r.kind,
+              recordId: r.id,
+              serverNo: Value(i + 1),
+              waiting: false,
+              changedAt: r.changedAt,
+            ),
+          );
+    }
+    await store.place(epoch: replacement, cursor: records.length);
+  });
+}
+
+/// Every synced record of [device] as 'table id', without what each device
+/// keeps for itself: when it wrote a row, and how far it looked at a rule.
+Future<Map<String, Map<String, Object?>>> syncedRows(Device device) async {
+  final db = device.db;
+  final all = <String, Map<String, Object?>>{};
+  for (final table in db.dataTables) {
+    final name = table.actualTableName;
+    final rows = await db.customSelect('SELECT * FROM "$name"').get();
+    for (final row in rows) {
+      final id = row.data[table == db.settings ? 'key' : 'id'];
+      if (table == db.settings && !syncedSettings.contains(id)) continue;
+      all['$name $id'] = {...row.data}
+        ..remove('updated_at')
+        ..remove('generated_through');
+    }
+  }
+  return all;
+}
+
+/// All [devices] hold the same records.
+Future<void> expectSame(List<Device> devices) async {
+  final first = await syncedRows(devices.first);
+  for (final (i, device) in devices.indexed.skip(1)) {
+    final rows = await syncedRows(device);
+    expect(rows.keys.toSet(), first.keys.toSet(), reason: 'device $i');
+    for (final MapEntry(:key, :value) in rows.entries) {
+      expect(value, first[key], reason: 'device $i, $key');
+    }
+  }
+}

@@ -42,8 +42,8 @@ class RecordApplier {
   final SyncStore _store;
 
   /// Writes [records] in the caller's transaction. A record this device already
-  /// knows is skipped, unless [again]; one that waits to be sent always is, and
-  /// the next push settles it.
+  /// knows is skipped, unless [again]; one older than what it knows, or that
+  /// waits to be sent, always is. The next push settles the waiting ones.
   ///
   /// Throws [SyncServerFailure] for records the database cannot hold. The
   /// caller must let it end the transaction, or half of them would stay.
@@ -104,7 +104,9 @@ class RecordApplier {
         final entry = entries[record.id];
         final no = entry?.no;
         final known = no != null && no >= record.no;
-        if ((known && !again) || (entry?.held ?? false)) continue;
+        // Another tab may have sent a newer version since the pages were read.
+        final older = no != null && no > record.no;
+        if (older || (known && !again) || (entry?.held ?? false)) continue;
         news.add(record);
         if (kind == _rules && !known) rules.add(record.id);
       }

@@ -263,6 +263,18 @@ void main() {
     expect((await stored('categories', 'c'))!['name'], 'Roman');
   });
 
+  test('a version older than the known one is never written', () async {
+    await apply([record('categories', category('c', 'Roman'), 9)]);
+    final before = await everything();
+
+    // Read before another tab sent number 9.
+    final old = [record('categories', category('c', 'Kitap'), 5)];
+    await apply(old);
+    await apply(old, again: true);
+
+    expect(await everything(), before);
+  });
+
   test('of two versions in one list the higher number is written', () async {
     final versions = [
       record('categories', category('c', 'Kitap'), 5),
