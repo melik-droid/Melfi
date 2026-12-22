@@ -142,55 +142,60 @@ class DebtsRepo {
     });
   }
 
-  /// Saves the form's changes. Returns the ids of records this wrote at once.
-  Future<List<String>> updateLoan(String id, LoanDraft d) => db.transaction(
-    () async {
-      final rule = await _ruleOf(id);
-      final rows = await (db.select(
-        db.movements,
-      )..where((m) => m.ruleId.equals(rule.id))).get();
-      final written = rows
-          .where((m) => m.deletedAt == null && m.status == 'posted')
-          .length;
-      final seen = d.writtenSeen ?? written;
-      _check(d, written: seen, adding: false);
-      final paidAtStart = d.paidCount - seen;
-      if (paidAtStart + written > d.totalCount) {
-        throw ArgumentError.value(d.paidCount, 'paidCount', 'is out of date');
-      }
-      final today = dateOnly(db.now());
-      final settled = monthSettled(
-        today,
-        day: d.paymentDay,
-        oldDay: rule.dayOfMonth,
-        through: rule.generatedThrough,
-        written: rows.map((m) => m.ruleDate!),
-      );
-      final from = installmentFrom(
-        today,
-        day: d.paymentDay,
-        settled: settled,
-        todayCounted: d.todayCounted,
-      );
-      final todayAsked =
-          !settled && clampDay(today.year, today.month, d.paymentDay) == today;
-      var through = _dayBefore(from);
-      // Dates already generated stay so, unless the user just said whether
-      // today's installment is still to come.
-      final old = rule.generatedThrough;
-      if (!todayAsked && old != null && old.isAfter(through)) through = old;
+  /// Saves the form's changes. Returns the ids of records the new version wrote
+  /// at once, for the undo; what was overdue before stays.
+  Future<List<String>> updateLoan(
+    String id,
+    LoanDraft d,
+  ) => db.transaction(() async {
+    final ruleId = (await _ruleOf(id)).id;
+    Future<List<Movement>> records() =>
+        (db.select(db.movements)..where((m) => m.ruleId.equals(ruleId))).get();
+    int posted(List<Movement> rows) =>
+        rows.where((m) => m.deletedAt == null && m.status == 'posted').length;
+    // The user's count of what is paid does not have the overdue ones.
+    final seen = d.writtenSeen ?? posted(await records());
+    await _rules.writeOverdue(ruleId);
+    final rule = await _ruleOf(id);
+    final rows = await records();
+    final written = posted(rows);
+    _check(d, written: seen, adding: false);
+    final paidAtStart = d.paidCount - seen;
+    if (paidAtStart + written > d.totalCount) {
+      throw ArgumentError.value(d.paidCount, 'paidCount', 'is out of date');
+    }
+    final today = dateOnly(db.now());
+    final settled = monthSettled(
+      today,
+      day: d.paymentDay,
+      oldDay: rule.dayOfMonth,
+      through: rule.generatedThrough,
+      written: rows.map((m) => m.ruleDate!),
+    );
+    final from = installmentFrom(
+      today,
+      day: d.paymentDay,
+      settled: settled,
+      todayCounted: d.todayCounted,
+    );
+    final todayAsked =
+        !settled && clampDay(today.year, today.month, d.paymentDay) == today;
+    var through = _dayBefore(from);
+    // Dates already generated stay so, unless the user just said whether
+    // today's installment is still to come.
+    final old = rule.generatedThrough;
+    if (!todayAsked && old != null && old.isAfter(through)) through = old;
 
-      await _writeLoan(id, _loan(d).copyWith(paidAtStart: Value(paidAtStart)));
-      await _writeRule(
-        rule.id,
-        _rule(
-          d,
-          endCount: d.totalCount - paidAtStart,
-        ).copyWith(generatedThrough: Value(through)),
-      );
-      return _rules.generateRule(rule.id, today);
-    },
-  );
+    await _writeLoan(id, _loan(d).copyWith(paidAtStart: Value(paidAtStart)));
+    await _writeRule(
+      rule.id,
+      _rule(
+        d,
+        endCount: d.totalCount - paidAtStart,
+      ).copyWith(generatedThrough: Value(through)),
+    );
+    return _rules.generateRule(rule.id, today);
+  });
 
   /// Undo of [updateLoan]; [remove] are the records it wrote.
   Future<void> restoreLoan(
@@ -217,6 +222,7 @@ class DebtsRepo {
   Future<void> _setLoanDeleted(String id, DateTime? at) => db.transaction(
     () async {
       final rule = await _ruleOf(id);
+      if (at != null) await _rules.writeOverdue(rule.id);
       await _writeRule(rule.id, RecurringRulesCompanion(deletedAt: Value(at)));
       await _writeLoan(id, LoansCompanion(deletedAt: Value(at)));
     },

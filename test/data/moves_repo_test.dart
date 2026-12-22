@@ -68,6 +68,42 @@ void main() {
             ..orderBy([(m) => OrderingTerm(expression: m.installmentNo)]))
           .get();
 
+  test('a deletion has one time, also when a second ends during it', () async {
+    // Sync tells a record the user deleted from one that went with its rule by
+    // these two being equal.
+    final ticking = testDb(clock: () => t = t.add(const Duration(seconds: 1)));
+    addTearDown(ticking.close);
+    final moves = MovesRepo(ticking);
+    Future<void> expectOneTime(EntryRef ref) async {
+      final row = await (ticking.select(
+        ticking.movements,
+      )..where((m) => m.id.equals(ref.id))).getSingle();
+      expect(row.deletedAt, isNotNull);
+      expect(row.updatedAt, row.deletedAt);
+    }
+
+    final removed = await moves.add(expense());
+    await moves.remove(removed);
+    await expectOneTime(removed);
+
+    // As installments it is another record, and the old one goes.
+    final card = await CardsRepo(ticking).add(
+      name: 'Kart',
+      bankName: 'Banka',
+      theme: 0,
+      limitKurus: 10000000,
+      debtKurus: 0,
+      statementDay: 25,
+      dueDay: 5,
+    );
+    final old = await moves.add(expense());
+    await moves.replace(
+      old,
+      expense(payment: PaymentRef(PaymentKind.card, card), installments: 3),
+    );
+    await expectOneTime(old);
+  });
+
   test('refs compare by value and print their kind', () {
     // Built at run time, so const canonicalisation cannot make them equal.
     final a = String.fromCharCode(0x61);

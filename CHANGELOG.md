@@ -11,6 +11,7 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 ### Fixed
 
 - Tekrarlayanlar: moving a rule to a later day no longer writes a second record in a month that already has one.
+- Tekrarlayanlar and Borçlar: editing, pausing or deleting a rule or a loan right after opening the app no longer skips a record that was already due.
 - Hareketler: the Tekrarlayan filter lists every running rule with its next date, not only the ones on the soonest day.
 - Verilerim: deleting everything in the English app writes the starter categories and the cash account in English straight away.
 

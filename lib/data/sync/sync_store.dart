@@ -3,9 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database.dart';
 import '../db/providers.dart';
+import '../db/tables.dart';
 
 const _account = 'account';
 const _applying = 'applying';
+const _device = 'device';
+const _epoch = 'epoch';
+const _cursor = 'cursor';
+const _again = 'again';
+const _lastSync = 'last_sync';
+
+/// How far this device has read the account. Another tab can move it while a
+/// step waits for the server, so that step compares it before it writes.
+///
+/// `device` is null without an account. `epoch` is 0 before the first set.
+/// `again` is there while the account has to be read from the start, and is
+/// another one each time that is asked.
+typedef SyncPlace = ({String? device, int epoch, int cursor, String? again});
 
 /// The account this device is linked to, and what waits to be sent there. The
 /// triggers of `changeTracking` do the noting.
@@ -24,22 +38,159 @@ class SyncStore {
   Stream<String?> watchAccount() =>
       _accountRow().watchSingleOrNull().map((row) => row?.value).distinct();
 
-  /// From here on, changes are noted for [accountId].
-  Future<void> link(String accountId) => db
-      .into(db.syncState)
-      .insertOnConflictUpdate(
-        SyncStateCompanion.insert(key: _account, value: accountId),
-      );
+  /// From here on, changes are noted for [accountId]. What was noted for
+  /// another account means nothing to this one, so it goes. [device] is what
+  /// this device already called itself to the server, if it did.
+  Future<void> link(String accountId, {String? device}) =>
+      db.transaction(() async {
+        if (await account() == accountId) return;
+        await unlink();
+        await _write(_account, accountId);
+        if (device != null) await _write(_device, device);
+      });
 
   /// Forgets the account and everything noted for it. The records stay.
   Future<void> unlink() => db.transaction(() async {
-    await db.delete(db.syncState).go();
+    // `applying` belongs to the transaction around this one, not to the account.
+    await (db.delete(
+      db.syncState,
+    )..where((s) => s.key.equals(_applying).not())).go();
     await db.delete(db.syncEntries).go();
   });
+
+  /// What this device calls itself to the server. Made once per link.
+  Future<String> device() => db.transaction(() async {
+    if ((await whereAt()).device case final device?) return device;
+    final device = newId();
+    await _write(_device, device);
+    return device;
+  });
+
+  /// The set the records here belong to; 0 before the first one.
+  Future<int> epoch() async => (await whereAt()).epoch;
+
+  /// The last number read from the account.
+  Future<int> cursor() async => (await whereAt()).cursor;
+
+  Future<SyncPlace> whereAt() async {
+    final rows = await db.select(db.syncState).get();
+    final state = {for (final row in rows) row.key: row.value};
+    return (
+      device: state[_device],
+      epoch: int.parse(state[_epoch] ?? '0'),
+      cursor: int.parse(state[_cursor] ?? '0'),
+      again: state[_again],
+    );
+  }
+
+  /// Notes how far this device has read.
+  Future<void> place({int? epoch, int? cursor}) => db.transaction(() async {
+    if (epoch != null) await _write(_epoch, '$epoch');
+    if (cursor != null) await _write(_cursor, '$cursor');
+  });
+
+  /// Asks for the account to be read from the start, or notes that it was.
+  /// Stored, so that neither a crash nor a lost connection forgets it.
+  Future<void> readAgain(bool needed) async {
+    if (needed) return _write(_again, newId());
+    await (db.delete(db.syncState)..where((s) => s.key.equals(_again))).go();
+  }
+
+  /// When the last complete sync ended, or null before the first.
+  Future<DateTime?> lastSync() async {
+    final row = await (db.select(
+      db.syncState,
+    )..where((s) => s.key.equals(_lastSync))).getSingleOrNull();
+    if (row == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(int.parse(row.value));
+  }
+
+  Future<void> synced() =>
+      _write(_lastSync, '${db.now().millisecondsSinceEpoch}');
+
+  Future<void> _write(String key, String value) => db
+      .into(db.syncState)
+      .insertOnConflictUpdate(
+        SyncStateCompanion.insert(key: key, value: value),
+      );
 
   /// The records changed here and not sent yet.
   Future<List<SyncEntry>> waiting() =>
       (db.select(db.syncEntries)..where((e) => e.waiting.equals(true))).get();
+
+  /// Notes that the account has [pushed] under number [no]. A record changed
+  /// since it was read goes on waiting. The number never goes back: another
+  /// tab may have read a later version meanwhile.
+  ///
+  /// Returns whether this device had read as far as [no] without the record.
+  Future<bool> sent(SyncEntry pushed, {required int no}) =>
+      db.transaction(() async {
+        // As it is now: another tab may have sent the same change meanwhile.
+        final entry =
+            await (db.select(db.syncEntries)..where(
+                  (e) =>
+                      e.kind.equals(pushed.kind) &
+                      e.recordId.equals(pushed.recordId),
+                ))
+                .getSingleOrNull();
+        final readPast = await cursor() >= no && (entry?.serverNo ?? 0) < no;
+        await db.customUpdate(
+          'UPDATE sync_entries SET server_no = MAX(COALESCE(server_no, 0), ?), '
+          'waiting = CASE WHEN version = ? THEN 0 ELSE waiting END '
+          'WHERE kind = ? AND record_id = ?',
+          variables: [
+            Variable(no),
+            Variable(pushed.version),
+            Variable(pushed.kind),
+            Variable(pushed.recordId),
+          ],
+          updates: {db.syncEntries},
+        );
+        return readPast;
+      });
+
+  /// Marks what this device wrote for a rule and has yet to send, as the rule
+  /// goes out: from then on the account's version of it may say that these dates
+  /// are written. Should another device change the rule next, they are not to be
+  /// taken for ones the rule never wrote. The mark is version 0, which no change
+  /// has.
+  ///
+  /// Not when the server accepts the rule, as that reply can be lost. If the
+  /// rule never got there, or lost, a date of a pause may come back instead: the
+  /// user sees that one, but not a rent that is missing.
+  Future<void> vouchFor(String ruleId) => db.customUpdate(
+    'UPDATE sync_entries SET version = 0 '
+    "WHERE kind = 'movements' AND waiting = 1 AND server_no IS NULL "
+    'AND record_id IN '
+    '(SELECT id FROM movements WHERE rule_id = ? AND generated = 1)',
+    variables: [Variable(ruleId)],
+    updates: {db.syncEntries},
+  );
+
+  /// Gives up [pushed], which lost to the account's version. Returns whether
+  /// that version may be written: not when the record changed again since.
+  Future<bool> lost(SyncEntry pushed) async {
+    final entry = db.update(db.syncEntries)
+      ..where(
+        (e) =>
+            e.kind.equals(pushed.kind) &
+            e.recordId.equals(pushed.recordId) &
+            e.waiting.equals(true) &
+            e.version.equals(pushed.version),
+      );
+    return await entry.write(
+          const SyncEntriesCompanion(waiting: Value(false)),
+        ) >
+        0;
+  }
+
+  /// Forgets an entry whose record is no longer here.
+  Future<void> drop(SyncEntry entry) =>
+      (db.delete(db.syncEntries)..where(
+            (e) =>
+                e.kind.equals(entry.kind) & e.recordId.equals(entry.recordId),
+          ))
+          .go();
 
   /// How many records wait. The triggers write behind Drift's back, so a write
   /// to any data table asks again.
@@ -51,6 +202,17 @@ class SyncStore {
       .watchSingle()
       .map((row) => row.read<int>('n'))
       .distinct();
+
+  /// Grows with every change that waits, one to a record already waiting
+  /// included, which [watchWaiting] does not show. Sending lowers it.
+  Stream<int> watchChanges() => db
+      .customSelect(
+        'SELECT COALESCE(SUM(version), 0) AS n FROM sync_entries '
+        'WHERE waiting = 1',
+        readsFrom: {db.syncEntries, ...db.dataTables},
+      )
+      .watchSingle()
+      .map((row) => row.read<int>('n'));
 
   /// Runs [change] in a transaction whose writes are not noted: they came from
   /// the account, or every device makes them by itself. The flag never outlives

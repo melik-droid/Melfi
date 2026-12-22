@@ -163,8 +163,8 @@ bool _onceAMonth(Frequency f) => switch (f) {
   Frequency.weekly || Frequency.custom => false,
 };
 
-bool _monthFilled(DateTime today, Iterable<RuleDate> written) =>
-    written.any((w) => w.live && YearMonth.of(today).contains(w.date));
+bool _monthFilled(DateTime day, Iterable<RuleDate> written) =>
+    written.any((w) => w.live && YearMonth.of(day).contains(w.date));
 
 /// The last date of [s] that passed this month without a record, or null. The
 /// start date does not matter: the date may lie before the rule itself. A
@@ -190,6 +190,45 @@ DateTime? missedDate(
   // A date is written once, even if its record was deleted since.
   return written.any((w) => w.date == date) ? null : date;
 }
+
+/// Whether [r] still writes a record on [date], given its [others]. A pause
+/// or a deletion stops it from that day on: what fell before it was due.
+///
+/// [counted] is how many records count against the end, when that is not all of
+/// [others]: a loan owes a skipped installment again, though it still fills its
+/// month.
+bool fallsOn(
+  RecurringRule r,
+  DateTime date, {
+  required Iterable<RuleDate> others,
+  int? counted,
+}) {
+  final day = dateOnly(date);
+  bool stopped(DateTime? at) =>
+      at != null && !dateOnly(at.toLocal()).isAfter(day);
+  if (stopped(r.pausedAt) || stopped(r.deletedAt)) return false;
+  // Not the dates its count still allows: the count is judged from [others].
+  final schedule = Schedule.of(r);
+  if (occurrencesFrom(schedule, day).first != day) return false;
+  final until = r.endDate;
+  if (r.endKind == 'until' && until != null && day.isAfter(until)) return false;
+  if (r.endKind == 'count' && (counted ?? others.length) >= (r.endCount ?? 0)) {
+    return false;
+  }
+  return !monthFilled(schedule.frequency, day, others);
+}
+
+/// The status a record of [r] begins with.
+String statusOf(RecurringRule r) =>
+    r.autoPost && !r.isVariable ? 'posted' : 'pending';
+
+/// Whether a rule with [frequency] writes once a month at most and one of
+/// [others], live, already lies in the month of [date].
+bool monthFilled(
+  Frequency frequency,
+  DateTime date,
+  Iterable<RuleDate> others,
+) => _onceAMonth(frequency) && _monthFilled(date, others);
 
 /// Up to when a rule counts as generated once it is saved with [frequency] on
 /// [today]: a month that has its record is done, whatever the new day is.

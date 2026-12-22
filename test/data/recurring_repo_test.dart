@@ -375,6 +375,189 @@ void main() {
     });
   });
 
+  group('a rule changed before the app wrote what was due', () {
+    late String id;
+
+    /// A rent on the 5th, made in November; the app is next opened on 10
+    /// December, and the user is faster than the generation.
+    Future<void> rent({
+      String endKind = 'never',
+      int? remaining,
+      bool auto = true,
+    }) async {
+      id = await repo.add(
+        draft(day: 5, endKind: endKind, remaining: remaining, auto: auto),
+      );
+      now = DateTime(2026, 12, 10, 9);
+    }
+
+    Future<List<(DateTime, int)>> ledger() async => [
+      for (final m in await live()) (m.date, m.amountKurus),
+    ];
+    final dec5 = (DateTime(2026, 12, 5), 900000);
+
+    test('edited: it is written as it was due, and stays on undo', () async {
+      await rent();
+      final before = await rule(id);
+      final added = await repo.update(id, draft(day: 5, amount: 1000000));
+      expect(await ledger(), [dec5]);
+      expect((await live()).single.generated, isTrue);
+      // Undoing the edit takes away what is returned here.
+      expect(added, isEmpty);
+      await repo.restore(before, remove: added);
+      expect(await ledger(), [dec5]);
+      expect(await repo.generate(now), 0);
+      now = DateTime(2027, 1, 5, 9);
+      await repo.generate(now);
+      expect(await ledger(), [dec5, (DateTime(2027, 1, 5), 900000)]);
+    });
+
+    test('moved to today: December has its rent already', () async {
+      await rent();
+      expect(await repo.update(id, draft(day: 10)), isEmpty);
+      expect(await ledger(), [dec5]);
+    });
+
+    test('due today too: that one follows the edit, and its undo', () async {
+      final weekly = RuleDraft(
+        kind: 'expense',
+        name: 'Temizlik',
+        amountKurus: 100,
+        isVariable: false,
+        schedule: Schedule(
+          frequency: Frequency.weekly,
+          weekday: DateTime.thursday,
+          startDate: now,
+        ),
+        endKind: 'count',
+        remaining: 4,
+        autoPost: true,
+        payment: PaymentRef(PaymentKind.account, cashAccountId),
+        categoryId: category,
+      );
+      id = await repo.add(weekly);
+      now = DateTime(2026, 12, 10, 9);
+      final before = await rule(id);
+      final added = await repo.update(
+        id,
+        RuleDraft(
+          kind: weekly.kind,
+          name: weekly.name,
+          amountKurus: 200,
+          isVariable: false,
+          schedule: weekly.schedule,
+          endKind: 'count',
+          remaining: 4,
+          autoPost: true,
+          payment: weekly.payment,
+          categoryId: category,
+        ),
+      );
+      final dec3 = (DateTime(2026, 12, 3), 100);
+      expect(await ledger(), [dec3, (DateTime(2026, 12, 10), 200)]);
+      expect(added, hasLength(1));
+
+      await repo.restore(before, remove: added);
+      expect(await ledger(), [dec3]);
+      // Opened again only when the count has long run out.
+      now = DateTime(2027, 2, 1, 9);
+      await repo.generate(now);
+      expect(await ledger(), [
+        dec3,
+        (DateTime(2026, 12, 10), 100),
+        (DateTime(2026, 12, 17), 100),
+        (DateTime(2026, 12, 24), 100),
+      ]);
+    });
+
+    test('due today, moved away and undone: it is still written', () async {
+      await rent();
+      await repo.generate(now);
+      now = DateTime(2027, 1, 5, 9);
+      final before = await rule(id);
+      final added = await repo.update(id, draft(day: 20));
+      expect(added, isEmpty);
+      await repo.restore(before, remove: added);
+      await repo.generate(now);
+      expect(await ledger(), [dec5, (DateTime(2027, 1, 5), 900000)]);
+    });
+
+    test('deleted on another device while its form is open', () async {
+      await rent();
+      // As a pull writes it.
+      await (db.update(db.recurringRules)..where((r) => r.id.equals(id))).write(
+        RecurringRulesCompanion(deletedAt: Value(DateTime(2026, 12))),
+      );
+      await repo.update(id, draft(day: 5, amount: 1000000));
+      await repo.delete(id);
+      expect(await ledger(), isEmpty);
+    });
+
+    test('its end counts what the user saw left', () async {
+      await rent(endKind: 'count', remaining: 3);
+      await repo.update(
+        id,
+        draft(day: 5, amount: 1000000, endKind: 'count', remaining: 3),
+      );
+      now = DateTime(2027, 6, 1, 9);
+      await repo.generate(now);
+      expect(await ledger(), [
+        dec5,
+        (DateTime(2027, 1, 5), 1000000),
+        (DateTime(2027, 2, 5), 1000000),
+      ]);
+    });
+
+    for (final (day, what) in [(5, 'that date'), (8, 'another in its month')]) {
+      test('asked to add $what: no second record', () async {
+        await rent();
+        final added = await repo.update(
+          id,
+          draft(day: day, amount: 1000000),
+          backfill: DateTime(2026, 12, day),
+        );
+        expect(added, isEmpty);
+        expect(await ledger(), [dec5]);
+      });
+    }
+
+    test('paused, then resumed: the pause alone stays empty', () async {
+      await rent();
+      final before = await rule(id);
+      await repo.pause(id);
+      expect(await ledger(), [dec5]);
+      expect(await repo.resume(id), isEmpty);
+      expect(await ledger(), [dec5]);
+      await repo.pause(id);
+      now = DateTime(2027, 1, 10, 9);
+      // An edit makes nothing up for a pause either.
+      await repo.update(id, draft(day: 5, amount: 1000000));
+      await repo.resume(id);
+      expect(await ledger(), [dec5]);
+      await repo.restore(before);
+      expect(await repo.generate(now), 0);
+      expect(await ledger(), [dec5]);
+    });
+
+    test('deleted: what was due stays, and undo adds nothing', () async {
+      await rent();
+      final removal = await repo.delete(id);
+      expect(await ledger(), [dec5]);
+      await repo.undoDelete(removal);
+      expect(await repo.generate(now), 0);
+      expect(await ledger(), [dec5]);
+    });
+
+    test('deleted while it asks first: nothing waits, until undone', () async {
+      await rent(auto: false);
+      final removal = await repo.delete(id);
+      expect(await ledger(), isEmpty);
+      await repo.undoDelete(removal);
+      expect((await live()).single.status, 'pending');
+      expect(await ledger(), [dec5]);
+    });
+  });
+
   group('a passed date', () {
     final passed = DateTime(2026, 12, 13);
     setUp(() => now = DateTime(2026, 12, 22, 10));

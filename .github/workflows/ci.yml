@@ -37,6 +37,36 @@ jobs:
       - run: flutter test
       - run: bash tool/release_test.sh
 
+  # The sync functions on a local Supabase. Its keys are the CLI's own, so no
+  # secret is needed.
+  server:
+    name: Sync server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+      - run: supabase start -x studio,postgres-meta,storage-api,imgproxy,realtime,edge-runtime,logflare,vector
+      # `status -o env` prints KEY="value" lines. A missing one stops the step:
+      # the contract test would otherwise pass by being skipped.
+      - name: SQL tests, then the contract over HTTP
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a
+          . "$RUNNER_TEMP/supabase.env"
+          set +a
+          set -u
+          DATABASE_URL="$DB_URL" bash tool/test_server.sh
+          export SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          flutter pub get
+          flutter test test/server/contract_test.dart
+
   site:
     name: Landing page tests
     runs-on: ubuntu-latest

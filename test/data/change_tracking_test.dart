@@ -107,6 +107,44 @@ void main() {
     expect(await noted(), isEmpty);
   });
 
+  test(
+    'the count of changes never goes back, also after its entries went',
+    () async {
+      await store.link('a');
+      final ref = await moves.add(expense());
+      await moves.replace(ref, expense(amount: 6000));
+      final other = await moves.add(expense());
+      final counts = [
+        for (final r in [ref, other]) (await entry(r.id)).version,
+      ];
+      expect(counts.last, greaterThan(counts.first));
+
+      await clear();
+      await moves.replace(ref, expense(amount: 7000));
+
+      expect((await entry(ref.id)).version, greaterThan(counts.last));
+    },
+  );
+
+  test('the first change of a known record has a count of its own', () async {
+    final ref = await moves.add(expense());
+    await store.link('a');
+    // As the account's records are noted when they come in.
+    await db
+        .into(db.syncEntries)
+        .insert(
+          SyncEntriesCompanion.insert(
+            kind: 'movements',
+            recordId: ref.id,
+            waiting: false,
+            changedAt: 0,
+          ),
+        );
+    final known = await entry(ref.id);
+    await moves.replace(ref, expense(amount: 6000));
+    expect((await entry(ref.id)).version, greaterThan(known.version));
+  });
+
   test('every synced table has its triggers', () {
     final sql = changeTracking(db).join('\n');
     for (final table in db.allTables) {
@@ -325,6 +363,32 @@ void main() {
     );
   });
 
+  test('deleting a rule notes only the rule', () async {
+    final id = await rules.add(rent(day: 1, auto: false));
+    now = DateTime(2026, 12, 1, 9);
+    await rules.generate(now);
+    final before = (await ofRule(id)).single;
+    expect(before.status, 'pending');
+    expect(before.generated, isTrue);
+    await store.link('a');
+    now = now.add(const Duration(hours: 2));
+
+    final removal = await rules.delete(id);
+
+    // The others drop these rows themselves, so only the rule is news.
+    expect(await noted(), {('recurring_rules', id)});
+    final gone = await move(before.id);
+    expect(gone.deletedAt, now);
+    expect(gone.updatedAt, before.updatedAt);
+    expect(gone.generated, isTrue);
+
+    await rules.undoDelete(removal);
+    final back = await move(before.id);
+    expect(back.deletedAt, isNull);
+    expect(back.updatedAt, now);
+    expect(await noted(), contains(('movements', before.id)));
+  });
+
   test('applied rows are not noted', () async {
     await store.link('a');
     final id = await store.applying(() => rules.add(rent()));
@@ -363,7 +427,7 @@ void main() {
     await store.link('a');
     now = now.add(const Duration(minutes: 1));
     await moves.replace(ref, expense(amount: 6000));
-    expect((await entry(ref.id)).version, 1);
+    final first = (await entry(ref.id)).version;
     expect((await entry(ref.id)).changedAt, now.millisecondsSinceEpoch);
 
     // Sent in between: it waits again, and what the server gave stays.
@@ -375,7 +439,7 @@ void main() {
     now = now.add(const Duration(minutes: 1));
     await moves.replace(ref, expense(amount: 7000));
     final e = await entry(ref.id);
-    expect(e.version, 2);
+    expect(e.version, first + 1);
     expect(e.changedAt, now.millisecondsSinceEpoch);
     expect(e.waiting, isTrue);
     expect(e.serverNo, 7);
@@ -504,7 +568,8 @@ void main() {
     }
     final ref = await MovesRepo(second).add(expense());
     final e = (await SyncStore(second).waiting()).single;
-    expect((e.kind, e.recordId, e.version), ('movements', ref.id, 1));
+    // The first change is number 2; noted twice it would be 3.
+    expect((e.kind, e.recordId, e.version), ('movements', ref.id, 2));
   });
 
   test('the account and the waiting count can be watched', () async {

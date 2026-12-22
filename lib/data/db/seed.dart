@@ -105,6 +105,13 @@ Future<void> localizeSeed(AppDatabase db, String language) async {
   });
 }
 
+/// The ids of the starter categories, whatever they are called by now.
+final starterCategoryIds = {
+  for (final prefix in ['exp', 'inc'])
+    for (final (index, _) in _seedsOf(prefix)['tr']!.indexed)
+      seedId('cat-$prefix-$index'),
+};
+
 typedef _Seed = (String name, String icon, List<String> keywords);
 
 const List<_Seed> _expense = [

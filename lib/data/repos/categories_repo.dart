@@ -138,9 +138,24 @@ class CategoriesRepo {
     await _write(id, CategoriesCompanion(monthlyLimitKurus: Value(kurus)));
   });
 
-  /// Puts back [snapshot] as it was (undo of an edit).
-  Future<void> restore(Category snapshot) =>
-      db.update(db.categories).replace(snapshot.copyWith(updatedAt: db.now()));
+  /// Puts back [snapshot] as it was (undo of an edit). If a category of another
+  /// device has taken its name meanwhile, it gets a number, as after a pull.
+  Future<void> restore(Category snapshot) => db.transaction(() async {
+    final Category(:id, :kind) = snapshot;
+    var name = snapshot.name;
+    for (var number = 2; await _taken(kind, name, except: id); number++) {
+      name = '${snapshot.name} ($number)';
+    }
+    await db
+        .update(db.categories)
+        .replace(
+          snapshot.copyWith(
+            name: name,
+            nameKey: trLower(name),
+            updatedAt: db.now(),
+          ),
+        );
+  });
 
   /// Soft deletes the category and moves its live movements, installment
   /// purchases and recurring rules to the kind's "Diğer". The move is not an
@@ -241,6 +256,13 @@ class CategoriesRepo {
   }
 
   Future<void> _checkUnique(String kind, String name, {String? except}) async {
+    if (await _taken(kind, name, except: except)) {
+      throw const DuplicateCategoryName();
+    }
+  }
+
+  /// Whether a live category of [kind] other than [except] has [name].
+  Future<bool> _taken(String kind, String name, {String? except}) async {
     final same =
         await (db.select(db.categories)..where(
               (c) =>
@@ -252,7 +274,7 @@ class CategoriesRepo {
                       : c.id.equals(except).not()),
             ))
             .get();
-    if (same.isNotEmpty) throw const DuplicateCategoryName();
+    return same.isNotEmpty;
   }
 }
 

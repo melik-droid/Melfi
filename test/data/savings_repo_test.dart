@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/seed.dart';
@@ -40,6 +41,21 @@ void main() {
       isGoal: isGoal,
     ),
   );
+
+  /// A row as another device would leave it: no check against the holding.
+  Future<void> arrived(TargetRef t, int amount) => db
+      .into(db.setAsides)
+      .insert(
+        SetAsidesCompanion.insert(
+          goalId: Value(t is GoalRef ? t.id : null),
+          wishItemId: Value(t is ItemRef ? t.id : null),
+          accountId: garanti,
+          amountKurus: amount,
+          date: day,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
 
   EntryDraft expense(int amount, {PaymentRef? payment, int installments = 1}) =>
       EntryDraft(
@@ -160,6 +176,53 @@ void main() {
     );
     await expectLater(repo.removeRecord(first), throwsStateError);
     expect(await rows(), hasLength(2));
+  });
+
+  test('a set-aside after a double take-back counts in full', () async {
+    final item = ItemRef(await washer());
+    for (final amount in [500, -500, -500]) {
+      await arrived(item, amount);
+    }
+    final id = await repo.setAside(
+      item,
+      accountId: garanti,
+      amountKurus: 300,
+      date: day,
+    );
+    expect(heldIn(item, garanti, await rows()), 300);
+    await repo.undoSetAside(id);
+    expect(heldIn(item, garanti, await rows()), 0);
+  });
+
+  test('a moved set-aside closes the hole in the target account', () async {
+    final item = ItemRef(await washer());
+    for (final amount in [500, -500, -500]) {
+      await arrived(item, amount);
+    }
+    await repo.setAside(
+      item,
+      accountId: enpara,
+      amountKurus: 300,
+      date: day,
+      moveToAccountId: garanti,
+    );
+    expect(heldIn(item, garanti, await rows()), 300);
+    expect(heldIn(item, enpara, await rows()), 0);
+    expect(savedFor(item, await rows()), 300);
+  });
+
+  test('undoing a set-aside below zero does not throw', () async {
+    final item = ItemRef(await washer());
+    final first = await repo.setAside(
+      item,
+      accountId: garanti,
+      amountKurus: 300,
+      date: day,
+    );
+    await arrived(item, -300);
+    await arrived(item, -300);
+    await repo.undoSetAside(first);
+    expect((await rows()).map((s) => s.amountKurus), [-300, -300]);
   });
 
   test('removeRecord and restoreRecord', () async {

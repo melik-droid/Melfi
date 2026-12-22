@@ -7,6 +7,7 @@ import '../db/database.dart';
 import '../db/ids.dart';
 import '../db/providers.dart';
 import '../db/tables.dart';
+import '../sync/sync_store.dart';
 import 'wallet_settings.dart';
 
 /// What the rule editor saves.
@@ -142,16 +143,25 @@ class RecurringRepo {
       });
 
   /// Saves the editor's changes; only dates from today on are affected, except
-  /// for [backfill], a passed date to write too. Returns the ids of records
-  /// this wrote at once.
+  /// for [backfill], a passed date to write too, unless the rule has written it
+  /// or its month by now.
+  ///
+  /// Returns the ids of records the new version wrote at once, for the undo.
+  /// Those of [writeOverdue] are not among them: they were due without the
+  /// edit, so they stay when it is undone.
   Future<List<String>> update(String id, RuleDraft d, {DateTime? backfill}) =>
       db.transaction(() async {
+        // What the user saw left was counted before these.
+        final seen = (await _records(id)).length;
+        await writeOverdue(id);
         final old = await _rule(id);
         final today = dateOnly(db.now());
-        final rows = await _records(id);
-        final dates = [for (final m in rows) _dateOf(m)];
+        final dates = [for (final m in await _records(id)) _dateOf(m)];
         final passed = backfill == null ? null : dateOnly(backfill);
-        final adds = passed != null && !dates.any((w) => w.date == passed);
+        final adds =
+            passed != null &&
+            !dates.any((w) => w.date == passed) &&
+            !monthFilled(d.schedule.frequency, passed, dates);
         if (adds) dates.add((date: passed, live: true));
         await _write(
           id,
@@ -162,7 +172,7 @@ class RecurringRepo {
                   : dateOnly(old.createdAt),
             ),
             endCount: Value(
-              d.endKind == 'count' ? rows.length + (d.remaining ?? 0) : null,
+              d.endKind == 'count' ? seen + (d.remaining ?? 0) : null,
             ),
             generatedThrough: Value(
               editedThrough(
@@ -202,9 +212,14 @@ class RecurringRepo {
         ),
       );
     } else if (current.generatedThrough case final latest?) {
-      // An edit may have closed the month; the days ahead are open again.
-      final today = dateOnly(now);
-      through = _later(through, latest.isAfter(today) ? today : latest);
+      // An edit may have closed the month; today and the days ahead are open
+      // again.
+      final yesterday = _yesterday(dateOnly(now));
+      through = _later(through, latest.isAfter(yesterday) ? yesterday : latest);
+    }
+    // What is written stays, and must not count twice.
+    for (final m in await _records(snapshot.id)) {
+      through = _later(through, m.ruleDate!);
     }
     await db
         .update(db.recurringRules)
@@ -213,8 +228,10 @@ class RecurringRepo {
         );
   });
 
-  Future<void> pause(String id) =>
-      _write(id, RecurringRulesCompanion(pausedAt: Value(db.now())));
+  Future<void> pause(String id) => db.transaction(() async {
+    await writeOverdue(id);
+    await _write(id, RecurringRulesCompanion(pausedAt: Value(db.now())));
+  });
 
   /// Resumes without making up the paused dates. Returns the ids of records
   /// this wrote at once.
@@ -234,7 +251,12 @@ class RecurringRepo {
   });
 
   /// Removes the rule and its waiting records; written ones stay.
+  ///
+  /// The records keep their own time and are not sent to other devices: each
+  /// of those drops its rows when the deleted rule arrives, so one confirmed
+  /// there in the meantime is not overwritten.
   Future<RuleRemoval> delete(String id) => db.transaction(() async {
+    await writeOverdue(id);
     final pending =
         await (db.select(db.movements)..where(
               (m) =>
@@ -245,13 +267,14 @@ class RecurringRepo {
             .get();
     final ids = [for (final m in pending) m.id];
     final now = db.now();
-    await _setMovesDeleted(ids, now);
+    await SyncStore(db).applying(() => _setMovesDeleted(ids, now));
     await _write(id, RecurringRulesCompanion(deletedAt: Value(now)));
     return RuleRemoval(ruleId: id, pendingIds: ids);
   });
 
   Future<void> undoDelete(RuleRemoval r) => db.transaction(() async {
-    await _setMovesDeleted(r.pendingIds, null);
+    // Noted: other devices have dropped these rows by themselves.
+    await _setMovesDeleted(r.pendingIds, null, updatedAt: db.now());
     await _write(
       r.ruleId,
       const RecurringRulesCompanion(deletedAt: Value(null)),
@@ -283,6 +306,13 @@ class RecurringRepo {
   Future<List<String>> generateRule(String ruleId, DateTime today) => db
       .transaction(() async => _generate(await _rule(ruleId), dateOnly(today)));
 
+  /// Writes what a rule still had due up to yesterday, as it was then. To be
+  /// called before any change of it: the user can be faster than the generation,
+  /// which waits for a pull. The change closes these dates, so they would be
+  /// written nowhere, and other devices would take back what they wrote.
+  Future<void> writeOverdue(String ruleId) =>
+      generateRule(ruleId, _yesterday(dateOnly(db.now())));
+
   /// Confirms a waiting record with the real amount.
   Future<void> approve(String movementId, int amountKurus) =>
       _answer(movementId, 'pending', 'posted', amountKurus);
@@ -311,7 +341,7 @@ class RecurringRepo {
 
   /// Inside a transaction; returns the ids written.
   Future<List<String>> _generate(RecurringRule r, DateTime today) async {
-    if (r.pausedAt != null) return const [];
+    if (r.pausedAt != null || r.deletedAt != null) return const [];
     final added = <String>[];
     if (await _payable(r)) {
       final existing = await _records(r.id);
@@ -374,7 +404,7 @@ class RecurringRepo {
             ruleId: Value(r.id),
             ruleDate: Value(date),
             loanId: Value(r.loanId),
-            status: Value(r.autoPost && !r.isVariable ? 'posted' : 'pending'),
+            status: Value(statusOf(r)),
             generated: Value(!byUser && undone == null),
             createdAt: now,
             updatedAt: now,
@@ -437,10 +467,18 @@ class RecurringRepo {
     );
   }
 
-  Future<void> _setMovesDeleted(List<String> ids, DateTime? at) async {
+  /// [updatedAt] is the rows' new time, if any.
+  Future<void> _setMovesDeleted(
+    List<String> ids,
+    DateTime? at, {
+    DateTime? updatedAt,
+  }) async {
     if (ids.isEmpty) return;
     await (db.update(db.movements)..where((m) => m.id.isIn(ids))).write(
-      MovementsCompanion(deletedAt: Value(at), updatedAt: Value(db.now())),
+      MovementsCompanion(
+        deletedAt: Value(at),
+        updatedAt: Value.absentIfNull(updatedAt),
+      ),
     );
   }
 }

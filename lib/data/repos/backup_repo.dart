@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database.dart';
 import '../db/providers.dart';
 import '../db/seed.dart';
+import '../db/stored_rows.dart';
 import 'wallet_settings.dart';
 import '../../l10n/l10n.dart';
 
@@ -172,7 +172,7 @@ class BackupRepo {
         }
         for (final table in db.dataTables) {
           for (final row in backup.tables[table.actualTableName]!) {
-            await _insert(table, row);
+            await writeStoredRow(db, table, row);
           }
         }
         await _check();
@@ -180,7 +180,7 @@ class BackupRepo {
     } on BackupException {
       rethrow;
     } catch (_) {
-      // A rule of the database refused a row.
+      // A value of the wrong type, or a rule of the database refused a row.
       throw const BackupException(BackupProblem.broken);
     }
   }
@@ -206,30 +206,6 @@ class BackupRepo {
       await change();
     });
     db.markTablesUpdated(db.dataTables);
-  }
-
-  /// Inserts the columns [table] has; others in the file are left out.
-  Future<void> _insert(TableInfo table, Map<String, Object?> row) async {
-    final names = <String>[];
-    final values = <Object?>[];
-    for (final column in table.$columns) {
-      if (!row.containsKey(column.name)) continue;
-      final value = row[column.name];
-      // SQLite would take any value in any column and fail on reading it.
-      final fits =
-          value == null ||
-          (column.driftSqlType == DriftSqlType.string
-              ? value is String
-              : value is int);
-      if (!fits) throw const BackupException(BackupProblem.broken);
-      names.add('"${column.name}"');
-      values.add(value);
-    }
-    await db.customStatement(
-      'INSERT INTO "${table.actualTableName}" (${names.join(', ')}) '
-      'VALUES (${List.filled(values.length, '?').join(', ')})',
-      values,
-    );
   }
 
   /// What the app relies on: references that hold, rows it can read, the cash

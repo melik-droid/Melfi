@@ -1,0 +1,17 @@
+# For the Supabase CLI. The hosted project's address and keys are not kept here.
+project_id = "melfi"
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+
+[auth.email]
+enable_signup = true
+
+# Only the local stack reads these: the contract test signs in two new users
+# for every one of its tests.
+[auth.rate_limit]
+sign_in_sign_ups = 1000
+token_refresh = 10000
