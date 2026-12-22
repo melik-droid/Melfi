@@ -8,11 +8,24 @@
 # With DATABASE_URL (as `postgres`, with the migrations applied, such as the one
 # `supabase start` prints) it runs the tests there. They leave nothing behind.
 #
-# Usage: tool/test_server.sh
+# With --contract it runs the Dart server contract against the functions there
+# (test/server/contract_test.dart, with psql in place of the API) instead of the
+# tests in supabase/tests. That needs Flutter.
+#
+# Usage: tool/test_server.sh [--contract]
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tests="$root/supabase/tests"
+contract=""
+case "${1:-}" in
+  "") ;;
+  --contract) contract=1 ;;
+  *)
+    echo "usage: tool/test_server.sh [--contract]" >&2
+    exit 2
+    ;;
+esac
 # macOS refuses to start Postgres without a locale.
 export LC_ALL=C PGCLIENTENCODING=UTF8 PGCONNECT_TIMEOUT=10
 
@@ -188,6 +201,14 @@ else
   start_cluster
 fi
 
-sql -f "$tests/sync_test.sql"
-test_parallel_pushes
+if [ -n "$contract" ]; then
+  command -v flutter >/dev/null || die "flutter is not on the PATH"
+  # The HTTP variables would take the test past the database made here.
+  (cd "$root" && env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_SERVICE_KEY \
+    MELFI_PSQL="${bin:+$bin/}psql" \
+    MELFI_TEST_DB="$db" flutter test test/server/contract_test.dart)
+else
+  sql -f "$tests/sync_test.sql"
+  test_parallel_pushes
+fi
 echo "test_server: all passed"

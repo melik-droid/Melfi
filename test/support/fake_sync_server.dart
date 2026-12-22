@@ -224,10 +224,9 @@ class _FakeSession implements SyncServer {
       throw const AccountChanged();
     }
     // All or nothing, as one transaction.
-    if (firstNo + records.length - 1 > _maxRecords) {
+    if (firstNo + records.length - 1 > _maxRecords || records.any(_tooLarge)) {
       throw const SyncAccountFull();
     }
-    if (records.any(_tooLarge)) throw const SyncServerFailure();
     for (final (i, record) in records.indexed) {
       open.records.putIfAbsent(
         firstNo + i,

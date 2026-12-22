@@ -157,6 +157,22 @@ void syncServerContract(
       expect(page.cursor, 2);
     });
 
+    test('a push of any length is stored in order', () async {
+      final ids = [for (var i = 1; i <= 250; i++) '$i'];
+      final results = await _pushAll(a, epoch, [
+        for (final id in ids) _record(id),
+      ]);
+      expect(
+        [for (final r in results) r.no],
+        [for (var i = 1; i <= 250; i++) i],
+      );
+
+      final next = await _replace(a, [for (final id in ids) _record('r$id')]);
+      final page = await _pull(a);
+      expect(page.epoch, next);
+      expect(_numbers(page), [for (final id in ids) ('r$id', int.parse(id))]);
+    });
+
     test('the same id of two kinds is two records', () async {
       await _push(a, epoch, _record('1'));
       await _push(a, epoch, _record('1', kind: 'accounts'));

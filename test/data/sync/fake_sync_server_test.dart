@@ -148,7 +148,7 @@ void main() {
       add(replacement, [
         record('1', data: {'n': 'x' * 40000}),
       ]),
-      throwsA(isA<SyncServerFailure>()),
+      throwsA(isA<SyncAccountFull>()),
     );
   });
 
