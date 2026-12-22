@@ -512,6 +512,22 @@ void main() {
     expect(m.generated, isFalse, reason: 'written again after an undo');
   });
 
+  test('a live record under the derived id is never overwritten', () async {
+    final id = await repo.add(draft(day: 15));
+    await repo.pause(id);
+    final paused = await rule(id);
+    now = DateTime(2026, 12, 15, 9);
+    final first = await repo.resume(id);
+    final ref = MoveRef(first.single);
+    await repo.restore(paused, remove: first);
+    // Brought back by itself, without its rule.
+    await MovesRepo(db).restore(ref);
+    final kept = (await live()).single;
+
+    expect(await repo.resume(id), isEmpty);
+    expect(await live(), [kept]);
+  });
+
   test('a date written with a random id is not written again', () async {
     final id = await repo.add(draft(day: 15));
     final date = DateTime(2026, 12, 15);

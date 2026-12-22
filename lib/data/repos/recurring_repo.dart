@@ -176,7 +176,7 @@ class RecurringRepo {
         );
         final rule = await _rule(id);
         return [
-          if (adds) await _insert(rule, passed, byUser: true),
+          if (adds) ?await _insert(rule, passed, byUser: true),
           ...await _generate(rule, today),
         ];
       });
@@ -324,7 +324,7 @@ class RecurringRepo {
       final due = dueDates(r, today: today, written: written);
       for (final date in due) {
         if (taken.contains(date)) continue;
-        added.add(await _insert(r, date));
+        if (await _insert(r, date) case final id?) added.add(id);
       }
     }
     final through = r.generatedThrough;
@@ -339,11 +339,12 @@ class RecurringRepo {
 
   /// Writes the record of [r] for [date]; returns its id. If a row with that
   /// id already exists, an undo freed it (deleted and unlinked), so every
-  /// column is overwritten with the new record.
+  /// column is overwritten with the new record. A live one was brought back
+  /// since: it is kept, and null says that nothing was written.
   ///
   /// The record is marked as the rule's own unless the user chose the date
   /// ([byUser]) or the row comes back after an undo: that is a change made now.
-  Future<String> _insert(
+  Future<String?> _insert(
     RecurringRule r,
     DateTime date, {
     bool byUser = false,
@@ -353,6 +354,7 @@ class RecurringRepo {
     final undone = await (db.select(
       db.movements,
     )..where((m) => m.id.equals(id))).getSingleOrNull();
+    if (undone != null && undone.deletedAt == null) return null;
     await db
         .into(db.movements)
         .insertOnConflictUpdate(

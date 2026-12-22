@@ -6,6 +6,7 @@ import '../../domain/ledger.dart';
 import '../db/database.dart';
 import '../db/providers.dart';
 import '../db/tables.dart';
+import '../sync/sync_store.dart';
 
 /// A live category of the same kind already has this name.
 class DuplicateCategoryName implements Exception {
@@ -142,7 +143,9 @@ class CategoriesRepo {
       db.update(db.categories).replace(snapshot.copyWith(updatedAt: db.now()));
 
   /// Soft deletes the category and moves its live movements, installment
-  /// purchases and recurring rules to the kind's "Diğer".
+  /// purchases and recurring rules to the kind's "Diğer". The move is not an
+  /// edit of those records: their time stays and nothing is noted for sync, or
+  /// it would win over a real edit made on another device.
   Future<CategoryRemoval> delete(String id) => db.transaction(() async {
     final row = await _byId(id);
     if (row.isFallback) {
@@ -183,7 +186,8 @@ class CategoriesRepo {
               ))
             .map((r) => r.read(db.recurringRules.id)!)
             .get();
-    await _point(fallback.id, movementIds, purchaseIds, ruleIds);
+    await SyncStore(db)
+        .applying(() => _point(fallback.id, movementIds, purchaseIds, ruleIds));
     await _write(id, CategoriesCompanion(deletedAt: Value(db.now())));
     return CategoryRemoval(
       category: row,
@@ -196,26 +200,34 @@ class CategoriesRepo {
   /// Undo of [delete]: the category and exactly the rows it moved come back.
   Future<void> undoDelete(CategoryRemoval r) => db.transaction(() async {
     await restore(r.category);
-    await _point(r.category.id, r.movementIds, r.purchaseIds, r.ruleIds);
+    // Noted: other devices have moved these rows by themselves.
+    await _point(
+      r.category.id,
+      r.movementIds,
+      r.purchaseIds,
+      r.ruleIds,
+      at: db.now(),
+    );
   });
 
-  /// Points the given rows at [categoryId].
+  /// Points the given rows at [categoryId]; [at] is their new time, if any.
   Future<void> _point(
     String categoryId,
     List<String> movementIds,
     List<String> purchaseIds,
-    List<String> ruleIds,
-  ) async {
-    final now = db.now();
+    List<String> ruleIds, {
+    DateTime? at,
+  }) async {
+    final updatedAt = Value.absentIfNull(at);
     await (db.update(db.movements)..where((m) => m.id.isIn(movementIds))).write(
-      MovementsCompanion(categoryId: Value(categoryId), updatedAt: Value(now)),
+      MovementsCompanion(categoryId: Value(categoryId), updatedAt: updatedAt),
     );
     await (db.update(
       db.installmentPurchases,
     )..where((p) => p.id.isIn(purchaseIds))).write(
       InstallmentPurchasesCompanion(
         categoryId: Value(categoryId),
-        updatedAt: Value(now),
+        updatedAt: updatedAt,
       ),
     );
     await (db.update(
@@ -223,7 +235,7 @@ class CategoriesRepo {
     )..where((r) => r.id.isIn(ruleIds))).write(
       RecurringRulesCompanion(
         categoryId: Value(categoryId),
-        updatedAt: Value(now),
+        updatedAt: updatedAt,
       ),
     );
   }

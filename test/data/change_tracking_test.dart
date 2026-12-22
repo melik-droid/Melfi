@@ -332,6 +332,17 @@ void main() {
     expect(await ofRule(id), hasLength(1));
   });
 
+  test('applying inside applying still notes nothing', () async {
+    await store.link('a');
+    await store.applying(() async {
+      await store.applying(() => moves.add(expense()));
+      await moves.add(expense());
+    });
+    expect(await noted(), isEmpty);
+    await moves.add(expense());
+    expect(await noted(), hasLength(1));
+  });
+
   test('a failed apply is rolled back and noting goes on', () async {
     await store.link('a');
     await expectLater(
@@ -385,7 +396,6 @@ void main() {
       'skip': (m) => rules.skip(m.id),
       'edit': (m) => moves.replace(MoveRef(m.id), expense(amount: 1)),
       'remove': (m) => moves.remove(MoveRef(m.id)),
-      'category change': (m) => CategoriesRepo(db).delete(category),
     };
     for (final MapEntry(key: name, value: touch) in touches.entries) {
       for (final linked in [false, true]) {
@@ -401,6 +411,37 @@ void main() {
         });
       }
     }
+
+    test('deleting its category is not a touch', () async {
+      final row = await generated();
+      final ref = await moves.add(expense());
+      await store.link('a');
+      final before = [await move(row.id), await move(ref.id)];
+      now = now.add(const Duration(hours: 2));
+      final repo = CategoriesRepo(db);
+      final removal = await repo.delete(category);
+
+      // Every device makes the same repair, so only the category is news.
+      expect(await noted(), {('categories', category)});
+      final moved = [await move(row.id), await move(ref.id)];
+      final other = moved.first.categoryId;
+      expect(other, isNot(category));
+      expect(moved, [
+        for (final m in before) m.copyWith(categoryId: Value(other)),
+      ]);
+
+      // The others have repaired their rows by then: the undo sends them.
+      await repo.undoDelete(removal);
+      expect(
+        await noted(),
+        containsAll([
+          ('categories', category),
+          ('movements', row.id),
+          ('movements', ref.id),
+          ('recurring_rules', row.ruleId!),
+        ]),
+      );
+    });
 
     test('undoing an edit does not bring it back', () async {
       final row = await generated();

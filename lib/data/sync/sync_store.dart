@@ -53,9 +53,14 @@ class SyncStore {
       .distinct();
 
   /// Runs [change] in a transaction whose writes are not noted: they came from
-  /// the account. The flag never outlives the transaction, even if it fails.
+  /// the account, or every device makes them by itself. The flag never outlives
+  /// the transaction, even if it fails.
   Future<T> applying<T>(Future<T> Function() change) =>
       db.transaction(() async {
+        final flag = db.select(db.syncState)
+          ..where((s) => s.key.equals(_applying));
+        // Already on inside another one, which then turns it off.
+        if (await flag.getSingleOrNull() != null) return change();
         await db
             .into(db.syncState)
             .insert(SyncStateCompanion.insert(key: _applying, value: '1'));

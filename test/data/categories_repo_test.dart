@@ -222,6 +222,7 @@ void main() {
         'rule ${r.id}': r.categoryId,
     };
 
+    final created = t;
     tick();
     final removal = await repo.delete(id);
     expect(removal.category.id, id);
@@ -239,7 +240,7 @@ void main() {
     final row = await (db.select(
       db.movements,
     )..where((m) => m.id.equals(single.id))).getSingle();
-    expect(row.updatedAt, t);
+    expect(row.updatedAt, created, reason: 'nobody edited the record');
     expect((await repo.watchAll().first).map((c) => c.id), isNot(contains(id)));
 
     tick();
