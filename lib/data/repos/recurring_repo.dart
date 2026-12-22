@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format/dates.dart';
 import '../../domain/recurrence.dart';
 import '../db/database.dart';
+import '../db/ids.dart';
 import '../db/providers.dart';
 import '../db/tables.dart';
 import 'wallet_settings.dart';
@@ -334,13 +335,15 @@ class RecurringRepo {
     return added;
   }
 
-  /// Writes the record of [r] for [date]; returns its id.
+  /// Writes the record of [r] for [date]; returns its id. If a row with that
+  /// id already exists, an undo freed it (deleted and unlinked), so every
+  /// column is overwritten with the new record.
   Future<String> _insert(RecurringRule r, DateTime date) async {
     final now = db.now();
-    final id = newId();
+    final id = ruleRecordId(r.id, date);
     await db
         .into(db.movements)
-        .insert(
+        .insertOnConflictUpdate(
           MovementsCompanion.insert(
             id: Value(id),
             kind: r.kind,
@@ -350,12 +353,17 @@ class RecurringRepo {
             categoryId: Value(r.categoryId),
             accountId: Value(r.accountId),
             cardId: Value(r.cardId),
+            toAccountId: const Value(null),
+            personalDebtId: const Value(null),
+            purchaseId: const Value(null),
+            installmentNo: const Value(null),
             ruleId: Value(r.id),
             ruleDate: Value(date),
             loanId: Value(r.loanId),
             status: Value(r.autoPost && !r.isVariable ? 'posted' : 'pending'),
             createdAt: now,
             updatedAt: now,
+            deletedAt: const Value(null),
           ),
         );
     return id;

@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/app/today.dart';
 import 'package:melfi/data/db/database.dart';
+import 'package:melfi/data/db/ids.dart';
 import 'package:melfi/data/db/providers.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/accounts_repo.dart';
@@ -432,5 +434,97 @@ void main() {
       expect(await repo.update(id, draft(day: 13), backfill: passed), isEmpty);
       expect(await live(), hasLength(1));
     });
+  });
+
+  test('two databases write the same id for a date', () async {
+    final a = testDb(clock: () => now);
+    final b = testDb(clock: () => now);
+    addTearDown(a.close);
+    addTearDown(b.close);
+
+    final date = DateTime(2026, 11, 30);
+    final companion = RecurringRulesCompanion.insert(
+      id: const Value('r1'),
+      kind: 'expense',
+      name: 'Kira',
+      amountKurus: 900000,
+      isVariable: false,
+      frequency: 'monthly',
+      dayOfMonth: const Value(30),
+      startDate: date,
+      endKind: 'never',
+      autoPost: true,
+      remind: false,
+      accountId: Value(cashAccountId),
+      categoryId: category,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await a.into(a.recurringRules).insert(companion);
+    await b.into(b.recurringRules).insert(companion);
+
+    expect(await RecurringRepo(a).generate(now), 1);
+    expect(await RecurringRepo(b).generate(now), 1);
+
+    final ma = (await a.select(a.movements).get()).single;
+    final mb = (await b.select(b.movements).get()).single;
+    expect(ma.id, mb.id);
+    expect(ma.id, ruleRecordId('r1', date));
+  });
+
+  test('resume, undo, resume again writes the date once', () async {
+    final id = await repo.add(draft(day: 15));
+    await repo.pause(id);
+    final paused = await rule(id);
+
+    now = DateTime(2026, 12, 15, 9);
+    final first = await repo.resume(id);
+    expect(first, [ruleRecordId(id, DateTime(2026, 12, 15))]);
+
+    now = DateTime(2026, 12, 15, 9, 5);
+    await repo.restore(paused, remove: first);
+
+    final secondClock = DateTime(2026, 12, 15, 10, 30);
+    now = secondClock;
+    final second = await repo.resume(id);
+
+    expect(second, first);
+    final all = await rows();
+    expect(all, hasLength(1));
+    final liveRows = await live();
+    expect(liveRows, hasLength(1));
+    final m = liveRows.single;
+    expect(m.id, first.single);
+    expect(m.ruleId, id);
+    expect(m.ruleDate, DateTime(2026, 12, 15));
+    expect(m.deletedAt, isNull);
+    expect(m.createdAt, secondClock);
+    expect(m.updatedAt, secondClock);
+  });
+
+  test('a date written with a random id is not written again', () async {
+    final id = await repo.add(draft(day: 15));
+    final date = DateTime(2026, 12, 15);
+    now = DateTime(2026, 12, 15, 9);
+    await db
+        .into(db.movements)
+        .insert(
+          MovementsCompanion.insert(
+            id: const Value('old-1'),
+            kind: 'expense',
+            amountKurus: 900000,
+            date: date,
+            note: const Value('Kira'),
+            categoryId: Value(category),
+            accountId: Value(cashAccountId),
+            ruleId: Value(id),
+            ruleDate: Value(date),
+            createdAt: db.now(),
+            updatedAt: db.now(),
+          ),
+        );
+
+    expect(await repo.generate(now), 0);
+    expect((await rows()).single.id, 'old-1');
   });
 }
