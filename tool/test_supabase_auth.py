@@ -39,12 +39,15 @@ REST = {
     "disable_signup": False,
     "external_anonymous_users_enabled": False,
     "mailer_autoconfirm": False,
+    "mailer_secure_email_change_enabled": True,
     "mailer_otp_length": 6,
     "mailer_otp_exp": 600,
     "site_url": "https://app.melfi.melik.dev",
     "rate_limit_email_sent": 30,
     "mailer_subjects_confirmation": "Melfi: {{ .Token }}",
     "mailer_subjects_magic_link": "Melfi: {{ .Token }}",
+    "mailer_subjects_email_change": "Melfi",
+    "mailer_subjects_recovery": "Melfi",
 }
 TEMPLATES = (
     "mailer_templates_confirmation_content",
@@ -52,8 +55,14 @@ TEMPLATES = (
 )
 
 
-def template():
-    return (ROOT / "supabase/hosted/code.html").read_text(encoding="utf-8")
+UNUSED = (
+    "mailer_templates_email_change_content",
+    "mailer_templates_recovery_content",
+)
+
+
+def template(name="code"):
+    return (ROOT / f"supabase/hosted/{name}.html").read_text(encoding="utf-8")
 
 
 def script():
@@ -154,7 +163,12 @@ class SupabaseAuthTest(unittest.TestCase):
         first, second = (body for _, _, _, body in self.server.requests[:2])
         self.assertEqual(first, {**SMTP, "smtp_pass": KEY})
         self.assertEqual(
-            second, {**REST, **{name: template() for name in TEMPLATES}}
+            second,
+            {
+                **REST,
+                **{name: template() for name in TEMPLATES},
+                **{name: template("unused") for name in UNUSED},
+            },
         )
 
     def test_the_template_has_the_code_once_and_nothing_to_follow(self):
@@ -162,6 +176,11 @@ class SupabaseAuthTest(unittest.TestCase):
         self.assertEqual(html.count("{{ .Token }}"), 1)
         self.assertEqual(html.count("{{"), 1)
         for unwanted in ("<a ", "<img", "http:", "https:", "url("):
+            self.assertNotIn(unwanted, html.lower())
+
+    def test_the_mails_the_app_never_asks_for_hold_nothing_to_use(self):
+        html = template("unused")
+        for unwanted in ("{{", "<a ", "<img", "http:", "https:", "url("):
             self.assertNotIn(unwanted, html.lower())
 
     def test_a_refusal_of_the_first_request_stops_the_second(self):

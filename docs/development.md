@@ -95,7 +95,7 @@ flutter build web --release --no-web-resources-cdn --dart-define=SUPABASE_URL=â€
 
 ### The hosted project's sign-in
 
-`supabase/hosted/auth.json` holds the settings and `code.html` the mail with the code. Change them there, not in the dashboard.
+`supabase/hosted/auth.json` holds the settings, `code.html` the mail with the code and `unused.html` what goes out for requests the app never makes. Change them there, not in the dashboard.
 
 ```bash
 export SUPABASE_PROJECT_REF=â€¦              # the 20 letters in the project's address

@@ -3,7 +3,7 @@
 
     SUPABASE_PROJECT_REF=… python3 tool/supabase_auth.py apply|check
 
-The settings are in supabase/hosted/auth.json, the mail in code.html beside it.
+The settings are in supabase/hosted/auth.json, the mails beside it.
 The access token and, for apply, the Resend key are asked for: as arguments or
 variables they would stay in the shell's history. MELFI_SUPABASE_API stands in
 for the real API in the test.
@@ -29,6 +29,12 @@ def settings():
     # New and known addresses get the same mail.
     for kind in ("confirmation", "magic_link"):
         wanted[f"mailer_templates_{kind}_content"] = mail
+    # Anyone can make Supabase send these two to any address, but the app never
+    # does. With Supabase's own text, one click on the link would move a
+    # stranger's account, still open on their side, to the reader's address.
+    unused = (HOSTED / "unused.html").read_text(encoding="utf-8")
+    for kind in ("email_change", "recovery"):
+        wanted[f"mailer_templates_{kind}_content"] = unused
     return wanted
 
 
