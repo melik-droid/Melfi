@@ -62,9 +62,10 @@ test('theme.js still picks the landing page language', () => {
   assert.equal(langAfterTheme({ page: null, saved: null, system: 'tr' }), 'tr');
 });
 
-test('the landing page says that Melfi syncs', () => {
-  assert.equal(TEXT.tr.phone, 'Aynı hesapla açtığın telefon ve tarayıcılar aynı kayıtları gösterir. Eşitleme isteğe bağlı; açmazsan veriler cihazında kalır.');
-  assert.equal(TEXT.en.phone, 'Phones and browsers signed in to the same account show the same records. Sync is optional; without it your data stays on the device.');
+// While disable_signup is true in supabase/hosted/auth.json.
+test('the landing page says that sync is closed to new accounts', () => {
+  assert.match(TEXT.tr.phone, /eşitleme deneme aşamasında, şu an yeni hesap açılmıyor/);
+  assert.match(TEXT.en.phone, /new accounts are closed for now/);
   assert.doesNotMatch(read('text.js'), /henüz yok|do not sync yet/);
 });
 

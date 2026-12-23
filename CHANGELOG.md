@@ -6,19 +6,19 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ### Highlights
 
-- Sync: sign in with a code by e-mail and see the same records on phone and web.
-- It is optional: without an account everything stays on the device.
+- Sync between phone and web, in a trial: new accounts are closed for now.
+- Without an account everything stays on the device, as before.
 - A new first launch, and reminders you can allow right there.
 
 <!-- tr
-- Eşitleme: e-postana gelen kodla gir, telefonda ve webde aynı kayıtları gör.
-- İsteğe bağlı: hesap açmazsan her şey cihazında kalır.
+- Telefon ve web arasında eşitleme deneniyor; şu an yeni hesap açılmıyor.
+- Hesapsız kullanımda her şey eskisi gibi cihazında kalır.
 - Yeni ilk açılış; hatırlatma iznini de oradan verebilirsin.
 -->
 
 ### Added
 
-- Eşitleme (Ayarlar, or the last step of the first launch): an account with a code by e-mail, without a password, keeps phones and browsers in step. Changes made offline are sent later. When both sides already hold records, Melfi asks which to keep, and a backup is made first. The account can be deleted with everything on the server. It is not end-to-end encrypted; `melfi.melik.dev/privacy` says who can read what.
+- Eşitleme (Ayarlar, or the last step of the first launch): an account with a code by e-mail, without a password, keeps phones and browsers in step. New accounts are closed for now; the app says so. Changes made offline are sent later. When both sides already hold records, Melfi asks which to keep, and a backup is made first. The account can be deleted with everything on the server. It is not end-to-end encrypted; `melfi.melik.dev/privacy` says who can read what.
 - Üzerine yazılanlar: when two devices changed the same record, the later change stays and the other can be brought back for 7 days.
 - First launch: new users see what Melfi does and choose whether it may send reminders before the app opens. Existing users do not see it.
 - Tekrarlayanlar: when the chosen day has already passed this month, the form offers to add that record too ("13 Aralık kaydını da ekle"). It is on for a new rule and off when editing one.
