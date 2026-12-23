@@ -9,5 +9,5 @@
   if (l !== 'tr' && l !== 'en') l = String(navigator.language || 'tr').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en';
   document.documentElement.setAttribute('lang', l);
   var m = document.querySelector('meta[name=theme-color]');
-  if (m) m.setAttribute('content', t === 'dark' ? '#0E0F12' : '#FCFCFD');
+  if (m) m.setAttribute('content', t === 'dark' ? '#2448BD' : '#2D5BE3');
 })();

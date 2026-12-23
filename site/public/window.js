@@ -170,7 +170,7 @@ export const demoSection = (V) => {
   const p = V.p;
   const s = V.winScale, H = Math.round(V.winVisible / s);
   return html`<section aria-label="Melfi" class="demo screen" style="position: relative; width: 100%; max-width: 1168px; margin: 0 auto; box-sizing: border-box; padding: 0 24px">
-    <div style=${`display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 14px; font-size: 14px; color: var(--muted); ${V.rv.chips}`}>
+    <div class="chips" style=${`display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 14px; font-size: 14px; color: var(--muted); ${V.rv.chips}`}>
       <span style="margin-right: 4px">${V.t.tryIt}</span>
       ${V.chips.map((c) => html`<button class="press" onClick=${c.run} style="border: 1px solid var(--line); background: var(--inner); border-radius: 10px; padding: 8px 12px; font: 500 13px 'Geist Mono', monospace; color: var(--text); cursor: pointer; min-height: 36px">${c.label}</button>`)}
       ${V.hasEntries ? html`<button class="press" onClick=${V.reset} style="border: 0; background: transparent; color: var(--accent); font: 600 14px Geist, Inter, sans-serif; cursor: pointer; padding: 8px 6px; min-height: 36px">${V.t.reset}</button>` : null}

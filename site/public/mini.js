@@ -12,8 +12,8 @@ const row = (p, e) => html`<div style=${`overflow: hidden; max-height: ${e.maxH}
 
 export const miniDemo = (V) => {
   const p = V.p;
-  return html`<section aria-label="Melfi" style="max-width: 560px; margin: 0 auto; padding: 8px 16px 0; box-sizing: border-box">
-    <div style=${`display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 12px; font-size: 14px; color: var(--muted); ${V.rv.chips}`}>
+  return html`<section aria-label="Melfi" class="demo" style="position: relative; max-width: 560px; margin: 0 auto; padding: 8px 16px 0; box-sizing: border-box">
+    <div class="chips" style=${`display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 4px 12px; font-size: 14px; color: var(--muted); ${V.rv.chips}`}>
       <span style="margin-right: 4px">${V.t.tryIt}</span>
       ${V.chips.map((c) => html`<button class="press" onClick=${c.run} style="border: 1px solid var(--line); background: var(--inner); border-radius: 10px; padding: 8px 12px; font: 500 13px 'Geist Mono', monospace; color: var(--text); cursor: pointer; min-height: 40px">${c.label}</button>`)}
       ${V.hasEntries ? html`<button class="press" onClick=${V.reset} style="border: 0; background: transparent; color: var(--accent); font: 600 14px Geist, Inter, sans-serif; cursor: pointer; padding: 8px 6px; min-height: 40px">${V.t.reset}</button>` : null}

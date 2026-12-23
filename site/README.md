@@ -13,15 +13,17 @@ site/
     text.js          the words, Turkish and English
     releases.js      generated from CHANGELOG.md's Highlights by ../build-releases.mjs; not in git
     logic.js         pure parts: figures, the quick-add reader, the installment plan
-    style.css        fonts, the theme colors (CSS variables) and the few rules inline styles cannot hold
+    style.css        fonts, the theme colors (CSS variables), the blue sections and what inline styles cannot hold
+    img/             the 3D objects, drawn by ../art.py
     theme.js         sets light or dark before the first paint (saved choice, else the system's)
     vendor/          preact and htm, copied as they are (MIT, Apache-2.0)
     fonts/           Geist and Geist Mono, from assets/fonts
     og.png           the share image, made from ../og.html
     _headers         security and cache headers for Cloudflare
   og.html            source of public/og.png
+  art.py             draws public/img with Blender's Python module
   build-releases.mjs writes public/releases.js from CHANGELOG.md
-  test/              logic.test.mjs, releases.test.mjs
+  test/              images.test.mjs, logic.test.mjs, releases.test.mjs
   wrangler.jsonc
 ```
 

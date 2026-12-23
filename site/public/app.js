@@ -13,7 +13,7 @@ const initialDark = () => typeof document !== 'undefined' && document.documentEl
 const CAT_ICON = { Market: 'shopping-cart', Yemek: 'utensils', Ulaşım: 'car', Fatura: 'receipt', Giyim: 'shirt', Sağlık: 'heart-pulse', Elektronik: 'tv', Eğlence: 'ticket', Abonelik: 'repeat', Kira: 'house', Diğer: 'ellipsis' };
 
 export class Page extends Component {
-  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, artW: 0, menu: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [], front: 0,
+  state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, menu: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [],
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
     strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, releases: [],
@@ -36,6 +36,12 @@ export class Page extends Component {
     if (meta) meta.setAttribute('content', t.metaDesc);
   }
   artRef = (el) => { this.artEl = el; };
+  // The objects lean a little after the pointer, the nearer ones more.
+  artMove = (e) => {
+    if (!this.artEl || e.pointerType === 'touch') return;
+    this.artEl.style.setProperty('--px', (e.clientX / window.innerWidth - 0.5).toFixed(3));
+    this.artEl.style.setProperty('--py', (e.clientY / window.innerHeight - 0.5).toFixed(3));
+  };
   // The header's menu on a phone: closes on a tap elsewhere, on Escape and on scrolling.
   toggleMenu = () => this.setState((s) => ({ menu: !s.menu }));
   closeMenu = () => { if (this.state.menu) this.setState({ menu: false }); };
@@ -56,7 +62,7 @@ export class Page extends Component {
     if (remember) { try { localStorage.setItem('melfi-site-theme', dark ? 'dark' : 'light'); } catch (e) { /* storage may be blocked */ } }
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.setAttribute('content', dark ? '#0E0F12' : '#FCFCFD');
+    if (meta) meta.setAttribute('content', dark ? '#2448BD' : '#2D5BE3');
     this.setState({ dark });
   };
   onSystemTheme = (e) => {
@@ -75,13 +81,6 @@ export class Page extends Component {
     import('./releases.js')
       .then((m) => this.setState({ releases: m.RELEASES || [] }))
       .catch(() => {});
-    if (window.ResizeObserver && this.artEl) {
-      this.ro = new ResizeObserver((list) => {
-        const w = Math.round(list[0].contentRect.width);
-        if (w && w !== this.state.artW) this.setState({ artW: w });
-      });
-      this.ro.observe(this.artEl);
-    }
     this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onSystemTheme);
     this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -123,7 +122,7 @@ export class Page extends Component {
     } else this.later(() => { if (this.auto) this.demo(SAMPLES[this.state.lang][2], true); }, 3800);
   }
   componentWillUnmount() {
-    this.timers.forEach(clearTimeout); if (this.io) this.io.disconnect(); if (this.ro) this.ro.disconnect(); if (this.demoIo) this.demoIo.disconnect();
+    this.timers.forEach(clearTimeout); if (this.io) this.io.disconnect(); if (this.demoIo) this.demoIo.disconnect();
     if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onSystemTheme);
     document.removeEventListener('pointerdown', this.onDocDown); document.removeEventListener('keydown', this.onDocKey);
     document.removeEventListener('scroll', this.onScroll, true); window.removeEventListener('resize', this.onScroll);
@@ -331,7 +330,6 @@ export class Page extends Component {
     const cmds = this.cmdList().map((c, i) => ({ label: c.label, key: c.key, bg: i === s.palSel ? p.rowHi : 'transparent', run: c.run }));
 
     // ----- hero art
-    const aFront = s.front === 0;
     const segsI = [0, 1, 2, 3, 4, 5].map((i) => ({ v: i < s.paid ? 1 : 0, delay: rm ? 0 : (i === s.paid - 1 ? 0 : i * 60) }));
     const meterOn = !s.sr || s.seen.more;
     const meters = BUDGETS.map((b, i) => {
@@ -375,29 +373,25 @@ export class Page extends Component {
     const tkCols = plan.months.map((m, j) => {
       const has = m.part >= 0;
       return { name: t.short[m.month], cx: ((m.cutDay - 1) / (m.days - 1)) * 100, bx: ((tk.buy - 1) / 29) * 100, bo: j === 0 ? 1 : 0, cutText: t.tkCutOn(m.cutDay, t.short[m.month]),
-        amt: has ? '₺' + fmt(1200 / tk.n) : '', sub: has ? (tk.n > 1 ? t.tkPartOf(m.part + 1, tk.n) : t.tkOnce) : '', bg: has ? 'var(--accent-soft)' : 'transparent', ink: has ? 'var(--accent)' : 'var(--placeholder)', bd: has ? 'transparent' : 'var(--line)', tf: has ? 'none' : 'scale(.96)' };
+        amt: has ? '₺' + fmt(1200 / tk.n) : '', sub: has ? (tk.n > 1 ? t.tkPartOf(m.part + 1, tk.n) : t.tkOnce) : '' };
     });
     const firstMon = t.months[plan.firstMonth];
     const tkCounts = [1, 3, 6].map((n) => ({ label: String(n), on: tk.n === n, run: () => this.setTk({ n }) }));
 
     const rv = { h1: this.rvStyle(s.introOn, 0, s.ready), lead: this.rvStyle(s.introOn, 1, s.ready), cta: this.rvStyle(s.introOn, 2, s.ready),
-      artA: this.rvStyle(s.introOn, 2, s.ready), artB: this.rvStyle(s.introOn, 3, s.ready), artC: this.rvStyle(s.introOn, 5, s.ready), artD: this.rvStyle(s.introOn, 6, s.ready),
       chips: this.rvStyle(s.introOn, 3, s.ready), tA: this.rvStyle(s.introOn, 4, s.ready), tD: this.rvStyle(s.introOn, 5, s.ready), tB: this.rvStyle(s.introOn, 6, s.ready), tC: this.rvStyle(s.introOn, 7, s.ready) };
     Object.keys(SECTION_ORDER).forEach((id) => SECTION_ORDER[id].forEach((k, i) => { rv[k] = this.rvStyle(!!s.seen[id], i, s.sr); }));
 
     return {
-      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, menuOpen: s.menu, toggleMenu: this.toggleMenu, closeMenu: this.closeMenu, artRef: this.artRef, artScale: Math.min(1, (s.artW || Math.min(460, s.vw - 48)) / 460), note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
+      t, d, u, cn, dm, p, rv, phv, markOn: s.markOn, menuOpen: s.menu, toggleMenu: this.toggleMenu, closeMenu: this.closeMenu, artRef: this.artRef, artMove: this.artMove, note: t.kbdNote + ' ' + t.demoNote, spring: SPRING, stackTxt: '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n*', rollMs: rm ? 0 : 700, cardMs: rm ? 0 : 450,
       isTr: s.lang === 'tr', isEn: s.lang === 'en', langX: s.lang === 'tr' ? '0px' : '44px',
       setTr: () => this.setLang('tr'), setEn: () => this.setLang('en'),
       // hero art
-      zA: aFront ? 3 : 1, zB: aFront ? 1 : 3,
-      tfA: aFront ? 'rotate(-3deg) translate(8px,-8px)' : 'rotate(-9deg)', tfB: aFront ? 'rotate(7deg)' : 'rotate(1deg) translate(-8px,-12px)',
-      swapCards: () => this.setState({ front: aFront ? 1 : 0 }), ringOff: s.introOn ? 163.4 * (1 - 0.903) : 163.4,
       // window
       winKey: this.winKey, stopAuto: this.stopAuto, openQa: this.openQa, openPal: this.openPal, closeAll: this.closeAll,
       chips: SAMPLES[s.lang].map((label) => ({ label, run: () => { this.auto = false; this.demo(label, false); } })),
       hasEntries: s.entries.length > 0, reset: () => this.setState({ entries: [], toast: null }),
-      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, phPad: pad, showWin, winVisible, winScale, phScale, stub: () => this.flash(u.flashScreen),
+      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, showWin, winVisible, winScale, phScale, stub: () => this.flash(u.flashScreen),
       toggleHidden: () => this.setState({ hidden: !hid }), eyeOpen: hid ? 0 : 1, eyeShut: hid ? 1 : 0,
       dark: s.dark, toggleDark: () => this.setTheme(!s.dark),
       leftDigits: this.digits(left, 160 + 4 * 70, s.introOn, hid, s.introDone), acctDigits: this.digits(acct, 160 + 5 * 70, s.introOn, hid, s.introDone),
@@ -436,7 +430,7 @@ export class Page extends Component {
       phOnayH: ph.confirmed ? 0 : 110, phOnayOp: ph.confirmed ? 0 : 1, phConfirm: () => this.setPh({ confirmed: true }),
       phOpenExpense: this.phOpenKind('Gider'), phOpenIncome: this.phOpenKind('Gelir'), phKindExpense: this.phSwitch('Gider'), phKindIncome: this.phSwitch('Gelir'),
       phClose: () => this.setPh({ sheet: false }), phScrimOp: ph.sheet ? 1 : 0, phScrimPe: ph.sheet ? 'auto' : 'none', phSheetY: ph.sheet ? '0%' : '105%', phSheetMs: rm ? 0 : 380,
-      ph: { kind: ph.kind, amt: phAmtStr }, phCats, phPays, phKey: this.phKey, phCanSave: phAmtN > 0, phSave: this.phSave, phReplay: this.phReplay,
+      ph: { kind: ph.kind, amt: phAmtStr }, phCats, phPays, phKey: this.phKey, phCanSave: phAmtN > 0, phSave: this.phSave, phReplay: this.phReplay, phRing: `${pOn}-${ph.exp + ph.inc}-${ph.confirmed}`, endOn: !!s.seen.end || rm || !s.sr,
       // log
       releases: s.releases.map((r) => ({ v: r.v, date: releaseDate(r.date, s.lang), items: releaseItems(r, s.lang) })),
       early: t.early(s.releases[0] && s.releases[0].v)
