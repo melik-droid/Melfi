@@ -90,7 +90,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: ./tool/setup_web.sh
-      - run: flutter build web --release
+      - run: flutter build web --release --no-web-resources-cdn
       - uses: actions/setup-node@v7
         with:
           node-version: 22

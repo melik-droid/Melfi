@@ -72,6 +72,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/inter/Inter-Bold.ttf
           weight: 700
+    # Flutter web downloads Roboto from Google unless a family has its name.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/inter/Inter-Regular.ttf
     - family: GeistMono
       fonts:
         - asset: assets/fonts/geist-mono/GeistMono-Regular.ttf

@@ -86,7 +86,7 @@ Both start a Postgres of their own (17 or 18, found by itself or through `PG_BIN
 A build knows its server from two defines (`lib/app/sync_config.dart`). Without them the app offers no account and calls no server:
 
 ```bash
-flutter build web --release --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_KEY=…
+flutter build web --release --no-web-resources-cdn --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_KEY=…
 ```
 
 `SUPABASE_KEY` is the publishable key. The service key never goes into a build.
@@ -95,10 +95,10 @@ flutter build web --release --dart-define=SUPABASE_URL=… --dart-define=SUPABAS
 
 ## Web end-to-end tests
 
-They run against the release build in `build/web`.
+They run against the release build in `build/web`. With `--no-web-resources-cdn` the engine comes from the app's own address instead of Google's, as in a release; a test checks that no other host is asked.
 
 ```bash
-flutter build web --release
+flutter build web --release --no-web-resources-cdn
 cd e2e
 npm ci
 npx playwright install chromium

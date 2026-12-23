@@ -102,7 +102,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" android/key.properties
       - run: ./tool/setup_web.sh
-      - run: flutter build web --release
+      - run: flutter build web --release --no-web-resources-cdn
 
       - name: Collect the files
         run: |
