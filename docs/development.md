@@ -93,6 +93,19 @@ flutter build web --release --no-web-resources-cdn --dart-define=SUPABASE_URL=â€
 
 `supabase/config.toml` is for the local Supabase only. Do not run `supabase config push`: its sign-in limits are raised for the tests.
 
+### The hosted project's sign-in
+
+`supabase/hosted/auth.json` holds the settings and `code.html` the mail with the code. Change them there, not in the dashboard.
+
+```bash
+export SUPABASE_PROJECT_REF=â€¦              # the 20 letters in the project's address
+python3 tool/supabase_auth.py apply        # writes the settings, then checks them
+python3 tool/supabase_auth.py check        # names what differs, exits 1 if anything does
+python3 tool/test_supabase_auth.py         # the script's tests, also run by CI
+```
+
+Both ask for a Supabase [access token](https://supabase.com/dashboard/account/tokens), and `apply` also for the Resend API key that sends the mail. Type them when asked; they are not taken as arguments or variables. `check` cannot see whether the stored Resend key is the right one: after `apply`, sign in once.
+
 ## Web end-to-end tests
 
 They run against the release build in `build/web`. With `--no-web-resources-cdn` the engine comes from the app's own address instead of Google's, as in a release; a test checks that no other host is asked.
