@@ -4,6 +4,8 @@ All notable changes to Melfi are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
 ### Highlights
 
 - Sync between phone and web, in a trial: new accounts are closed for now.
