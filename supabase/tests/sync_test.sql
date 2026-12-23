@@ -134,6 +134,30 @@ begin
   return v_user;
 end $$;
 
+create function pg_temp.bytes(p_user uuid, p_epoch bigint default 1)
+returns bigint language sql as $$
+  select coalesce(sum(octet_length(data::text)), 0) from public.sync_records
+  where user_id = p_user and epoch = p_epoch
+$$;
+
+-- Fills a set with cards whose data takes exactly `p_bytes` in all. Numbered
+-- from 1001, to leave the first numbers free.
+create function pg_temp.fill(p_user uuid, p_bytes int, p_epoch bigint default 1)
+returns void language plpgsql as $$
+begin
+  insert into public.sync_records
+      (user_id, epoch, kind, id, data, changed_at, device, version, no)
+    -- {"n": ""} is 9 bytes as Postgres writes it.
+    select p_user, p_epoch, 'cards', 'fill' || n,
+      jsonb_build_object('n', repeat('x', least(30000, p_bytes - 30000 * (n - 1)) - 9)),
+      0, 'd', 1, 1000 + n
+    from generate_series(1, ceil(p_bytes / 30000.0)::int) n;
+  if p_epoch = 1 then
+    update public.sync_accounts set last_no = 2000 where user_id = p_user;
+  end if;
+  assert pg_temp.bytes(p_user, p_epoch) = p_bytes, 'the set is as large as asked for';
+end $$;
+
 -- Every row a user has in any table.
 create function pg_temp.rows_of(p_user uuid) returns bigint language sql as $$
   select (select count(*) from auth.users where id = p_user)
@@ -298,6 +322,95 @@ begin
     {"outcome": "accepted", "no": 20001}
   ]', '20,000 records fit, one more does not, and a known one still changes';
   assert pg_temp.seen(u, 'over') is null, 'a refused record is not stored';
+end $$;
+
+-- Rule 1: the bytes of all records together, 16,777,216 at most.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+begin
+  perform pg_temp.fill(u, 16777216 - 100);
+  -- {"n": ""} is 9 bytes as Postgres writes it, {"a": 1} is 8.
+  assert jsonb_path_query_array(pg_temp.push(u, 'a', jsonb_build_array(
+    pg_temp.mov('over', jsonb_build_object('n', repeat('x', 101 - 9))),
+    pg_temp.mov('small', '{"a": 1}'),
+    pg_temp.mov('over', jsonb_build_object('n', repeat('x', 93 - 9))),
+    pg_temp.mov('m', jsonb_build_object('n', repeat('x', 92 - 9))),
+    pg_temp.mov('none', '{}'))), '$.results[*].outcome')
+    = '["full", "accepted", "full", "accepted", "full"]',
+    'what passes the limit is full, and a smaller one after it still fits';
+  assert pg_temp.bytes(u) = 16777216, 'the set may take all of it';
+  assert not exists (select from public.sync_records
+    where user_id = u and id in ('over', 'none')), 'a refused record is not stored';
+end $$;
+
+-- Rule 1: changes in a set at the limit.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_old jsonb := jsonb_build_object('n', repeat('a', 91), 'deleted_at', null);
+  v_result jsonb;
+begin
+  perform pg_temp.fill(u, 16777216 - octet_length(v_old::text));
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', v_old, 60000, p_version => 1))
+    ->> 'outcome' = 'accepted', 'the set is at the limit';
+
+  v_result := pg_temp.push1(u, 'a', pg_temp.mov('m',
+    v_old || jsonb_build_object('n', repeat('b', 92)), 60000, p_version => 2));
+  assert v_result = '{"outcome": "full", "no": null}', 'a larger version does not fit';
+  assert (select data = v_old and version = 1 from public.sync_records
+    where user_id = u and id = 'm'), 'and the stored one stays';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', v_old, 60000, p_version => 1))
+    ->> 'outcome' = 'accepted', 'a repeated push is still accepted';
+
+  -- Conflicts: only a version that would be stored needs room.
+  assert pg_temp.push1(u, 'b', pg_temp.mov('m',
+    v_old || jsonb_build_object('n', repeat('c', 92)))) ->> 'outcome' = 'full',
+    'one that would win does not fit';
+  assert pg_temp.lost(u) = '[]', 'so nothing was overwritten';
+  assert pg_temp.push1(u, 'b', pg_temp.mov('m',
+    v_old || jsonb_build_object('n', repeat('c', 92)), 120000)) ->> 'outcome' = 'lost',
+    'one that loses is not refused for its size';
+
+  v_old := v_old || jsonb_build_object('n', repeat('b', 91));
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', v_old, 60000, p_version => 3))
+    ->> 'outcome' = 'accepted', 'a version of the same size fits';
+  v_old := v_old || jsonb_build_object('n', repeat('b', 81));
+  assert pg_temp.push(u, 'a', jsonb_build_array(
+    pg_temp.mov('m', v_old, 60000, p_version => 4),
+    pg_temp.mov('ten', '{"a": 100}'), pg_temp.mov('none', '{}')))
+    @> '{"results": [{"outcome": "accepted"}, {"outcome": "full"}]}'
+    and pg_temp.bytes(u) = 16777216, 'a smaller one makes room for the next record';
+end $$;
+
+-- Rule 1: a deletion in a set at the limit adds a time, 64 bytes at most.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_old jsonb := '{"n": "", "deleted_at": null}';
+  -- 13 digits in place of null are 9 bytes more.
+  v_gone jsonb := '{"n": "", "deleted_at": 1700000000000}';
+begin
+  perform pg_temp.fill(u, 16777216 - 2 * octet_length(v_old::text));
+  perform pg_temp.push(u, 'a', jsonb_build_array(
+    pg_temp.mov('m', v_old), pg_temp.mov('k', v_old)));
+  assert pg_temp.bytes(u) = 16777216, 'the set is at the limit';
+
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m',
+    v_gone || jsonb_build_object('n', repeat('x', 64 - 9 + 1)))) ->> 'outcome' = 'full',
+    'a deletion with 65 bytes more does not fit';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m',
+    v_gone || jsonb_build_object('n', repeat('x', 64 - 9)))) ->> 'outcome' = 'accepted',
+    'one with 64 bytes more does';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m',
+    v_gone || jsonb_build_object('n', repeat('x', 64 - 9 + 1)))) ->> 'outcome' = 'full',
+    'a deleted record does not grow again';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('k', v_gone)) ->> 'outcome' = 'accepted',
+    'another deletion still fits above the limit';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('new', v_gone)) ->> 'outcome' = 'full',
+    'a new record that is deleted already is no deletion';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('k', v_old)) ->> 'outcome' = 'accepted',
+    'bringing a record back takes nothing';
 end $$;
 
 -- Rule 2: the device's clock.
@@ -527,6 +640,30 @@ begin
     and pg_temp.lost(u) -> 499 -> 'data' = '{"n": 1101}', 'the oldest went';
 end $$;
 
+-- At most 2,097,152 bytes of them, with their winners.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_count int;
+begin
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{"note": "a"}'));
+  for i in 1..3 loop
+    perform pg_temp.push(u, 'b', (
+      select jsonb_agg(pg_temp.mov('m',
+        jsonb_build_object('n', i * 1000 + n, 'x', repeat('x', 30000)), 60000) order by n)
+      from generate_series(1, 200) n));
+  end loop;
+  select count(*) into v_count from public.sync_overwritten where user_id = u;
+  assert v_count between 1 and 500 and (
+    select sum(octet_length(data::text) + octet_length(winner::text)) <= 2097152
+      -- Not one fewer than fit.
+      and sum(octet_length(data::text) + octet_length(winner::text)) > 2097152 - 31000
+    from public.sync_overwritten where user_id = u), 'the list has a size';
+  assert (select array_agg((data ->> 'n')::int order by lost_at desc, id)
+    = array(select generate_series(3200, 3201 - v_count, -1))
+    from public.sync_overwritten where user_id = u), 'the newest stay, without a gap';
+end $$;
+
 -- Epoch and schema.
 do $$
 declare
@@ -676,6 +813,27 @@ begin
   assert pg_temp.commit(u, 3, 2) = '{"error": "incomplete"}', 'one record counts once';
   perform pg_temp.add(u, 3, 1, jsonb_build_array(pg_temp.mov('other', '{}')));
   assert pg_temp.commit(u, 3, 2) = '{"error": "incomplete"}', 'a number holds one record';
+end $$;
+
+-- And the one for the bytes, whatever the current set takes.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_part jsonb := jsonb_build_array(pg_temp.mov('p1', jsonb_build_object('n', repeat('x', 40))),
+    pg_temp.mov('p2', jsonb_build_object('n', repeat('x', 42))));
+begin
+  perform pg_temp.fill(u, 16777216);
+  perform pg_temp.start(u, 1, 2000);
+  perform pg_temp.fill(u, 16777216 - 100, 2);
+  assert pg_temp.add(u, 2, 1, v_part || jsonb_build_array(pg_temp.mov('p3', '{}')))
+    = '{"error": "full"}', 'a part that passes the limit is refused';
+  assert pg_temp.bytes(u, 2) = 16777216 - 100, 'and nothing of it is stored';
+  assert pg_temp.add(u, 2, 1, v_part) = '{"ok": true}'
+    and pg_temp.bytes(u, 2) = 16777216, 'one that reaches it fits';
+  assert pg_temp.add(u, 2, 1, v_part) = '{"ok": true}'
+    and pg_temp.bytes(u, 2) = 16777216, 'also when it is sent twice';
+  assert pg_temp.add(u, 2, 2, jsonb_build_array(v_part -> 1, pg_temp.mov('p3', '{}')))
+    = '{"error": "full"}', 'what is new in a part still counts';
 end $$;
 
 -- Parameters no honest client sends.

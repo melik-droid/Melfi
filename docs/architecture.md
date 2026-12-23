@@ -59,6 +59,8 @@ A device can be linked without a session, after signing out or when the session 
 
 **The server** is Supabase. `supabase/migrations/` holds the tables and functions. Clients have no rights on the tables; the functions take the user from the session. `sync_server.dart` is the interface, `rpc_server.dart` maps it to the functions and `supabase_server.dart` sends the calls. It is set up as [sync-server.md](sync-server.md) says. Tests use the in-memory `test/support/fake_sync_server.dart`, and one contract (`test/support/sync_server_contract.dart`) checks both.
 
+**Limits.** A record holds at most 32,768 bytes of data, and an account 20,000 records and 16,777,216 bytes in all, so that no account can fill a server that everybody shares. A new set on its way has the same limits, apart from the current one. A push answers `full` for a record that does not fit and goes on with the next. In a full account a change that makes a record no larger still works, and so does a deletion, which only adds a time. The versions that lost a conflict end at 500 and at 2,097,152 bytes with their winners; the oldest go first.
+
 Exceptions from `data/sync/` never carry a record's contents, and nothing there logs.
 
 ## Phone and web

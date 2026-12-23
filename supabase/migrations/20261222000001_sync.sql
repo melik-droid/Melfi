@@ -10,6 +10,10 @@
 -- takes the account's next number, so "what is new" is "what has a number above
 -- the last one I saw". All writers lock the account's row first: numbers then
 -- become visible in order, and a reader cannot miss one.
+--
+-- A set holds at most 20,000 records and 16,777,216 bytes of data as Postgres
+-- writes it. The bytes are added up when they are needed: a stored total could
+-- drift. A replacement has the same limits, apart from the current set.
 
 -- Tables ---------------------------------------------------------------------
 
@@ -204,6 +208,7 @@ declare
   v_now constant bigint := private.sync_now();
   v_account public.sync_accounts;
   v_count int;
+  v_bytes bigint;
   v_in jsonb;
   v_data jsonb;
   v_time bigint;
@@ -215,6 +220,9 @@ declare
   v_generated boolean;
   v_old_generated boolean;
   v_wins boolean;
+  -- How many bytes the set would grow by, and whether it has no room for them.
+  v_growth int;
+  v_full boolean;
   v_lost boolean := false;
   v_results jsonb[] := '{}';
 begin
@@ -229,8 +237,8 @@ begin
     return '{"error": "epoch"}';
   end if;
 
-  select count(*) into v_count from public.sync_records
-    where user_id = v_user and epoch = v_account.epoch;
+  select count(*), coalesce(sum(octet_length(data::text)), 0) into v_count, v_bytes
+    from public.sync_records where user_id = v_user and epoch = v_account.epoch;
 
   for v_in in
     select r.value from jsonb_array_elements(p_records) with ordinality as r(value, n) order by r.n
@@ -247,13 +255,16 @@ begin
       where user_id = v_user and epoch = v_account.epoch
         and kind = v_in ->> 'kind' and id = v_in ->> 'id';
     v_ahead := case when v_old.device = p_device then v_version::numeric - v_old.version end;
+    v_growth := octet_length(v_data::text) - coalesce(octet_length(v_old.data::text), 0);
+    v_full := v_bytes + v_growth > 16777216 and v_growth > case
+      -- A deletion only adds a time, and has to work in a full account too.
+      when v_old.data is not null and v_old.data ->> 'deleted_at' is null
+        and v_data ->> 'deleted_at' is not null then 64
+      else 0
+    end;
 
-    if not found then
-      if v_count >= 20000 then
-        v_results := v_results || jsonb_build_object('outcome', 'full', 'no', null);
-        continue;
-      end if;
-      v_count := v_count + 1;
+    if v_old.no is null then
+      v_full := v_full or v_count >= 20000;
 
     elsif private.sync_content(v_data) = private.sync_content(v_old.data)
       and coalesce(v_ahead <= 0, v_time <= v_old.changed_at)
@@ -282,7 +293,8 @@ begin
         when v_generated then false
         else v_time > v_old.changed_at
       end;
-      if not v_generated and not v_old_generated then
+      -- A version that wins but does not fit overwrites nothing.
+      if not v_generated and not v_old_generated and not (v_wins and v_full) then
         -- A push repeated after a lost reply loses again, but is listed once.
         insert into public.sync_overwritten (user_id, kind, record_id, data, winner)
           select v_user, v_old.kind, v_old.id, l.data, l.winner
@@ -302,6 +314,13 @@ begin
       end if;
     end if;
 
+    if v_full then
+      v_results := v_results || jsonb_build_object('outcome', 'full', 'no', null);
+      continue;
+    end if;
+    v_bytes := v_bytes + v_growth;
+    if v_old.no is null then v_count := v_count + 1; end if;
+
     v_account.last_no := v_account.last_no + 1;
     insert into public.sync_records
         (user_id, epoch, kind, id, data, changed_at, device, version, no)
@@ -315,10 +334,16 @@ begin
   end loop;
 
   if v_lost then
-    -- Conflicts are cheap to make up, so the list has an end.
+    -- Conflicts are cheap to make up, so the list has an end: 500 versions, and
+    -- 2,097,152 bytes with their winners. One alone never takes that many.
     delete from public.sync_overwritten where id in (
-      select o.id from public.sync_overwritten o where o.user_id = v_user
-      order by o.lost_at desc, o.id offset 500
+      select l.id from (
+        select o.id, row_number() over newest as n,
+          sum(octet_length(o.data::text) + octet_length(o.winner::text)) over newest as bytes
+        from public.sync_overwritten o where o.user_id = v_user
+        window newest as (order by o.lost_at desc, o.id)
+      ) l
+      where l.n > 500 or l.bytes > 2097152
     );
   end if;
   update public.sync_accounts set last_no = v_account.last_no, schema = p_schema
@@ -427,6 +452,19 @@ begin
     or exists (
       select from jsonb_array_elements(p_records) r where private.sync_too_large(r -> 'data')
     )
+    or (
+      select coalesce(sum(octet_length(s.data::text)), 0) from public.sync_records s
+      where s.user_id = v_user and s.epoch = p_replacement
+    ) + (
+      -- Without what is there already, from the same part sent before.
+      select coalesce(sum(octet_length((r -> 'data')::text)), 0)
+      from jsonb_array_elements(p_records) r
+      where not exists (
+        select from public.sync_records s
+        where s.user_id = v_user and s.epoch = p_replacement
+          and s.kind = r ->> 'kind' and s.id = r ->> 'id'
+      )
+    ) > 16777216
   then
     return '{"error": "full"}';
   end if;

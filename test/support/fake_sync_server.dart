@@ -7,6 +7,15 @@ import 'package:melfi/data/sync/sync_server.dart';
 const _maxBytes = 32768;
 const _maxRecords = 20000;
 
+/// Of all records together. Counted without the spaces Postgres adds, so a test
+/// has to stay 1 KB away from the edge.
+const _maxSetBytes = 16777216;
+
+/// What a deletion may add to a full account.
+const _deletionBytes = 64;
+
+const _maxOverwritten = 500, _maxOverwrittenBytes = 2097152;
+
 typedef _Key = (String kind, String id);
 
 /// The server, in memory: the same rules as the SQL functions, for tests of
@@ -82,6 +91,9 @@ class _Account {
   var lastNo = 0;
   var schema = 0;
   var records = <_Key, _Version>{};
+
+  /// What [records] take, counted at the start of a push and kept during it.
+  var bytes = 0;
   final overwritten = <OverwrittenVersion>[];
   _Replacement? open;
 
@@ -94,6 +106,17 @@ class _Account {
   /// Refuses an app older than the account's data.
   void check(int schema) {
     if (schema < this.schema) throw const SyncUpdateRequired();
+  }
+
+  /// Leaves the newest of [overwritten], as many as the list may hold.
+  void trim() {
+    var kept = 0, bytes = 0;
+    for (final lost in overwritten.reversed) {
+      bytes += _bytes(lost.data) + _bytes(lost.winner);
+      if (kept == _maxOverwritten || bytes > _maxOverwrittenBytes) break;
+      kept++;
+    }
+    overwritten.removeRange(0, overwritten.length - kept);
   }
 }
 
@@ -127,6 +150,8 @@ class _Version {
   final int version;
   final int no;
 
+  late final int bytes = _bytes(data);
+
   _Version stored({required int no, int? changedAt}) => _Version(
     data,
     changedAt: changedAt ?? this.changedAt,
@@ -136,6 +161,7 @@ class _Version {
   );
 
   bool get generated => data['generated'] == 1;
+  bool get deleted => data['deleted_at'] != null;
 
   ServerRecord record(_Key key) => ServerRecord(
     kind: key.$1,
@@ -165,8 +191,15 @@ class _FakeSession implements SyncServer {
   }) => server._call('push', user, (account) {
     account.check(schema);
     if (epoch == 0 || epoch != account.epoch) throw const EpochChanged();
-    account.schema = schema;
-    return [for (final record in records) _store(account, device, now, record)];
+    account
+      ..schema = schema
+      ..bytes = _total(account.records.values);
+    final lost = account.overwritten.length;
+    final results = [
+      for (final record in records) _store(account, device, now, record),
+    ];
+    if (account.overwritten.length > lost) account.trim();
+    return results;
   }, stalls: server.stalls?.call(device) ?? false);
 
   PushResult _store(
@@ -180,12 +213,17 @@ class _FakeSession implements SyncServer {
     }
     final key = (record.kind, record.id);
     final stored = account.records[key];
-    if (stored == null && account.records.length >= _maxRecords) {
-      return const PushResult(outcome: PushOutcome.full);
-    }
     final version = _incoming(record, device, now);
+    final growth = version.bytes - (stored?.bytes ?? 0);
+    final deletion = stored != null && !stored.deleted && version.deleted;
+    final full =
+        (stored == null && account.records.length >= _maxRecords) ||
+        (account.bytes + growth > _maxSetBytes &&
+            growth > (deletion ? _deletionBytes : 0));
 
     PushResult accept([int changedAt = 0]) {
+      if (full) return const PushResult(outcome: PushOutcome.full);
+      account.bytes += growth;
       account.records[key] = version.stored(
         no: ++account.lastNo,
         changedAt: max(version.changedAt, changedAt),
@@ -214,7 +252,8 @@ class _FakeSession implements SyncServer {
         : stored.generated != version.generated
         ? stored.generated
         : !stored.generated && version.changedAt > stored.changedAt;
-    if (!stored.generated && !version.generated) {
+    // A version that wins but does not fit overwrites nothing.
+    if (!stored.generated && !version.generated && !(wins && full)) {
       final (loser, winner) = wins ? (stored, version) : (version, stored);
       account.overwritten.add(
         OverwrittenVersion(
@@ -298,6 +337,15 @@ class _FakeSession implements SyncServer {
     if (firstNo + records.length - 1 > _maxRecords || records.any(_tooLarge)) {
       throw const SyncAccountFull();
     }
+    // Without what is there already, from the same part sent before.
+    final there = {for (final (key, _) in open.records.values) key};
+    var bytes = _total(open.records.values.map((r) => r.$2));
+    for (final record in records) {
+      if (!there.contains((record.kind, record.id))) {
+        bytes += _bytes(record.data);
+      }
+    }
+    if (bytes > _maxSetBytes) throw const SyncAccountFull();
     for (final (i, record) in records.indexed) {
       open.records.putIfAbsent(
         firstNo + i,
@@ -472,8 +520,12 @@ int _jsonbOrder(String a, String b) {
   return 0;
 }
 
-bool _tooLarge(OutgoingRecord record) =>
-    utf8.encode(jsonEncode(record.data)).length > _maxBytes;
+bool _tooLarge(OutgoingRecord record) => _bytes(record.data) > _maxBytes;
+
+int _bytes(Map<String, Object?> data) => utf8.encode(jsonEncode(data)).length;
+
+int _total(Iterable<_Version> versions) =>
+    versions.fold(0, (sum, version) => sum + version.bytes);
 
 /// Fields that say when a row was written or looked at, not what it holds.
 const _times = {'updated_at', 'generated_through'};

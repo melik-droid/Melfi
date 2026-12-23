@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melfi/data/sync/sync_server.dart';
@@ -134,6 +135,107 @@ void main() {
       [(PushOutcome.full, null), (PushOutcome.accepted, 20001)],
     );
     expect(await stored(), hasLength(20000));
+  });
+
+  /// 16,777,216 bytes less [room], in records of up to 30,000.
+  List<OutgoingRecord> filling(int room) => [
+    for (var left = 16777216 - room, i = 0; left > 0; left -= 30000, i++)
+      record('fill$i', data: {'n': 'x' * (min(left, 30000) - 8)}),
+  ];
+
+  test('an account has a size limit, not only a count', () async {
+    await push(filling(3000));
+    Map<String, Object?> sized(int bytes) => {'n': 'x' * (bytes - 8)};
+    final results = await push([
+      record('1', data: sized(5000)),
+      record('2', data: sized(1000)),
+      // As large as before, larger, and smaller.
+      record('fill0', data: {'n': 'y' * (30000 - 8)}),
+      record('fill1', data: sized(32500)),
+      record('fill2', data: sized(20000)),
+      record('1', data: sized(5000)),
+    ]);
+    expect(
+      [for (final r in results) r.outcome],
+      [
+        PushOutcome.full,
+        PushOutcome.accepted,
+        PushOutcome.accepted,
+        PushOutcome.full,
+        PushOutcome.accepted,
+        PushOutcome.accepted,
+      ],
+    );
+    final kept = (await stored()).singleWhere((r) => r.id == 'fill1');
+    expect(kept.data, sized(30000));
+  });
+
+  test('a full account still takes a deletion', () async {
+    await push([
+      for (var i = 0; i < 200; i++) record('$i', data: {'deleted_at': null}),
+      // The small ones take 19 bytes each.
+      ...filling(200 * 19 + 1000),
+    ]);
+    final gone = time.millisecondsSinceEpoch;
+    final results = await push([
+      for (var i = 0; i < 200; i++) record('$i', data: {'deleted_at': gone}),
+      record('1', data: {'deleted_at': gone, 'n': 'x'}),
+      record('new', data: {'deleted_at': gone}),
+    ]);
+    expect(
+      [for (final r in results) r.outcome],
+      [
+        for (var i = 0; i < 200; i++) PushOutcome.accepted,
+        PushOutcome.full,
+        PushOutcome.full,
+      ],
+    );
+  });
+
+  test('a version that wins but does not fit overwrites nothing', () async {
+    await push([record('1'), ...filling(1000)]);
+    time = time.add(const Duration(hours: 1));
+    final large = {'n': 'x' * 3000};
+    final [won] = await push([record('1', data: large)], device: 'web');
+    expect(won.outcome, PushOutcome.full);
+    expect(await a.overwritten(), isEmpty);
+    final [lost] = await push([
+      record('1', data: large, changedAt: 0),
+    ], device: 'web');
+    expect(lost.outcome, PushOutcome.lost);
+  });
+
+  test('the overwritten versions are few and small: the newest', () async {
+    await push([record('1')]);
+    Future<List<Object?>> lose(int count, String text) async {
+      await push([
+        for (var i = 0; i < count; i++)
+          record('1', data: {'i': i, 'n': text}, changedAt: 0),
+      ], device: 'web');
+      return [for (final v in await a.overwritten()) v.data['i']];
+    }
+
+    expect(await lose(600, ''), [for (var i = 100; i < 600; i++) i]);
+    final large = await lose(600, 'x' * 30000);
+    expect(large, hasLength(2097152 ~/ 30026));
+    expect(large.last, 599);
+  });
+
+  test('a replacement has the same size limit', () async {
+    final replacement = await start();
+    final part = filling(1000);
+    await add(replacement, part);
+    await add(replacement, part);
+    final next = part.length + 1;
+    await expectLater(
+      add(replacement, [
+        record('1'),
+        record('2', data: {'n': 'x' * 3000}),
+      ], firstNo: next),
+      throwsA(isA<SyncAccountFull>()),
+    );
+    await a.commitReplacement(replacement: replacement, count: part.length);
+    expect(await stored(), hasLength(part.length));
   });
 
   test('a replacement holds no more than an account', () async {

@@ -128,6 +128,85 @@ void _overPsql(String psql, String database) {
 void _contract(Future<SyncServer> Function() newUser) {
   syncServerContract(() async => (a: await newUser(), b: await newUser()));
 
+  // Megabytes for every run, so the fake has a test of its own.
+  test('a full account still takes a deletion', () async {
+    final server = await newUser();
+    final now = DateTime.utc(2026, 3, 1);
+    var changes = 0;
+    OutgoingRecord record(String id, Map<String, Object?> data) =>
+        OutgoingRecord(
+          kind: 'movements',
+          id: id,
+          data: data,
+          changedAt: 0,
+          version: ++changes,
+        );
+    // Postgres takes 20 bytes for each of the small ones, and 9 for {"n": ""}.
+    const small = 200, room = 1024;
+    const large = 16777216 - small * 20 - room;
+    final records = [
+      for (var i = 0; i < small; i++) record('$i', {'deleted_at': null}),
+      for (var left = large, i = 0; left > 0; left -= 30000, i++)
+        record('large$i', {'n': 'x' * (min(left, 30000) - 9)}),
+    ];
+    final replacement = await server.startReplacement(
+      epoch: 0,
+      lastNo: 0,
+      schema: 4,
+    );
+    for (var start = 0; start < records.length; start += 100) {
+      await server.addToReplacement(
+        replacement: replacement,
+        device: 'phone',
+        now: now,
+        firstNo: start + 1,
+        records: records.sublist(start, min(start + 100, records.length)),
+      );
+    }
+    await expectLater(
+      server.addToReplacement(
+        replacement: replacement,
+        device: 'phone',
+        now: now,
+        firstNo: records.length + 1,
+        records: [
+          record('new', {'n': 'x' * 3000}),
+        ],
+      ),
+      throwsA(isA<SyncAccountFull>()),
+    );
+    await server.commitReplacement(
+      replacement: replacement,
+      count: records.length,
+    );
+
+    Future<List<PushOutcome>> push(List<OutgoingRecord> records) async => [
+      for (final result in await server.push(
+        epoch: replacement,
+        device: 'phone',
+        schema: 4,
+        now: now,
+        records: records,
+      ))
+        result.outcome,
+    ];
+    expect(
+      await push([
+        record('new', {'n': 'x' * 3000}),
+        record('0', {'deleted_at': null, 'n': 'x' * 3000}),
+      ]),
+      [PushOutcome.full, PushOutcome.full],
+    );
+    // Together they need more than the room that is left.
+    expect(
+      await push([
+        for (var i = 0; i < small; i++)
+          record('$i', {'deleted_at': 1700000000000}),
+      ]),
+      everyElement(PushOutcome.accepted),
+    );
+  });
+
   // Only a real server refuses these, so the fake is not asked.
   test('a note Postgres cannot hold does not hold a push back', () async {
     final server = await newUser();
