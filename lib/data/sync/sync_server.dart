@@ -226,7 +226,7 @@ final class SyncUpdateRequired extends SyncException {
   String toString() => 'SyncUpdateRequired';
 }
 
-/// The account cannot hold that many records.
+/// The account has no room for these records, by their number or their size.
 final class SyncAccountFull extends SyncException {
   const SyncAccountFull();
 

@@ -256,11 +256,12 @@ begin
         and kind = v_in ->> 'kind' and id = v_in ->> 'id';
     v_ahead := case when v_old.device = p_device then v_version::numeric - v_old.version end;
     v_growth := octet_length(v_data::text) - coalesce(octet_length(v_old.data::text), 0);
-    v_full := v_bytes + v_growth > 16777216 and v_growth > case
-      -- A deletion only adds a time, and has to work in a full account too.
-      when v_old.data is not null and v_old.data ->> 'deleted_at' is null
-        and v_data ->> 'deleted_at' is not null then 64
-      else 0
+    v_full := v_growth > 0 and v_bytes + v_growth > case
+      -- A deletion only adds a time, and has to work in a full account too: 64
+      -- bytes more for each of 20,000 records.
+      when v_growth <= 64 and v_old.data is not null and v_old.data ->> 'deleted_at' is null
+        and v_data ->> 'deleted_at' is not null then 18057216
+      else 16777216
     end;
 
     if v_old.no is null then

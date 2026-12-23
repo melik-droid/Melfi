@@ -11,7 +11,7 @@ const _maxRecords = 20000;
 /// has to stay 1 KB away from the edge.
 const _maxSetBytes = 16777216;
 
-/// What a deletion may add to a full account.
+/// What a deletion may add to a full account, for each record it can hold.
 const _deletionBytes = 64;
 
 const _maxOverwritten = 500, _maxOverwrittenBytes = 2097152;
@@ -218,8 +218,12 @@ class _FakeSession implements SyncServer {
     final deletion = stored != null && !stored.deleted && version.deleted;
     final full =
         (stored == null && account.records.length >= _maxRecords) ||
-        (account.bytes + growth > _maxSetBytes &&
-            growth > (deletion ? _deletionBytes : 0));
+        (growth > 0 &&
+            account.bytes + growth >
+                _maxSetBytes +
+                    (deletion && growth <= _deletionBytes
+                        ? _maxRecords * _deletionBytes
+                        : 0));
 
     PushResult accept([int changedAt = 0]) {
       if (full) return const PushResult(outcome: PushOutcome.full);

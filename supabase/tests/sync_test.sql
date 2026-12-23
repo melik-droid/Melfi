@@ -413,6 +413,24 @@ begin
     'bringing a record back takes nothing';
 end $$;
 
+-- Deleting and bringing back in turns would add up, so that ends as well: at 64
+-- bytes above the limit for each of 20,000 records.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_old jsonb := '{"deleted_at": null}';
+  v_gone jsonb := '{"deleted_at": 1700000000000}';
+begin
+  perform pg_temp.fill(u, 18057216 - 2 * octet_length(v_old::text) - 9);
+  insert into public.sync_records
+      (user_id, epoch, kind, id, data, changed_at, device, version, no)
+    values (u, 1, 'movements', 'm', v_old, 0, 'd', 1, 1), (u, 1, 'movements', 'k', v_old, 0, 'd', 1, 2);
+  assert pg_temp.push1(u, 'a', pg_temp.mov('m', v_gone)) ->> 'outcome' = 'accepted'
+    and pg_temp.bytes(u) = 18057216, 'deletions may take the set this far';
+  assert pg_temp.push1(u, 'a', pg_temp.mov('k', v_gone)) ->> 'outcome' = 'full',
+    'and no further';
+end $$;
+
 -- Rule 2: the device's clock.
 do $$
 declare
