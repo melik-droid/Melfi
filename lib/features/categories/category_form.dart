@@ -532,13 +532,7 @@ class _KeywordChip extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '✕',
-                  style: text.bodyMedium!.copyWith(
-                    fontSize: 13,
-                    color: c.muted,
-                  ),
-                ),
+                Icon(Lu.x, size: 13, color: c.muted),
               ],
             ),
           ),
