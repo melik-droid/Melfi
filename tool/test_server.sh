@@ -106,7 +106,9 @@ start_cluster() {
 # first set, so that all of them begin together, and then runs the given lines.
 session() {
   local name="$1" body="$2"
-  PGAPPNAME="melfi-$user" sql >"$work/$name.log" 2>&1 <<SQL &
+  sql >"$work/$name.log" 2>&1 <<SQL &
+\\o /dev/null
+select pg_advisory_lock_shared(hashtext('melfi'), hashtext('$user'));
 set request.jwt.claims = '{"sub": "$user", "amr": [{"method": "otp"}]}';
 set role authenticated;
 do \$\$
@@ -123,6 +125,7 @@ begin
   commit;
   $body
 end \$\$;
+select pg_advisory_unlock_shared(hashtext('melfi'), hashtext('$user'));
 SQL
   jobs_running+=("$!")
 }
@@ -161,10 +164,12 @@ do \$\$
 declare
   c_end constant timestamptz := clock_timestamp() + interval '15 seconds';
 begin
-  while (select count(*) from pg_stat_activity where application_name = 'melfi-$user') < 3 loop
+  -- By a lock that each of them holds: a pooler passes no application name on.
+  while (select count(*) from pg_locks where locktype = 'advisory' and granted
+    and classid = (hashtext('melfi')::bigint & 4294967295)::oid
+    and objid = (hashtext('$user')::bigint & 4294967295)::oid) < 3 loop
     if clock_timestamp() > c_end then raise exception 'the sessions did not start'; end if;
     perform pg_sleep(0.005);
-    perform pg_stat_clear_snapshot();
   end loop;
 end \$\$;
 begin;
