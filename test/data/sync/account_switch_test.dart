@@ -10,6 +10,7 @@ import 'package:melfi/data/repos/moves_repo.dart';
 import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/savings_repo.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/data/sync/account_set.dart';
 import 'package:melfi/data/sync/account_switch.dart';
 import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
@@ -215,6 +216,61 @@ void main() {
       },
     );
 
+    test(
+      'a device of another account asks, though this one is empty',
+      () async {
+        final web = Device(server);
+        await spend(web, 100);
+        await web.store.link('someone else');
+
+        final sides = await web.switcher.compare();
+        expect(sides.choice, LinkChoice.ask);
+        expect(sides.device.records, 1);
+        expect(sides.account.records, 0);
+        expect(sides.account.latest, isNull);
+        expect(sides.account.own, isFalse);
+
+        // The same with a set that holds what every device starts with.
+        await linkedDevices(server, 1);
+        expect((await web.switcher.compare()).choice, LinkChoice.ask);
+
+        // Not for its own account.
+        await web.store.link(syncUser);
+        expect((await web.switcher.compare()).choice, LinkChoice.none);
+      },
+    );
+
+    test('a device of another account without records asks nothing', () async {
+      final web = Device(server);
+      await web.store.link('someone else');
+      final sides = await web.switcher.compare();
+      expect(sides.choice, LinkChoice.none);
+      expect(sides.keepDevice, isFalse);
+    });
+
+    test('what was deleted for one account does not go to another', () async {
+      final web = Device(server);
+      await web.store.link('someone else');
+      await web.moves.remove(await spend(web, 100));
+
+      final sides = await web.switcher.compare();
+      expect(sides.choice, LinkChoice.none);
+      await web.switcher.link(
+        syncUser,
+        keepDevice: sides.keepDevice,
+        comparison: sides,
+      );
+
+      expect(await web.store.account(), syncUser);
+      final set = await collectAccount(
+        server.as(syncUser),
+        user: syncUser,
+        schema: web.db.schemaVersion,
+      );
+      expect(set.records, isNotEmpty);
+      expect(set.records.where((r) => r.kind == 'movements'), isEmpty);
+    });
+
     test('what every device starts with is nobody\'s own', () async {
       final device = Device(server);
       Future<SideSummary> side() async =>
@@ -269,13 +325,14 @@ void main() {
         ),
       );
       await phone.engine.run();
-      final counts = <int>[];
+      final counts = <(int, int?)>[];
 
       final sides = await Device(server).switcher
-          .compare(onProgress: counts.add);
+          .compare(onProgress: (count, total) => counts.add((count, total)));
 
       expect(sides.account.records, 2);
-      expect(counts, [(await account()).records.length]);
+      final all = (await account()).records.length;
+      expect(counts, [(all, all)]);
     });
   });
 
@@ -373,17 +430,176 @@ void main() {
       await settle([first, second]);
     });
 
-    test('an account without a set cannot be kept', () async {
-      final first = Device(FakeSyncServer(clock: () => time));
-      await spend(first, 300);
-      final before = await everything(first);
+    group('to keep an account without a set', () {
+      late Device web;
+      late Map<String, List<Map<String, Object?>>> before;
 
-      await expectLater(
-        first.switcher.link(syncUser, keepDevice: false),
-        throwsStateError,
-      );
+      /// In use for another account, for which a change waits.
+      setUp(() async {
+        server = FakeSyncServer(clock: () => time);
+        server.before = (call) async => calls.add(call);
+        web = Device(server);
+        await spend(web, 300);
+        await web.store.link('someone else');
+        await web.db.setSetting(cardOrderKey, 'x');
+        await web.db.setSetting('theme_mode', 'dark');
+        await spend(web, 400);
+        before = await everything(web);
+      });
 
-      expect(await everything(first), before);
+      Future<void> expectFresh() async {
+        expect(await web.store.account(), syncUser);
+        expect(await web.store.waiting(), isEmpty);
+        expect(await amounts(web), isEmpty);
+        expect((await web.switcher.compare()).device.own, isFalse);
+        final settings = await web.db.readSettings();
+        expect(settings, containsPair('theme_mode', 'dark'));
+        expect(settings, isNot(contains(cardOrderKey)));
+        final now = await account();
+        expect(now.epoch, isNot(0));
+        expect(now.records.map((r) => r.kind), isNot(contains('movements')));
+      }
+
+      test('both start from nothing, and a backup has the rest', () async {
+        await web.switcher.link(syncUser, keepDevice: false);
+
+        await expectFresh();
+        expect(web.replaced, 1);
+        expect(await reasons(web), ['kept_account']);
+        final old = await restored(await latestBackup(web));
+        expect(await amounts(old), [300, 400]);
+        // It works like any other account from here on.
+        await spend(web, 500);
+        final phone = Device(server);
+        await phone.switcher.link(syncUser, keepDevice: false);
+        await settle([web, phone]);
+        expect(await amounts(phone), [500]);
+      });
+
+      test('broken off at any call, the device is as it was', () async {
+        for (final (what, breakOff) in <(String, void Function())>[
+          ('no connection', () => web.offline = true),
+          ('no session', () => web.user = null),
+          ('another session', () => web.user = 'third'),
+        ]) {
+          for (final late in [false, true]) {
+            for (var at = 0, came = true; came; at++) {
+              server = FakeSyncServer(clock: () => time);
+              var moment = 0;
+              came = false;
+              Future<void> count(String _) async {
+                if (moment++ != at) return;
+                came = true;
+                breakOff();
+              }
+
+              if (late) {
+                server.after = count;
+              } else {
+                server.before = count;
+              }
+              final device = web = Device(server);
+              await spend(device, 300);
+              await device.store.link('someone else');
+              await spend(device, 400);
+              final before = await everything(device);
+              final reason = '$what at $at, late: $late';
+              try {
+                await device.switcher.link(syncUser, keepDevice: false);
+              } on SyncException {
+                expect(await everything(device), before, reason: reason);
+              }
+              server
+                ..before = null
+                ..after = null;
+              final linked = await device.store.account();
+              expect(await amounts(device), switch (linked) {
+                syncUser => isEmpty,
+                _ => [300, 400],
+              }, reason: reason);
+              expect(
+                (await account()).records.map((r) => r.kind),
+                isNot(contains('movements')),
+                reason: reason,
+              );
+              if (linked == syncUser) continue;
+
+              device
+                ..offline = false
+                ..user = syncUser;
+              await device.switcher.link(syncUser, keepDevice: false);
+              expect(await device.store.account(), syncUser, reason: reason);
+              expect(await amounts(device), isEmpty, reason: reason);
+            }
+          }
+        }
+      });
+
+      test('called off right before the last step', () async {
+        await expectLater(
+          web.switcher.link(syncUser, keepDevice: false, goOn: () => false),
+          throwsA(isA<SyncSignedOut>()),
+        );
+        expect(await everything(web), before);
+        expect((await account()).epoch, 0);
+      });
+
+      test('another device was faster: its records are taken', () async {
+        final phone = Device(server);
+        await spend(phone, 100);
+        server.before = during('startReplacement', () async {
+          server.before = null;
+          await phone.switcher.link(syncUser, keepDevice: true);
+        });
+
+        await web.switcher.link(syncUser, keepDevice: false);
+
+        expect(await amounts(web), [100]);
+        expect(await reasons(web), ['kept_account']);
+        await settle([web, phone]);
+      });
+
+      test('another tab signs out after the account got its set', () async {
+        server.after = (call) async {
+          if (call == 'commitReplacement') web.user = null;
+        };
+        await expectLater(
+          web.switcher.link(syncUser, keepDevice: false),
+          throwsA(isA<SyncSignedOut>()),
+        );
+        expect(await everything(web), before);
+      });
+
+      for (final other in ['third', syncUser]) {
+        test('another tab links $other meanwhile: that link stays', () async {
+          server.after = (call) async {
+            if (call != 'commitReplacement') return;
+            await web.store.link(other);
+            await spend(web, 500);
+          };
+          final linking = web.switcher.link(syncUser, keepDevice: false);
+          if (other == syncUser) {
+            await linking;
+          } else {
+            await expectLater(linking, throwsA(isA<SyncSignedOut>()));
+          }
+          expect(await web.store.account(), other);
+          expect(await amounts(web), [300, 400, 500]);
+          expect(await web.store.waiting(), isNotEmpty);
+          expect(await reasons(web), isEmpty);
+        });
+      }
+
+      test('what is typed meanwhile is in the backup', () async {
+        server.before = during('commitReplacement', () async {
+          await spend(web, 500);
+        });
+        await web.switcher.link(syncUser, keepDevice: false);
+
+        await expectFresh();
+        final old = await restored(await latestBackup(web));
+        expect(await amounts(old), [300, 400, 500]);
+      });
     });
 
     test('without a connection nothing changes', () async {
@@ -886,6 +1102,7 @@ void main() {
         backups: a.backups,
         engine: engine,
         onReplaced: () async {},
+        language: () => 'tr',
       );
       final missing = <String?>[];
       var pulls = 0;
@@ -968,6 +1185,80 @@ void main() {
       expect(await a.switcher.overwritten(), hasLength(1));
     });
 
+    Future<bool> isBack(Device on, OverwrittenVersion version) async =>
+        (await on.switcher.now(version)).back;
+
+    test('a version is back while the record is as it was', () async {
+      final ref = await spend(a, 100);
+      await settle([a, b]);
+      final lost = await conflict(
+        () => a.moves.replace(ref, expense(110)),
+        () => b.moves.replace(ref, expense(120)),
+      );
+      expect(await isBack(a, lost), isFalse);
+      pass([a, b]);
+      await a.switcher.bringBack(lost);
+      expect(await isBack(a, lost), isTrue);
+      // The server keeps it; another device sees that nothing is left to do.
+      expect(await isBack(b, lost), isFalse);
+      await settle([a, b]);
+      expect(await isBack(b, lost), isTrue);
+      await a.moves.replace(ref, expense(130));
+      expect(await isBack(a, lost), isFalse);
+    });
+
+    test('a removed setting is back once it is gone', () async {
+      OverwrittenVersion version(String kind, Map<String, Object?> data) =>
+          OverwrittenVersion(
+            id: '1',
+            kind: kind,
+            recordId: cardOrderKey,
+            data: data,
+            winner: const {},
+            lostAt: time,
+          );
+      expect(await isBack(a, version('settings', const {})), isTrue);
+      await a.db.setSetting(cardOrderKey, 'x');
+      expect(await isBack(a, version('settings', const {})), isFalse);
+      expect(
+        await isBack(
+          a,
+          version('settings', const {'key': cardOrderKey, 'value': 'x'}),
+        ),
+        isTrue,
+      );
+      // Of a newer app.
+      expect(await isBack(a, version('pets', const {})), isFalse);
+      expect(await isBack(a, version('accounts', const {})), isFalse);
+    });
+
+    test('next to a version stands the record of now', () async {
+      final ref = await spend(a, 100);
+      await settle([a, b]);
+      final lost = await conflict(
+        () => a.moves.replace(ref, expense(110)),
+        () => b.moves.replace(ref, expense(120)),
+      );
+      Future<Map<String, Object?>> now(Device on, [String? id]) async =>
+          (await on.switcher.now(
+            OverwrittenVersion(
+              id: lost.id,
+              kind: lost.kind,
+              recordId: id ?? lost.recordId,
+              data: lost.data,
+              winner: lost.winner,
+              lostAt: lost.lostAt,
+            ),
+          )).record;
+      expect((await now(a))['amount_kurus'], 120);
+      await a.moves.replace(ref, expense(130));
+      expect((await now(a))['amount_kurus'], 130);
+      await a.moves.remove(ref);
+      expect((await now(a))['deleted_at'], isNotNull);
+      // Not pulled yet.
+      expect(await now(a, 'elsewhere'), lost.winner);
+    });
+
     test("a rule's untouched record becomes the user's", () async {
       final ref = await spend(a, 100);
       final row = (await a.db.customSelect('SELECT * FROM movements').get())
@@ -1044,6 +1335,7 @@ void main() {
 
         await a.switcher.bringBack(lost);
 
+        expect((await a.switcher.now(lost)).back, isTrue);
         expect(await amounts(a), List.filled(mine, 1200 ~/ mine));
         expect(await waiting(a), {ref.id});
         await settle([a, b]);

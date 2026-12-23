@@ -37,18 +37,38 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
 
   late final StreamSubscription<String> _taps;
 
+  /// Done once the first launch is over, at once for everyone else.
+  final _welcomed = Completer<void>();
+
+  /// The last notification tapped before that; it is followed after it.
+  String? _waiting;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final gateway = ref.read(notificationGatewayProvider);
-    _taps = gateway.taps.listen((route) => unawaited(_open(route)));
+    _taps = gateway.taps.listen((route) {
+      if (_welcomed.isCompleted) {
+        unawaited(_open(route));
+      } else {
+        _waiting = route;
+      }
+    });
+    if (!ref.read(prefsProvider).onboarding) _welcomed.complete();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(_start(gateway)),
     );
   }
 
-  /// What a start does once there is a page: follows the notification that
+  /// The first launch is over: shows the app and what waited for it.
+  void _endWelcome() {
+    if (_welcomed.isCompleted) return;
+    _router.refresh();
+    _welcomed.complete();
+  }
+
+  /// What a start does once the app is there: follows the notification that
   /// started the app, else opens the keypad if asked to; then asks for the
   /// notification permission the first time.
   Future<void> _start(NotificationGateway gateway) async {
@@ -60,7 +80,9 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
         FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),
       );
     }
+    await _welcomed.future;
     if (!mounted) return;
+    route = _waiting ?? route;
     if (route != null) {
       await _open(route);
     } else if (ref.read(prefsProvider).openAddOnLaunch) {
@@ -141,6 +163,9 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
     // Keeps the phone's notifications in step with the data.
     ref.listen(noticeSyncProvider, (_, _) {});
     ref.listen(seedLanguageProvider, (_, _) {});
+    ref.listen(prefsProvider.select((p) => p.onboarding), (_, onboarding) {
+      if (!onboarding) _endWelcome();
+    });
     final web = !ref.watch(phoneProvider);
     return MaterialApp.router(
       title: 'Melfi',
@@ -160,10 +185,15 @@ class _MelfiAppState extends ConsumerState<MelfiApp>
         onPalette: openPalette,
         child: WideLayout(
           allowed: web,
-          child: Builder(
-            builder: (context) => ToastHost(
-              bottomOffset: context.isWide ? 24 : 90,
-              child: child!,
+          // The first launch sets the icons for its own colours; without this
+          // they would stay that way in the app.
+          child: StatusBarIcons(
+            on: context.colors.bg,
+            child: Builder(
+              builder: (context) => ToastHost(
+                bottomOffset: context.isWide ? 24 : 90,
+                child: child!,
+              ),
             ),
           ),
         ),

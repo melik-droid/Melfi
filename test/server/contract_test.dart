@@ -78,7 +78,11 @@ void _overHttp(String url, String key, String serviceKey) {
     final client = SupabaseClient(url, key, authOptions: auth);
     clients.add(client);
     await client.auth.signInWithPassword(email: email, password: password);
-    return SupabaseSyncServer(client);
+    return SupabaseSyncServer(
+      client,
+      userId: () => client.auth.currentUser?.id,
+      freshen: () async {},
+    );
   }
 
   _contract(newUser);
@@ -112,7 +116,10 @@ void _overPsql(String psql, String database) {
     users.add(user);
     final session = await PsqlSession.open(psql, database, user);
     sessions.add(session);
-    return RpcSyncServer(session.call);
+    return RpcSyncServer(
+      (_, function, params) => session.call(function, params),
+      userId: () => user,
+    );
   }
 
   _contract(newUser);

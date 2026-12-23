@@ -5,6 +5,7 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../core/format/money.dart';
 import '../../data/repos/debts_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../ledger/ledger_model.dart';
 import '../ledger/move_detail.dart';
@@ -147,6 +148,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
 
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
@@ -160,12 +162,15 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
         );
         undoToast(toast, l10n.debtSaved(name), () => repo.removeDebt(id));
       } else {
-        await repo.updateDebt(
-          before.id,
-          personName: name,
-          totalKurus: total!,
-          // Stored apart from the recorded payments, which count themselves.
-          paidKurus: paid! - _recorded,
+        await edits.over(
+          [before],
+          () => repo.updateDebt(
+            before.id,
+            personName: name,
+            totalKurus: total!,
+            // Stored apart from the recorded payments, which count themselves.
+            paidKurus: paid! - _recorded,
+          ),
         );
         undoToast(toast, l10n.debtSaved(name), () => repo.restoreDebt(before));
       }
@@ -181,12 +186,13 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     if (_saving) return;
     setState(() => _saving = true);
     final repo = ref.read(debtsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final debt = editing.debt;
     try {
-      await repo.removeDebt(debt.id);
+      await edits.over([debt], () => repo.removeDebt(debt.id), revive: false);
       undoToast(
         toast,
         l10n.debtRemoved(debt.personName),

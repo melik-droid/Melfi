@@ -8,6 +8,10 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
+/// The setting that is there from a database's creation until the first launch
+/// ends. It belongs to the device: no file and no account holds it.
+const onboardingKey = 'onboarding';
+
 /// Where the current time comes from; tests pass their own.
 typedef Clock = DateTime Function();
 
@@ -73,6 +77,8 @@ class AppDatabase extends _$AppDatabase {
     onCreate: (m) => transaction(() async {
       await m.createAll();
       await seedDatabase(this, seedLanguage);
+      // Here and not among the seeds, which a wipe writes again.
+      await setSetting(onboardingKey, 'pending');
       await customStatement('PRAGMA user_version = $schemaVersion');
     }),
     // Rebuilding a table drops it, which references would refuse: they are
@@ -129,4 +135,7 @@ class AppDatabase extends _$AppDatabase {
       .insertOnConflictUpdate(
         SettingsCompanion.insert(key: key, value: value, updatedAt: now()),
       );
+
+  Future<void> removeSetting(String key) =>
+      (delete(settings)..where((s) => s.key.equals(key))).go();
 }

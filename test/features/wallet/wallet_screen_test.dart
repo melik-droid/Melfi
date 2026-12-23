@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:melfi/data/sync/user_edits.dart';
 import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/features/wallet/card_stack.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:melfi/features/wallet/wallet_model.dart';
 import 'package:melfi/features/wallet/wallet_screen.dart';
 import 'package:melfi/features/wallet/wallet_view.dart';
 
+import '../../support/edits.dart';
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
 
@@ -43,6 +45,7 @@ void main() {
       ProviderScope(
         overrides: [
           walletProvider.overrideWithValue(value ?? AsyncData(wallet)),
+          userEditsProvider.overrideWithValue(PlainEdits()),
           reservedProvider.overrideWithValue(const {}),
           initialPrefsProvider.overrideWithValue(const AppPrefs()),
           cardsRepoProvider.overrideWithValue(FakeCards()),

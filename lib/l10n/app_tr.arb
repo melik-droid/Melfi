@@ -1897,6 +1897,47 @@
   "dataTapAgain": "Silmek için tekrar dokun",
   "dataWipe": "Tüm verileri sil",
   "dataWipeNote": "Önce yedek indir. Geri al yalnız birkaç saniye durur.",
+  "dataOffline": "İnternet gerekiyor",
+  "dataWiping": "Siliniyor",
+  "dataRestoring": "Geri yükleniyor",
+  "dataEverywhere": "Giriş yaptığın diğer cihazlarda da değişir.",
+  "dataWipeNoteAccount": "Giriş yaptığın diğer cihazlarda da değişir. Şimdiki kayıtların Otomatik yedekler’de kalır.",
+  "dataLeaves": "{device, select, phone{Bu telefon} other{Bu tarayıcı}} hesabından ayrılır. Hesabındaki kayıtlar durur.",
+  "@dataLeaves": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "dataWipedEverywhere": "Tüm veriler silindi. Önceki hali Otomatik yedekler’de duruyor.",
+  "dataRestoredEverywhere": "Yedek geri yüklendi. Önceki hali Otomatik yedekler’de duruyor.",
+  "dataWhyOffline": "İnternet gerekiyor.",
+  "dataWhySignedOut": "Oturumun kapandı; önce tekrar giriş yap.",
+  "dataWhyMoved": "Bu sırada başka bir cihazdan kayıt geldi; biraz sonra yeniden dene.",
+  "dataWhySession": "Bu sırada oturumun değişti; yeniden dene.",
+  "dataWhyUpdate": "Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.",
+  "dataWhyFull": "Bu kadar kayıt hesabına sığmıyor.",
+  "autoBackupsTitle": "Otomatik yedekler",
+  "autoBackupReason": "{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesaptaki eski kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}",
+  "@autoBackupReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBackupAt": "{date} {time}",
+  "@autoBackupAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "percentValue": "%{value}",
   "@percentValue": {
     "placeholders": {
@@ -2335,5 +2376,388 @@
         "type": "String"
       }
     }
-  }
+  },
+  "welcomeTitle": "Ay sonunda ne kalacağını şimdiden gör",
+  "welcomeStart": "Başla",
+  "welcomeText": "Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.",
+  "welcomeNoticesTitle": "Son ödeme gününü kaçırma",
+  "welcomeNoticesText": "Ekstre kesilince ve son ödeme yaklaşınca haber verelim. Hangilerini istediğini Ayarlar’dan seçersin.",
+  "welcomeNoticesAllow": "Bildirimlere izin ver",
+  "welcomeNoticesSkip": "Şimdi değil",
+  "welcomeSyncTitle": "Telefonda ve web’de aynı kayıtlar",
+  "welcomeSyncText": "E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.",
+  "welcomeSyncEmail": "E-postayla devam et",
+  "welcomeSyncSkip": "Eşitlemeden devam et",
+  "welcomeWebSync": "E-postanla girersen kayıtların telefonunda da aynı olur.",
+  "welcomeEmailTitle": "E-posta adresin",
+  "welcomeEmailText": "6 haneli bir kod göndereceğiz, şifre yok.",
+  "welcomeEmailHint": "ornek@eposta.com",
+  "welcomePrivacy": "Gizlilik metni",
+  "welcomeCodeTitle": "Kodu yaz",
+  "welcomeCodeText": "{email} adresine gönderdik.",
+  "@welcomeCodeText": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWait": "Gelmediyse {time} sonra yeniden isteyebilirsin.",
+  "@welcomeCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeAgain": "Yeni kod iste",
+  "welcomeCodeAgainIn": "{time} sonra yeniden isteyebilirsin.",
+  "@welcomeCodeAgainIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrong": "Kod yanlış. Tekrar yaz veya {link}.",
+  "@welcomeCodeWrong": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrongLink": "yeni kod iste",
+  "welcomeStoppedTitle": "İndirme yarıda kaldı",
+  "welcomeStoppedText": "Kayıtların hesabında duruyor.",
+  "welcomeRetry": "Tekrar dene",
+  "welcomeStep": "Adım {step} / {count}",
+  "@welcomeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clockTime": "{hour}.{minute}",
+  "@clockTime": {
+    "description": "A time of day; both parts have two digits.",
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsGroupSync": "Eşitleme",
+  "syncRow": "Telefon ve web’i eşitle",
+  "syncTitle": "Eşitleme",
+  "syncOff": "Kapalı",
+  "syncOffDetail": "Kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} duruyor ama eşitlenmiyor.",
+  "@syncOffDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUpToDate": "Güncel",
+  "syncStarting": "Kayıtların eşitleniyor.",
+  "syncLastNow": "Son eşitleme az önce",
+  "syncLastToday": "Son eşitleme bugün {time}",
+  "@syncLastToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLastOn": "Son eşitleme {date} {time}",
+  "@syncLastOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaiting": "Bekliyor",
+  "syncSending": "Gönderiliyor",
+  "syncSendingDetail": "{count} değişiklik gönderiliyor.",
+  "@syncSendingDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "İnternet yok",
+  "syncOfflineDetail": "{count} değişiklik bekliyor. Bağlanınca kendiliğinden gider.",
+  "@syncOfflineDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOfflineNothing": "Bağlanınca kendiliğinden eşitlenir.",
+  "syncAttention": "Dikkat",
+  "syncSignInAgain": "Tekrar giriş yap",
+  "syncSignInAgainDetail": "Oturumun kapandı. Kayıtların burada duruyor.",
+  "syncUpdate": "Güncelleme gerekli",
+  "syncUpdateDetail": "Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için Melfi’yi güncelle.",
+  "syncFull": "Yer kalmadı",
+  "syncFullDetail": "Hesabın dolu. Yeni kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} kalıyor.",
+  "@syncFullDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Eşitlenemedi",
+  "syncFailedDetail": "Birazdan yeniden denenecek.",
+  "syncAccount": "Hesap",
+  "overwrittenTitle": "Üzerine yazılanlar",
+  "overwrittenIntro": "Aynı kaydı iki cihazda değiştirirsen son değişiklik kalır. Eskisi 7 gün burada durur.",
+  "overwrittenChanged": "{day} {time}, değişti",
+  "@overwrittenChanged": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenDeleted": "{day} {time}, silindi",
+  "@overwrittenDeleted": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenNow": "Şimdi {value}",
+  "@overwrittenNow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenBefore": "önceki {value}",
+  "@overwrittenBefore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenGone": "silinmiş",
+  "overwrittenOther": "diğer ayrıntılar",
+  "overwrittenNoNote": "not yok",
+  "overwrittenNoLimit": "sınır yok",
+  "overwrittenAddedOrder": "eklenme sırası",
+  "overwrittenStatement": "{card} ekstresi",
+  "@overwrittenStatement": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenSetAside": "{name} için ayrılan",
+  "@overwrittenSetAside": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenMoneyAside": "Ayrılan para",
+  "overwrittenRecord": "Kayıt",
+  "overwrittenBringBack": "Geri getir",
+  "overwrittenBroughtBack": "Geri getirildi",
+  "overwrittenRefused": "Bu kayıt geri getirilemiyor. Bağlı olduğu kayıt silinmiş olabilir.",
+  "overwrittenLoading": "Liste yükleniyor.",
+  "overwrittenOffline": "İnternet gerekiyor.",
+  "overwrittenSignedOut": "Oturumun kapandı. Listeyi görmek için tekrar giriş yap.",
+  "overwrittenFailed": "Liste alınamadı. Biraz sonra yeniden dene.",
+  "syncNow": "Şimdi eşitle",
+  "syncNowRunning": "Eşitleniyor",
+  "syncSignIn": "Giriş yap",
+  "syncSignOut": "Çıkış yap",
+  "syncNote": "Çıkış yapınca kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} kalır, eşitleme durur. Tema, dil ve bildirimler her cihazda ayrıdır.",
+  "@syncNote": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "signInText": "Giriş yaptığın her cihazda aynı kayıtları görürsün. İnternet yokken de kayıt girebilirsin.",
+  "signInEmail": "E-posta",
+  "signInSend": "Kod gönder",
+  "signInSending": "Gönderiliyor",
+  "signInNoPassword": "Şifre yok, e-postana 6 haneli kod gelir. Hesabın yoksa bu adımda açılır.",
+  "signInPrivacy": "Kayıtların Melfi’nin sunucusunda durur. Kimin neyi görebildiği {link} yazar.",
+  "@signInPrivacy": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "signInPrivacyLink": "gizlilik metninde",
+  "privacyOpenFailed": "Gizlilik metni açılamadı.",
+  "signInCodeTitle": "Kodu gir",
+  "signInCodeSent": "{email} adresine 6 haneli kod gönderdik.",
+  "@signInCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signInCodeLabel": "6 haneli kod",
+  "signInCodeHint": "Kod gelmediyse gereksiz kutusuna bak.",
+  "signInCodeWait": "Kod gelmediyse gereksiz kutusuna bak. {time} sonra yeniden isteyebilirsin.",
+  "@signInCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signInResend": "Yeni kod gönder",
+  "signInChangeEmail": "E-postayı değiştir",
+  "signInChecking": "Kod kontrol ediliyor.",
+  "signInOpening": "Hesabın açılıyor",
+  "signInReading": "Kayıtların iniyor",
+  "signInReadingCount": "{count} kayıt geldi.",
+  "@signInReadingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInReadingOf": "{total} kayıttan {count} tanesi geldi.",
+  "@signInReadingOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInLinking": "Eşitleme açılıyor",
+  "signInRetry": "Yeniden dene",
+  "signInGiveUp": "Vazgeç, eşitlemeden devam et",
+  "signInDone": "Eşitleme açıldı",
+  "authWrongCode": "Kod yanlış ya da süresi dolmuş. Yeniden dene.",
+  "authOffline": "İnternet yok. Bağlanınca yeniden dene.",
+  "authBadEmail": "Bu e-posta adresi geçerli görünmüyor.",
+  "authTooMany": "Çok fazla deneme oldu. Biraz sonra yeniden dene.",
+  "authFailed": "Olmadı. Yeniden dene.",
+  "keepTitle": "Hangisi kalsın?",
+  "keepText": "Hem {device, select, phone{bu telefonda} other{bu tarayıcıda}} hem hesabında kayıt var. Biri kalır, diğerinin yedeğini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.",
+  "@keepText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyTitle": "Bu hesap boş",
+  "keepEmptyText": "{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar başka bir hesabın. Bu hesaba da geçsinler mi? Boş başlarsan yedeklerini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.",
+  "@keepEmptyText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepDevice": "{device, select, phone{Bu telefondakiler} other{Bu tarayıcıdakiler}}",
+  "@keepDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccount": "Hesabındakiler",
+  "keepEmpty": "Boş başla",
+  "keepSide": "{count} kayıt, son kayıt {day}",
+  "@keepSide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "keepNoRecords": "Kayıt yok",
+  "keepChoose": "Birini seç",
+  "keepDeviceButton": "{device, select, phone{Bu telefondakiler kalsın} other{Bu tarayıcıdakiler kalsın}}",
+  "@keepDeviceButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccountButton": "Hesabımdakiler kalsın",
+  "keepMoveButton": "{device, select, phone{Bu telefondakiler geçsin} other{Bu tarayıcıdakiler geçsin}}",
+  "@keepMoveButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyButton": "Boş başla",
+  "keepChanged": "Hesabındaki kayıtlar bu sırada değişti. Sayılar yeni, bir daha seç.",
+  "deleteAccountTitle": "Hesabı sil",
+  "deleteAccountText": "Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.",
+  "deleteAccountStays": "{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar kalır. Giriş yaptığın diğer cihazlarda da kayıtlar durur, ama artık eşitlenmez.",
+  "@deleteAccountStays": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountButton": "Hesabı ve sunucudaki kayıtları sil",
+  "deleteAccountRunning": "Siliniyor",
+  "deleteAccountKeep": "Vazgeç",
+  "deleteAccountOffline": "İnternet gerekiyor.",
+  "deleteAccountSignedOut": "Oturumun kapandı. Hesabı silmek için tekrar giriş yap.",
+  "deleteAccountFailed": "Silinemedi. Biraz sonra yeniden dene.",
+  "deleteAccountLater": "Biraz sonra yeniden dene.",
+  "deleteAccountFailedToast": "Hesap silinemedi. {why}",
+  "@deleteAccountFailedToast": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountDone": "Hesap silindi"
 }

@@ -5,6 +5,7 @@ import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../core/format/money.dart';
 import '../../data/repos/accounts_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/year_month.dart';
 import '../ledger/ledger_model.dart';
@@ -289,6 +290,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     final repo = ref.read(accountsRepoProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
+    final edits = ref.read(userEditsProvider);
     final sheet = SheetController.of(context);
     final before = widget.account?.account;
     final cleanLimit = limit == 0 ? null : limit;
@@ -303,15 +305,20 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
           );
           undoToast(toast, l10n.accountAdded, () => repo.remove(id));
         case AccountFormMode.edit:
-          await repo.update(
-            before!.id,
-            name: name,
-            bankName: _isCash ? null : (bank.isEmpty ? null : bank),
-            overdraftLimitKurus: _isCash ? null : cleanLimit,
+          await edits.over(
+            [before!],
+            () => repo.update(
+              before.id,
+              name: name,
+              bankName: _isCash ? null : (bank.isEmpty ? null : bank),
+              overdraftLimitKurus: _isCash ? null : cleanLimit,
+            ),
           );
           undoToast(toast, l10n.accountUpdated, () => repo.restore(before));
         case AccountFormMode.balance:
-          await repo.correctBalance(before!.id, balance!);
+          await edits.over([
+            before!,
+          ], () => repo.correctBalance(before.id, balance!));
           undoToast(
             toast,
             l10n.accountBalanceFixed(before.name),

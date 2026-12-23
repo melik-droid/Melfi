@@ -1,13 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account.dart';
 import '../../app/platform.dart';
 import '../../app/prefs.dart';
+import '../../app/sync_config.dart';
+import '../../app/sync_service.dart';
 import '../../design/design.dart';
 import '../categories/categories_page.dart';
 import '../ledger/ledger_model.dart';
 import '../recurring/rules_page.dart';
 import '../summary/summary_sheet.dart';
+import '../sync/sign_in_pages.dart';
+import '../sync/sync_page.dart';
+import '../sync/sync_text.dart';
 import '../wallet/order_sheet.dart';
 import 'appearance_page.dart';
 import 'budget_page.dart';
@@ -30,7 +36,7 @@ class SettingsBody extends ConsumerWidget {
   const SettingsBody({super.key, this.flowing = false, this.firstOrder = 0});
 
   /// The web's main area: the groups in two columns that each stack on
-  /// their own, Uygulama and Cüzdan left, Kayıtlar and Veri right.
+  /// their own, Eşitleme, Uygulama and Cüzdan left, Kayıtlar and Veri right.
   final bool flowing;
 
   /// The intro order of the first group, when a tile comes before them.
@@ -48,6 +54,24 @@ class SettingsBody extends ConsumerWidget {
 
     final l10n = context.l10n;
     final groups = [
+      if (ref.watch(syncOfferedProvider))
+        (
+          'sync',
+          l10n.settingsGroupSync,
+          [
+            row(
+              l10n.syncRow,
+              () => ref.read(accountProvider).state == AccountState.off
+                  ? emailPage()
+                  : syncPage(),
+              syncRowValue(
+                l10n,
+                ref.watch(accountProvider).state,
+                ref.watch(syncServiceProvider),
+              ),
+            ),
+          ],
+        ),
       (
         'app',
         l10n.settingsGroupApp,
@@ -99,15 +123,30 @@ class SettingsBody extends ConsumerWidget {
     ];
 
     final c = context.colors;
-    // Flowing, the intro reads the first row left to right, then the side
-    // column's tile, then the second row.
-    int orderOf(int i) => flowing ? const [0, 1, 3, 4][i] : firstOrder + i;
-    final blocks = [
+    // Flowing, every other group goes to the right column.
+    const right = ['records', 'data'];
+    final columns = [
+      [
+        for (final (id, _, _) in groups)
+          if (!right.contains(id)) id,
+      ],
+      right,
+    ];
+    // The intro reads the rows left to right, with the side column's tile
+    // after the first one.
+    int orderOf(int i, String id) {
+      if (!flowing) return firstOrder + i;
+      final column = right.contains(id) ? 1 : 0;
+      final place = columns[column].indexOf(id) * 2 + column;
+      return place < 2 ? place : place + 1;
+    }
+
+    final blocks = {
       for (final (i, (id, title, rows)) in groups.indexed)
-        Tile(
+        id: Tile(
           key: Key('settingsGroup-$id'),
           kind: TileKind.tray,
-          order: orderOf(i),
+          order: orderOf(i, id),
           padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -132,7 +171,7 @@ class SettingsBody extends ConsumerWidget {
             ],
           ),
         ),
-    ];
+    };
 
     final gap = Gaps.tile(context);
     Widget column(List<Widget> tiles) => Column(
@@ -145,14 +184,14 @@ class SettingsBody extends ConsumerWidget {
         ],
       ],
     );
-    if (!flowing) return column(blocks);
-    // blocks: Uygulama, Kayıtlar, Cüzdan, Veri.
+    if (!flowing) return column([...blocks.values]);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: column([blocks[0], blocks[2]])),
-        SizedBox(width: gap),
-        Expanded(child: column([blocks[1], blocks[3]])),
+        for (final (i, ids) in columns.indexed) ...[
+          if (i > 0) SizedBox(width: gap),
+          Expanded(child: column([for (final id in ids) blocks[id]!])),
+        ],
       ],
     );
   }

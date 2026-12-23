@@ -1888,6 +1888,47 @@
   "dataTapAgain": "Tap again to delete",
   "dataWipe": "Delete all data",
   "dataWipeNote": "Download a backup first. Undo stays for only a few seconds.",
+  "dataOffline": "You need to be online",
+  "dataWiping": "Deleting",
+  "dataRestoring": "Restoring",
+  "dataEverywhere": "This also changes the other devices where you signed in.",
+  "dataWipeNoteAccount": "This also changes the other devices where you signed in. Your current records stay in Automatic backups.",
+  "dataLeaves": "{device, select, phone{This phone} other{This browser}} leaves your account. The records in your account stay.",
+  "@dataLeaves": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "dataWipedEverywhere": "All data deleted. What was here is in Automatic backups.",
+  "dataRestoredEverywhere": "Backup restored. What was here is in Automatic backups.",
+  "dataWhyOffline": "You need to be online.",
+  "dataWhySignedOut": "You were signed out; sign in again first.",
+  "dataWhyMoved": "Another device sent records in the meantime; try again in a while.",
+  "dataWhySession": "Your sign-in changed in the meantime; try again.",
+  "dataWhyUpdate": "Your account has records from a newer version; update Melfi first.",
+  "dataWhyFull": "Your account has no room for this many records.",
+  "autoBackupsTitle": "Automatic backups",
+  "autoBackupReason": "{reason, select, kept_account{Before taking the account’s records} kept_device{The account’s old records} account_replaced{Before another device replaced everything} replaced{Before deleting or restoring} other{Backup}}",
+  "@autoBackupReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBackupAt": "{date} at {time}",
+  "@autoBackupAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "percentValue": "{value}%",
   "@percentValue": {
     "placeholders": {
@@ -2326,5 +2367,387 @@
         "type": "String"
       }
     }
-  }
+  },
+  "welcomeTitle": "See now what will be left at the end of the month",
+  "welcomeStart": "Get started",
+  "welcomeText": "Melfi keeps your income, spending, cards and debts in one place.",
+  "welcomeNoticesTitle": "Never miss a payment day",
+  "welcomeNoticesText": "We can tell you when a statement is out and when a payment is due soon. Choose which ones you want in Settings.",
+  "welcomeNoticesAllow": "Allow notifications",
+  "welcomeNoticesSkip": "Not now",
+  "welcomeSyncTitle": "The same records on your phone and the web",
+  "welcomeSyncText": "Sign in with your email to see the same records in both places. You can also turn this on later in Settings.",
+  "welcomeSyncEmail": "Continue with email",
+  "welcomeSyncSkip": "Continue without syncing",
+  "welcomeWebSync": "If you sign in with your email, you see the same records on your phone.",
+  "welcomeEmailTitle": "Your email address",
+  "welcomeEmailText": "We will send a 6-digit code, no password.",
+  "welcomeEmailHint": "you@example.com",
+  "welcomePrivacy": "Privacy policy",
+  "welcomeCodeTitle": "Enter the code",
+  "welcomeCodeText": "We sent it to {email}.",
+  "@welcomeCodeText": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWait": "Nothing yet? You can ask again in {time}.",
+  "@welcomeCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeAgain": "Get a new code",
+  "welcomeCodeAgainIn": "You can ask again in {time}.",
+  "@welcomeCodeAgainIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrong": "Wrong code. Type it again or {link}.",
+  "@welcomeCodeWrong": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeCodeWrongLink": "get a new one",
+  "welcomeStoppedTitle": "The download stopped",
+  "welcomeStoppedText": "Your records are still in your account.",
+  "welcomeRetry": "Try again",
+  "welcomeStep": "Step {step} of {count}",
+  "@welcomeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clockTime": "{hour}:{minute}",
+  "@clockTime": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsGroupSync": "Sync",
+  "syncRow": "Sync phone and web",
+  "syncTitle": "Sync",
+  "syncOff": "Off",
+  "syncOffDetail": "Your records are still {device, select, phone{on this phone} other{in this browser}}, but they are not synced.",
+  "@syncOffDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUpToDate": "Up to date",
+  "syncStarting": "Your records are syncing.",
+  "syncLastNow": "Last synced just now",
+  "syncLastToday": "Last synced today at {time}",
+  "@syncLastToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLastOn": "Last synced {date} at {time}",
+  "@syncLastOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaiting": "Waiting",
+  "syncSending": "Sending",
+  "syncSendingDetail": "{count, plural, =1{Sending 1 change.} other{Sending {count} changes.}}",
+  "@syncSendingDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "Offline",
+  "syncOfflineDetail": "{count, plural, =1{1 change is waiting. It will be sent once you are online.} other{{count} changes are waiting. They will be sent once you are online.}}",
+  "@syncOfflineDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOfflineNothing": "Syncing goes on once you are online.",
+  "syncAttention": "Needs attention",
+  "syncSignInAgain": "Sign in again",
+  "syncSignInAgainDetail": "You were signed out. Your records are still here.",
+  "syncUpdate": "Update needed",
+  "syncUpdateDetail": "Your account has records from a newer version. Update Melfi to sync.",
+  "syncFull": "No space left",
+  "syncFullDetail": "Your account is full. New records stay {device, select, phone{on this phone} other{in this browser}}.",
+  "@syncFullDetail": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Could not sync",
+  "syncFailedDetail": "Melfi will try again shortly.",
+  "syncAccount": "Account",
+  "overwrittenTitle": "Overwritten versions",
+  "overwrittenIntro": "If you change the same record on two devices, the last change stays. The old version is kept here for 7 days.",
+  "overwrittenChanged": "{day} {time}, changed",
+  "@overwrittenChanged": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenDeleted": "{day} {time}, deleted",
+  "@overwrittenDeleted": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenNow": "Now {value}",
+  "@overwrittenNow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenBefore": "before {value}",
+  "@overwrittenBefore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenGone": "deleted",
+  "overwrittenOther": "other details",
+  "overwrittenNoNote": "no note",
+  "overwrittenNoLimit": "no limit",
+  "overwrittenAddedOrder": "order added",
+  "overwrittenStatement": "{card} statement",
+  "@overwrittenStatement": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenSetAside": "Set aside for {name}",
+  "@overwrittenSetAside": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenMoneyAside": "Money set aside",
+  "overwrittenRecord": "Record",
+  "overwrittenBringBack": "Restore",
+  "overwrittenBroughtBack": "Restored",
+  "overwrittenRefused": "This record cannot be restored. Something it belongs to may have been deleted.",
+  "overwrittenLoading": "Loading the list.",
+  "overwrittenOffline": "You need to be online.",
+  "overwrittenSignedOut": "You were signed out. Sign in again to see the list.",
+  "overwrittenFailed": "Could not get the list. Try again in a while.",
+  "syncNow": "Sync now",
+  "syncNowRunning": "Syncing",
+  "syncSignIn": "Sign in",
+  "syncSignOut": "Sign out",
+  "syncNote": "If you sign out, your records stay {device, select, phone{on this phone} other{in this browser}} and syncing stops. Theme, language and notifications are separate on each device.",
+  "@syncNote": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "signInText": "You see the same records on every device you sign in to. You can add records offline too.",
+  "signInEmail": "Email",
+  "signInSend": "Send code",
+  "signInSending": "Sending",
+  "signInNoPassword": "There is no password: you get a 6-digit code by email. If you have no account, this creates one.",
+  "signInPrivacy": "Your records are kept on Melfi’s server. The {link} says who can see what.",
+  "@signInPrivacy": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "signInPrivacyLink": "privacy policy",
+  "privacyOpenFailed": "Could not open the privacy policy.",
+  "signInCodeTitle": "Enter the code",
+  "signInCodeSent": "We sent a 6-digit code to {email}.",
+  "@signInCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signInCodeLabel": "6-digit code",
+  "signInCodeHint": "If the code has not arrived, check your spam folder.",
+  "signInCodeWait": "If the code has not arrived, check your spam folder. You can ask for a new one in {time}.",
+  "@signInCodeWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signInResend": "Send a new code",
+  "signInChangeEmail": "Change email",
+  "signInChecking": "Checking the code.",
+  "signInOpening": "Opening your account",
+  "signInReading": "Getting your records",
+  "signInReadingCount": "{count, plural, =1{1 record so far.} other{{count} records so far.}}",
+  "@signInReadingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInReadingOf": "{count} of {total} records so far.",
+  "@signInReadingOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInLinking": "Turning on sync",
+  "signInRetry": "Try again",
+  "signInGiveUp": "Cancel and go on without sync",
+  "signInDone": "Sync is on",
+  "authWrongCode": "The code is wrong or has expired. Try again.",
+  "authOffline": "You are offline. Try again once you are connected.",
+  "authBadEmail": "This email address does not look right.",
+  "authTooMany": "Too many tries. Try again in a while.",
+  "authFailed": "That did not work. Try again.",
+  "keepTitle": "Which records to keep?",
+  "keepText": "There are records both {device, select, phone{on this phone} other{in this browser}} and in your account. One set stays, and a backup of the other is saved {device, select, phone{on this phone} other{in this browser}}.",
+  "@keepText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyTitle": "This account is empty",
+  "keepEmptyText": "The records {device, select, phone{on this phone} other{in this browser}} belong to another account. Use them in this one too? If you start empty, a backup of them is saved {device, select, phone{on this phone} other{in this browser}}.",
+  "@keepEmptyText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepDevice": "{device, select, phone{On this phone} other{In this browser}}",
+  "@keepDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccount": "In your account",
+  "keepEmpty": "Start empty",
+  "keepSide": "{count, plural, =1{1 record, from {day}} other{{count} records, latest {day}}}",
+  "@keepSide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "keepNoRecords": "No records",
+  "keepChoose": "Choose one",
+  "keepDeviceButton": "{device, select, phone{Keep the ones on this phone} other{Keep the ones in this browser}}",
+  "@keepDeviceButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccountButton": "Keep the ones in my account",
+  "keepMoveButton": "{device, select, phone{Use the ones on this phone} other{Use the ones in this browser}}",
+  "@keepMoveButton": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepEmptyButton": "Start empty",
+  "keepChanged": "The records in your account changed meanwhile. The counts are new, so choose again.",
+  "deleteAccountTitle": "Delete account",
+  "deleteAccountText": "Your account and all your records on the server are deleted. This cannot be undone.",
+  "deleteAccountStays": "The records {device, select, phone{on this phone} other{in this browser}} stay. They also stay on other devices where you signed in, but no longer sync.",
+  "@deleteAccountStays": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountButton": "Delete account and synced records",
+  "deleteAccountRunning": "Deleting",
+  "deleteAccountKeep": "Cancel",
+  "deleteAccountOffline": "You need to be online.",
+  "deleteAccountSignedOut": "You were signed out. Sign in again to delete the account.",
+  "deleteAccountFailed": "Could not delete it. Try again in a while.",
+  "deleteAccountLater": "Try again in a while.",
+  "deleteAccountFailedToast": "The account was not deleted. {why}",
+  "@deleteAccountFailedToast": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountDone": "Account deleted"
 }

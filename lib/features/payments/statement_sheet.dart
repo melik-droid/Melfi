@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../app/today.dart';
 import '../../data/repos/statements_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/card_due.dart';
 import '../wallet/wallet_model.dart';
@@ -40,16 +41,30 @@ class _StatementState extends ConsumerState<_Statement> {
   TypedAmount? _amount;
   bool _saving = false;
 
+  /// When the sheet opened. The statement may not have existed then, so there
+  /// is no row to compare with.
+  late final Future<EditMark> _opened;
+
+  @override
+  void initState() {
+    super.initState();
+    _opened = ref.read(userEditsProvider).mark()..ignore();
+  }
+
   Future<void> _save(String name, DateTime cut, int amount) async {
     if (_saving) return;
     setState(() => _saving = true);
     final repo = ref.read(statementsRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
     final cardId = widget.cardId;
     try {
-      final previous = await repo.save(cardId, cut, amount);
+      final previous = await edits.since(
+        _opened,
+        () => repo.save(cardId, cut, amount),
+      );
       undoToast(
         toast,
         l10n.statementSaved(name),

@@ -125,6 +125,7 @@ void syncServerContract(
       expect(page.records, isEmpty);
       expect(page.cursor, 0);
       expect(page.more, isFalse);
+      expect(page.total, 0);
       expect(await a.overwritten(), isEmpty);
     });
 
@@ -641,6 +642,29 @@ void syncServerContract(
       expect(third.records, isEmpty);
       expect((third.epoch, third.cursor, third.more), (epoch, 4, false));
     });
+
+    test('the first page says how many records the set has', () async {
+      final epoch = await _replace(a);
+      expect((await _pull(a)).total, 0);
+      await _pushAll(a, epoch, [
+        _record('1'),
+        _record('2', data: {'id': '2', 'deleted_at': 1}),
+        _record('3'),
+      ]);
+      await _push(a, epoch, _record('1', note: 'b', baseNo: 1));
+
+      final first = await _pull(a, limit: 2);
+      expect((first.total, first.more), (3, true));
+      expect((await _pull(a, after: first.cursor)).total, isNull);
+      expect((await _pull(a, after: 4)).total, isNull);
+
+      // Those of a set on its way are not among them.
+      final replacement = await _start(a, await _pull(a));
+      await _add(a, replacement, 1, [_record('4')]);
+      expect((await _pull(a)).total, 3);
+      await a.commitReplacement(replacement: replacement, count: 1);
+      expect((await _pull(a)).total, 1);
+    });
   });
 
   group('the schema', () {
@@ -849,6 +873,12 @@ void syncServerContract(
   });
 
   group('accounts', () {
+    test('each session says whose it is', () {
+      expect(a.userId, isNotNull);
+      expect(b.userId, isNotNull);
+      expect(a.userId, isNot(b.userId));
+    });
+
     test('another user sees nothing', () async {
       final epoch = await _replace(a);
       await _push(a, epoch, _record('1', age: _hour));

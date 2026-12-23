@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,10 +24,15 @@ Future<void> main() async {
     ).languageCode,
   );
   final prefs = await loadPrefs(
-    db.readSettings,
-    onError: (error, stack) => FlutterError.reportError(
-      FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),
-    ),
+    () => settingsAtStart(db),
+    onError: (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'melfi'),
+      );
+      // The app opens without the first launch now. At the next start it could
+      // come up in front of the user's records.
+      unawaited(db.removeSetting(onboardingKey).catchError((Object _) {}));
+    },
   );
 
   runApp(

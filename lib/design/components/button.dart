@@ -14,6 +14,7 @@ class MButton extends StatelessWidget {
     this.kind = MButtonKind.primary,
     this.icon,
     this.expand = true,
+    this.wrap = false,
     this.haptic,
   });
 
@@ -24,6 +25,10 @@ class MButton extends StatelessWidget {
 
   /// Fill the available width.
   final bool expand;
+
+  /// Let a long label take more lines instead of cutting it, where every word
+  /// of it counts.
+  final bool wrap;
 
   /// See [Pressable.haptic].
   final Haptic? haptic;
@@ -69,8 +74,9 @@ class MButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: wrap ? null : 1,
+                  overflow: wrap ? null : TextOverflow.ellipsis,
+                  textAlign: wrap ? TextAlign.center : null,
                   style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     color: foreground,
                     fontSize: 15,

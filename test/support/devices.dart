@@ -19,6 +19,7 @@ import 'package:melfi/data/sync/record_codec.dart';
 import 'package:melfi/data/sync/sync_engine.dart';
 import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/data/sync/sync_store.dart';
+import 'package:melfi/data/sync/user_edits.dart';
 
 import 'db.dart';
 import 'fake_sync_server.dart';
@@ -31,7 +32,7 @@ const syncUser = 'user';
 class Device {
   Device(FakeSyncServer server) : now = server.clock() {
     addTearDown(db.close);
-    session = _Line(this, server.as(syncUser));
+    session = server.session(() => user, offline: () => offline);
   }
 
   /// This device's clock. It starts at the server's time.
@@ -40,6 +41,9 @@ class Device {
   /// While on, no call of this device reaches the server.
   /// [FakeSyncServer.offline] is for all devices.
   bool offline = false;
+
+  /// Who is signed in here, or null. Another tab can change it at any time.
+  String? user = syncUser;
 
   /// How often the engine said that another set took the records' place.
   int replaced = 0;
@@ -50,6 +54,7 @@ class Device {
   late final backups = AutoBackupsRepo(db, BackupRepo(db));
   late final SyncEngine engine = newEngine();
 
+  late final edits = UserEdits(db);
   late final moves = MovesRepo(db);
   late final cards = CardsRepo(db);
   late final accounts = AccountsRepo(db);
@@ -66,6 +71,7 @@ class Device {
     backups: backups,
     engine: engine,
     onReplaced: () async => replaced++,
+    language: () => 'tr',
   );
 
   /// Another device with this one's database as it is now, the name it has for
@@ -103,83 +109,6 @@ class Device {
     backups: backups,
     onReplaced: () async => replaced++,
   );
-}
-
-/// The device's connection.
-class _Line implements SyncServer {
-  _Line(this.device, this.server);
-
-  final Device device;
-  final SyncServer server;
-
-  Future<T> _call<T>(Future<T> Function() call) async {
-    if (device.offline) throw const SyncOffline();
-    return call();
-  }
-
-  @override
-  Future<List<PushResult>> push({
-    required int epoch,
-    required String device,
-    required int schema,
-    required DateTime now,
-    required List<OutgoingRecord> records,
-  }) => _call(
-    () => server.push(
-      epoch: epoch,
-      device: device,
-      schema: schema,
-      now: now,
-      records: records,
-    ),
-  );
-
-  @override
-  Future<PullPage> pull({
-    required int schema,
-    required int after,
-    int limit = 500,
-  }) => _call(() => server.pull(schema: schema, after: after, limit: limit));
-
-  @override
-  Future<int> startReplacement({
-    required int epoch,
-    required int lastNo,
-    required int schema,
-  }) => _call(
-    () => server.startReplacement(epoch: epoch, lastNo: lastNo, schema: schema),
-  );
-
-  @override
-  Future<void> addToReplacement({
-    required int replacement,
-    required String device,
-    required DateTime now,
-    required int firstNo,
-    required List<OutgoingRecord> records,
-  }) => _call(
-    () => server.addToReplacement(
-      replacement: replacement,
-      device: device,
-      now: now,
-      firstNo: firstNo,
-      records: records,
-    ),
-  );
-
-  @override
-  Future<void> commitReplacement({
-    required int replacement,
-    required int count,
-  }) => _call(
-    () => server.commitReplacement(replacement: replacement, count: count),
-  );
-
-  @override
-  Future<List<OverwrittenVersion>> overwritten() => _call(server.overwritten);
-
-  @override
-  Future<void> deleteAccount() => _call(server.deleteAccount);
 }
 
 /// [count] devices on one account, all with the same records: those of the

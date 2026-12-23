@@ -13,6 +13,7 @@ import 'package:melfi/features/settings/appearance_page.dart';
 import 'package:melfi/features/settings/general_page.dart';
 import 'package:melfi/features/settings/settings_page.dart';
 
+import '../../support/account.dart';
 import '../../support/db.dart';
 import '../../support/ledger.dart';
 import '../../support/sheet.dart';
@@ -28,7 +29,11 @@ void main() {
     double textScale = 1,
   }) async {
     db = testDb();
-    addTearDown(db.close);
+    addTearDown(() async {
+      // Lets go of what the pages watch in the database.
+      await closeApp(t);
+      await db.close();
+    });
     await t.runAsync(db.readSettings);
     await pumpSheet(
       t,

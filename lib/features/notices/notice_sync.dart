@@ -128,6 +128,13 @@ Future<void> _tell(
   );
 }
 
+/// Notes that the user was asked for the notification permission, so that
+/// [askForNoticesProvider] does not ask again.
+final noticesAskedProvider = Provider<Future<void> Function()>(
+  (ref) =>
+      () => ref.read(databaseProvider).setSetting(_askedKey, '1'),
+);
+
 /// Asks for the notification permission once, at the first start that has
 /// something to notify about.
 final askForNoticesProvider = Provider<Future<void> Function()>(
@@ -137,7 +144,7 @@ final askForNoticesProvider = Provider<Future<void> Function()>(
     final db = ref.read(databaseProvider);
     try {
       if ((await db.readSettings()).containsKey(_askedKey)) return;
-      await db.setSetting(_askedKey, '1');
+      await ref.read(noticesAskedProvider)();
       await gateway.requestPermission();
     } catch (error, stack) {
       _report(error, stack);

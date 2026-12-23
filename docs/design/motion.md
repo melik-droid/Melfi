@@ -95,3 +95,12 @@ Rules:
 Web pages have two panes: the main area on the left, a side column on the right (`docs/archive/specs/2026-12-04-web-iskelet-design.md`).
 - The entrance order alternates between panes: the first tile of the main area, the first of the side column, the second of the main area, and so on. Tiles side by side within a pane arrive left to right.
 - The side column stays put: only the main area scrolls with the page; a side column taller than the window scrolls on its own. Tapping the open tab again returns both panes to the top.
+
+### First launch (2026-12-22)
+
+The steps before the app (`features/onboarding/`) use the values above; none was added.
+- The object of a step arrives with `spring` over `intro`, from `introOffset` and `introScale`. The one before it goes with `fadeOut`.
+- The panel's height and the colours behind it change with `fold`. Its pages slide by `pageShift` and fade, onwards to the left, back to the right.
+- When the keyboard opens, the panel follows it and the object shrinks with the space that is left.
+- The bar of a download moves with `fold` to each new count.
+- With reduced motion everything is in its place at once.

@@ -19,6 +19,7 @@ class Pressable extends StatefulWidget {
     this.semanticLabel,
     this.borderRadius = BorderRadius.zero,
     this.insetRing = false,
+    this.ringColor,
     this.haptic,
   });
 
@@ -33,6 +34,9 @@ class Pressable extends StatefulWidget {
 
   /// Draws the focus ring inside the child, for rows inside a clipped card.
   final bool insetRing;
+
+  /// The focus ring's colour where the accent would not show.
+  final Color? ringColor;
 
   /// What a tap feels like; ordinary buttons stay silent.
   final Haptic? haptic;
@@ -117,7 +121,7 @@ class _PressableState extends State<Pressable> {
                             ),
                           ),
                           border: Border.all(
-                            color: context.colors.accent,
+                            color: widget.ringColor ?? context.colors.accent,
                             width: _ringWidth,
                           ),
                         ),

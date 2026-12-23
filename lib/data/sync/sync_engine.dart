@@ -27,7 +27,12 @@ typedef _Batch = ({
 /// What a pull read from the server.
 typedef _Pages = AccountSet;
 
-/// The account was unlinked, or another one linked, while the engine ran.
+/// Whose records a run is about, and what this device calls itself there. The
+/// name is another one after every link.
+typedef _Link = ({String account, String device});
+
+/// While the engine ran, the account was unlinked, another one linked, or this
+/// device got a new name.
 class _LinkEnded implements Exception {
   const _LinkEnded();
 }
@@ -37,6 +42,10 @@ class _LinkEnded implements Exception {
 /// The user goes on typing meanwhile, and another tab may run its own engine
 /// on this database. So nothing read before a call to the server is trusted
 /// after it: every step that writes looks again, in the same transaction.
+///
+/// The same goes for the session, which another tab can change. Records are
+/// read, sent and written only while it is that of the linked account, or
+/// [SyncSignedOut] is thrown.
 class SyncEngine {
   SyncEngine({
     required this.db,
@@ -44,6 +53,8 @@ class SyncEngine {
     required this.server,
     required this.backups,
     required this.onReplaced,
+    this.onChanged = _nothing,
+    this.ready = _atOnce,
   }) : _store = store,
        _codec = RecordCodec(db),
        _applier = RecordApplier(db, store),
@@ -56,6 +67,16 @@ class SyncEngine {
   /// Called after another set took the place of this device's records. The run
   /// waits for it, so it must not wait for a run.
   final Future<void> Function() onReplaced;
+
+  /// Called as soon as something from the account was written here. The run may
+  /// go on after it, and wait for the server.
+  final void Function() onChanged;
+  static void _nothing() {}
+
+  /// Waited for before every run: whose session it is has to be known by then.
+  /// Must not throw.
+  final Future<void> Function() ready;
+  static Future<void> _atOnce() => Future.value();
 
   final SyncStore _store;
   final RecordCodec _codec;
@@ -75,10 +96,10 @@ class SyncEngine {
   /// Throws a [SyncException]. What waited then goes on waiting.
   Future<bool> run() {
     final pulling = _pulling;
-    return _running ??= _linked((device) async {
+    return _running ??= _linked((link) async {
       // A pull alone sends nothing, so it cannot stand in for a run.
       await pulling?.then<void>((_) {}, onError: (_) {});
-      await _run(device);
+      await _run(link);
     }).then((_) => takeChanges()).whenComplete(() => _running = null);
   }
 
@@ -96,47 +117,57 @@ class SyncEngine {
       (_pulling ??= _linked(_pull).whenComplete(() => _pulling = null));
 
   /// Runs [sync] for the linked account, if there is one.
-  Future<bool> _linked(Future<void> Function(String device) sync) async {
-    final device = await db.transaction(
-      () async => await _store.account() == null ? null : _store.device(),
-    );
-    if (device == null) return false;
-    try {
-      await sync(device);
-    } on _LinkEnded {
-      // Nothing left to do for that account.
+  Future<bool> _linked(Future<void> Function(_Link link) sync) async {
+    await ready();
+    String? account;
+    while (true) {
+      final link = await db.transaction(() async {
+        final linked = await _store.account();
+        // Nothing left to do for the account it began with.
+        if (linked == null || linked != (account ??= linked)) return null;
+        server.mustBeOf(linked);
+        return (account: linked, device: await _store.device());
+      });
+      if (link == null) return _changed;
+      try {
+        await sync(link);
+        return _changed;
+      } on _LinkEnded {
+        // Still linked, but with a new name: once more with that.
+      }
     }
-    return _changed;
   }
 
-  Future<void> _run(String device) async {
+  Future<void> _run(_Link link) async {
     var fits = true;
     try {
-      fits = await _push(device);
+      fits = await _push(link);
     } on EpochChanged {
       // The pull finds the new set.
     }
-    final checked = await _pull(device);
+    final checked = await _pull(link);
     if (fits) {
       try {
-        fits = await _push(device, checked: checked);
+        fits = await _push(link, checked: checked);
       } on EpochChanged {
-        await _pull(device);
+        await _pull(link);
       }
     }
     // A version that won over one just pushed may have brought a parent back.
-    if ((await _place(device)).again != null) await _pull(device);
+    if ((await _place(link)).again != null) await _pull(link);
     if (!fits) throw const SyncAccountFull();
     await db.transaction(() async {
-      await _place(device);
+      await _place(link);
       await _store.synced();
     });
   }
 
   /// Where this device stands with the account it had when the run began.
-  Future<SyncPlace> _place(String device) async {
+  /// Throws when that is over, or the session is not that account's any more.
+  Future<SyncPlace> _place(_Link link) async {
     final place = await _store.whereAt();
-    if (place.device != device) throw const _LinkEnded();
+    if (place.device != link.device) throw const _LinkEnded();
+    server.mustBeOf(link.account);
     return place;
   }
 
@@ -147,21 +178,23 @@ class SyncEngine {
   ///
   /// Returns false when the account refused one. Nothing is sent after it,
   /// since it could be the parent of what follows.
-  Future<bool> _push(String device, {Set<String> checked = const {}}) async {
+  Future<bool> _push(_Link link, {Set<String> checked = const {}}) async {
     // Each goes once. One changed during its push waits for the next.
     final tried = <_Key>{};
     while (true) {
-      final batch = await _nextBatch(device, checked, tried);
+      final batch = await _nextBatch(link, checked, tried);
       if (batch == null) return true;
       tried.addAll(batch.entries.map(_key));
-      final results = await server.push(
-        epoch: batch.epoch,
-        device: device,
-        schema: db.schemaVersion,
-        now: db.now(),
-        records: batch.records,
-      );
-      await _note(device, batch, results);
+      final results = await server
+          .of(link.account)
+          .push(
+            epoch: batch.epoch,
+            device: link.device,
+            schema: db.schemaVersion,
+            now: db.now(),
+            records: batch.records,
+          );
+      await _note(link, batch, results);
       if (results.any((r) => _refused(r.outcome))) return false;
     }
   }
@@ -170,11 +203,11 @@ class SyncEngine {
   /// it refuses, so a child must not travel with its parent. What waits is read
   /// anew each time, since the user may have added a parent meanwhile.
   Future<_Batch?> _nextBatch(
-    String device,
+    _Link link,
     Set<String> checked,
     Set<_Key> tried,
   ) => db.transaction(() async {
-    final place = await _place(device);
+    final place = await _place(link);
     final unchecked = (await _generatedWaiting()).difference(checked);
     final waiting = [
       for (final entry in await _store.waiting())
@@ -225,9 +258,9 @@ class SyncEngine {
   });
 
   /// Notes what the server answered to [batch].
-  Future<void> _note(String device, _Batch batch, List<PushResult> results) =>
+  Future<void> _note(_Link link, _Batch batch, List<PushResult> results) =>
       _writing(() async {
-        final place = await _place(device);
+        final place = await _place(link);
         // Another tab took over a new set: these numbers mean nothing in it.
         if (place.epoch != batch.epoch) return;
         final winners = <ServerRecord>[];
@@ -263,12 +296,13 @@ class SyncEngine {
 
   /// Brings in what is new, or the whole account when that is asked for.
   /// Returns the records rules wrote here that may now be sent.
-  Future<Set<String>> _pull(String device) async {
+  Future<Set<String>> _pull(_Link link) async {
     while (true) {
-      final place = await _place(device);
+      final place = await _place(link);
       final again = place.again != null;
       final pages = await collectAccount(
         server,
+        user: link.account,
         schema: db.schemaVersion,
         epoch: place.epoch,
         after: again ? 0 : place.cursor,
@@ -276,26 +310,26 @@ class SyncEngine {
       // An account without a set must not empty the device.
       if (pages.epoch == 0) throw const SyncServerFailure();
       if (pages.epoch != place.epoch) {
-        if (!await _takeOver(device, place, pages)) continue;
+        if (!await _takeOver(link, place, pages)) continue;
         await onReplaced();
         return const {};
       }
       try {
-        final checked = await _settle(device, place, pages);
+        final checked = await _settle(link, place, pages);
         if (checked != null) return checked;
       } on SyncServerFailure {
         // Something may be missing here that only the whole account has.
         if (again) rethrow;
-        await _askAgain(device);
+        await _askAgain(link);
       }
     }
   }
 
   /// Writes [pages] and moves on. Returns the generated records that stay, or
   /// null when the account has to be read once more.
-  Future<Set<String>?> _settle(String device, SyncPlace place, _Pages pages) =>
+  Future<Set<String>?> _settle(_Link link, SyncPlace place, _Pages pages) =>
       _writing(() async {
-        if (await _place(device) != place) return null;
+        if (await _place(link) != place) return null;
         final whole = place.again != null;
         final parentReturned = await _take(pages.records, again: whole);
         await _store.place(cursor: pages.cursor);
@@ -309,18 +343,18 @@ class SyncEngine {
         return _generatedWaiting();
       });
 
-  Future<void> _askAgain(String device) => db.transaction(() async {
-    await _place(device);
+  Future<void> _askAgain(_Link link) => db.transaction(() async {
+    await _place(link);
     await _store.readAgain(true);
   });
 
   /// Puts the account's new set in place of everything here, waiting changes
   /// included; a backup keeps them. Returns false, with nothing done, when
   /// another tab was faster.
-  Future<bool> _takeOver(String device, SyncPlace place, _Pages set) async {
+  Future<bool> _takeOver(_Link link, SyncPlace place, _Pages set) async {
     try {
       return await _writing(() async {
-        if (await _place(device) != place) return false;
+        if (await _place(link) != place) return false;
         await backups.save('account_replaced');
         await _placer.put(set);
         _untold = true;
@@ -347,6 +381,7 @@ class SyncEngine {
     final result = await db.transaction(change);
     if (_untold) {
       _changed = true;
+      onChanged();
       db.markTablesUpdated([...db.dataTables, db.syncEntries]);
     }
     return result;

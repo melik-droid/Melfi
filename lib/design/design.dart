@@ -1,6 +1,7 @@
 export 'components/animated_rows.dart';
 export 'components/button.dart';
 export 'components/card.dart';
+export 'components/code_field.dart';
 export 'components/empty_state.dart';
 export 'components/field.dart';
 export 'components/key_cap.dart';
@@ -10,6 +11,7 @@ export 'components/rolling_figure.dart';
 export 'components/segmented.dart';
 export 'components/sheet.dart';
 export 'components/tile.dart';
+export 'components/status_bar_icons.dart';
 export 'components/strip.dart';
 export 'components/submit_on_enter.dart';
 export 'components/switch_row.dart';

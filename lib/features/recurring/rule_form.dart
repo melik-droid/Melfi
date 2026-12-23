@@ -10,6 +10,7 @@ import '../../core/format/money.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/recurring_repo.dart';
 import '../../data/repos/wallet_settings.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/year_month.dart';
@@ -255,6 +256,7 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
       categoryId: category.id,
     );
     final rule = _rule;
+    final edits = ref.read(userEditsProvider);
     final backfill = _addsMissed
         ? _missed(
             ref.read(todayProvider),
@@ -266,7 +268,9 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
         final id = await repo.add(draft, backfill: backfill);
         return () => repo.undoAdd(id);
       }
-      final added = await repo.update(rule.id, draft, backfill: backfill);
+      final added = await edits.over([
+        rule,
+      ], () => repo.update(rule.id, draft, backfill: backfill));
       return () => repo.restore(rule, remove: added);
     });
   }
@@ -294,14 +298,25 @@ class _RuleFormState extends ConsumerState<_RuleForm> {
     }
   }
 
-  Future<void> _togglePause(RecurringRule rule) =>
-      _run(pauseMessage(context.l10n, rule), (repo) => flipPause(repo, rule));
+  Future<void> _togglePause(RecurringRule rule) {
+    final edits = ref.read(userEditsProvider);
+    return _run(
+      pauseMessage(context.l10n, rule),
+      (repo) => edits.over([rule], () => flipPause(repo, rule), revive: false),
+    );
+  }
 
-  Future<void> _delete(RecurringRule rule) =>
-      _run(context.l10n.ruleDeleted(rule.name), (repo) async {
-        final removal = await repo.delete(rule.id);
-        return () => repo.undoDelete(removal);
-      }, haptic: Haptic.warning);
+  Future<void> _delete(RecurringRule rule) {
+    final edits = ref.read(userEditsProvider);
+    return _run(context.l10n.ruleDeleted(rule.name), (repo) async {
+      final removal = await edits.over(
+        [rule],
+        () => repo.delete(rule.id),
+        revive: false,
+      );
+      return () => repo.undoDelete(removal);
+    }, haptic: Haptic.warning);
+  }
 
   @override
   Widget build(BuildContext context) {

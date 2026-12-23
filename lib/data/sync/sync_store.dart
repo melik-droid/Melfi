@@ -12,6 +12,7 @@ const _epoch = 'epoch';
 const _cursor = 'cursor';
 const _again = 'again';
 const _lastSync = 'last_sync';
+const _left = 'left';
 
 /// How far this device has read the account. Another tab can move it while a
 /// step waits for the server, so that step compares it before it writes.
@@ -20,6 +21,13 @@ const _lastSync = 'last_sync';
 /// `again` is there while the account has to be read from the start, and is
 /// another one each time that is asked.
 typedef SyncPlace = ({String? device, int epoch, int cursor, String? again});
+
+/// The linked account, or null, and whether the user signed out of it. Someone
+/// who did is not asked to sign in again.
+typedef SyncLink = ({String? account, bool left});
+
+/// All that is noted of a link; see [SyncStore.notes].
+typedef SyncNotes = ({List<SyncStateRow> state, List<SyncEntry> entries});
 
 /// The account this device is linked to, and what waits to be sent there. The
 /// triggers of `changeTracking` do the noting.
@@ -37,6 +45,28 @@ class SyncStore {
 
   Stream<String?> watchAccount() =>
       _accountRow().watchSingleOrNull().map((row) => row?.value).distinct();
+
+  Future<SyncLink> linked() async =>
+      _linkOf(await db.select(db.syncState).get());
+
+  Stream<SyncLink> watchLinked() =>
+      db.select(db.syncState).watch().map(_linkOf).distinct();
+
+  SyncLink _linkOf(List<SyncStateRow> rows) {
+    final state = {for (final row in rows) row.key: row.value};
+    return (account: state[_account], left: state.containsKey(_left));
+  }
+
+  /// Notes that the user signed out of the linked account, or is back in it.
+  /// The link stays, and changes go on being noted. Another link starts without
+  /// it. Does nothing without an account.
+  Future<void> leave(bool left) => db.transaction(() async {
+    if (!left) {
+      await (db.delete(db.syncState)..where((s) => s.key.equals(_left))).go();
+    } else if (await account() != null) {
+      await _write(_left, '1');
+    }
+  });
 
   /// From here on, changes are noted for [accountId]. What was noted for
   /// another account means nothing to this one, so it goes. [device] is what
@@ -58,12 +88,52 @@ class SyncStore {
     await db.delete(db.syncEntries).go();
   });
 
-  /// What this device calls itself to the server. Made once per link.
+  /// [unlink], unless another tab has linked another account than [accountId].
+  Future<void> unlinkFrom(String accountId) => db.transaction(() async {
+    if (await account() == accountId) await unlink();
+  });
+
+  /// The link and everything noted for it, to be [putBack] after an [unlink].
+  Future<SyncNotes> notes() => db.transaction(
+    () async => (
+      state: await (db.select(
+        db.syncState,
+      )..where((s) => s.key.equals(_applying).not())).get(),
+      entries: await db.select(db.syncEntries).get(),
+    ),
+  );
+
+  /// Links this device again as it was at [notes], the count of its changes
+  /// included. The records have to be those of then by now: they are written
+  /// before this, while nothing is linked and so nothing is noted. Only without
+  /// an account.
+  Future<void> putBack(SyncNotes notes) => db.transaction(() async {
+    if (await account() != null) throw StateError('Linked by now.');
+    await unlink();
+    await db.batch((batch) {
+      batch
+        ..insertAll(db.syncState, notes.state)
+        ..insertAll(db.syncEntries, notes.entries);
+    });
+  });
+
+  /// What this device calls itself to the server. Made once per link, and by
+  /// [renewDevice].
   Future<String> device() => db.transaction(() async {
     if ((await whereAt()).device case final device?) return device;
     final device = newId();
     await _write(_device, device);
     return device;
+  });
+
+  /// Gives this device another name, for when its user signs in again: a
+  /// database copied from another device came with the name of that one, and the
+  /// server would take the changes of both for those of one.
+  ///
+  /// The rest stays, the count of the changes too. So what waits is still
+  /// earlier than what comes after it. Does nothing without an account.
+  Future<void> renewDevice() => db.transaction(() async {
+    if (await account() != null) await _write(_device, newId());
   });
 
   /// The set the records here belong to; 0 before the first one.

@@ -67,6 +67,7 @@ class PullPage {
     required this.records,
     required this.cursor,
     required this.more,
+    required this.total,
   });
 
   /// The set the records belong to; 0 before the account has one.
@@ -80,6 +81,10 @@ class PullPage {
 
   /// Whether another page follows.
   final bool more;
+
+  /// How many records the set has, deleted ones included. Only on the first
+  /// page, which starts after 0.
+  final int? total;
 }
 
 /// The losing side of a conflict between two changes of the user's.
@@ -102,7 +107,14 @@ class OverwrittenVersion {
 
 /// The signed-in user's account. Every call can throw a [SyncException] and is
 /// safe to repeat.
+///
+/// The session can change at any time, as the tabs of a browser share one. So a
+/// call is for the user it finds when it is made, in all its requests: once
+/// another one is signed in, it throws [SyncSignedOut] instead of sending.
 abstract interface class SyncServer {
+  /// Whose session this is, or null without one.
+  String? get userId;
+
   /// Results in the order of [records]. Throws [EpochChanged] unless [epoch]
   /// is the account's current set; an account without one has none to push to.
   Future<List<PushResult>> push({
@@ -153,6 +165,19 @@ abstract interface class SyncServer {
 
   /// Deletes the account and all it holds. Every later call is signed out.
   Future<void> deleteAccount();
+}
+
+extension SessionOf on SyncServer {
+  /// Throws [SyncSignedOut] unless the session is that of [user].
+  void mustBeOf(String user) {
+    if (userId != user) throw const SyncSignedOut();
+  }
+
+  /// This server, for one call to [user]'s account that is made at once.
+  SyncServer of(String user) {
+    mustBeOf(user);
+    return this;
+  }
 }
 
 /// Why a call did not happen. Carries nothing about records or the user, so

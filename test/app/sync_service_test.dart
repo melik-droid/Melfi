@@ -11,6 +11,7 @@ import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/sync/sync_server.dart';
 import 'package:melfi/data/db/seed.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/design/design.dart';
 import 'package:melfi/domain/recurrence.dart';
 import 'package:melfi/features/recurring/recurring_model.dart';
 import 'package:melfi/features/wallet/wallet_view.dart';
@@ -363,10 +364,16 @@ void main() {
     });
 
     scenario('another account linked during a run gets its own', (world) {
-      world.link();
+      final owner = Device(world.server)..user = 'another';
+      world
+        ..wait(owner.switcher.link('another', keepDevice: true))
+        ..wait(owner.db.close())
+        ..link();
       final release = Completer<void>();
       world.hook = (_) => release.future;
       final app = world.start();
+      // As another tab does: it signs in, then links.
+      world.device.user = 'another';
       world.wait(world.device.store.link('another'));
       world.hook = null;
       release.complete();
@@ -633,6 +640,94 @@ void main() {
       for (var i = 1; i < world.runs.length; i++) {
         expect(world.runs[i] - world.runs[i - 1], 30);
       }
+      world.wait(theirs.db.close());
+    });
+  });
+
+  group('an undo on screen', () {
+    /// Another device of the account.
+    Device other(_World world) {
+      final device = Device(world.server);
+      world.wait(device.store.link(syncUser));
+      world.wait(device.engine.run());
+      return device;
+    }
+
+    void send(_World world, Device from, String value) {
+      world.wait(from.db.setSetting('budget_warn_percent', value));
+      world.wait(from.engine.run());
+      world.calls.clear();
+    }
+
+    void show(ProviderContainer app, {bool undo = true}) => app
+        .read(toastProvider.notifier)
+        .show('Silindi', onUndo: undo ? () {} : null);
+
+    scenario('goes when a change of another device arrives', (world) {
+      world.link();
+      final theirs = other(world);
+      final app = world.start();
+      world.pass(27);
+      send(world, theirs, '80');
+      show(app);
+      world.pass(2);
+      expect(app.read(toastProvider), isNotNull);
+      world.pass(1);
+      expect(world.runs, isNotEmpty);
+      expect(app.read(toastProvider), isNull);
+
+      // One that offers nothing says what it has to say.
+      send(world, theirs, '100');
+      world.pass(28);
+      show(app, undo: false);
+      world.pass(2);
+      expect(app.read(prefsProvider).budgetWarn, 100);
+      expect(app.read(toastProvider), isNotNull);
+      world.wait(theirs.db.close());
+    });
+
+    scenario('stays while the change it is about is sent', (world) {
+      world.link();
+      final app = world.start();
+      world.calls.clear();
+      world.change();
+      show(app);
+      world.pass(3);
+      expect(world.calls.map((c) => c.$1), containsAll(['push', 'pull']));
+      expect(_status(app).waiting, 0);
+      expect(app.read(toastProvider)?.onUndo, isNotNull);
+    });
+
+    scenario('does not wait for the rest of the run', (world) {
+      world.link();
+      final theirs = other(world);
+      final app = world.start();
+      world.pass(28);
+      send(world, theirs, '80');
+      show(app);
+      final answer = Completer<void>();
+      world.hook = (call) async {
+        // Typed during the pull, so it is sent after it.
+        if (call == 'pull') await world.device.db.setSetting('card_sort', 'x');
+        if (call == 'push') await answer.future;
+      };
+      world.pass(2);
+      expect(world.calls.map((c) => c.$1), ['pull', 'push']);
+      expect(app.read(toastProvider), isNull);
+      answer.complete();
+      world.pass(0);
+      world.wait(theirs.db.close());
+    });
+
+    scenario('goes when another set takes the place of all records', (world) {
+      world.link();
+      final theirs = other(world);
+      final app = world.start();
+      world.pass(28);
+      world.wait(uploadAll(theirs));
+      show(app);
+      world.pass(2);
+      expect(app.read(toastProvider), isNull);
       world.wait(theirs.db.close());
     });
   });

@@ -1,16 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/data_reset.dart';
+import '../../app/data_replacement.dart';
+import '../../app/platform.dart';
+import '../../app/sync_service.dart';
 import '../../data/db/providers.dart';
 import '../../data/platform/file_gateway.dart';
+import '../../data/repos/auto_backups_repo.dart';
 import '../../data/repos/backup_repo.dart';
+import '../../data/sync/sync_server.dart';
 import '../../design/design.dart';
 import '../../domain/csv.dart';
 import '../ledger/ledger_model.dart';
+import '../sync/sync_text.dart';
 import '../wallet/wallet_ui.dart';
 import 'setting_row.dart';
 import '../../l10n/l10n.dart';
@@ -20,12 +26,35 @@ import '../../app/language.dart';
 SheetPage dataPage() =>
     SheetPage(titleOf: (l10n) => l10n.dataTitle, builder: (_) => const _Data());
 
-String _why(AppLocalizations l10n, Object error) => switch (error) {
-  BackupException(problem: BackupProblem.notBackup) => l10n.backupNotBackup,
-  BackupException(problem: BackupProblem.newer) => l10n.backupNewer,
-  BackupException(problem: BackupProblem.broken) => l10n.backupBroken,
-  _ => l10n.backupRestoreFailed,
-};
+final _copiesProvider = StreamProvider.autoDispose(
+  (ref) => ref.watch(autoBackupsRepoProvider).watchAll(),
+);
+
+/// Why a file or a copy cannot be used, or [failed] with its reason.
+String _why(AppLocalizations l10n, Object error, {required String failed}) {
+  final why = switch (error) {
+    BackupException(problem: BackupProblem.notBackup) => l10n.backupNotBackup,
+    BackupException(problem: BackupProblem.newer) => l10n.backupNewer,
+    BackupException(problem: BackupProblem.broken) => l10n.backupBroken,
+    _ => null,
+  };
+  if (why != null) return why;
+  final reason = switch (error) {
+    SyncOffline() => l10n.dataWhyOffline,
+    SyncSignedOut() => l10n.dataWhySignedOut,
+    AccountChanged() => l10n.dataWhyMoved,
+    SyncUpdateRequired() => l10n.dataWhyUpdate,
+    SyncAccountFull() => l10n.dataWhyFull,
+    DataReachChanged() => l10n.dataWhySession,
+    _ => null,
+  };
+  return reason == null ? failed : '$failed $reason';
+}
+
+/// A backup waiting for its confirmation. The bytes are at hand, so an
+/// automatic copy may go from the list meanwhile. [copy] is its id there, or
+/// null for a file.
+typedef _Picked = ({Backup file, Uint8List bytes, String? copy});
 
 class _Data extends ConsumerStatefulWidget {
   const _Data();
@@ -41,19 +70,23 @@ class _DataState extends ConsumerState<_Data> {
   /// A first tap on delete waits for the second.
   bool _armed = false;
 
-  /// The picked backup waiting for its confirmation.
-  (Backup, Uint8List)? _picked;
+  _Picked? _picked;
+  final _confirmKey = GlobalKey();
+
+  /// Also while a replacement goes on that this page did not start.
+  bool get _taken => _busy || ref.read(dataReplacementProvider) != null;
 
   /// Runs [action]; a thrown error is said by [failed].
   Future<void> _run(
     Future<void> Function(ToastNotifier toast) action, {
     required String Function(Object error) failed,
+    bool keepPicked = false,
   }) async {
-    if (_busy) return;
+    if (_taken) return;
     setState(() {
       _busy = true;
       _armed = false;
-      _picked = null;
+      if (!keepPicked) _picked = null;
     });
     final toast = ref.read(toastProvider.notifier);
     try {
@@ -93,54 +126,125 @@ class _DataState extends ConsumerState<_Data> {
     }, failed: (_) => l10n.saveFailed);
   }
 
+  bool get _offline =>
+      ref.read(dataReachProvider) == DataReach.account &&
+      ref.read(syncServiceProvider).phase == SyncPhase.offline;
+
+  /// Runs [action] unless the account cannot be reached. That it cannot is what
+  /// the last run found, so this looks again.
+  Future<void> _online(void Function() action) async {
+    if (_taken) return;
+    if (!_offline) return action();
+    final toast = ref.read(toastProvider.notifier);
+    final l10n = ref.read(l10nProvider);
+    setState(() => _busy = true);
+    await ref.read(syncServiceProvider.notifier).syncNow();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!_offline) return action();
+    toast.show(l10n.dataWhyOffline, haptic: Haptic.error);
+  }
+
   Future<void> _pick() {
-    final backup = ref.read(backupRepoProvider);
     final files = ref.read(fileGatewayProvider);
+    return _open(() => files.pick(const ['json']));
+  }
+
+  Future<void> _pickCopy(String id) {
+    final copies = ref.read(autoBackupsRepoProvider);
+    return _open(() => copies.read(id), copy: id);
+  }
+
+  /// Reads a backup and asks before it is restored.
+  Future<void> _open(Future<Uint8List?> Function() read, {String? copy}) {
+    final backup = ref.read(backupRepoProvider);
     final l10n = ref.read(l10nProvider);
     return _run((_) async {
-      final bytes = await files.pick(const ['json']);
+      final bytes = await read();
       if (bytes == null) return;
       final file = backup.parse(bytes);
-      if (mounted) setState(() => _picked = (file, bytes));
-    }, failed: (error) => _why(l10n, error));
+      if (!mounted) return;
+      setState(() => _picked = (file: file, bytes: bytes, copy: copy));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showConfirm());
+    }, failed: (e) => _why(l10n, e, failed: l10n.backupRestoreFailed));
   }
 
-  /// Takes a snapshot, runs [change] and offers the snapshot back.
-  Future<void> _replace(
-    Future<void> Function(BackupRepo backup) change, {
-    required String done,
-    required Haptic haptic,
-    required String Function(Object error) failed,
-  }) {
-    final backup = ref.read(backupRepoProvider);
-    final reset = ref.read(dataResetProvider);
-    return _run((toast) async {
-      final before = await backup.export();
-      await change(backup);
-      undoToast(toast, done, () async {
-        try {
-          await backup.restore(before);
-          await reset();
-        } catch (_) {
-          failedToast(toast);
-        }
-      }, haptic: haptic);
-      await reset();
-    }, failed: failed);
-  }
-
-  Future<void> _restore(Uint8List bytes) {
-    final l10n = ref.read(l10nProvider);
-    return _replace(
-      (backup) => backup.restore(bytes),
-      done: l10n.dataRestored,
-      haptic: Haptic.success,
-      failed: (error) => _why(l10n, error),
+  /// Below the last row the question could be out of sight.
+  void _showConfirm() {
+    final confirm = _confirmKey.currentContext;
+    if (confirm == null || !confirm.mounted) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        confirm,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: confirm.reduceMotion ? Duration.zero : Motion.segment,
+        curve: Motion.ui,
+      ),
     );
   }
 
-  void _delete() {
-    if (_busy) return;
+  /// Replaces everything and offers the way back: an undo, or the copy in the
+  /// list, which the text for [everywhere] names.
+  Future<void> _replace(
+    DataChange what,
+    Future<void> Function(BackupRepo backup) change, {
+    required DataReach told,
+    required String done,
+    required String everywhere,
+    required Haptic haptic,
+    required String failed,
+    bool keepCopy = false,
+  }) {
+    final replacement = ref.read(dataReplacementProvider.notifier);
+    final l10n = ref.read(l10nProvider);
+    return _run(
+      (toast) async {
+        final undo = await replacement.run(
+          what,
+          change,
+          told: told,
+          keepCopy: keepCopy,
+        );
+        if (mounted) setState(() => _picked = null);
+        if (undo == null) {
+          toast.show(everywhere, haptic: haptic);
+          return;
+        }
+        // Not an [undoToast]: this one reads all screens anew as well, and only
+        // runs without an account.
+        toast.show(
+          done,
+          haptic: haptic,
+          onUndo: () async {
+            try {
+              await undo();
+            } catch (_) {
+              failedToast(toast);
+            }
+          },
+        );
+      },
+      failed: (e) => _why(l10n, e, failed: failed),
+      keepPicked: true,
+    );
+  }
+
+  Future<void> _restore(_Picked picked, DataReach told) {
+    final l10n = ref.read(l10nProvider);
+    return _replace(
+      DataChange.restore,
+      (backup) => backup.restore(picked.bytes),
+      told: told,
+      done: l10n.dataRestored,
+      everywhere: l10n.dataRestoredEverywhere,
+      haptic: Haptic.success,
+      failed: l10n.backupRestoreFailed,
+      keepCopy: picked.copy != null,
+    );
+  }
+
+  void _delete(DataReach told) {
+    if (_taken) return;
     if (!_armed) {
       Haptics.play(Haptic.warning);
       setState(() {
@@ -152,17 +256,36 @@ class _DataState extends ConsumerState<_Data> {
     final l10n = ref.read(l10nProvider);
     final language = ref.read(localeProvider).languageCode;
     _replace(
+      DataChange.wipe,
       (backup) => backup.wipe(language: language),
+      told: told,
       done: l10n.dataWiped,
+      everywhere: l10n.dataWipedEverywhere,
       haptic: Haptic.warning,
-      failed: (_) => l10n.dataWipeFailed,
+      failed: l10n.dataWipeFailed,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.colors;
     final picked = _picked;
+    final running = ref.watch(dataReplacementProvider);
+    final busy = _busy || running != null;
+    final reach = ref.watch(dataReachProvider);
+    // The first tap agreed to something else.
+    ref.listen(dataReachProvider, (_, _) => setState(() => _armed = false));
+    // On this device alone it is done at once: a word for it would only flash.
+    final shown = reach == DataReach.account ? running : null;
+    final phase = ref.watch(syncServiceProvider.select((s) => s.phase));
+    final offline = reach == DataReach.account && phase == SyncPhase.offline
+        ? l10n.dataOffline
+        : null;
+    final leaves = reach == DataReach.leaving
+        ? l10n.dataLeaves(deviceWord(phone: ref.watch(phoneProvider)))
+        : null;
+    final copies = ref.watch(_copiesProvider).value ?? const [];
     // Watched here so the records are at hand when the export is asked for.
     final moves = ref.watch(allMovesProvider).value;
     final categories = ref.watch(categoriesProvider).value;
@@ -174,20 +297,51 @@ class _DataState extends ConsumerState<_Data> {
         names != null &&
         purchases != null;
 
-    Widget action(String label, VoidCallback? onTap, {Color? color}) =>
-        Pressable(
-          insetRing: true,
-          onTap: _busy ? null : onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              label,
-              style: walletText(context, 15, color: color ?? c.accent),
-            ),
+    Widget action(
+      String label,
+      VoidCallback? onTap, {
+      String? detail,
+      Color? color,
+    }) => SettingAction(
+      label,
+      detail: detail,
+      onTap: busy ? null : onTap,
+      color: color,
+    );
+
+    String at(DateTime time) =>
+        l10n.autoBackupAt(l10n.longDate(time), l10n.timeOfDay(time));
+
+    List<Widget> confirm(_Picked picked) => [
+      const SizedBox(height: 10),
+      Column(
+        key: _confirmKey,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            [
+              l10n.dataRestoreNote(
+                // Several copies can be of one day.
+                picked.copy == null
+                    ? l10n.longDate(picked.file.createdAt)
+                    : at(picked.file.createdAt),
+                picked.file.movementCount,
+              ),
+              if (reach == DataReach.account) l10n.dataEverywhere,
+              ?leaves,
+            ].join(' '),
+            style: walletText(context, 14),
           ),
-        );
+          const SizedBox(height: 10),
+          MButton(
+            label: shown == DataChange.restore
+                ? l10n.dataRestoring
+                : l10n.dataRestoreButton,
+            onPressed: busy ? null : () => _restore(picked, reach),
+          ),
+        ],
+      ),
+    ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -195,11 +349,11 @@ class _DataState extends ConsumerState<_Data> {
       children: [
         SettingCard([
           action(
-            context.l10n.dataExportCsv,
+            l10n.dataExportCsv,
             ready
                 ? () => _csv(
                     movementsCsv(
-                      context.l10n,
+                      l10n,
                       moves,
                       names: names,
                       categories: {for (final c in categories) c.id: c},
@@ -211,34 +365,48 @@ class _DataState extends ConsumerState<_Data> {
         ]),
         const SizedBox(height: 16),
         SettingCard([
-          action(context.l10n.dataBackup, _backup),
-          action(context.l10n.dataRestore, _pick),
+          action(l10n.dataBackup, _backup),
+          action(
+            shown == DataChange.restore && picked == null
+                ? l10n.dataRestoring
+                : l10n.dataRestore,
+            () => _online(_pick),
+            detail: offline,
+          ),
         ]),
-        if (picked != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            context.l10n.dataRestoreNote(
-              context.l10n.longDate(picked.$1.createdAt),
-              picked.$1.movementCount,
-            ),
-            style: walletText(context, 14),
-          ),
-          const SizedBox(height: 10),
-          MButton(
-            label: context.l10n.dataRestoreButton,
-            onPressed: _busy ? null : () => _restore(picked.$2),
-          ),
-        ],
+        if (picked != null && picked.copy == null) ...confirm(picked),
         const SizedBox(height: 16),
         SettingCard([
           action(
-            _armed ? context.l10n.dataTapAgain : context.l10n.dataWipe,
-            _delete,
+            shown == DataChange.wipe
+                ? l10n.dataWiping
+                : _armed
+                ? l10n.dataTapAgain
+                : l10n.dataWipe,
+            () => _online(() => _delete(reach)),
+            detail: offline,
             color: c.danger,
           ),
         ]),
         const SizedBox(height: 8),
-        FormNote(context.l10n.dataWipeNote),
+        FormNote(
+          reach == DataReach.account
+              ? l10n.dataWipeNoteAccount
+              : [l10n.dataWipeNote, ?leaves].join(' '),
+        ),
+        if (copies.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          SettingTitle(l10n.autoBackupsTitle),
+          SettingCard([
+            for (final copy in copies)
+              action(
+                l10n.autoBackupReason(copy.reason),
+                () => _pickCopy(copy.id),
+                detail: at(copy.createdAt),
+              ),
+          ]),
+        ],
+        if (picked != null && picked.copy != null) ...confirm(picked),
       ],
     );
   }

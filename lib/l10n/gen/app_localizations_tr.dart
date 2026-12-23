@@ -2491,6 +2491,79 @@ class AppLocalizationsTr extends AppLocalizations {
       'Önce yedek indir. Geri al yalnız birkaç saniye durur.';
 
   @override
+  String get dataOffline => 'İnternet gerekiyor';
+
+  @override
+  String get dataWiping => 'Siliniyor';
+
+  @override
+  String get dataRestoring => 'Geri yükleniyor';
+
+  @override
+  String get dataEverywhere => 'Giriş yaptığın diğer cihazlarda da değişir.';
+
+  @override
+  String get dataWipeNoteAccount =>
+      'Giriş yaptığın diğer cihazlarda da değişir. Şimdiki kayıtların Otomatik yedekler’de kalır.';
+
+  @override
+  String dataLeaves(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefon',
+      'other': 'Bu tarayıcı',
+    });
+    return '$_temp0 hesabından ayrılır. Hesabındaki kayıtlar durur.';
+  }
+
+  @override
+  String get dataWipedEverywhere =>
+      'Tüm veriler silindi. Önceki hali Otomatik yedekler’de duruyor.';
+
+  @override
+  String get dataRestoredEverywhere =>
+      'Yedek geri yüklendi. Önceki hali Otomatik yedekler’de duruyor.';
+
+  @override
+  String get dataWhyOffline => 'İnternet gerekiyor.';
+
+  @override
+  String get dataWhySignedOut => 'Oturumun kapandı; önce tekrar giriş yap.';
+
+  @override
+  String get dataWhyMoved =>
+      'Bu sırada başka bir cihazdan kayıt geldi; biraz sonra yeniden dene.';
+
+  @override
+  String get dataWhySession => 'Bu sırada oturumun değişti; yeniden dene.';
+
+  @override
+  String get dataWhyUpdate =>
+      'Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.';
+
+  @override
+  String get dataWhyFull => 'Bu kadar kayıt hesabına sığmıyor.';
+
+  @override
+  String get autoBackupsTitle => 'Otomatik yedekler';
+
+  @override
+  String autoBackupReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'kept_account': 'Hesaptakiler alınmadan önce',
+      'kept_device': 'Hesaptaki eski kayıtlar',
+      'account_replaced': 'Başka cihaz hepsini değiştirmeden önce',
+      'replaced': 'Silmeden veya yedekten dönmeden önce',
+      'other': 'Yedek',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String autoBackupAt(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
   String percentValue(int value) {
     return '%$value';
   }
@@ -3000,4 +3073,537 @@ class AppLocalizationsTr extends AppLocalizations {
   String savingsBoughtToast(String name) {
     return 'Gider kaydedildi. $name alındı bölümünde.';
   }
+
+  @override
+  String get welcomeTitle => 'Ay sonunda ne kalacağını şimdiden gör';
+
+  @override
+  String get welcomeStart => 'Başla';
+
+  @override
+  String get welcomeText =>
+      'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.';
+
+  @override
+  String get welcomeNoticesTitle => 'Son ödeme gününü kaçırma';
+
+  @override
+  String get welcomeNoticesText =>
+      'Ekstre kesilince ve son ödeme yaklaşınca haber verelim. Hangilerini istediğini Ayarlar’dan seçersin.';
+
+  @override
+  String get welcomeNoticesAllow => 'Bildirimlere izin ver';
+
+  @override
+  String get welcomeNoticesSkip => 'Şimdi değil';
+
+  @override
+  String get welcomeSyncTitle => 'Telefonda ve web’de aynı kayıtlar';
+
+  @override
+  String get welcomeSyncText =>
+      'E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.';
+
+  @override
+  String get welcomeSyncEmail => 'E-postayla devam et';
+
+  @override
+  String get welcomeSyncSkip => 'Eşitlemeden devam et';
+
+  @override
+  String get welcomeWebSync =>
+      'E-postanla girersen kayıtların telefonunda da aynı olur.';
+
+  @override
+  String get welcomeEmailTitle => 'E-posta adresin';
+
+  @override
+  String get welcomeEmailText => '6 haneli bir kod göndereceğiz, şifre yok.';
+
+  @override
+  String get welcomeEmailHint => 'ornek@eposta.com';
+
+  @override
+  String get welcomePrivacy => 'Gizlilik metni';
+
+  @override
+  String get welcomeCodeTitle => 'Kodu yaz';
+
+  @override
+  String welcomeCodeText(String email) {
+    return '$email adresine gönderdik.';
+  }
+
+  @override
+  String welcomeCodeWait(String time) {
+    return 'Gelmediyse $time sonra yeniden isteyebilirsin.';
+  }
+
+  @override
+  String get welcomeCodeAgain => 'Yeni kod iste';
+
+  @override
+  String welcomeCodeAgainIn(String time) {
+    return '$time sonra yeniden isteyebilirsin.';
+  }
+
+  @override
+  String welcomeCodeWrong(String link) {
+    return 'Kod yanlış. Tekrar yaz veya $link.';
+  }
+
+  @override
+  String get welcomeCodeWrongLink => 'yeni kod iste';
+
+  @override
+  String get welcomeStoppedTitle => 'İndirme yarıda kaldı';
+
+  @override
+  String get welcomeStoppedText => 'Kayıtların hesabında duruyor.';
+
+  @override
+  String get welcomeRetry => 'Tekrar dene';
+
+  @override
+  String welcomeStep(int step, int count) {
+    return 'Adım $step / $count';
+  }
+
+  @override
+  String clockTime(String hour, String minute) {
+    return '$hour.$minute';
+  }
+
+  @override
+  String get settingsGroupSync => 'Eşitleme';
+
+  @override
+  String get syncRow => 'Telefon ve web’i eşitle';
+
+  @override
+  String get syncTitle => 'Eşitleme';
+
+  @override
+  String get syncOff => 'Kapalı';
+
+  @override
+  String syncOffDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    return 'Kayıtların $_temp0 duruyor ama eşitlenmiyor.';
+  }
+
+  @override
+  String get syncUpToDate => 'Güncel';
+
+  @override
+  String get syncStarting => 'Kayıtların eşitleniyor.';
+
+  @override
+  String get syncLastNow => 'Son eşitleme az önce';
+
+  @override
+  String syncLastToday(String time) {
+    return 'Son eşitleme bugün $time';
+  }
+
+  @override
+  String syncLastOn(String date, String time) {
+    return 'Son eşitleme $date $time';
+  }
+
+  @override
+  String get syncWaiting => 'Bekliyor';
+
+  @override
+  String get syncSending => 'Gönderiliyor';
+
+  @override
+  String syncSendingDetail(int count) {
+    return '$count değişiklik gönderiliyor.';
+  }
+
+  @override
+  String get syncOffline => 'İnternet yok';
+
+  @override
+  String syncOfflineDetail(int count) {
+    return '$count değişiklik bekliyor. Bağlanınca kendiliğinden gider.';
+  }
+
+  @override
+  String get syncOfflineNothing => 'Bağlanınca kendiliğinden eşitlenir.';
+
+  @override
+  String get syncAttention => 'Dikkat';
+
+  @override
+  String get syncSignInAgain => 'Tekrar giriş yap';
+
+  @override
+  String get syncSignInAgainDetail =>
+      'Oturumun kapandı. Kayıtların burada duruyor.';
+
+  @override
+  String get syncUpdate => 'Güncelleme gerekli';
+
+  @override
+  String get syncUpdateDetail =>
+      'Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için Melfi’yi güncelle.';
+
+  @override
+  String get syncFull => 'Yer kalmadı';
+
+  @override
+  String syncFullDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    return 'Hesabın dolu. Yeni kayıtların $_temp0 kalıyor.';
+  }
+
+  @override
+  String get syncFailed => 'Eşitlenemedi';
+
+  @override
+  String get syncFailedDetail => 'Birazdan yeniden denenecek.';
+
+  @override
+  String get syncAccount => 'Hesap';
+
+  @override
+  String get overwrittenTitle => 'Üzerine yazılanlar';
+
+  @override
+  String get overwrittenIntro =>
+      'Aynı kaydı iki cihazda değiştirirsen son değişiklik kalır. Eskisi 7 gün burada durur.';
+
+  @override
+  String overwrittenChanged(String day, String time) {
+    return '$day $time, değişti';
+  }
+
+  @override
+  String overwrittenDeleted(String day, String time) {
+    return '$day $time, silindi';
+  }
+
+  @override
+  String overwrittenNow(String value) {
+    return 'Şimdi $value';
+  }
+
+  @override
+  String overwrittenBefore(String value) {
+    return 'önceki $value';
+  }
+
+  @override
+  String get overwrittenGone => 'silinmiş';
+
+  @override
+  String get overwrittenOther => 'diğer ayrıntılar';
+
+  @override
+  String get overwrittenNoNote => 'not yok';
+
+  @override
+  String get overwrittenNoLimit => 'sınır yok';
+
+  @override
+  String get overwrittenAddedOrder => 'eklenme sırası';
+
+  @override
+  String overwrittenStatement(String card) {
+    return '$card ekstresi';
+  }
+
+  @override
+  String overwrittenSetAside(String name) {
+    return '$name için ayrılan';
+  }
+
+  @override
+  String get overwrittenMoneyAside => 'Ayrılan para';
+
+  @override
+  String get overwrittenRecord => 'Kayıt';
+
+  @override
+  String get overwrittenBringBack => 'Geri getir';
+
+  @override
+  String get overwrittenBroughtBack => 'Geri getirildi';
+
+  @override
+  String get overwrittenRefused =>
+      'Bu kayıt geri getirilemiyor. Bağlı olduğu kayıt silinmiş olabilir.';
+
+  @override
+  String get overwrittenLoading => 'Liste yükleniyor.';
+
+  @override
+  String get overwrittenOffline => 'İnternet gerekiyor.';
+
+  @override
+  String get overwrittenSignedOut =>
+      'Oturumun kapandı. Listeyi görmek için tekrar giriş yap.';
+
+  @override
+  String get overwrittenFailed => 'Liste alınamadı. Biraz sonra yeniden dene.';
+
+  @override
+  String get syncNow => 'Şimdi eşitle';
+
+  @override
+  String get syncNowRunning => 'Eşitleniyor';
+
+  @override
+  String get syncSignIn => 'Giriş yap';
+
+  @override
+  String get syncSignOut => 'Çıkış yap';
+
+  @override
+  String syncNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    return 'Çıkış yapınca kayıtların $_temp0 kalır, eşitleme durur. Tema, dil ve bildirimler her cihazda ayrıdır.';
+  }
+
+  @override
+  String get signInText =>
+      'Giriş yaptığın her cihazda aynı kayıtları görürsün. İnternet yokken de kayıt girebilirsin.';
+
+  @override
+  String get signInEmail => 'E-posta';
+
+  @override
+  String get signInSend => 'Kod gönder';
+
+  @override
+  String get signInSending => 'Gönderiliyor';
+
+  @override
+  String get signInNoPassword =>
+      'Şifre yok, e-postana 6 haneli kod gelir. Hesabın yoksa bu adımda açılır.';
+
+  @override
+  String signInPrivacy(String link) {
+    return 'Kayıtların Melfi’nin sunucusunda durur. Kimin neyi görebildiği $link yazar.';
+  }
+
+  @override
+  String get signInPrivacyLink => 'gizlilik metninde';
+
+  @override
+  String get privacyOpenFailed => 'Gizlilik metni açılamadı.';
+
+  @override
+  String get signInCodeTitle => 'Kodu gir';
+
+  @override
+  String signInCodeSent(String email) {
+    return '$email adresine 6 haneli kod gönderdik.';
+  }
+
+  @override
+  String get signInCodeLabel => '6 haneli kod';
+
+  @override
+  String get signInCodeHint => 'Kod gelmediyse gereksiz kutusuna bak.';
+
+  @override
+  String signInCodeWait(String time) {
+    return 'Kod gelmediyse gereksiz kutusuna bak. $time sonra yeniden isteyebilirsin.';
+  }
+
+  @override
+  String get signInResend => 'Yeni kod gönder';
+
+  @override
+  String get signInChangeEmail => 'E-postayı değiştir';
+
+  @override
+  String get signInChecking => 'Kod kontrol ediliyor.';
+
+  @override
+  String get signInOpening => 'Hesabın açılıyor';
+
+  @override
+  String get signInReading => 'Kayıtların iniyor';
+
+  @override
+  String signInReadingCount(int count) {
+    return '$count kayıt geldi.';
+  }
+
+  @override
+  String signInReadingOf(int total, int count) {
+    return '$total kayıttan $count tanesi geldi.';
+  }
+
+  @override
+  String get signInLinking => 'Eşitleme açılıyor';
+
+  @override
+  String get signInRetry => 'Yeniden dene';
+
+  @override
+  String get signInGiveUp => 'Vazgeç, eşitlemeden devam et';
+
+  @override
+  String get signInDone => 'Eşitleme açıldı';
+
+  @override
+  String get authWrongCode => 'Kod yanlış ya da süresi dolmuş. Yeniden dene.';
+
+  @override
+  String get authOffline => 'İnternet yok. Bağlanınca yeniden dene.';
+
+  @override
+  String get authBadEmail => 'Bu e-posta adresi geçerli görünmüyor.';
+
+  @override
+  String get authTooMany => 'Çok fazla deneme oldu. Biraz sonra yeniden dene.';
+
+  @override
+  String get authFailed => 'Olmadı. Yeniden dene.';
+
+  @override
+  String get keepTitle => 'Hangisi kalsın?';
+
+  @override
+  String keepText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefonda',
+      'other': 'bu tarayıcıda',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefona',
+      'other': 'bu tarayıcıya',
+    });
+    return 'Hem $_temp0 hem hesabında kayıt var. Biri kalır, diğerinin yedeğini $_temp1 kaydederiz.';
+  }
+
+  @override
+  String get keepEmptyTitle => 'Bu hesap boş';
+
+  @override
+  String keepEmptyText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondaki',
+      'other': 'Bu tarayıcıdaki',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'bu telefona',
+      'other': 'bu tarayıcıya',
+    });
+    return '$_temp0 kayıtlar başka bir hesabın. Bu hesaba da geçsinler mi? Boş başlarsan yedeklerini $_temp1 kaydederiz.';
+  }
+
+  @override
+  String keepDevice(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondakiler',
+      'other': 'Bu tarayıcıdakiler',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccount => 'Hesabındakiler';
+
+  @override
+  String get keepEmpty => 'Boş başla';
+
+  @override
+  String keepSide(int count, String day) {
+    return '$count kayıt, son kayıt $day';
+  }
+
+  @override
+  String get keepNoRecords => 'Kayıt yok';
+
+  @override
+  String get keepChoose => 'Birini seç';
+
+  @override
+  String keepDeviceButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondakiler kalsın',
+      'other': 'Bu tarayıcıdakiler kalsın',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccountButton => 'Hesabımdakiler kalsın';
+
+  @override
+  String keepMoveButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondakiler geçsin',
+      'other': 'Bu tarayıcıdakiler geçsin',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepEmptyButton => 'Boş başla';
+
+  @override
+  String get keepChanged =>
+      'Hesabındaki kayıtlar bu sırada değişti. Sayılar yeni, bir daha seç.';
+
+  @override
+  String get deleteAccountTitle => 'Hesabı sil';
+
+  @override
+  String get deleteAccountText =>
+      'Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.';
+
+  @override
+  String deleteAccountStays(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Bu telefondaki',
+      'other': 'Bu tarayıcıdaki',
+    });
+    return '$_temp0 kayıtlar kalır. Giriş yaptığın diğer cihazlarda da kayıtlar durur, ama artık eşitlenmez.';
+  }
+
+  @override
+  String get deleteAccountButton => 'Hesabı ve sunucudaki kayıtları sil';
+
+  @override
+  String get deleteAccountRunning => 'Siliniyor';
+
+  @override
+  String get deleteAccountKeep => 'Vazgeç';
+
+  @override
+  String get deleteAccountOffline => 'İnternet gerekiyor.';
+
+  @override
+  String get deleteAccountSignedOut =>
+      'Oturumun kapandı. Hesabı silmek için tekrar giriş yap.';
+
+  @override
+  String get deleteAccountFailed => 'Silinemedi. Biraz sonra yeniden dene.';
+
+  @override
+  String get deleteAccountLater => 'Biraz sonra yeniden dene.';
+
+  @override
+  String deleteAccountFailedToast(String why) {
+    return 'Hesap silinemedi. $why';
+  }
+
+  @override
+  String get deleteAccountDone => 'Hesap silindi';
 }

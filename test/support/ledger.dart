@@ -20,11 +20,13 @@ import 'package:melfi/data/repos/recurring_repo.dart';
 import 'package:melfi/data/repos/statements_repo.dart';
 import 'package:melfi/features/debts/debts_model.dart';
 import 'package:melfi/data/repos/wallet_settings.dart';
+import 'package:melfi/data/sync/user_edits.dart';
 import 'package:melfi/domain/ledger.dart';
 import 'package:melfi/domain/recurrence.dart';
 import 'package:melfi/domain/year_month.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
+import 'edits.dart';
 import 'notices.dart';
 
 import 'wallet.dart';
@@ -671,6 +673,7 @@ List<Override> ledgerOverrides({
     reservedProvider.overrideWithValue(const {}),
     savingsOverride ??
         savingsProvider.overrideWithValue(AsyncData(savings ?? emptySavings)),
+    userEditsProvider.overrideWithValue(PlainEdits()),
     movesRepoProvider.overrideWithValue(m),
     categoriesRepoProvider.overrideWithValue(c),
     recurringRepoProvider.overrideWithValue(recurring ?? FakeRecurring()),

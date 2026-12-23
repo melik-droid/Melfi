@@ -5,6 +5,7 @@ import '../../app/language.dart';
 import '../../app/prefs.dart';
 import '../../data/repos/savings_repo.dart';
 import '../../data/repos/wallet_settings.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/savings.dart';
 import '../../l10n/l10n.dart';
@@ -42,9 +43,10 @@ SheetPage? buyPage(BuildContext context, String itemId) {
               _Banner(saved: saved, byCard: payment?.kind == PaymentKind.card),
     onSave: (ref, draft) async {
       final repo = ref.read(savingsRepoProvider);
+      final edits = ref.read(userEditsProvider);
       final toast = ref.read(toastProvider.notifier);
       final l10n = ref.read(l10nProvider);
-      final added = await repo.buy(itemId, draft);
+      final added = await edits.over([item], () => repo.buy(itemId, draft));
       undoToast(
         toast,
         l10n.savingsBoughtToast(item.name),

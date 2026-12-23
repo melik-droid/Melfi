@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/sync/user_edits.dart';
 import '../haptics.dart';
 import '../tokens.dart';
 import 'pressable.dart';
@@ -42,6 +43,23 @@ class ToastNotifier extends Notifier<ToastData?> {
     _timer = Timer(_duration, dismiss);
   }
 
+  /// Shows [message] with a "Geri al" that runs [undo], which may only touch
+  /// the database. What another device changes until then, [undo] does not know.
+  void showUndo(
+    String message,
+    Future<void> Function() undo, {
+    Haptic haptic = Haptic.success,
+  }) {
+    final edits = ref.read(userEditsProvider);
+    // Without an undo nobody asks whether it failed.
+    final now = edits.mark()..ignore();
+    show(
+      message,
+      haptic: haptic,
+      onUndo: () => unawaited(edits.since(now, undo)),
+    );
+  }
+
   /// Says a save failed.
   void showSaveFailed() =>
       show(ref.read(l10nProvider).saveFailed, haptic: Haptic.error);
@@ -51,6 +69,12 @@ class ToastNotifier extends Notifier<ToastData?> {
     if (callback != null) Haptics.play(Haptic.undo);
     dismiss();
     callback?.call();
+  }
+
+  /// Takes away an undo on screen. It holds a record as it was here, and would
+  /// write that over what another device has changed since.
+  void dropUndo() {
+    if (state?.onUndo != null) dismiss();
   }
 
   void dismiss() {

@@ -65,6 +65,58 @@ class SettingRow extends StatelessWidget {
   }
 }
 
+/// A row of a settings card that does something at once.
+class SettingAction extends StatelessWidget {
+  const SettingAction(
+    this.label, {
+    super.key,
+    this.detail,
+    required this.onTap,
+    this.color,
+  });
+
+  final String label;
+
+  /// A quieter line below.
+  final String? detail;
+  final VoidCallback? onTap;
+
+  /// The accent unless given.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    insetRing: true,
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      alignment: AlignmentDirectional.centerStart,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: walletText(
+              context,
+              15,
+              color: color ?? context.colors.accent,
+            ),
+          ),
+          if (detail case final detail?) ...[
+            const SizedBox(height: 2),
+            Text(
+              detail,
+              style: walletText(context, 13, color: context.colors.muted),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 /// Rows in one bordered card, divided.
 class SettingCard extends StatelessWidget {
   const SettingCard(this.rows, {super.key});

@@ -33,10 +33,18 @@ class FakeSyncServer {
   final _deleted = <String>{};
 
   // Shared by all users, as a sequence in a database would be.
-  var _replacements = 0;
   var _lost = 0;
 
   SyncServer as(String user) => _FakeSession(this, user);
+
+  /// The connection of a device: every call is for whom [userId] says is
+  /// signed in there at that moment, and fails while [offline] says so.
+  SyncServer session(
+    String? Function() userId, {
+    bool Function() offline = _never,
+  }) => _Line(this, userId, offline);
+
+  static bool _never() => false;
 
   /// Handles the pushes that were held up. Nobody waits for the answers.
   void arrive() {
@@ -79,6 +87,9 @@ class _Account {
 
   /// The replacement that was committed last.
   int? committed;
+
+  /// How many were started. Another account comes to the same numbers.
+  var replacements = 0;
 
   /// Refuses an app older than the account's data.
   void check(int schema) {
@@ -140,6 +151,9 @@ class _FakeSession implements SyncServer {
 
   final FakeSyncServer server;
   final String user;
+
+  @override
+  String get userId => user;
 
   @override
   Future<List<PushResult>> push({
@@ -249,6 +263,7 @@ class _FakeSession implements SyncServer {
       records: page,
       cursor: page.isEmpty ? after : page.last.no,
       more: newer.length > page.length,
+      total: after == 0 ? account.records.length : null,
     );
   });
 
@@ -262,7 +277,7 @@ class _FakeSession implements SyncServer {
     if (epoch != account.epoch || lastNo != account.lastNo) {
       throw const AccountChanged();
     }
-    final number = ++server._replacements;
+    final number = ++account.replacements;
     account.open = _Replacement(number, epoch, lastNo, schema);
     return number;
   });
@@ -345,9 +360,117 @@ class _FakeSession implements SyncServer {
   });
 }
 
-/// Through JSON, as over the wire: nothing handed in or out stays shared.
+/// A connection whose user can change at any time.
+class _Line implements SyncServer {
+  _Line(this.server, this._userId, this._offline);
+
+  final FakeSyncServer server;
+  final String? Function() _userId;
+  final bool Function() _offline;
+
+  @override
+  String? get userId => _userId();
+
+  /// Makes [call] for who is signed in now, whoever is when it arrives.
+  Future<T> _call<T>(Future<T> Function(SyncServer account) call) async {
+    if (_offline()) throw const SyncOffline();
+    if (userId case final user?) return call(server.as(user));
+    throw const SyncSignedOut();
+  }
+
+  @override
+  Future<List<PushResult>> push({
+    required int epoch,
+    required String device,
+    required int schema,
+    required DateTime now,
+    required List<OutgoingRecord> records,
+  }) => _call(
+    (account) => account.push(
+      epoch: epoch,
+      device: device,
+      schema: schema,
+      now: now,
+      records: records,
+    ),
+  );
+
+  @override
+  Future<PullPage> pull({
+    required int schema,
+    required int after,
+    int limit = 500,
+  }) => _call(
+    (account) => account.pull(schema: schema, after: after, limit: limit),
+  );
+
+  @override
+  Future<int> startReplacement({
+    required int epoch,
+    required int lastNo,
+    required int schema,
+  }) => _call(
+    (account) =>
+        account.startReplacement(epoch: epoch, lastNo: lastNo, schema: schema),
+  );
+
+  @override
+  Future<void> addToReplacement({
+    required int replacement,
+    required String device,
+    required DateTime now,
+    required int firstNo,
+    required List<OutgoingRecord> records,
+  }) => _call(
+    (account) => account.addToReplacement(
+      replacement: replacement,
+      device: device,
+      now: now,
+      firstNo: firstNo,
+      records: records,
+    ),
+  );
+
+  @override
+  Future<void> commitReplacement({
+    required int replacement,
+    required int count,
+  }) => _call(
+    (account) =>
+        account.commitReplacement(replacement: replacement, count: count),
+  );
+
+  @override
+  Future<List<OverwrittenVersion>> overwritten() =>
+      _call((account) => account.overwritten());
+
+  @override
+  Future<void> deleteAccount() => _call((account) => account.deleteAccount());
+}
+
+/// Through JSON, as over the wire: nothing handed in or out stays shared. The
+/// columns are `jsonb`, which gives every object's keys back in its own order.
 Map<String, Object?> _copy(Map<String, Object?> data) =>
-    jsonDecode(jsonEncode(data)) as Map<String, Object?>;
+    _inJsonbOrder(jsonDecode(jsonEncode(data))) as Map<String, Object?>;
+
+Object? _inJsonbOrder(Object? value) => switch (value) {
+  final Map<String, Object?> map => {
+    for (final key in map.keys.toList()..sort(_jsonbOrder))
+      key: _inJsonbOrder(map[key]),
+  },
+  final List<Object?> list => [for (final item in list) _inJsonbOrder(item)],
+  _ => value,
+};
+
+/// The shorter key first, then byte by byte.
+int _jsonbOrder(String a, String b) {
+  final x = utf8.encode(a), y = utf8.encode(b);
+  if (x.length != y.length) return x.length.compareTo(y.length);
+  for (var i = 0; i < x.length; i++) {
+    if (x[i] != y[i]) return x[i].compareTo(y[i]);
+  }
+  return 0;
+}
 
 bool _tooLarge(OutgoingRecord record) =>
     utf8.encode(jsonEncode(record.data)).length > _maxBytes;

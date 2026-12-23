@@ -48,6 +48,10 @@ extension DateText on AppLocalizations {
         : dateDayYear('${d.day}', monthAbbr(d.month), '${d.year}');
   }
 
+  /// `09.14`, `09:14`: the time of day.
+  String timeOfDay(DateTime d) =>
+      clockTime('${d.hour}'.padLeft(2, '0'), '${d.minute}'.padLeft(2, '0'));
+
   /// `Bugün`, `Dün`, otherwise [shortDate].
   String relativeDay(DateTime d, {required DateTime today}) {
     final day = dateOnly(d);

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/prefs.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/categories_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../../domain/budget.dart';
 import '../../domain/year_month.dart';
@@ -69,6 +70,9 @@ class _LimitState extends ConsumerState<_Limit> {
   bool _edited = false;
   bool _saving = false;
 
+  /// The category as it was before the user changed the figure.
+  Category? _seen;
+
   /// The category as it was when saving began: the sheet must not change while
   /// it leaves.
   Category? _held;
@@ -81,11 +85,16 @@ class _LimitState extends ConsumerState<_Limit> {
       _held = category;
     });
     final repo = ref.read(categoriesRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final sheet = SheetController.of(context);
     final l10n = ref.read(l10nProvider);
     try {
-      await repo.setLimit(category.id, kurus);
+      await edits.over(
+        [_seen ?? category],
+        () => repo.setLimit(category.id, kurus),
+        revive: false,
+      );
       undoToast(
         toast,
         kurus == null
@@ -122,6 +131,7 @@ class _LimitState extends ConsumerState<_Limit> {
       _start = saved;
       _amount = TypedAmount(saved);
     }
+    if (!_edited) _seen = category;
     final typed = _amount!;
     final limit = typed.kurus;
     final taken = spent[category.id] ?? 0;

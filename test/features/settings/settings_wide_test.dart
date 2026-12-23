@@ -2,6 +2,9 @@ import 'package:melfi/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/account.dart';
+import '../../support/fake_sync_auth.dart';
+import '../../support/fake_sync_server.dart';
 import '../../support/web.dart';
 
 void main() {
@@ -74,6 +77,32 @@ void main() {
     );
   });
 
+  testWidgets('panes: Eşitleme on top of the left column', (t) async {
+    await pumpWebApp(
+      t,
+      location: '/ayarlar',
+      overrides: syncOverrides(FakeSyncAuth(), FakeSyncServer()),
+    );
+    final sync = t.getRect(group('sync'));
+    final app = t.getRect(group('app'));
+    expect(sync.top, t.getRect(group('records')).top);
+    expect(app.left, sync.left);
+    expect(app.top, moreOrLessEquals(sync.bottom + 12));
+    expect(t.getRect(group('wallet')).top, moreOrLessEquals(app.bottom + 12));
+    expect(
+      [
+        orderOf(t, group('sync')),
+        orderOf(t, group('records')),
+        orderOf(t, find.byKey(const Key('appearanceTile'))),
+        orderOf(t, group('app')),
+        orderOf(t, group('data')),
+        orderOf(t, group('wallet')),
+      ],
+      [0, 1, 2, 3, 4, 5],
+    );
+    await closeApp(t);
+  });
+
   testWidgets('a narrow web page: Görünüm first, then one column', (t) async {
     await pumpWebApp(t, location: '/ayarlar', size: const Size(860, 1400));
     expect(find.byKey(const Key('sidePane')), findsNothing);
@@ -96,8 +125,10 @@ void main() {
         location: '/ayarlar',
         size: Size(width, 1600),
         textScale: 1.6,
+        overrides: syncOverrides(FakeSyncAuth(), FakeSyncServer()),
       );
       expect(t.takeException(), isNull);
+      await closeApp(t);
     });
   }
 }

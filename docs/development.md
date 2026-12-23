@@ -83,7 +83,7 @@ tool/test_server.sh --contract  # the Dart server contract against the same func
 
 Both start a Postgres of their own (17 or 18, found by itself or through `PG_BINDIR`) and remove it at the end. With `DATABASE_URL` they use that database instead. CI also runs them against a local Supabase, where the contract goes over HTTP; `supabase start` does the same on a machine with Docker.
 
-A build will know its server from two defines (`lib/app/sync_config.dart`). Nothing reads them yet, so no build has sync:
+A build knows its server from two defines (`lib/app/sync_config.dart`). Without them the app offers no account and calls no server:
 
 ```bash
 flutter build web --release --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_KEY=…
@@ -117,4 +117,5 @@ WRITE_DEMO_BACKUP=1 flutter test test/fixtures
 ## Writing widget tests
 
 - The test font is wider than the real one, so some alignment bugs only show in a browser. Check new screens there too.
+- An account in a widget test comes from `test/support/account.dart`: `syncOverrides(auth, server)` with the in-memory `FakeSyncAuth` and `FakeSyncServer`. Such a test ends with `closeApp`, as the sync service has timers.
 - `Stream.first` on a repository stream never completes in a widget test; watch a provider instead.

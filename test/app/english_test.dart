@@ -8,6 +8,7 @@ import 'package:melfi/app/router.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
 
+import '../support/account.dart';
 import '../support/db.dart';
 import '../support/ledger.dart';
 import '../support/wallet.dart';
@@ -115,6 +116,8 @@ void main() {
       await t.tapAt(const Offset(195, 20));
       await t.pumpAndSettle();
     }
+    // Lets go of what the pages watched in the database.
+    await closeApp(t);
     handle.dispose();
   });
 

@@ -32,7 +32,10 @@ class _InlineSheetHostState extends State<InlineSheetHost>
   void push(SheetPage page) => showMelfiSheet<void>(context, page);
 
   @override
-  void pop() {}
+  void replace(SheetPage page, {int pages = 1}) => push(page);
+
+  @override
+  void pop([int pages = 1]) {}
 
   @override
   void close<T>([T? result]) {}
@@ -51,6 +54,7 @@ class SheetPage {
     this.header,
     this.padded = true,
     this.placement = SheetPlacement.dialog,
+    this.onBack,
   });
 
   /// The page's name when it never changes with the language.
@@ -70,6 +74,11 @@ class SheetPage {
   /// Read from the root page; pushed pages stay where the sheet already is.
   final SheetPlacement placement;
 
+  /// What going back from this page does instead of [SheetController.pop], for
+  /// one that has something to end first. Not asked when the whole sheet
+  /// closes, nor on the first page, where going back is closing.
+  final VoidCallback? onBack;
+
   String titleFor(AppLocalizations l10n) => titleOf?.call(l10n) ?? title ?? '';
 }
 
@@ -79,7 +88,14 @@ abstract class SheetController {
       context.getInheritedWidgetOfExactType<_SheetScope>()!.controller;
 
   void push(SheetPage page);
-  void pop();
+
+  /// Puts [page] in the place of the last [pages], so that going back from it
+  /// leads to the one before them.
+  void replace(SheetPage page, {int pages = 1});
+
+  /// Goes back by [pages] in one move, or closes the sheet where there are no
+  /// more.
+  void pop([int pages = 1]);
   void close<T>([T? result]);
 }
 
@@ -255,13 +271,32 @@ class _SheetViewState extends State<_SheetView>
   }
 
   @override
-  void pop() {
-    if (_pages.length == 1) {
+  void replace(SheetPage page, {int pages = 1}) {
+    _dropFocus();
+    setState(() {
+      final old = _pages.last;
+      _pages
+        ..length = math.max(0, _pages.length - pages)
+        ..add(page);
+      _turnFrom(old, deeper: true);
+    });
+  }
+
+  /// The user goes back.
+  void _back() => (_pages.last.onBack ?? pop)();
+
+  @override
+  void pop([int pages = 1]) {
+    if (_pages.length <= pages) {
       close<Object?>();
       return;
     }
     _dropFocus();
-    setState(() => _turnFrom(_pages.removeLast(), deeper: false));
+    setState(() {
+      final old = _pages.last;
+      _pages.length -= pages;
+      _turnFrom(old, deeper: false);
+    });
   }
 
   /// The sheet has been felt leaving, or leaves for a reason that makes its
@@ -447,7 +482,7 @@ class _SheetViewState extends State<_SheetView>
       canPop: _pages.length == 1,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          pop();
+          _back();
         } else if (!_sendingOff) {
           // The backdrop or the system back button took the sheet away.
           Haptics.play(Haptic.dismiss);
@@ -646,7 +681,7 @@ class _SheetViewState extends State<_SheetView>
                     icon: Lu.chevronLeft,
                     label: context.l10n.actionBack,
                     bordered: false,
-                    onPressed: pop,
+                    onPressed: _back,
                   )
                 else
                   const SizedBox(width: 8),

@@ -171,7 +171,8 @@ class FormNote extends StatelessWidget {
       Text(text, style: walletText(context, 13, color: context.colors.muted));
 }
 
-/// Shows [message] with a "Geri al" that runs [undo].
+/// Shows [message] with a "Geri al" that runs [undo], which may only touch the
+/// database.
 /// Takes the notifier, not a ref: callers read it before awaiting, since
 /// their widget may be gone by the time the save finishes.
 void undoToast(
@@ -179,7 +180,7 @@ void undoToast(
   String message,
   Future<void> Function() undo, {
   Haptic haptic = Haptic.success,
-}) => toast.show(message, haptic: haptic, onUndo: () => unawaited(undo()));
+}) => toast.showUndo(message, undo, haptic: haptic);
 
 /// Says a save failed.
 void failedToast(ToastNotifier toast) => toast.showSaveFailed();

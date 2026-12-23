@@ -6,10 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/providers.dart';
 import '../data/repos/auto_backups_repo.dart';
+import '../data/sync/supabase_server.dart';
+import '../data/sync/sync_auth.dart';
 import '../data/sync/sync_engine.dart';
 import '../data/sync/sync_server.dart';
 import '../data/sync/sync_store.dart';
+import '../design/components/toast.dart';
 import 'data_reset.dart';
+import 'sync_config.dart';
 
 /// Where sync stands. [waiting] means linked, online as far as known, with
 /// something still to send.
@@ -53,12 +57,46 @@ class SyncStatus {
 }
 
 /// The server to sync with; without one the app stays on the device.
-final syncServerProvider = Provider<SyncServer?>((ref) => null);
+final syncServerProvider = Provider<SyncServer?>((ref) {
+  final supabase = ref.watch(supabaseProvider);
+  if (supabase == null) return null;
+  final (:client, :auth) = supabase;
+  return SupabaseSyncServer(
+    client,
+    userId: () => auth.user?.id,
+    freshen: auth.freshen,
+  );
+});
+
+/// Done once it is known who is signed in on this device. Never fails; what
+/// needs no session does not wait for it.
+///
+/// A session that is not the linked account's is what an app closed in the
+/// middle of signing in or out leaves behind. It ends here, so that nobody is
+/// signed in without knowing.
+final sessionReadyProvider = Provider<Future<void>>((ref) async {
+  final auth = ref.watch(syncAuthProvider);
+  if (auth == null) return;
+  final store = ref.watch(syncStoreProvider);
+  try {
+    await auth.restore();
+    final user = auth.user;
+    if (user == null) return;
+    final (:account, :left) = await store.linked();
+    if ((account != user.id || left) && auth.user == user) {
+      await auth.signOut();
+    }
+  } catch (_) {
+    // Then it stays, and without the right account it is of no use: every run
+    // compares the two.
+  }
+});
 
 /// The engine for [syncServerProvider], or null without a server.
 final Provider<SyncEngine?> syncEngineProvider = Provider<SyncEngine?>((ref) {
   final server = ref.watch(syncServerProvider);
   if (server == null) return null;
+  final ready = ref.watch(sessionReadyProvider);
   return SyncEngine(
     db: ref.watch(databaseProvider),
     store: ref.watch(syncStoreProvider),
@@ -67,8 +105,25 @@ final Provider<SyncEngine?> syncEngineProvider = Provider<SyncEngine?>((ref) {
     // The run waits for this, and this must not wait for a run: the reset
     // only asks for the generation that does, without waiting for it.
     onReplaced: () => ref.read(dataResetProvider)(),
+    onChanged: () {
+      if (ref.mounted) ref.read(toastProvider.notifier).dropUndo();
+    },
+    ready: () => ready,
   );
 });
+
+/// Counts the runs that brought changes, for what has to ask the account again
+/// after one.
+class SyncArrivals extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+final syncArrivalsProvider = NotifierProvider<SyncArrivals, int>(
+  SyncArrivals.new,
+);
 
 /// Between two runs in the foreground.
 const _interval = Duration(seconds: 30);
@@ -97,6 +152,9 @@ class SyncService extends Notifier<SyncStatus> {
   /// Counts the links, so that a run can tell that its account is gone.
   var _link = 0;
 
+  /// Counts the sessions, so that a run can tell that its own is gone.
+  var _session = 0;
+
   var _visible = true;
   var _failures = 0;
 
@@ -115,6 +173,7 @@ class SyncService extends Notifier<SyncStatus> {
 
   Timer? _next, _soon;
   StreamSubscription<int>? _waitingWatch, _changeWatch;
+  StreamSubscription<AuthUser?>? _sessionWatch;
 
   /// No use in trying again by itself: the user has to act.
   bool get _stopped =>
@@ -134,8 +193,17 @@ class SyncService extends Notifier<SyncStatus> {
     // Hidden, not merely inactive; on the web that is a hidden tab.
     final listener = AppLifecycleListener(onHide: _hide, onShow: _show);
     final accounts = _store.watchAccount().listen(_follow);
+    var disposed = false;
+    if (ref.watch(syncAuthProvider) case final auth?) {
+      // Not before: finding the kept session is not a change of it.
+      ref.watch(sessionReadyProvider).then((_) {
+        if (!disposed) _watchSession(auth);
+      });
+    }
     ref.onDispose(() {
+      disposed = true;
       listener.dispose();
+      unawaited(_sessionWatch?.cancel());
       unawaited(accounts.cancel());
       _leave();
     });
@@ -170,6 +238,20 @@ class SyncService extends Notifier<SyncStatus> {
     });
     unawaited(_readLastSync(_link));
     if (_visible) unawaited(_sync(again: true));
+  }
+
+  void _watchSession(SyncAuth auth) {
+    var seen = auth.user?.id;
+    _sessionWatch = auth.watch().listen((user) {
+      if (user?.id == seen) return;
+      seen = user?.id;
+      _session++;
+      if (_account == null) return;
+      // With the right user it goes on, whatever stopped it. With another one
+      // the run ends before it asks the server, as signed out.
+      _failures = 0;
+      if (_visible) unawaited(_sync(again: true));
+    });
   }
 
   void _leave() {
@@ -241,6 +323,7 @@ class SyncService extends Notifier<SyncStatus> {
       _lastAsked = false;
       _cancelTimers();
       final link = _link;
+      final session = _session;
       SyncPhase? error;
       bool changed;
       try {
@@ -260,8 +343,8 @@ class SyncService extends Notifier<SyncStatus> {
       if (!ref.mounted) return;
       if (changed) await _refresh();
       if (!ref.mounted) return;
-      // The account it ran for may be gone.
-      if (link != _link) continue;
+      // The account or the session it ran for may be gone.
+      if (link != _link || session != _session) continue;
       // Nobody is there to see it, and the app's return runs anew.
       if (error != null && _lastRunning) continue;
       failed = error != null;
@@ -279,6 +362,7 @@ class SyncService extends Notifier<SyncStatus> {
   }
 
   Future<void> _refresh() async {
+    ref.read(syncArrivalsProvider.notifier).add();
     try {
       await ref.read(dataRefreshProvider)();
     } catch (_) {

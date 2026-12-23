@@ -4123,6 +4123,108 @@ abstract class AppLocalizations {
   /// **'Önce yedek indir. Geri al yalnız birkaç saniye durur.'**
   String get dataWipeNote;
 
+  /// No description provided for @dataOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor'**
+  String get dataOffline;
+
+  /// No description provided for @dataWiping.
+  ///
+  /// In tr, this message translates to:
+  /// **'Siliniyor'**
+  String get dataWiping;
+
+  /// No description provided for @dataRestoring.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri yükleniyor'**
+  String get dataRestoring;
+
+  /// No description provided for @dataEverywhere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yaptığın diğer cihazlarda da değişir.'**
+  String get dataEverywhere;
+
+  /// No description provided for @dataWipeNoteAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yaptığın diğer cihazlarda da değişir. Şimdiki kayıtların Otomatik yedekler’de kalır.'**
+  String get dataWipeNoteAccount;
+
+  /// No description provided for @dataLeaves.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefon} other{Bu tarayıcı}} hesabından ayrılır. Hesabındaki kayıtlar durur.'**
+  String dataLeaves(String device);
+
+  /// No description provided for @dataWipedEverywhere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm veriler silindi. Önceki hali Otomatik yedekler’de duruyor.'**
+  String get dataWipedEverywhere;
+
+  /// No description provided for @dataRestoredEverywhere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedek geri yüklendi. Önceki hali Otomatik yedekler’de duruyor.'**
+  String get dataRestoredEverywhere;
+
+  /// No description provided for @dataWhyOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor.'**
+  String get dataWhyOffline;
+
+  /// No description provided for @dataWhySignedOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun kapandı; önce tekrar giriş yap.'**
+  String get dataWhySignedOut;
+
+  /// No description provided for @dataWhyMoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sırada başka bir cihazdan kayıt geldi; biraz sonra yeniden dene.'**
+  String get dataWhyMoved;
+
+  /// No description provided for @dataWhySession.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sırada oturumun değişti; yeniden dene.'**
+  String get dataWhySession;
+
+  /// No description provided for @dataWhyUpdate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabında daha yeni bir sürümün kayıtları var; önce Melfi’yi güncelle.'**
+  String get dataWhyUpdate;
+
+  /// No description provided for @dataWhyFull.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kadar kayıt hesabına sığmıyor.'**
+  String get dataWhyFull;
+
+  /// No description provided for @autoBackupsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Otomatik yedekler'**
+  String get autoBackupsTitle;
+
+  /// No description provided for @autoBackupReason.
+  ///
+  /// In tr, this message translates to:
+  /// **'{reason, select, kept_account{Hesaptakiler alınmadan önce} kept_device{Hesaptaki eski kayıtlar} account_replaced{Başka cihaz hepsini değiştirmeden önce} replaced{Silmeden veya yedekten dönmeden önce} other{Yedek}}'**
+  String autoBackupReason(String reason);
+
+  /// No description provided for @autoBackupAt.
+  ///
+  /// In tr, this message translates to:
+  /// **'{date} {time}'**
+  String autoBackupAt(String date, String time);
+
   /// No description provided for @percentValue.
   ///
   /// In tr, this message translates to:
@@ -4974,6 +5076,828 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Gider kaydedildi. {name} alındı bölümünde.'**
   String savingsBoughtToast(String name);
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ay sonunda ne kalacağını şimdiden gör'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başla'**
+  String get welcomeStart;
+
+  /// No description provided for @welcomeText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.'**
+  String get welcomeText;
+
+  /// No description provided for @welcomeNoticesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son ödeme gününü kaçırma'**
+  String get welcomeNoticesTitle;
+
+  /// No description provided for @welcomeNoticesText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekstre kesilince ve son ödeme yaklaşınca haber verelim. Hangilerini istediğini Ayarlar’dan seçersin.'**
+  String get welcomeNoticesText;
+
+  /// No description provided for @welcomeNoticesAllow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirimlere izin ver'**
+  String get welcomeNoticesAllow;
+
+  /// No description provided for @welcomeNoticesSkip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi değil'**
+  String get welcomeNoticesSkip;
+
+  /// No description provided for @welcomeSyncTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefonda ve web’de aynı kayıtlar'**
+  String get welcomeSyncTitle;
+
+  /// No description provided for @welcomeSyncText.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postanla gir, kayıtların iki yerde de aynı olsun. Bunu sonra Ayarlar’dan da açabilirsin.'**
+  String get welcomeSyncText;
+
+  /// No description provided for @welcomeSyncEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postayla devam et'**
+  String get welcomeSyncEmail;
+
+  /// No description provided for @welcomeSyncSkip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitlemeden devam et'**
+  String get welcomeSyncSkip;
+
+  /// No description provided for @welcomeWebSync.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postanla girersen kayıtların telefonunda da aynı olur.'**
+  String get welcomeWebSync;
+
+  /// No description provided for @welcomeEmailTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta adresin'**
+  String get welcomeEmailTitle;
+
+  /// No description provided for @welcomeEmailText.
+  ///
+  /// In tr, this message translates to:
+  /// **'6 haneli bir kod göndereceğiz, şifre yok.'**
+  String get welcomeEmailText;
+
+  /// No description provided for @welcomeEmailHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'ornek@eposta.com'**
+  String get welcomeEmailHint;
+
+  /// No description provided for @welcomePrivacy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gizlilik metni'**
+  String get welcomePrivacy;
+
+  /// No description provided for @welcomeCodeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu yaz'**
+  String get welcomeCodeTitle;
+
+  /// No description provided for @welcomeCodeText.
+  ///
+  /// In tr, this message translates to:
+  /// **'{email} adresine gönderdik.'**
+  String welcomeCodeText(String email);
+
+  /// No description provided for @welcomeCodeWait.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gelmediyse {time} sonra yeniden isteyebilirsin.'**
+  String welcomeCodeWait(String time);
+
+  /// No description provided for @welcomeCodeAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni kod iste'**
+  String get welcomeCodeAgain;
+
+  /// No description provided for @welcomeCodeAgainIn.
+  ///
+  /// In tr, this message translates to:
+  /// **'{time} sonra yeniden isteyebilirsin.'**
+  String welcomeCodeAgainIn(String time);
+
+  /// No description provided for @welcomeCodeWrong.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod yanlış. Tekrar yaz veya {link}.'**
+  String welcomeCodeWrong(String link);
+
+  /// No description provided for @welcomeCodeWrongLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'yeni kod iste'**
+  String get welcomeCodeWrongLink;
+
+  /// No description provided for @welcomeStoppedTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirme yarıda kaldı'**
+  String get welcomeStoppedTitle;
+
+  /// No description provided for @welcomeStoppedText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtların hesabında duruyor.'**
+  String get welcomeStoppedText;
+
+  /// No description provided for @welcomeRetry.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar dene'**
+  String get welcomeRetry;
+
+  /// No description provided for @welcomeStep.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adım {step} / {count}'**
+  String welcomeStep(int step, int count);
+
+  /// A time of day; both parts have two digits.
+  ///
+  /// In tr, this message translates to:
+  /// **'{hour}.{minute}'**
+  String clockTime(String hour, String minute);
+
+  /// No description provided for @settingsGroupSync.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitleme'**
+  String get settingsGroupSync;
+
+  /// No description provided for @syncRow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefon ve web’i eşitle'**
+  String get syncRow;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitleme'**
+  String get syncTitle;
+
+  /// No description provided for @syncOff.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapalı'**
+  String get syncOff;
+
+  /// No description provided for @syncOffDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} duruyor ama eşitlenmiyor.'**
+  String syncOffDetail(String device);
+
+  /// No description provided for @syncUpToDate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güncel'**
+  String get syncUpToDate;
+
+  /// No description provided for @syncStarting.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtların eşitleniyor.'**
+  String get syncStarting;
+
+  /// No description provided for @syncLastNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son eşitleme az önce'**
+  String get syncLastNow;
+
+  /// No description provided for @syncLastToday.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son eşitleme bugün {time}'**
+  String syncLastToday(String time);
+
+  /// No description provided for @syncLastOn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son eşitleme {date} {time}'**
+  String syncLastOn(String date, String time);
+
+  /// No description provided for @syncWaiting.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekliyor'**
+  String get syncWaiting;
+
+  /// No description provided for @syncSending.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönderiliyor'**
+  String get syncSending;
+
+  /// No description provided for @syncSendingDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} değişiklik gönderiliyor.'**
+  String syncSendingDetail(int count);
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet yok'**
+  String get syncOffline;
+
+  /// No description provided for @syncOfflineDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} değişiklik bekliyor. Bağlanınca kendiliğinden gider.'**
+  String syncOfflineDetail(int count);
+
+  /// No description provided for @syncOfflineNothing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlanınca kendiliğinden eşitlenir.'**
+  String get syncOfflineNothing;
+
+  /// No description provided for @syncAttention.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dikkat'**
+  String get syncAttention;
+
+  /// No description provided for @syncSignInAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar giriş yap'**
+  String get syncSignInAgain;
+
+  /// No description provided for @syncSignInAgainDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun kapandı. Kayıtların burada duruyor.'**
+  String get syncSignInAgainDetail;
+
+  /// No description provided for @syncUpdate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güncelleme gerekli'**
+  String get syncUpdate;
+
+  /// No description provided for @syncUpdateDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabında daha yeni bir sürümün kayıtları var. Eşitlemek için Melfi’yi güncelle.'**
+  String get syncUpdateDetail;
+
+  /// No description provided for @syncFull.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yer kalmadı'**
+  String get syncFull;
+
+  /// No description provided for @syncFullDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabın dolu. Yeni kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} kalıyor.'**
+  String syncFullDetail(String device);
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitlenemedi'**
+  String get syncFailed;
+
+  /// No description provided for @syncFailedDetail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birazdan yeniden denenecek.'**
+  String get syncFailedDetail;
+
+  /// No description provided for @syncAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesap'**
+  String get syncAccount;
+
+  /// No description provided for @overwrittenTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üzerine yazılanlar'**
+  String get overwrittenTitle;
+
+  /// No description provided for @overwrittenIntro.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aynı kaydı iki cihazda değiştirirsen son değişiklik kalır. Eskisi 7 gün burada durur.'**
+  String get overwrittenIntro;
+
+  /// No description provided for @overwrittenChanged.
+  ///
+  /// In tr, this message translates to:
+  /// **'{day} {time}, değişti'**
+  String overwrittenChanged(String day, String time);
+
+  /// No description provided for @overwrittenDeleted.
+  ///
+  /// In tr, this message translates to:
+  /// **'{day} {time}, silindi'**
+  String overwrittenDeleted(String day, String time);
+
+  /// No description provided for @overwrittenNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi {value}'**
+  String overwrittenNow(String value);
+
+  /// No description provided for @overwrittenBefore.
+  ///
+  /// In tr, this message translates to:
+  /// **'önceki {value}'**
+  String overwrittenBefore(String value);
+
+  /// No description provided for @overwrittenGone.
+  ///
+  /// In tr, this message translates to:
+  /// **'silinmiş'**
+  String get overwrittenGone;
+
+  /// No description provided for @overwrittenOther.
+  ///
+  /// In tr, this message translates to:
+  /// **'diğer ayrıntılar'**
+  String get overwrittenOther;
+
+  /// No description provided for @overwrittenNoNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'not yok'**
+  String get overwrittenNoNote;
+
+  /// No description provided for @overwrittenNoLimit.
+  ///
+  /// In tr, this message translates to:
+  /// **'sınır yok'**
+  String get overwrittenNoLimit;
+
+  /// No description provided for @overwrittenAddedOrder.
+  ///
+  /// In tr, this message translates to:
+  /// **'eklenme sırası'**
+  String get overwrittenAddedOrder;
+
+  /// No description provided for @overwrittenStatement.
+  ///
+  /// In tr, this message translates to:
+  /// **'{card} ekstresi'**
+  String overwrittenStatement(String card);
+
+  /// No description provided for @overwrittenSetAside.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} için ayrılan'**
+  String overwrittenSetAside(String name);
+
+  /// No description provided for @overwrittenMoneyAside.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayrılan para'**
+  String get overwrittenMoneyAside;
+
+  /// No description provided for @overwrittenRecord.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt'**
+  String get overwrittenRecord;
+
+  /// No description provided for @overwrittenBringBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri getir'**
+  String get overwrittenBringBack;
+
+  /// No description provided for @overwrittenBroughtBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri getirildi'**
+  String get overwrittenBroughtBack;
+
+  /// No description provided for @overwrittenRefused.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kayıt geri getirilemiyor. Bağlı olduğu kayıt silinmiş olabilir.'**
+  String get overwrittenRefused;
+
+  /// No description provided for @overwrittenLoading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste yükleniyor.'**
+  String get overwrittenLoading;
+
+  /// No description provided for @overwrittenOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor.'**
+  String get overwrittenOffline;
+
+  /// No description provided for @overwrittenSignedOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun kapandı. Listeyi görmek için tekrar giriş yap.'**
+  String get overwrittenSignedOut;
+
+  /// No description provided for @overwrittenFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste alınamadı. Biraz sonra yeniden dene.'**
+  String get overwrittenFailed;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi eşitle'**
+  String get syncNow;
+
+  /// No description provided for @syncNowRunning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitleniyor'**
+  String get syncNowRunning;
+
+  /// No description provided for @syncSignIn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yap'**
+  String get syncSignIn;
+
+  /// No description provided for @syncSignOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yap'**
+  String get syncSignOut;
+
+  /// No description provided for @syncNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yapınca kayıtların {device, select, phone{bu telefonda} other{bu tarayıcıda}} kalır, eşitleme durur. Tema, dil ve bildirimler her cihazda ayrıdır.'**
+  String syncNote(String device);
+
+  /// No description provided for @signInText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yaptığın her cihazda aynı kayıtları görürsün. İnternet yokken de kayıt girebilirsin.'**
+  String get signInText;
+
+  /// No description provided for @signInEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta'**
+  String get signInEmail;
+
+  /// No description provided for @signInSend.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod gönder'**
+  String get signInSend;
+
+  /// No description provided for @signInSending.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönderiliyor'**
+  String get signInSending;
+
+  /// No description provided for @signInNoPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre yok, e-postana 6 haneli kod gelir. Hesabın yoksa bu adımda açılır.'**
+  String get signInNoPassword;
+
+  /// No description provided for @signInPrivacy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtların Melfi’nin sunucusunda durur. Kimin neyi görebildiği {link} yazar.'**
+  String signInPrivacy(String link);
+
+  /// No description provided for @signInPrivacyLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'gizlilik metninde'**
+  String get signInPrivacyLink;
+
+  /// No description provided for @privacyOpenFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gizlilik metni açılamadı.'**
+  String get privacyOpenFailed;
+
+  /// No description provided for @signInCodeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu gir'**
+  String get signInCodeTitle;
+
+  /// No description provided for @signInCodeSent.
+  ///
+  /// In tr, this message translates to:
+  /// **'{email} adresine 6 haneli kod gönderdik.'**
+  String signInCodeSent(String email);
+
+  /// No description provided for @signInCodeLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'6 haneli kod'**
+  String get signInCodeLabel;
+
+  /// No description provided for @signInCodeHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod gelmediyse gereksiz kutusuna bak.'**
+  String get signInCodeHint;
+
+  /// No description provided for @signInCodeWait.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod gelmediyse gereksiz kutusuna bak. {time} sonra yeniden isteyebilirsin.'**
+  String signInCodeWait(String time);
+
+  /// No description provided for @signInResend.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni kod gönder'**
+  String get signInResend;
+
+  /// No description provided for @signInChangeEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postayı değiştir'**
+  String get signInChangeEmail;
+
+  /// No description provided for @signInChecking.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod kontrol ediliyor.'**
+  String get signInChecking;
+
+  /// No description provided for @signInOpening.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabın açılıyor'**
+  String get signInOpening;
+
+  /// No description provided for @signInReading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtların iniyor'**
+  String get signInReading;
+
+  /// No description provided for @signInReadingCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kayıt geldi.'**
+  String signInReadingCount(int count);
+
+  /// No description provided for @signInReadingOf.
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} kayıttan {count} tanesi geldi.'**
+  String signInReadingOf(int total, int count);
+
+  /// No description provided for @signInLinking.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitleme açılıyor'**
+  String get signInLinking;
+
+  /// No description provided for @signInRetry.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden dene'**
+  String get signInRetry;
+
+  /// No description provided for @signInGiveUp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç, eşitlemeden devam et'**
+  String get signInGiveUp;
+
+  /// No description provided for @signInDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşitleme açıldı'**
+  String get signInDone;
+
+  /// No description provided for @authWrongCode.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod yanlış ya da süresi dolmuş. Yeniden dene.'**
+  String get authWrongCode;
+
+  /// No description provided for @authOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet yok. Bağlanınca yeniden dene.'**
+  String get authOffline;
+
+  /// No description provided for @authBadEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu e-posta adresi geçerli görünmüyor.'**
+  String get authBadEmail;
+
+  /// No description provided for @authTooMany.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çok fazla deneme oldu. Biraz sonra yeniden dene.'**
+  String get authTooMany;
+
+  /// No description provided for @authFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Olmadı. Yeniden dene.'**
+  String get authFailed;
+
+  /// No description provided for @keepTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangisi kalsın?'**
+  String get keepTitle;
+
+  /// No description provided for @keepText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hem {device, select, phone{bu telefonda} other{bu tarayıcıda}} hem hesabında kayıt var. Biri kalır, diğerinin yedeğini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.'**
+  String keepText(String device);
+
+  /// No description provided for @keepEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hesap boş'**
+  String get keepEmptyTitle;
+
+  /// No description provided for @keepEmptyText.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar başka bir hesabın. Bu hesaba da geçsinler mi? Boş başlarsan yedeklerini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.'**
+  String keepEmptyText(String device);
+
+  /// No description provided for @keepDevice.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefondakiler} other{Bu tarayıcıdakiler}}'**
+  String keepDevice(String device);
+
+  /// No description provided for @keepAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabındakiler'**
+  String get keepAccount;
+
+  /// No description provided for @keepEmpty.
+  ///
+  /// In tr, this message translates to:
+  /// **'Boş başla'**
+  String get keepEmpty;
+
+  /// No description provided for @keepSide.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kayıt, son kayıt {day}'**
+  String keepSide(int count, String day);
+
+  /// No description provided for @keepNoRecords.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt yok'**
+  String get keepNoRecords;
+
+  /// No description provided for @keepChoose.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birini seç'**
+  String get keepChoose;
+
+  /// No description provided for @keepDeviceButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefondakiler kalsın} other{Bu tarayıcıdakiler kalsın}}'**
+  String keepDeviceButton(String device);
+
+  /// No description provided for @keepAccountButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabımdakiler kalsın'**
+  String get keepAccountButton;
+
+  /// No description provided for @keepMoveButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefondakiler geçsin} other{Bu tarayıcıdakiler geçsin}}'**
+  String keepMoveButton(String device);
+
+  /// No description provided for @keepEmptyButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Boş başla'**
+  String get keepEmptyButton;
+
+  /// No description provided for @keepChanged.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabındaki kayıtlar bu sırada değişti. Sayılar yeni, bir daha seç.'**
+  String get keepChanged;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabı sil'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabın ve sunucudaki bütün kayıtların silinir. Bu geri alınamaz.'**
+  String get deleteAccountText;
+
+  /// No description provided for @deleteAccountStays.
+  ///
+  /// In tr, this message translates to:
+  /// **'{device, select, phone{Bu telefondaki} other{Bu tarayıcıdaki}} kayıtlar kalır. Giriş yaptığın diğer cihazlarda da kayıtlar durur, ama artık eşitlenmez.'**
+  String deleteAccountStays(String device);
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabı ve sunucudaki kayıtları sil'**
+  String get deleteAccountButton;
+
+  /// No description provided for @deleteAccountRunning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Siliniyor'**
+  String get deleteAccountRunning;
+
+  /// No description provided for @deleteAccountKeep.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get deleteAccountKeep;
+
+  /// No description provided for @deleteAccountOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet gerekiyor.'**
+  String get deleteAccountOffline;
+
+  /// No description provided for @deleteAccountSignedOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun kapandı. Hesabı silmek için tekrar giriş yap.'**
+  String get deleteAccountSignedOut;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Silinemedi. Biraz sonra yeniden dene.'**
+  String get deleteAccountFailed;
+
+  /// No description provided for @deleteAccountLater.
+  ///
+  /// In tr, this message translates to:
+  /// **'Biraz sonra yeniden dene.'**
+  String get deleteAccountLater;
+
+  /// No description provided for @deleteAccountFailedToast.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesap silinemedi. {why}'**
+  String deleteAccountFailedToast(String why);
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesap silindi'**
+  String get deleteAccountDone;
 }
 
 class _AppLocalizationsDelegate

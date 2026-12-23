@@ -10,7 +10,7 @@ import 'package:melfi/data/sync/supabase_server.dart';
 import 'package:melfi/data/sync/sync_server.dart';
 import 'package:supabase/supabase.dart';
 
-const _secret = 'kira parası';
+const _secret = 'kira parası', _user = 'a';
 final _now = DateTime.utc(2026, 3, 1, 12);
 
 OutgoingRecord _record(String id, [Map<String, Object?>? data]) =>
@@ -45,7 +45,14 @@ SyncServer _server(Future<http.Response> Function(http.Request) handle) {
     }),
   );
   addTearDown(client.dispose);
-  return SupabaseSyncServer(client);
+  client.auth.setInitialSession(
+    jsonEncode({
+      'access_token': 'token',
+      'token_type': 'bearer',
+      'user': {'id': _user, 'aud': '', 'created_at': ''},
+    }),
+  );
+  return SupabaseSyncServer(client, userId: () => _user, freshen: () async {});
 }
 
 /// Every call the interface has.
@@ -194,7 +201,10 @@ void main() {
   });
 
   testWidgets('a call that takes 20 seconds is given up', (tester) async {
-    final server = RpcSyncServer((_, _) => Completer<Object?>().future);
+    final server = RpcSyncServer(
+      (_, _, _) => Completer<Object?>().future,
+      userId: () => _user,
+    );
     Object? error;
     unawaited(
       server
@@ -218,10 +228,10 @@ void main() {
 
     RpcSyncServer answering(
       Object? Function(Map<String, Object?> params) answer,
-    ) => RpcSyncServer((function, params) async {
+    ) => RpcSyncServer((_, function, params) async {
       sent.add((function, params));
       return answer(params);
-    });
+    }, userId: () => _user);
 
     test('answers become models', () async {
       final record = {
@@ -237,9 +247,10 @@ void main() {
           'records': [record],
           'cursor': 2,
           'more': true,
+          'total': 7,
         },
       ).pull(schema: 4, after: 0);
-      expect((page.epoch, page.cursor, page.more), (3, 2, true));
+      expect((page.epoch, page.cursor, page.more, page.total), (3, 2, true, 7));
       final one = page.records.single;
       expect(
         (one.kind, one.id, one.changedAt, one.no),
@@ -396,6 +407,54 @@ void main() {
       );
     });
 
+    test('all parts of a call go to the account it began with', () async {
+      final users = <String>[];
+      var user = 'a';
+      final server = RpcSyncServer((caller, _, params) async {
+        users.add(caller);
+        // Another tab signs in.
+        user = 'b';
+        return {
+          'ok': true,
+          'results': [
+            for (final _ in params['p_records']! as List)
+              {'outcome': 'accepted', 'no': 1},
+          ],
+        };
+      }, userId: () => user);
+      final records = [for (var i = 0; i < 450; i++) _record('$i')];
+
+      await server.push(
+        epoch: 1,
+        device: 'phone',
+        schema: 4,
+        now: _now,
+        records: records,
+      );
+      expect(users, ['a', 'a', 'a']);
+
+      users.clear();
+      user = 'a';
+      await server.addToReplacement(
+        replacement: 2,
+        device: 'phone',
+        now: _now,
+        firstNo: 1,
+        records: records,
+      );
+      expect(users, ['a', 'a', 'a']);
+    });
+
+    test('without a session nothing is sent', () async {
+      var asked = 0;
+      final server = RpcSyncServer((_, _, _) async {
+        asked++;
+        return null;
+      }, userId: () => null);
+      await _expectAll(server, isA<SyncSignedOut>());
+      expect(asked, 0);
+    });
+
     test('no records are one call still', () async {
       // It is what tells a changed account.
       await expectLater(
@@ -419,7 +478,10 @@ void main() {
     });
 
     test('anything else that goes wrong is a server failure', () async {
-      final server = RpcSyncServer((_, _) => throw StateError(_secret));
+      final server = RpcSyncServer(
+        (_, _, _) => throw StateError(_secret),
+        userId: () => _user,
+      );
       await _expectAll(server, isA<SyncServerFailure>());
     });
   });

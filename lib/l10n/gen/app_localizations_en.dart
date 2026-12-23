@@ -2574,6 +2574,81 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download a backup first. Undo stays for only a few seconds.';
 
   @override
+  String get dataOffline => 'You need to be online';
+
+  @override
+  String get dataWiping => 'Deleting';
+
+  @override
+  String get dataRestoring => 'Restoring';
+
+  @override
+  String get dataEverywhere =>
+      'This also changes the other devices where you signed in.';
+
+  @override
+  String get dataWipeNoteAccount =>
+      'This also changes the other devices where you signed in. Your current records stay in Automatic backups.';
+
+  @override
+  String dataLeaves(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'This phone',
+      'other': 'This browser',
+    });
+    return '$_temp0 leaves your account. The records in your account stay.';
+  }
+
+  @override
+  String get dataWipedEverywhere =>
+      'All data deleted. What was here is in Automatic backups.';
+
+  @override
+  String get dataRestoredEverywhere =>
+      'Backup restored. What was here is in Automatic backups.';
+
+  @override
+  String get dataWhyOffline => 'You need to be online.';
+
+  @override
+  String get dataWhySignedOut => 'You were signed out; sign in again first.';
+
+  @override
+  String get dataWhyMoved =>
+      'Another device sent records in the meantime; try again in a while.';
+
+  @override
+  String get dataWhySession =>
+      'Your sign-in changed in the meantime; try again.';
+
+  @override
+  String get dataWhyUpdate =>
+      'Your account has records from a newer version; update Melfi first.';
+
+  @override
+  String get dataWhyFull => 'Your account has no room for this many records.';
+
+  @override
+  String get autoBackupsTitle => 'Automatic backups';
+
+  @override
+  String autoBackupReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'kept_account': 'Before taking the account’s records',
+      'kept_device': 'The account’s old records',
+      'account_replaced': 'Before another device replaced everything',
+      'replaced': 'Before deleting or restoring',
+      'other': 'Backup',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String autoBackupAt(String date, String time) {
+    return '$date at $time';
+  }
+
+  @override
   String percentValue(int value) {
     return '$value%';
   }
@@ -3128,4 +3203,567 @@ class AppLocalizationsEn extends AppLocalizations {
   String savingsBoughtToast(String name) {
     return 'Expense saved. $name is under bought.';
   }
+
+  @override
+  String get welcomeTitle =>
+      'See now what will be left at the end of the month';
+
+  @override
+  String get welcomeStart => 'Get started';
+
+  @override
+  String get welcomeText =>
+      'Melfi keeps your income, spending, cards and debts in one place.';
+
+  @override
+  String get welcomeNoticesTitle => 'Never miss a payment day';
+
+  @override
+  String get welcomeNoticesText =>
+      'We can tell you when a statement is out and when a payment is due soon. Choose which ones you want in Settings.';
+
+  @override
+  String get welcomeNoticesAllow => 'Allow notifications';
+
+  @override
+  String get welcomeNoticesSkip => 'Not now';
+
+  @override
+  String get welcomeSyncTitle => 'The same records on your phone and the web';
+
+  @override
+  String get welcomeSyncText =>
+      'Sign in with your email to see the same records in both places. You can also turn this on later in Settings.';
+
+  @override
+  String get welcomeSyncEmail => 'Continue with email';
+
+  @override
+  String get welcomeSyncSkip => 'Continue without syncing';
+
+  @override
+  String get welcomeWebSync =>
+      'If you sign in with your email, you see the same records on your phone.';
+
+  @override
+  String get welcomeEmailTitle => 'Your email address';
+
+  @override
+  String get welcomeEmailText => 'We will send a 6-digit code, no password.';
+
+  @override
+  String get welcomeEmailHint => 'you@example.com';
+
+  @override
+  String get welcomePrivacy => 'Privacy policy';
+
+  @override
+  String get welcomeCodeTitle => 'Enter the code';
+
+  @override
+  String welcomeCodeText(String email) {
+    return 'We sent it to $email.';
+  }
+
+  @override
+  String welcomeCodeWait(String time) {
+    return 'Nothing yet? You can ask again in $time.';
+  }
+
+  @override
+  String get welcomeCodeAgain => 'Get a new code';
+
+  @override
+  String welcomeCodeAgainIn(String time) {
+    return 'You can ask again in $time.';
+  }
+
+  @override
+  String welcomeCodeWrong(String link) {
+    return 'Wrong code. Type it again or $link.';
+  }
+
+  @override
+  String get welcomeCodeWrongLink => 'get a new one';
+
+  @override
+  String get welcomeStoppedTitle => 'The download stopped';
+
+  @override
+  String get welcomeStoppedText => 'Your records are still in your account.';
+
+  @override
+  String get welcomeRetry => 'Try again';
+
+  @override
+  String welcomeStep(int step, int count) {
+    return 'Step $step of $count';
+  }
+
+  @override
+  String clockTime(String hour, String minute) {
+    return '$hour:$minute';
+  }
+
+  @override
+  String get settingsGroupSync => 'Sync';
+
+  @override
+  String get syncRow => 'Sync phone and web';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String get syncOff => 'Off';
+
+  @override
+  String syncOffDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'Your records are still $_temp0, but they are not synced.';
+  }
+
+  @override
+  String get syncUpToDate => 'Up to date';
+
+  @override
+  String get syncStarting => 'Your records are syncing.';
+
+  @override
+  String get syncLastNow => 'Last synced just now';
+
+  @override
+  String syncLastToday(String time) {
+    return 'Last synced today at $time';
+  }
+
+  @override
+  String syncLastOn(String date, String time) {
+    return 'Last synced $date at $time';
+  }
+
+  @override
+  String get syncWaiting => 'Waiting';
+
+  @override
+  String get syncSending => 'Sending';
+
+  @override
+  String syncSendingDetail(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sending $count changes.',
+      one: 'Sending 1 change.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncOffline => 'Offline';
+
+  @override
+  String syncOfflineDetail(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes are waiting. They will be sent once you are online.',
+      one: '1 change is waiting. It will be sent once you are online.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncOfflineNothing => 'Syncing goes on once you are online.';
+
+  @override
+  String get syncAttention => 'Needs attention';
+
+  @override
+  String get syncSignInAgain => 'Sign in again';
+
+  @override
+  String get syncSignInAgainDetail =>
+      'You were signed out. Your records are still here.';
+
+  @override
+  String get syncUpdate => 'Update needed';
+
+  @override
+  String get syncUpdateDetail =>
+      'Your account has records from a newer version. Update Melfi to sync.';
+
+  @override
+  String get syncFull => 'No space left';
+
+  @override
+  String syncFullDetail(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'Your account is full. New records stay $_temp0.';
+  }
+
+  @override
+  String get syncFailed => 'Could not sync';
+
+  @override
+  String get syncFailedDetail => 'Melfi will try again shortly.';
+
+  @override
+  String get syncAccount => 'Account';
+
+  @override
+  String get overwrittenTitle => 'Overwritten versions';
+
+  @override
+  String get overwrittenIntro =>
+      'If you change the same record on two devices, the last change stays. The old version is kept here for 7 days.';
+
+  @override
+  String overwrittenChanged(String day, String time) {
+    return '$day $time, changed';
+  }
+
+  @override
+  String overwrittenDeleted(String day, String time) {
+    return '$day $time, deleted';
+  }
+
+  @override
+  String overwrittenNow(String value) {
+    return 'Now $value';
+  }
+
+  @override
+  String overwrittenBefore(String value) {
+    return 'before $value';
+  }
+
+  @override
+  String get overwrittenGone => 'deleted';
+
+  @override
+  String get overwrittenOther => 'other details';
+
+  @override
+  String get overwrittenNoNote => 'no note';
+
+  @override
+  String get overwrittenNoLimit => 'no limit';
+
+  @override
+  String get overwrittenAddedOrder => 'order added';
+
+  @override
+  String overwrittenStatement(String card) {
+    return '$card statement';
+  }
+
+  @override
+  String overwrittenSetAside(String name) {
+    return 'Set aside for $name';
+  }
+
+  @override
+  String get overwrittenMoneyAside => 'Money set aside';
+
+  @override
+  String get overwrittenRecord => 'Record';
+
+  @override
+  String get overwrittenBringBack => 'Restore';
+
+  @override
+  String get overwrittenBroughtBack => 'Restored';
+
+  @override
+  String get overwrittenRefused =>
+      'This record cannot be restored. Something it belongs to may have been deleted.';
+
+  @override
+  String get overwrittenLoading => 'Loading the list.';
+
+  @override
+  String get overwrittenOffline => 'You need to be online.';
+
+  @override
+  String get overwrittenSignedOut =>
+      'You were signed out. Sign in again to see the list.';
+
+  @override
+  String get overwrittenFailed =>
+      'Could not get the list. Try again in a while.';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncNowRunning => 'Syncing';
+
+  @override
+  String get syncSignIn => 'Sign in';
+
+  @override
+  String get syncSignOut => 'Sign out';
+
+  @override
+  String syncNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'If you sign out, your records stay $_temp0 and syncing stops. Theme, language and notifications are separate on each device.';
+  }
+
+  @override
+  String get signInText =>
+      'You see the same records on every device you sign in to. You can add records offline too.';
+
+  @override
+  String get signInEmail => 'Email';
+
+  @override
+  String get signInSend => 'Send code';
+
+  @override
+  String get signInSending => 'Sending';
+
+  @override
+  String get signInNoPassword =>
+      'There is no password: you get a 6-digit code by email. If you have no account, this creates one.';
+
+  @override
+  String signInPrivacy(String link) {
+    return 'Your records are kept on Melfi’s server. The $link says who can see what.';
+  }
+
+  @override
+  String get signInPrivacyLink => 'privacy policy';
+
+  @override
+  String get privacyOpenFailed => 'Could not open the privacy policy.';
+
+  @override
+  String get signInCodeTitle => 'Enter the code';
+
+  @override
+  String signInCodeSent(String email) {
+    return 'We sent a 6-digit code to $email.';
+  }
+
+  @override
+  String get signInCodeLabel => '6-digit code';
+
+  @override
+  String get signInCodeHint =>
+      'If the code has not arrived, check your spam folder.';
+
+  @override
+  String signInCodeWait(String time) {
+    return 'If the code has not arrived, check your spam folder. You can ask for a new one in $time.';
+  }
+
+  @override
+  String get signInResend => 'Send a new code';
+
+  @override
+  String get signInChangeEmail => 'Change email';
+
+  @override
+  String get signInChecking => 'Checking the code.';
+
+  @override
+  String get signInOpening => 'Opening your account';
+
+  @override
+  String get signInReading => 'Getting your records';
+
+  @override
+  String signInReadingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records so far.',
+      one: '1 record so far.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signInReadingOf(int total, int count) {
+    return '$count of $total records so far.';
+  }
+
+  @override
+  String get signInLinking => 'Turning on sync';
+
+  @override
+  String get signInRetry => 'Try again';
+
+  @override
+  String get signInGiveUp => 'Cancel and go on without sync';
+
+  @override
+  String get signInDone => 'Sync is on';
+
+  @override
+  String get authWrongCode => 'The code is wrong or has expired. Try again.';
+
+  @override
+  String get authOffline =>
+      'You are offline. Try again once you are connected.';
+
+  @override
+  String get authBadEmail => 'This email address does not look right.';
+
+  @override
+  String get authTooMany => 'Too many tries. Try again in a while.';
+
+  @override
+  String get authFailed => 'That did not work. Try again.';
+
+  @override
+  String get keepTitle => 'Which records to keep?';
+
+  @override
+  String keepText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'There are records both $_temp0 and in your account. One set stays, and a backup of the other is saved $_temp1.';
+  }
+
+  @override
+  String get keepEmptyTitle => 'This account is empty';
+
+  @override
+  String keepEmptyText(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    String _temp1 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'The records $_temp0 belong to another account. Use them in this one too? If you start empty, a backup of them is saved $_temp1.';
+  }
+
+  @override
+  String keepDevice(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'On this phone',
+      'other': 'In this browser',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccount => 'In your account';
+
+  @override
+  String get keepEmpty => 'Start empty';
+
+  @override
+  String keepSide(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records, latest $day',
+      one: '1 record, from $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepNoRecords => 'No records';
+
+  @override
+  String get keepChoose => 'Choose one';
+
+  @override
+  String keepDeviceButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Keep the ones on this phone',
+      'other': 'Keep the ones in this browser',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepAccountButton => 'Keep the ones in my account';
+
+  @override
+  String keepMoveButton(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'Use the ones on this phone',
+      'other': 'Use the ones in this browser',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get keepEmptyButton => 'Start empty';
+
+  @override
+  String get keepChanged =>
+      'The records in your account changed meanwhile. The counts are new, so choose again.';
+
+  @override
+  String get deleteAccountTitle => 'Delete account';
+
+  @override
+  String get deleteAccountText =>
+      'Your account and all your records on the server are deleted. This cannot be undone.';
+
+  @override
+  String deleteAccountStays(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'phone': 'on this phone',
+      'other': 'in this browser',
+    });
+    return 'The records $_temp0 stay. They also stay on other devices where you signed in, but no longer sync.';
+  }
+
+  @override
+  String get deleteAccountButton => 'Delete account and synced records';
+
+  @override
+  String get deleteAccountRunning => 'Deleting';
+
+  @override
+  String get deleteAccountKeep => 'Cancel';
+
+  @override
+  String get deleteAccountOffline => 'You need to be online.';
+
+  @override
+  String get deleteAccountSignedOut =>
+      'You were signed out. Sign in again to delete the account.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Could not delete it. Try again in a while.';
+
+  @override
+  String get deleteAccountLater => 'Try again in a while.';
+
+  @override
+  String deleteAccountFailedToast(String why) {
+    return 'The account was not deleted. $why';
+  }
+
+  @override
+  String get deleteAccountDone => 'Account deleted';
 }

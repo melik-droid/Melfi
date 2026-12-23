@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melfi/data/sync/user_edits.dart';
 import 'package:melfi/app/prefs.dart';
 import 'package:melfi/data/db/database.dart';
 import 'package:melfi/data/db/providers.dart';
@@ -18,6 +19,7 @@ import 'package:melfi/features/savings/savings_model.dart';
 import 'package:melfi/features/wallet/accounts_section.dart';
 import 'package:melfi/features/wallet/wallet_model.dart';
 
+import '../../support/edits.dart';
 import '../../support/host.dart';
 import '../../support/ledger.dart';
 import '../../support/wallet.dart';
@@ -57,6 +59,7 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 10)),
           walletProvider.overrideWithValue(AsyncData(w)),
+          userEditsProvider.overrideWithValue(PlainEdits()),
           reservedProvider.overrideWithValue(reserved),
           initialPrefsProvider.overrideWithValue(prefs),
           accountsRepoProvider.overrideWithValue(repo),

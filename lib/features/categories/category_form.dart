@@ -8,6 +8,7 @@ import '../../core/format/money.dart';
 import '../../core/format/text.dart';
 import '../../data/db/database.dart';
 import '../../data/repos/categories_repo.dart';
+import '../../data/sync/user_edits.dart';
 import '../../design/design.dart';
 import '../wallet/wallet_ui.dart';
 import 'category_style.dart';
@@ -134,6 +135,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     });
 
     final repo = ref.read(categoriesRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
@@ -150,23 +152,24 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
           keywords: keywords,
           monthlyLimitKurus: limit,
         );
-        toast.show(
-          l10n.categoryAdded(name),
-          onUndo: () => unawaited(repo.delete(id)),
-        );
+        undoToast(toast, l10n.categoryAdded(name), () => repo.delete(id));
       } else {
-        await repo.update(
-          existing.id,
-          name: name,
-          icon: _icon,
-          color: _color,
-          keywords: keywords,
-          monthlyLimitKurus: limit,
+        await edits.over(
+          [existing],
+          () => repo.update(
+            existing.id,
+            name: name,
+            icon: _icon,
+            color: _color,
+            keywords: keywords,
+            monthlyLimitKurus: limit,
+          ),
         );
         id = existing.id;
-        toast.show(
+        undoToast(
+          toast,
           l10n.categorySaved(name),
-          onUndo: () => unawaited(repo.restore(existing)),
+          () => repo.restore(existing),
         );
       }
       if (mounted) {
@@ -194,16 +197,22 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
 
     setState(() => _saving = true);
     final repo = ref.read(categoriesRepoProvider);
+    final edits = ref.read(userEditsProvider);
     final toast = ref.read(toastProvider.notifier);
     final l10n = context.l10n;
     final sheet = SheetController.of(context);
 
     try {
-      final removal = await repo.delete(existing.id);
-      toast.show(
+      final removal = await edits.over(
+        [existing],
+        () => repo.delete(existing.id),
+        revive: false,
+      );
+      undoToast(
+        toast,
         l10n.categoryDeleted(existing.name),
+        () => repo.undoDelete(removal),
         haptic: Haptic.warning,
-        onUndo: () => unawaited(repo.undoDelete(removal)),
       );
       if (mounted) sheet.pop();
     } catch (_) {

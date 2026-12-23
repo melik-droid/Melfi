@@ -14,22 +14,29 @@ const _noticesSent = 'budget_notices_sent';
 /// 0, without records, before the account has a set.
 typedef AccountSet = ({int epoch, List<ServerRecord> records, int cursor});
 
-/// All pages after [after]; from the start if the account is not at [epoch]
-/// any more, since the numbers of another set say nothing.
+/// All pages of [user]'s account after [after]; from the start if the account
+/// is not at [epoch] any more, since the numbers of another set say nothing.
 ///
-/// [onProgress] is told how many records are here after each page.
+/// [onProgress] is told after each page how many records are here, and how many
+/// the set had at its first page; null when [after] skipped that. The count can
+/// pass it, as records stored meanwhile come too.
+///
+/// Throws [SyncSignedOut] once the session is another user's: two accounts can
+/// be at the same epoch, and their pages would mix.
 Future<AccountSet> collectAccount(
   SyncServer server, {
+  required String user,
   required int schema,
   int epoch = 0,
   int after = 0,
-  void Function(int count)? onProgress,
+  void Function(int count, int? total)? onProgress,
 }) async {
   final records = <ServerRecord>[];
   var set = epoch;
   var cursor = after;
+  int? total;
   while (true) {
-    final page = await server.pull(schema: schema, after: cursor);
+    final page = await server.of(user).pull(schema: schema, after: cursor);
     if (page.epoch == 0) {
       return (epoch: 0, records: const <ServerRecord>[], cursor: 0);
     }
@@ -42,7 +49,8 @@ Future<AccountSet> collectAccount(
       }
     }
     records.addAll(page.records);
-    onProgress?.call(records.length);
+    total = page.total ?? total;
+    onProgress?.call(records.length, total);
     cursor = page.cursor;
     if (!page.more) return (epoch: set, records: records, cursor: cursor);
   }

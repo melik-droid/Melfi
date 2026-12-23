@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -91,13 +92,21 @@ class BackupRepo {
 
   final AppDatabase db;
 
+  /// Whether [row] says that the first launch is not over. That is about this
+  /// device, so it goes into no file, and restoring one leaves it as it is.
+  bool _firstLaunch(TableInfo table, Map<String, Object?> row) =>
+      table == db.settings && row['key'] == onboardingKey;
+
   /// Every row of every data table, soft deleted ones included, as UTF-8 JSON.
   Future<Uint8List> export() => db.transaction(() async {
     final tables = <String, Object>{};
     for (final table in db.dataTables) {
       final name = table.actualTableName;
       final rows = await db.customSelect('SELECT * FROM "$name"').get();
-      tables[name] = [for (final row in rows) row.data];
+      tables[name] = [
+        for (final row in rows)
+          if (!_firstLaunch(table, row.data)) row.data,
+      ];
     }
     return utf8.encode(
       jsonEncode({
@@ -168,10 +177,15 @@ class BackupRepo {
     try {
       await _replacing(() async {
         for (final table in db.dataTables) {
+          if (table == db.settings) continue;
           await db.customStatement('DELETE FROM "${table.actualTableName}"');
         }
+        await (db.delete(
+          db.settings,
+        )..where((s) => s.key.isNotValue(onboardingKey))).go();
         for (final table in db.dataTables) {
           for (final row in backup.tables[table.actualTableName]!) {
+            if (_firstLaunch(table, row)) continue;
             await writeStoredRow(db, table, row);
           }
         }
