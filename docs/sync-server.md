@@ -10,10 +10,10 @@ Type passwords and keys only into the terminal or the service's own page. The re
 2. **The tables and functions.** The dry run has to list exactly the files in `supabase/migrations/`.
 
    ```bash
-   npx supabase login
-   npx supabase link --project-ref <the 20 letters in the project's address>
-   npx supabase db push --remote --dry-run
-   npx supabase db push --remote
+   npx supabase@3.8.0 login
+   npx supabase@3.8.0 link --project-ref <the 20 letters in the project's address>
+   npx supabase@3.8.0 db push --remote --dry-run
+   npx supabase@3.8.0 db push --remote
    ```
 
    Then run the SQL tests on the empty project. They leave nothing behind. The address is under Connect > Session pooler.
@@ -33,7 +33,8 @@ Type passwords and keys only into the terminal or the service's own page. The re
 
    By hand, under Authentication > Audit Logs: turn off writing them to the database. They would fill the free space and hold personal data that nobody needs.
 5. **Look it over.** Advisors in the dashboard should report no security problem with the `sync_` tables. `select jobname, schedule, active from cron.job;` lists the nightly cleanup, and a day later `cron.job_run_details` shows that it succeeded.
-6. **Keys for the builds.** Settings > API Keys: the publishable key (`sb_publishable_…`) and the project's address become the GitHub secrets in [releasing.md](releasing.md#secrets). The secret key goes nowhere.
+6. **No way in with a password.** Supabase lets anyone sign up with a password for an address that is not theirs. The functions therefore take only sessions that began with a code. The tests cover it; do not relax `private.sync_user()`.
+7. **Keys for the builds.** Settings > API Keys: the publishable key (`sb_publishable_…`) and the project's address become the GitHub secrets in [releasing.md](releasing.md#secrets). The secret key goes nowhere.
 
 Before a release, sign in once with a real address: a new one, and the same one again.
 
@@ -41,7 +42,7 @@ Before a release, sign in once with a real address: a new one, and the same one 
 
 **Paused project.** Supabase pauses a free project that was hardly used for a week, and sends the owner a mail about a week before. "Resume project" in the dashboard brings it back within a year. Meanwhile devices keep working on their own records and say that the account cannot be reached.
 
-**No backups.** The free plan has none to restore from. Every signed-in device holds a full copy: after a loss, signing in again on one of them fills the account anew.
+**No backups.** The free plan has none to restore from. Every signed-in device holds a full copy: after a loss, signing in again on one of them, and keeping that device's records when asked, fills the account anew.
 
 **Space.** The free plan has 500 MB for all accounts together. One account's records may take 16 MB. Look now and then, and act at 400 MB:
 
@@ -55,4 +56,4 @@ select pg_size_pretty(pg_database_size(current_database()));
 
 **A change to the tables or functions.** Always a new migration, tested with `tool/test_server.sh` and pushed as in step 2 before the app that needs it is released. Never `supabase config push`: `supabase/config.toml` belongs to the local stack.
 
-**Stopping sync.** Pausing the project stops it for everybody at once, without a release, and no device loses a record.
+**Stopping sync.** Pausing the project stops it for everybody at once, without a release, and no device loses a record. A release checks the server first, so while it is paused, set the repository variable `SYNC` to `off` (GitHub: Settings > Secrets and variables > Actions > Variables). The next release then has no sync in it. Remove the variable to bring it back.

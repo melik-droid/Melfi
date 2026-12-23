@@ -70,8 +70,10 @@ class Api:
                 return json.load(response)
         except urllib.error.HTTPError as error:
             sys.exit(self.refusal(method, error))
-        except urllib.error.URLError as error:
-            sys.exit(f"{method} did not reach the API: {error.reason}")
+        except OSError as error:
+            # Also a connection that breaks or times out before the answer.
+            reason = getattr(error, "reason", None) or type(error).__name__
+            sys.exit(f"{method} got no answer from the API: {reason}")
 
     def refusal(self, method, error):
         """The status and the API's message, nothing of what was sent."""
@@ -91,7 +93,11 @@ def apply(api, wanted):
     # The sender goes first: on the free plan the templates cannot be changed
     # while the built-in one sends the mail.
     api.call("PATCH", {**sender, "smtp_pass": key})
-    api.call("PATCH", {k: v for k, v in wanted.items() if k not in sender})
+    try:
+        api.call("PATCH", {k: v for k, v in wanted.items() if k not in sender})
+    except SystemExit as stop:
+        # Without our template the mail has a link in place of the code.
+        sys.exit(f"{stop}\nOnly the sender was changed. Nobody can sign in until apply works.")
 
 
 def check(api, wanted):

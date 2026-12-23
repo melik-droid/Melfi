@@ -37,6 +37,7 @@ jobs:
       - run: flutter test
       - run: bash tool/release_test.sh
       - run: bash tool/test_check_sync_defines.sh
+      - run: bash tool/test_check_sync_server.sh
       - run: python3 tool/test_supabase_auth.py
 
   # The sync functions on a local Supabase. Its keys are the CLI's own, so no
@@ -65,6 +66,7 @@ jobs:
           set +a
           set -u
           DATABASE_URL="$DB_URL" bash tool/test_server.sh
+          SUPABASE_URL="$API_URL" SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" bash tool/check_sync_server.sh
           export SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
           flutter pub get
           flutter test test/server/contract_test.dart

@@ -173,6 +173,30 @@ class SupabaseAuthTest(unittest.TestCase):
         self.assertIn("Forbidden action", output)
         self.assertNotIn("hidden", output)
 
+    def test_a_refusal_of_the_second_request_says_what_that_means(self):
+        real = Api.do_PATCH
+
+        def second_fails(api):
+            if len(api.server.requests) == 1:
+                api.server.refusal = (400, {"message": "No"})
+            real(api)
+
+        with mock.patch.object(Api, "do_PATCH", second_fails):
+            status, output = self.run_script("apply")
+        self.assertEqual(status, 1)
+        self.assertIn("400 No", output)
+        self.assertIn("Only the sender was changed", output)
+
+    def test_a_connection_that_breaks_is_one_line(self):
+        def breaks(api):
+            api.take()
+            api.close_connection = True
+
+        with mock.patch.object(Api, "do_GET", breaks):
+            status, output = self.run_script("check")
+        self.assertEqual(status, 1)
+        self.assertEqual(len(output.strip().splitlines()), 1, output)
+
     def test_a_secret_the_api_repeats_is_not_printed(self):
         self.server.refusal = (400, {"message": f"bad {KEY} from {TOKEN}"})
         status, output = self.run_script("apply")

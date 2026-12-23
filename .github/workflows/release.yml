@@ -28,31 +28,26 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           missing=0
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
-            CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID \
-            SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
+            CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::The secret $name is not set"
               missing=1
             fi
           done
           exit "$missing"
-      # A free project that nobody used for a week is paused and does not answer.
-      - name: The sync server is the right one and awake
+      # The repository variable SYNC=off releases without sync, for when the
+      # server is gone: docs/sync-server.md.
+      - name: The sync server is the right one and ready
+        if: vars.SYNC != 'off'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           bash tool/check_sync_defines.sh
-          curl --silent --show-error --fail --retry 3 --max-time 20 --output /dev/null \
-            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" "$SUPABASE_URL/auth/v1/health" || {
-            echo "::error::The Supabase project does not answer, see docs/sync-server.md"
-            exit 1
-          }
+          bash tool/check_sync_server.sh
       - name: The tag matches pubspec.yaml
         run: |
           version="$(sed -n 's/^version: \([^+]*\)+.*/\1/p' pubspec.yaml)"
@@ -110,11 +105,11 @@ jobs:
           printf '%s\n' \
             'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m' \
             'org.gradle.daemon=false' > ~/.gradle/gradle.properties
-      # Both values are public in what is built.
+      # Both values are public in what is built. Empty ones leave sync out.
       - name: Build the APK
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: ${{ vars.SYNC != 'off' && secrets.SUPABASE_URL || '' }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SYNC != 'off' && secrets.SUPABASE_PUBLISHABLE_KEY || '' }}
         run: |
           flutter build apk --release \
             "--dart-define=SUPABASE_URL=$SUPABASE_URL" \
@@ -127,8 +122,8 @@ jobs:
       - run: ./tool/setup_web.sh
       - name: Build the web app
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: ${{ vars.SYNC != 'off' && secrets.SUPABASE_URL || '' }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SYNC != 'off' && secrets.SUPABASE_PUBLISHABLE_KEY || '' }}
         run: |
           flutter build web --release --no-web-resources-cdn \
             "--dart-define=SUPABASE_URL=$SUPABASE_URL" \

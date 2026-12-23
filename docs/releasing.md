@@ -33,7 +33,7 @@ Versions follow semantic versioning, written in `pubspec.yaml` as `X.Y.Z+N`. `N`
 
 `.github/workflows/release.yml` runs on every `v*` tag:
 
-1. Checks that the secrets exist, the sync server answers and its key is the publishable one, the tag matches `pubspec.yaml` and the commit is on `main`.
+1. Checks that the secrets exist, the sync server is ready and its key is the publishable one, the tag matches `pubspec.yaml` and the commit is on `main`.
 2. Runs the same checks as CI.
 3. Builds the APK, checks that it is signed with the release key, builds the web app.
 4. Publishes a GitHub Release with the APK, the web app as a zip and their checksums. The notes are the changelog entries.
