@@ -36,7 +36,7 @@ SMTP = {
 }
 REST = {
     "external_email_enabled": True,
-    "disable_signup": False,
+    "disable_signup": True,
     "external_anonymous_users_enabled": False,
     "mailer_autoconfirm": False,
     "mailer_secure_email_change_enabled": True,

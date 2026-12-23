@@ -36,6 +36,8 @@ Type passwords and keys only into the terminal or the service's own page. The re
 6. **No way in with a password.** Supabase lets anyone sign up with a password for an address that is not theirs. The functions therefore take only sessions that began with a code. The tests cover it; do not relax `private.sync_user()`. For the same reason the mails for changing an address and for a forgotten password hold no link (`supabase/hosted/unused.html`).
 7. **Keys for the builds.** Settings > API Keys: the publishable key (`sb_publishable_…`) and the project's address become the GitHub secrets in [releasing.md](releasing.md#secrets). The secret key goes nowhere.
 
+**Who can sign up.** `disable_signup` in `auth.json` is `true` for now: only accounts that exist can sign in. For a new project set it to `false`, apply, sign in once, then set it back. It is `false` for good once sync is open to everyone.
+
 Before a release, sign in once with a real address: a new one, and the same one again.
 
 ## Keeping it running
