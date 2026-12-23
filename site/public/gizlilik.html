@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr" data-lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melfi: Gizlilik</title>
+<meta name="description" content="Melfi'de hangi verinin nerede durduğu ve kimin görebileceği.">
+<link rel="canonical" href="https://melfi.melik.dev/gizlilik">
+<link rel="alternate" hreflang="tr" href="https://melfi.melik.dev/gizlilik">
+<link rel="alternate" hreflang="en" href="https://melfi.melik.dev/privacy">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body class="doc">
+<header>
+  <a class="home" href="/" aria-label="Melfi ana sayfası"><svg width="30" height="30" viewBox="7.5 8 241 241" aria-hidden="true"><path d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg><span>melfi</span></a>
+  <a href="/privacy" hreflang="en" lang="en">English</a>
+</header>
+<main>
+<h1>Gizlilik</h1>
+<p>Melfi'yi {{owner}} geliştiriyor ve yayımlıyor. Bu sayfa hangi verinin nerede durduğunu ve kimin görebileceğini anlatır.</p>
+
+<h2>Eşitleme kapalıyken</h2>
+<p>Kayıtların yalnızca telefonunda ya da tarayıcında durur. Bize gönderilmez. Uygulamada reklam ve kullanım takibi yoktur. Android'de sistem yedeklemesi açıksa Google, uygulama verilerini senin Google hesabına yedekleyebilir. Web uygulamasında yazdığın emojiler için yazı tipi Google'ın sunucusundan indirilir.</p>
+
+<h2>Eşitlemeyi açınca</h2>
+<p>Sunucuda şunlar saklanır:</p>
+<ul>
+  <li>E-posta adresin.</li>
+  <li>Kayıtların: hesaplar, kartlar, hareketler, borçlar, tekrarlayanlar, birikimler, kategoriler, bütçeler ve bunlarla ilgili ayarlar. Yazdığın adlar ve notlar da buna dahildir.</li>
+  <li>Sildiğin kayıtlar. Diğer cihazların da silebilmesi için silindi işaretiyle kalır.</li>
+  <li>İki cihazın çakışan değişikliklerinde geride kalan sürüm. <span class="nw">7 gün</span> sonra silinir.</li>
+  <li>Oturum bilgileri: giriş zamanı, IP adresi, tarayıcı ya da uygulama bilgisi.</li>
+</ul>
+<p>Bunları yalnızca cihazlarını eşitlemek ve hesabını korumak için kullanırız. Satmayız, reklam için kullanmayız.</p>
+
+<h2>Kim görebilir</h2>
+<p>Bağlantı şifrelidir ve başka kullanıcılar kayıtlarını göremez. Ancak uçtan uca şifreleme yoktur: hizmeti yöneten kişi, yani {{owner}}, sunucudaki kayıtları teknik olarak okuyabilir. Bunu istemiyorsan eşitlemeyi açma; Melfi onsuz da eksiksiz çalışır.</p>
+
+<h2>Nerede durur</h2>
+<ul>
+  <li>Kayıtlar ve hesap: Supabase, Frankfurt (Almanya).</li>
+  <li>Giriş kodu e-postaları: Resend. Adresin ve gönderilen <span class="nw">e-posta</span>, ABD'deki sunucularında 30 gün saklanır.</li>
+  <li>Bu site ve web uygulaması: Cloudflare. Her web sunucusu gibi IP adresini görür.</li>
+</ul>
+<p>Bu yüzden eşitlemeyi açınca verilerin Türkiye dışına çıkar.</p>
+
+<h2>Silmek</h2>
+<p>Ayarlar &gt; Eşitleme &gt; Hesabı sil, hesabını ve sunucudaki bütün kayıtlarını hemen siler. Cihazındaki kayıtlar kalır. Hizmet sağlayıcıların günlükleri ve yedekleri kendi süreleri dolunca silinir.</p>
+
+<h2>Haklarını kullanmak</h2>
+<p>Kayıtlarını Ayarlar &gt; Verilerim'den dosya olarak alabilirsin. Verilerinle ilgili soru, düzeltme ve silme istekleri için: <a href="mailto:{{contact}}">{{contact}}</a></p>
+<p class="date">Bu metnin tarihi: <time datetime="2026-12-23">23 Aralık 2026</time></p>
+</main>
+</body>
+</html>

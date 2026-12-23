@@ -284,7 +284,7 @@ ${header(V)}
 <footer class="onfield" style="border-top: 1px solid rgba(255,255,255,.28)">
   <div style="max-width: 1120px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted)">
     <span>Melik · MIT</span>
-    <span style="display: flex; gap: 18px"><a href="https://github.com/melik-droid/Melfi" style="color: var(--muted)">GitHub</a><a href="https://melik.dev" style="color: var(--muted)">melik.dev</a></span>
+    <span style="display: flex; gap: 18px"><a href=${V.t.privacyUrl} style="color: var(--muted)">${V.t.privacy}</a><a href="https://github.com/melik-droid/Melfi" style="color: var(--muted)">GitHub</a><a href="https://melik.dev" style="color: var(--muted)">melik.dev</a></span>
   </div>
 </footer>
 </div>`;

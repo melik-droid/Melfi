@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melfi: Privacy</title>
+<meta name="description" content="Which data Melfi keeps where, and who can see it.">
+<link rel="canonical" href="https://melfi.melik.dev/privacy">
+<link rel="alternate" hreflang="tr" href="https://melfi.melik.dev/gizlilik">
+<link rel="alternate" hreflang="en" href="https://melfi.melik.dev/privacy">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body class="doc">
+<header>
+  <a class="home" href="/" aria-label="Melfi home page"><svg width="30" height="30" viewBox="7.5 8 241 241" aria-hidden="true"><path d="M83 232V143.44L201.44 25H217V232H195V62.56L105 152.56V232ZM39 232V25H54.56L121.64 92.08L106.08 107.64L61 62.56V232ZM149.92 120.36L173 143.44V232H151V152.56L134.36 135.92Z"/></svg><span>melfi</span></a>
+  <a href="/gizlilik" hreflang="tr" lang="tr">Türkçe</a>
+</header>
+<main>
+<h1>Privacy</h1>
+<p>Melfi is developed and published by {{owner}}. This page says which data is kept where, and who can see it.</p>
+
+<h2>While sync is off</h2>
+<p>Your records are kept only on your phone or in your browser. They are not sent to us. The app has no ads and no usage tracking. If system backup is on in Android, Google may back up the app's data to your own Google account. In the web app, the font for the emojis you type is downloaded from Google's server.</p>
+
+<h2>Once you turn on sync</h2>
+<p>The server keeps:</p>
+<ul>
+  <li>Your email address.</li>
+  <li>Your records: accounts, cards, transactions, debts, recurring entries, savings, categories, budgets and the settings that belong to them. This includes the names and notes you write.</li>
+  <li>Records you deleted. They stay there, marked as deleted, so that your other devices can delete them too.</li>
+  <li>The version that was not kept when changes from two devices conflict. It is deleted after 7 days.</li>
+  <li>Session details: when you signed in, your IP address, and which browser or app you used.</li>
+</ul>
+<p>We use these only to sync your devices and to protect your account. We do not sell them or use them for ads.</p>
+
+<h2>Who can see it</h2>
+<p>The connection is encrypted, and other users cannot see your records. But there is no end-to-end encryption: the person who runs the service, {{owner}}, is technically able to read the records on the server. If you do not want that, do not turn on sync; Melfi is complete without it.</p>
+
+<h2>Where it is kept</h2>
+<ul>
+  <li>Records and account: Supabase, Frankfurt (Germany).</li>
+  <li>Sign-in code emails: Resend. Your address and the email sent to it are kept on its servers in the USA for 30 days.</li>
+  <li>This site and the web app: Cloudflare. Like any web server, it sees your IP address.</li>
+</ul>
+<p>This means that your data leaves Turkey once you turn on sync.</p>
+
+<h2>Deleting</h2>
+<p>Settings &gt; Sync &gt; Delete account deletes your account and all your records on the server right away. The records on your device stay. The service providers' logs and backups are deleted when their own retention periods end.</p>
+
+<h2>Using your rights</h2>
+<p>You can get your records as a file from Settings &gt; My data. To ask about your data, or to have it corrected or deleted, write to: <a href="mailto:{{contact}}">{{contact}}</a></p>
+<p class="date">Date of this text: <time datetime="2026-12-23">23 December 2026</time></p>
+</main>
+</body>
+</html>

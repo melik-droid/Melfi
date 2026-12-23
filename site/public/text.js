@@ -50,14 +50,15 @@ export const TEXT = {
     f4h: 'Krediler ve kişisel borçlar', f4: 'Bankaya ve arkadaşına olan borç aynı yerde.',
     f5h: 'Ay özeti, CSV, yedek', f5: 'Ayın özetini belge olarak al, kayıtlarını dışa aktar, yedekten geri dön.',
     f6h: 'Birikim', f6: 'Hedef koy, istediklerini listele. Para hesabında kalır, sadece ayrılır; hazır olunca tek dokunuşla gidere dönüşür.',
-    phoneH: 'Cebinde de aynı Melfi', phone: 'Android uygulaması ve web sürümü aynı ekranları sunar. Açık ve koyu tema ikisinde de var. İkisi arasında otomatik eşitleme henüz yok; yedek dosyasıyla taşınır.',
+    phoneH: 'Cebinde de aynı Melfi', phone: 'Aynı hesapla açtığın telefon ve tarayıcılar aynı kayıtları gösterir. Eşitleme isteğe bağlı; açmazsan veriler cihazında kalır.',
     phoneHint: 'Telefonda dene: Gider ekle’ye ya da Onayla’ya dokun.',
     source: 'Kaynak kodu GitHub’da',
     logH: 'Sürüm notları',
     skip: 'İçeriğe geç', menu: 'Menü', langLabel: 'Dil', metaTitle: 'Melfi: gelir, gider, kart ve borç takibi', metaDesc: 'Ay sonunda ne kalacağını şimdiden gör. Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
     allLog: 'Tüm sürümler',
     ringH: 'Kart 1 son ödeme 5 gün sonra', ring: 'Borç ₺22.833',
-    endH: 'Bu ayı yazmaya başla.'
+    endH: 'Bu ayı yazmaya başla.',
+    privacy: 'Gizlilik', privacyUrl: '/gizlilik'
   },
   en: {
     d: { goalTrip: 'Vacation', goalWasher: 'Washing machine', card1: 'Card 1', card2: 'Card 2', bank: 'Demo Bank', bank2: 'Sample Bank', salary: 'Salary account', salaryShort: 'Salary …', cash: 'Cash', coffee: 'Coffee', electric: 'Electricity', phone: 'Phone', rent: 'Rent', music: 'Music', perMonth: '/ mo', debt: 'debt', qaPh: 'e.g. 450 groceries 3 installments card 2 yesterday', qaPhShort: 'e.g. 450 groceries yesterday', exA: 'groceries', exB: 'card 2', exC: '3 installments', exCard: 'Card 2', exInst: '3 installments', probCard: 'Installments need a card', probBig: 'Amount too large' },
@@ -108,13 +109,14 @@ export const TEXT = {
     f4h: 'Loans and personal debts', f4: 'What you owe a bank and a friend, side by side.',
     f5h: 'Month summary, CSV, backup', f5: 'Take the month as a document, export your records, restore from a backup.',
     f6h: 'Savings', f6: 'Set goals and list what you want. The money stays in its account and is only set aside; when you are ready, one tap turns it into an expense.',
-    phoneH: 'The same Melfi in your pocket', phone: 'The Android app and the web version share the same screens, in light and dark. They do not sync yet; a backup file moves your data between them.',
+    phoneH: 'The same Melfi in your pocket', phone: 'Phones and browsers signed in to the same account show the same records. Sync is optional; without it your data stays on the device.',
     phoneHint: 'Try the phone: tap Add expense or Confirm.',
     source: 'Source code on GitHub',
     logH: 'Release notes',
     skip: 'Skip to content', menu: 'Menu', langLabel: 'Language', metaTitle: 'Melfi: income, spending, cards and debts', metaDesc: 'Know what you will have left at month end. Melfi keeps your income, spending, cards and debts in one place.',
     allLog: 'All releases',
     ringH: 'Card 1 is due in 5 days', ring: 'Debt ₺22.833',
-    endH: 'Start writing down this month.'
+    endH: 'Start writing down this month.',
+    privacy: 'Privacy', privacyUrl: '/privacy'
   }
 };
