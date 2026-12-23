@@ -46,7 +46,8 @@ sql() { psql_in "$db" "$@"; }
 psql_in() {
   local target="$1"
   shift
-  "${bin:+$bin/}psql" -X -q -v ON_ERROR_STOP=1 "$@" -d "$target"
+  # -w: never ask for a password. The parallel sessions would all ask at once.
+  "${bin:+$bin/}psql" -X -q -w -v ON_ERROR_STOP=1 "$@" -d "$target"
 }
 
 cleanup() {
@@ -198,6 +199,7 @@ SQL
 if [ -n "${DATABASE_URL:-}" ]; then
   command -v psql >/dev/null || die "psql is not on the PATH"
   db="$DATABASE_URL"
+  sql -c "select 1" >/dev/null || die "cannot connect; the password belongs in DATABASE_URL or PGPASSWORD"
 else
   start_cluster
 fi
