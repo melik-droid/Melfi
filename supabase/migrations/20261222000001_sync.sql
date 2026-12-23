@@ -90,6 +90,9 @@ revoke all on schema private from public, anon, authenticated, service_role;
 create function private.sync_user() returns uuid
 language sql stable set search_path = '' as $$
   select u.id from auth.users u where u.id = auth.uid()
+    -- Only a session that began with a code by e-mail. Supabase's sign-up also
+    -- takes a password for any address, from someone who cannot read its mail.
+    and auth.jwt() -> 'amr' @> '[{"method": "otp"}]'
 $$;
 
 create function private.sync_now() returns bigint
@@ -257,9 +260,12 @@ begin
     v_ahead := case when v_old.device = p_device then v_version::numeric - v_old.version end;
     v_growth := octet_length(v_data::text) - coalesce(octet_length(v_old.data::text), 0);
     v_full := v_growth > 0 and v_bytes + v_growth > case
-      -- A deletion only adds a time, and has to work in a full account too: 64
-      -- bytes more for each of 20,000 records.
-      when v_growth <= 64 and v_old.data is not null and v_old.data ->> 'deleted_at' is null
+      -- A deletion only adds a time, to a purchase also one for each of its
+      -- installments, and has to work in a full account too: up to 64 bytes
+      -- more for each of 20,000 records.
+      when v_growth <= 64 * (1 + case jsonb_typeof(v_data -> 'movements')
+          when 'array' then jsonb_array_length(v_data -> 'movements') else 0 end)
+        and v_old.data is not null and v_old.data ->> 'deleted_at' is null
         and v_data ->> 'deleted_at' is not null then 18057216
       else 16777216
     end;

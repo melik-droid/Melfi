@@ -192,6 +192,24 @@ void main() {
     );
   });
 
+  test('a full account still takes the deletion of a purchase', () async {
+    OutgoingRecord purchase(int? deletedAt) => OutgoingRecord(
+      kind: 'installment_purchases',
+      id: 'p',
+      data: {
+        'deleted_at': deletedAt,
+        'movements': [
+          for (var i = 0; i < 36; i++) {'no': i, 'deleted_at': deletedAt},
+        ],
+      },
+      changedAt: time.millisecondsSinceEpoch,
+      version: ++changes,
+    );
+    await push([purchase(null), ...filling(1150)]);
+    final [gone] = await push([purchase(1700000000)]);
+    expect(gone.outcome, PushOutcome.accepted);
+  });
+
   test('a version that wins but does not fit overwrites nothing', () async {
     await push([record('1'), ...filling(1000)]);
     time = time.add(const Duration(hours: 1));

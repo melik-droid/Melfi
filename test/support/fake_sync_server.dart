@@ -11,7 +11,8 @@ const _maxRecords = 20000;
 /// has to stay 1 KB away from the edge.
 const _maxSetBytes = 16777216;
 
-/// What a deletion may add to a full account, for each record it can hold.
+/// What a deletion may add to each row in a full account, and for as many
+/// records as it can hold.
 const _deletionBytes = 64;
 
 const _maxOverwritten = 500, _maxOverwrittenBytes = 2097152;
@@ -160,6 +161,14 @@ class _Version {
     no: no,
   );
 
+  /// The record itself and the installments that travel with a purchase.
+  int get rows =>
+      1 +
+      switch (data['movements']) {
+        final List<Object?> movements => movements.length,
+        _ => 0,
+      };
+
   bool get generated => data['generated'] == 1;
   bool get deleted => data['deleted_at'] != null;
 
@@ -221,7 +230,7 @@ class _FakeSession implements SyncServer {
         (growth > 0 &&
             account.bytes + growth >
                 _maxSetBytes +
-                    (deletion && growth <= _deletionBytes
+                    (deletion && growth <= _deletionBytes * version.rows
                         ? _maxRecords * _deletionBytes
                         : 0));
 

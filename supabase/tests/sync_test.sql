@@ -19,13 +19,21 @@ create function pg_temp.ms() returns bigint language sql volatile as $$
   select floor(extract(epoch from clock_timestamp()) * 1000)::bigint
 $$;
 
+-- What the API says about a user who signed in, by default with a code.
+create function pg_temp.sign_in(p_user uuid, p_method text default 'otp') returns void
+language sql as $$
+  select set_config('request.jwt.claims', case when p_user is null then '' else
+    jsonb_build_object('sub', p_user, 'amr', jsonb_build_array(
+      jsonb_build_object('method', p_method, 'timestamp', 1)))::text end, true)
+$$;
+
 -- Runs a query the way the API does, for a signed-in user.
 create function pg_temp.call(p_user uuid, p_query text) returns jsonb
 language plpgsql as $$
 declare
   v_result jsonb;
 begin
-  perform set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);
+  perform pg_temp.sign_in(p_user);
   set local role authenticated;
   execute 'select ' || p_query into v_result;
   reset role;
@@ -36,7 +44,7 @@ end $$;
 create function pg_temp.fails(p_role text, p_user uuid, p_query text)
 returns text language plpgsql as $$
 begin
-  perform set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);
+  perform pg_temp.sign_in(p_user);
   begin
     perform set_config('role', p_role, true);
     execute p_query;
@@ -324,6 +332,33 @@ begin
   assert pg_temp.seen(u, 'over') is null, 'a refused record is not stored';
 end $$;
 
+-- Anyone can give an address that is not theirs a password at Supabase, so a
+-- session that began with one opens nothing.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_query text;
+begin
+  perform pg_temp.push1(u, 'a', pg_temp.mov('m', '{}'));
+  foreach v_query in array array[
+    'public.sync_push(1, ''a'', 4, 0, ''[]'')', 'public.sync_pull(4, 0, 10)',
+    'public.sync_replace_start(1, 1, 4)', 'public.sync_overwritten_list()',
+    'public.sync_delete_account()']
+  loop
+    perform pg_temp.sign_in(u, 'password');
+    set local role authenticated;
+    execute 'select ' || v_query into v_query;
+    reset role;
+    assert v_query::jsonb = '{"error": "signed_out"}', 'a password is no way in';
+    -- A session without the field is none that the app made.
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', u)::text, true);
+    set local role authenticated;
+    assert public.sync_pull(4, 0, 10) = '{"error": "signed_out"}', 'nor is an unknown way';
+    reset role;
+  end loop;
+  assert pg_temp.seen(u, 'm') is not null, 'with a code it is all there';
+end $$;
+
 -- Rule 1: the bytes of all records together, 16,777,216 at most.
 do $$
 declare
@@ -411,6 +446,23 @@ begin
     'a new record that is deleted already is no deletion';
   assert pg_temp.push1(u, 'a', pg_temp.mov('k', v_old)) ->> 'outcome' = 'accepted',
     'bringing a record back takes nothing';
+end $$;
+
+-- A purchase takes its installments with it, and each of them gets the time.
+do $$
+declare
+  u uuid := pg_temp.new_user();
+  v_old jsonb := jsonb_build_object('deleted_at', null, 'movements', (
+    select jsonb_agg(jsonb_build_object('no', n, 'deleted_at', null)) from generate_series(1, 36) n));
+  v_gone jsonb := jsonb_build_object('deleted_at', 1700000000, 'movements', (
+    select jsonb_agg(jsonb_build_object('no', n, 'deleted_at', 1700000000))
+    from generate_series(1, 36) n));
+begin
+  perform pg_temp.fill(u, 16777216 - octet_length(v_old::text));
+  perform pg_temp.push1(u, 'a', pg_temp.rec('installment_purchases', 'p', v_old, 0));
+  assert pg_temp.bytes(u) = 16777216, 'the set is at the limit';
+  assert pg_temp.push1(u, 'a', pg_temp.rec('installment_purchases', 'p', v_gone, 0))
+    ->> 'outcome' = 'accepted', 'a purchase of 36 installments can be deleted';
 end $$;
 
 -- Deleting and bringing back in turns would add up, so that ends as well: at 64

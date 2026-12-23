@@ -32,6 +32,10 @@ create function auth.uid() returns uuid language sql stable as $$
   )::uuid
 $$;
 
+create function auth.jwt() returns jsonb language sql stable as $$
+  select nullif(current_setting('request.jwt.claims', true), '')::jsonb
+$$;
+
 grant all on schema auth to supabase_auth_admin, postgres;
 grant usage on schema auth to anon, authenticated, service_role;
 grant all on auth.users to postgres;

@@ -106,7 +106,7 @@ start_cluster() {
 session() {
   local name="$1" body="$2"
   PGAPPNAME="melfi-$user" sql >"$work/$name.log" 2>&1 <<SQL &
-set request.jwt.claim.sub = '$user';
+set request.jwt.claims = '{"sub": "$user", "amr": [{"method": "otp"}]}';
 set role authenticated;
 do \$\$
 declare
@@ -167,7 +167,7 @@ begin
   end loop;
 end \$\$;
 begin;
-set local request.jwt.claim.sub = '$user';
+set local request.jwt.claims = '{"sub": "$user", "amr": [{"method": "otp"}]}';
 set local role authenticated;
 do \$\$ begin
   perform public.sync_replace_start(0, 0, 4);

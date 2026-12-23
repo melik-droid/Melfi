@@ -66,24 +66,52 @@ void _overHttp(String url, String key, String serviceKey) {
     await admin.dispose();
   });
 
-  Future<SyncServer> newUser() async {
+  SyncServer serverOf(SupabaseClient client) => SupabaseSyncServer(
+    client,
+    userId: () => client.auth.currentUser?.id,
+    freshen: () async {},
+  );
+
+  Future<({String email, SupabaseClient client})> newClient({
+    String? password,
+  }) async {
     final random = Random.secure();
     final name = List.generate(16, (_) => random.nextInt(16).toRadixString(16));
     final email = 'contract-${name.join()}@example.com';
-    final password = 'P1!${name.join()}';
     final created = await admin.auth.admin.createUser(
       AdminUserAttributes(email: email, password: password, emailConfirm: true),
     );
     users.add(created.user!.id);
     final client = SupabaseClient(url, key, authOptions: auth);
     clients.add(client);
-    await client.auth.signInWithPassword(email: email, password: password);
-    return SupabaseSyncServer(
-      client,
-      userId: () => client.auth.currentUser?.id,
-      freshen: () async {},
-    );
+    return (email: email, client: client);
   }
+
+  Future<SyncServer> newUser() async {
+    final (:email, :client) = await newClient();
+    // The code that the mail would hold.
+    final link = await admin.auth.admin.generateLink(
+      type: GenerateLinkType.magiclink,
+      email: email,
+    );
+    await client.auth.verifyOTP(
+      email: email,
+      token: link.properties.emailOtp,
+      type: OtpType.email,
+    );
+    return serverOf(client);
+  }
+
+  // Anyone can sign up with a password for an address that is not theirs.
+  test('a session that began with a password opens nothing', () async {
+    const password = 'P1!0123456789abcdef';
+    final (:email, :client) = await newClient(password: password);
+    await client.auth.signInWithPassword(email: email, password: password);
+    await expectLater(
+      serverOf(client).pull(schema: 4, after: 0),
+      throwsA(isA<SyncSignedOut>()),
+    );
+  });
 
   _contract(newUser);
 }

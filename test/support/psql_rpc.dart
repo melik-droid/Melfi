@@ -30,7 +30,8 @@ class PsqlSession {
     final session = PsqlSession._(process);
     session._write(
       'set role authenticated;\n'
-      'set request.jwt.claim.sub = ${_literal(user)};\n',
+      'set request.jwt.claims = '
+      '${_literal('{"sub": "$user", "amr": [{"method": "otp"}]}')};\n',
     );
     return session;
   }
