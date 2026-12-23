@@ -1031,6 +1031,7 @@ void main() {
       AuthOffline(),
       AuthBadEmail(),
       AuthTooMany(),
+      AuthClosed(),
       AuthFailed(),
     ];
     expect(
@@ -1040,12 +1041,13 @@ void main() {
         _offline,
         'Bu e-posta adresi geçerli görünmüyor.',
         'Çok fazla deneme oldu. Biraz sonra yeniden dene.',
+        'Şu an yeni hesap açılmıyor. Melfi’yi eşitlemeden kullanabilirsin.',
         'Olmadı. Yeniden dene.',
       ],
     );
     expect({
       for (final p in problems) authProblemText(l10nEn, p),
-    }, hasLength(5));
+    }, hasLength(6));
   });
 
   test('every reason to stop has its words, in both languages', () {

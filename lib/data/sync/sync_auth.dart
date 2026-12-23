@@ -78,6 +78,14 @@ final class AuthTooMany extends AuthProblem {
   String toString() => 'AuthTooMany';
 }
 
+/// The address has no account, and no new ones are opened.
+final class AuthClosed extends AuthProblem {
+  const AuthClosed();
+
+  @override
+  String toString() => 'AuthClosed';
+}
+
 /// Refused or failed for any other reason.
 final class AuthFailed extends AuthProblem {
   const AuthFailed();

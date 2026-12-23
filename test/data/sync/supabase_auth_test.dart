@@ -285,6 +285,16 @@ void main() {
         _fails<AuthTooMany>(),
       ),
       (
+        'no new accounts',
+        _refusal('signup_disabled', 422),
+        _fails<AuthClosed>(),
+      ),
+      (
+        'no new accounts by code',
+        _refusal('otp_disabled', 422),
+        _fails<AuthClosed>(),
+      ),
+      (
         '403',
         _refusal('email_address_not_authorized', 403),
         _fails<AuthFailed>(),

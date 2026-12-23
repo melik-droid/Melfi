@@ -2663,6 +2663,7 @@
   "authOffline": "You are offline. Try again once you are connected.",
   "authBadEmail": "This email address does not look right.",
   "authTooMany": "Too many tries. Try again in a while.",
+  "authClosed": "New accounts are closed for now. You can use Melfi without sync.",
   "authFailed": "That did not work. Try again.",
   "keepTitle": "Which records to keep?",
   "keepText": "There are records both {device, select, phone{on this phone} other{in this browser}} and in your account. One set stays, and a backup of the other is saved {device, select, phone{on this phone} other{in this browser}}.",

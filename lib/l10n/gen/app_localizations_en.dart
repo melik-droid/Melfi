@@ -3626,6 +3626,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authTooMany => 'Too many tries. Try again in a while.';
 
   @override
+  String get authClosed =>
+      'New accounts are closed for now. You can use Melfi without sync.';
+
+  @override
   String get authFailed => 'That did not work. Try again.';
 
   @override

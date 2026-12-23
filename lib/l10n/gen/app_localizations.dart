@@ -5731,6 +5731,12 @@ abstract class AppLocalizations {
   /// **'Çok fazla deneme oldu. Biraz sonra yeniden dene.'**
   String get authTooMany;
 
+  /// No description provided for @authClosed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şu an yeni hesap açılmıyor. Melfi’yi eşitlemeden kullanabilirsin.'**
+  String get authClosed;
+
   /// No description provided for @authFailed.
   ///
   /// In tr, this message translates to:

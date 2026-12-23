@@ -352,5 +352,7 @@ AuthProblem _problem(Object error, {required bool verifying}) =>
       ) when verifying => const AuthWrongCode(),
       AuthException(code: 'email_address_invalid' || 'validation_failed') =>
         const AuthBadEmail(),
+      AuthException(code: 'signup_disabled' || 'otp_disabled') =>
+        const AuthClosed(),
       _ => const AuthFailed(),
     };

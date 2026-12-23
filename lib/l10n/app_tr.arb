@@ -2673,6 +2673,7 @@
   "authOffline": "İnternet yok. Bağlanınca yeniden dene.",
   "authBadEmail": "Bu e-posta adresi geçerli görünmüyor.",
   "authTooMany": "Çok fazla deneme oldu. Biraz sonra yeniden dene.",
+  "authClosed": "Şu an yeni hesap açılmıyor. Melfi’yi eşitlemeden kullanabilirsin.",
   "authFailed": "Olmadı. Yeniden dene.",
   "keepTitle": "Hangisi kalsın?",
   "keepText": "Hem {device, select, phone{bu telefonda} other{bu tarayıcıda}} hem hesabında kayıt var. Biri kalır, diğerinin yedeğini {device, select, phone{bu telefona} other{bu tarayıcıya}} kaydederiz.",

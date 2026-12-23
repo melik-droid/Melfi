@@ -3473,6 +3473,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get authTooMany => 'Çok fazla deneme oldu. Biraz sonra yeniden dene.';
 
   @override
+  String get authClosed =>
+      'Şu an yeni hesap açılmıyor. Melfi’yi eşitlemeden kullanabilirsin.';
+
+  @override
   String get authFailed => 'Olmadı. Yeniden dene.';
 
   @override

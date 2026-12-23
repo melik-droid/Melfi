@@ -17,6 +17,7 @@ String authProblemText(AppLocalizations l10n, AuthProblem problem) =>
       AuthOffline() => l10n.authOffline,
       AuthBadEmail() => l10n.authBadEmail,
       AuthTooMany() => l10n.authTooMany,
+      AuthClosed() => l10n.authClosed,
       AuthFailed() => l10n.authFailed,
     };
 
