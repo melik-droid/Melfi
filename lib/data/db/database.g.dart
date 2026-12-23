@@ -9856,7 +9856,7 @@ class SyncEntry extends DataClass implements Insertable<SyncEntry> {
   final bool waiting;
   final int version;
 
-  /// In milliseconds: record timestamps are too coarse to order changes.
+  /// The record's own `updatedAt`, in milliseconds.
   final int changedAt;
   const SyncEntry({
     required this.kind,
