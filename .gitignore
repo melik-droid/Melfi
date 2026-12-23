@@ -65,3 +65,7 @@ e2e/test-results/
 e2e/playwright-report/
 .wrangler/
 site/public/releases.js
+
+# Written by `supabase link` and the local stack
+/supabase/.temp/
+/supabase/.branches/
