@@ -28,16 +28,31 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           missing=0
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
-            CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID \
+            SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::The secret $name is not set"
               missing=1
             fi
           done
           exit "$missing"
+      # A free project that nobody used for a week is paused and does not answer.
+      - name: The sync server is the right one and awake
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          bash tool/check_sync_defines.sh
+          curl --silent --show-error --fail --retry 3 --max-time 20 --output /dev/null \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" "$SUPABASE_URL/auth/v1/health" || {
+            echo "::error::The Supabase project does not answer, see docs/sync-server.md"
+            exit 1
+          }
       - name: The tag matches pubspec.yaml
         run: |
           version="$(sed -n 's/^version: \([^+]*\)+.*/\1/p' pubspec.yaml)"
@@ -95,14 +110,29 @@ jobs:
           printf '%s\n' \
             'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m' \
             'org.gradle.daemon=false' > ~/.gradle/gradle.properties
-      - run: flutter build apk --release
+      # Both values are public in what is built.
+      - name: Build the APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build apk --release \
+            "--dart-define=SUPABASE_URL=$SUPABASE_URL" \
+            "--dart-define=SUPABASE_KEY=$SUPABASE_PUBLISHABLE_KEY"
         timeout-minutes: 25
       - run: bash tool/verify_apk.sh build/app/outputs/flutter-apk/app-release.apk
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" android/key.properties
       - run: ./tool/setup_web.sh
-      - run: flutter build web --release --no-web-resources-cdn
+      - name: Build the web app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build web --release --no-web-resources-cdn \
+            "--dart-define=SUPABASE_URL=$SUPABASE_URL" \
+            "--dart-define=SUPABASE_KEY=$SUPABASE_PUBLISHABLE_KEY"
 
       - name: Collect the files
         run: |

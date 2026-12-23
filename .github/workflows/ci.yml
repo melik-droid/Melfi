@@ -36,6 +36,7 @@ jobs:
           git diff --exit-code
       - run: flutter test
       - run: bash tool/release_test.sh
+      - run: bash tool/test_check_sync_defines.sh
       - run: python3 tool/test_supabase_auth.py
 
   # The sync functions on a local Supabase. Its keys are the CLI's own, so no

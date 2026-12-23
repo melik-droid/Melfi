@@ -89,7 +89,7 @@ A build knows its server from two defines (`lib/app/sync_config.dart`). Without 
 flutter build web --release --no-web-resources-cdn --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_KEY=…
 ```
 
-`SUPABASE_KEY` is the publishable key. The service key never goes into a build.
+[sync-server.md](sync-server.md) says how to set up a hosted one. `SUPABASE_KEY` is the publishable key. The service key never goes into a build.
 
 `supabase/config.toml` is for the local Supabase only. Do not run `supabase config push`: its sign-in limits are raised for the tests.
 

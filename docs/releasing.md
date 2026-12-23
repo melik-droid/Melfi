@@ -33,7 +33,7 @@ Versions follow semantic versioning, written in `pubspec.yaml` as `X.Y.Z+N`. `N`
 
 `.github/workflows/release.yml` runs on every `v*` tag:
 
-1. Checks that the secrets exist, the tag matches `pubspec.yaml` and the commit is on `main`.
+1. Checks that the secrets exist, the sync server answers and its key is the publishable one, the tag matches `pubspec.yaml` and the commit is on `main`.
 2. Runs the same checks as CI.
 3. Builds the APK, checks that it is signed with the release key, builds the web app.
 4. Publishes a GitHub Release with the APK, the web app as a zip and their checksums. The notes are the changelog entries.
@@ -50,6 +50,8 @@ If a run fails, fix the cause and re-run it from the Actions page; an existing r
 | `ANDROID_KEY_ALIAS` | `melfi` |
 | `CLOUDFLARE_API_TOKEN` | A token made from the "Edit Cloudflare Workers" template |
 | `CLOUDFLARE_ACCOUNT_ID` | The account the Worker is deployed to |
+| `SUPABASE_URL` | The sync server's address, `https://<project>.supabase.co` ([sync-server.md](sync-server.md)) |
+| `SUPABASE_PUBLISHABLE_KEY` | Its publishable key, never the secret one: it is readable in every build |
 
 ## The landing page
 

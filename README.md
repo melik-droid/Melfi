@@ -1,6 +1,6 @@
 # Melfi
 
-Income and expense tracking. One Flutter code base: an app on the phone and a web app on the computer. Data lives on the device (SQLite). The phone app works offline; the web app keeps its data in the browser but needs a connection to load. The interface is in Turkish or English: it follows the device language, and Settings > General can pick one.
+Income and expense tracking. One Flutter code base: an app on the phone and a web app on the computer. Data lives on the device (SQLite); an optional account keeps several devices in sync. The phone app works offline; the web app keeps its data in the browser but needs a connection to load. The interface is in Turkish or English: it follows the device language, and Settings > General can pick one.
 
 ![Özet, the home page](docs/screenshots/home.png)
 
@@ -10,7 +10,6 @@ The web app is at [app.melfi.melik.dev](https://app.melfi.melik.dev). The Androi
 
 Before 1.0. The app is usable but not complete:
 
-- There is no sync yet: the phone and each browser keep their own data. Backup and restore move it between them.
 - Releases are built for Android and the web. iOS has not been built.
 - Only Turkish and English exist. A device set to any other language gets English.
 
@@ -23,6 +22,7 @@ What each version added is in the [changelog](CHANGELOG.md).
 - Cards: debt, remaining limit, statement and due dates, reminders.
 - Loans and personal debts.
 - Category budgets.
+- Sync between phones and browsers, optional: sign in with a code by e-mail. It is not end-to-end encrypted; the [privacy page](https://melfi.melik.dev/privacy) says who can read what.
 - Month-end summary document, CSV export, backup and restore.
 - On the web: a two-pane layout, a command palette (`⌘K` / `Ctrl+K`), `N` for a new expense and `1`–`6` for the pages.
 
