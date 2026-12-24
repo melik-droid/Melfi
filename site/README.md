@@ -58,6 +58,6 @@ Cloudflare serves `gizlilik.html` at `/gizlilik`; this simple server only knows 
 - The privacy pages are plain HTML and work without JavaScript. A change to what sync sends or keeps (`lib/data/sync/record_codec.dart`, `supabase/migrations`) belongs in both of them, with a new date at the end. `data-lang` on `<html>` tells `theme.js` to leave their language alone.
 - The colors are CSS variables in `style.css`, with the same light and dark values as `lib/design/tokens.dart` (`LIGHT` and `DARK` in `logic.js` mirror them for the pieces drawn in JS). One theme drives the whole page, the demo window and the phone. The header button, the demo's command palette and the system setting (until a choice is saved in `localStorage`) all switch it.
 - The design came from a Claude Design canvas; `docs/superpowers/specs/2026-12-09-landing-site-design.md` says what the code builds.
-- The demo uses invented figures. The month strip walks November: the entries in `logic.js` (`EVENTS`) add up to the ₺20.157 the demo window shows on the 24th.
+- The demo uses invented figures. It is November 24th in the demo window.
 - The installment toy follows `installmentCuts` in `lib/domain/installments.dart`; if that rule changes, change `taksitPlan` and its tests.
 - To update preact or htm, copy `dist/preact.module.js` and `dist/htm.module.js` from the npm packages and remove the source-map comment.

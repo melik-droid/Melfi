@@ -27,9 +27,6 @@ export const CASH = PAYEES[3];
 export const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const money = (n) => (n < 0 ? '−' : '') + '₺' + fmt(n);
 export const SECTION_ORDER = { why: ['whyA', 'whyB'], how: ['how0', 'how1', 'how2', 'how3'], tak: ['tk0', 'tk1'], more: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'], phone: ['phA', 'phB'], log: ['log0', 'log1', 'log2'], end: ['end0', 'end1'] };
-// The month the page walks through: every entry that makes 20.157 at the 24th, then what is still to come.
-export const EVENTS = [[1, 48500], [3, -14000], [4, -450], [7, -2970], [9, -1665], [11, -2000], [13, -1180], [16, -2000], [18, -2078], [20, -2000], [25, -910]];
-export const bal = (d) => EVENTS.reduce((a, e) => a + (e[0] <= d ? e[1] : 0), 0);
 export const SAMPLES = { tr: ['450 market', '95 kahve dün', '1200 benzin 3 taksit kart 2'], en: ['450 groceries', '95 coffee yesterday', '1200 fuel 3 installments card 2'] };
 
 // What the quick-add dialog reads from a typed line.
@@ -111,3 +108,9 @@ export const SAVINGS = [
   { key: 'goalTrip', saved: 12000, target: 30000 },
   { key: 'goalWasher', saved: 6000, target: 18999 },
 ];
+
+// What the theme button leaves in localStorage. Null takes the choice out: the page follows the device again.
+export const themeToSave = (dark, deviceDark) => (dark === deviceDark ? null : dark ? 'dark' : 'light');
+
+// Whether the header floats, given where the page is and whether it floats now.
+export const detached = (y, floating) => y > (floating ? 8 : 24);

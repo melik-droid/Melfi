@@ -18,6 +18,21 @@ h1{text-wrap:balance}
 :root[data-theme=dark] .mk::before{opacity:.4}
 @media (prefers-reduced-motion:reduce){.mk::before{transition:none}}
 input[type=range]{width:100%;margin:0;height:28px;accent-color:var(--accent);cursor:pointer}
+/* The header. At the top it is part of the blue field; floating, a surface comes down from the edge and settles
+   around it. Only that surface moves. Its colors are registered, so the words cross from white to ink with it. */
+@property --text{syntax:"<color>";inherits:true;initial-value:#16171B}
+@property --muted{syntax:"<color>";inherits:true;initial-value:#62656D}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#2D5BE3}
+@property --on-accent{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --tray{syntax:"<color>";inherits:true;initial-value:#F3F4F6}
+@property --thumb{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --inner{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --line{syntax:"<color>";inherits:true;initial-value:#E4E5E9}
+.hd{position:absolute;left:0;right:0;top:0;padding:0 24px;pointer-events:none}
+.bar{position:relative;isolation:isolate;box-sizing:border-box;height:72px;max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);pointer-events:auto;--ms:180ms;transition:--text var(--ms),--muted var(--ms),--accent var(--ms),--on-accent var(--ms),--tray var(--ms),--thumb var(--ms),--inner var(--ms),--line var(--ms)}
+.bar::before{content:"";position:absolute;z-index:-1;inset:9px -12px;border-radius:20px;background:var(--pill);box-shadow:0 0 0 1px var(--line),0 14px 30px -18px rgba(22,23,27,.4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transform:translateY(-16px) scale(1.05,.9);transition:opacity 180ms ease-out,transform 220ms cubic-bezier(.4,0,.7,.2)}
+.bar.off::before{opacity:1;transform:none;transition:opacity 200ms ease-out,transform 520ms cubic-bezier(.2,1.25,.4,1)}
+@media (prefers-reduced-motion:reduce){.bar,.bar::before,.bar.off::before{transition:none}}
 .hd-full{display:flex;align-items:center;gap:14px}.hd-menu{display:none}
 @media (max-width:760px){.wide{display:none !important}.hd-full{display:none !important}button.hd-menu{display:flex}div.hd-menu{display:block}}
 @media (max-width:520px){.hide-s{display:none !important}}
@@ -48,11 +63,15 @@ input[type=range]{width:100%;margin:0;height:28px;accent-color:var(--accent);cur
 .demo .chips{color:rgba(255,255,255,.9) !important;--line:transparent}
 .demo .chips button:nth-of-type(n+4){color:#fff !important}
 .art{position:relative;aspect-ratio:1008/900;width:114%;margin:0 -9% 0 -5%;--px:0;--py:0}
-.art img{position:absolute;inset:0;width:100%;height:100%;translate:calc(var(--px)*var(--d)) calc(var(--py)*var(--d));transition:translate 500ms cubic-bezier(.2,.7,.2,1);animation:settle 900ms cubic-bezier(.2,.9,.25,1) both}
-.l-kart{--d:-10px;animation-name:slide !important;animation-delay:260ms !important}.l-takvim{--d:12px}
-.l-para{--d:22px;animation:drop 760ms cubic-bezier(.3,1.5,.5,1) 560ms both !important;transform-origin:74% 76%}
-.l-a{--d:46px;animation:pop 620ms cubic-bezier(.3,1.5,.5,1) 760ms both !important;transform-origin:11% 79%}
-.l-b{--d:-26px;animation:pop 620ms cubic-bezier(.3,1.5,.5,1) 860ms both !important;transform-origin:88% 22%}
+.art img{position:absolute;inset:0;width:100%;height:100%;translate:calc(var(--px)*var(--d)) calc(var(--py)*var(--d));transition:translate 500ms cubic-bezier(.2,.7,.2,1);animation:var(--in) both,float var(--ft) ease-in-out var(--fs) infinite alternate}
+/* --in: how it arrives. --fs, --ft, --fy, --fr: when it starts to float, how slowly, how high, how far it turns. */
+.l-kart{--d:-10px;--in:slide 900ms cubic-bezier(.2,.9,.25,1) 260ms;--fs:1.2s;--ft:4.6s;--fy:-13px;--fr:-1.1deg}
+.l-takvim{--d:12px;--in:settle 900ms cubic-bezier(.2,.9,.25,1);--fs:1s;--ft:3.8s;--fy:-9px;--fr:.6deg}
+.l-para{--d:22px;--in:drop 760ms cubic-bezier(.3,1.5,.5,1) 560ms;--fs:1.4s;--ft:3.1s;--fy:-12px;--fr:2.4deg;transform-origin:74% 76%}
+.l-a{--d:46px;--in:pop 620ms cubic-bezier(.3,1.5,.5,1) 760ms;--fs:1.5s;--ft:2.7s;--fy:-18px;--fr:-6deg;transform-origin:11% 79%}
+.l-b{--d:-26px;--in:pop 620ms cubic-bezier(.3,1.5,.5,1) 860ms;--fs:1.6s;--ft:3.4s;--fy:-15px;--fr:7deg;transform-origin:88% 22%}
+.art.still img{animation-play-state:paused}
+@keyframes float{from{transform:none}to{transform:translateY(var(--fy)) rotate(var(--fr))}}
 @keyframes settle{from{opacity:0;transform:translateY(46px) rotate(-4deg)}}
 @keyframes slide{from{opacity:0;transform:translate(16%,8%) rotate(8deg)}}
 @keyframes drop{from{opacity:0;transform:translateY(-34%) rotate(-24deg)}}

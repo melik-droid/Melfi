@@ -28,7 +28,7 @@ export const TEXT = {
     // Parts of the headline; the part with a second item sits on a soft highlighter band.
     h1: [['Ay sonunda '], ['ne kalacağını', 'mark'], [' şimdiden gör.']],
     lead: 'Melfi gelirini, harcamalarını, kartlarını ve borçlarını tek yerde tutar.',
-    mo: 'Kas', est: 'tahmin', left: 'Kalan', short: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
+    mo: 'Kas', short: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
     months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
     tkH: 'Taksit hangi ekstreye düşer, önceden gör.', tk: 'Hesap kesim gününü ve alışverişin gününü kaydır. Her taksitin hangi ekstreye düştüğü ve bütçende hangi aya yazıldığı hemen görünür. Son ödeme günü yaklaşınca telefon hatırlatır.',
     tkBuy: 'Alışveriş günü', tkCut: 'Hesap kesim günü', tkCount: 'Taksit', tkDay: (n) => n + '. gün', tkCutOn: (d, m) => 'kesim ' + d + ' ' + m, tkPartOf: (i) => i + '. taksit', tkOnce: 'tek çekim',
@@ -87,7 +87,7 @@ export const TEXT = {
     open: 'Open the app', openBrowser: 'Open in browser', android: 'Download for Android', early: (v) => (v ? v + ', early release' : 'Early release'),
     h1: [['Know what you will '], ['have left', 'mark'], [' at month end.']],
     lead: 'Melfi keeps your income, spending, cards and debts in one place.',
-    mo: 'Nov', est: 'estimate', left: 'Left', short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    mo: 'Nov', short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     tkH: 'See which statement an installment lands on, ahead of time.', tk: 'Slide the statement day and the day of the purchase. Which statement each installment lands on, and which month your budget counts it in, shows at once. The phone reminds you as the due date gets close.',
     tkBuy: 'Day of purchase', tkCut: 'Statement day', tkCount: 'Installments', tkDay: (n) => 'day ' + n, tkCutOn: (d, m) => 'cut ' + m + ' ' + d, tkPartOf: (i, n) => i + ' of ' + n, tkOnce: 'one payment',

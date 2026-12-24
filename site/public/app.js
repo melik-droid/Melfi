@@ -1,7 +1,7 @@
 import { Component } from './vendor/preact.module.js';
 import { TEXT } from './text.js';
 import { view } from './view.js';
-import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, bal, SAMPLES, parseQuick, taksitPlan, releaseDate, releaseItems, SAVINGS } from './logic.js';
+import { SPRING, LIGHT, DARK, BASE, TODAY, BUDGETS, CASH, PAYEES, fmt, money, SECTION_ORDER, SAMPLES, parseQuick, taksitPlan, releaseDate, releaseItems, SAVINGS, detached, themeToSave } from './logic.js';
 
 const initialLang = () => {
   try { const saved = localStorage.getItem('melfi-site-lang'); if (saved === 'tr' || saved === 'en') return saved; } catch (e) { /* storage may be blocked */ }
@@ -15,7 +15,7 @@ const CAT_ICON = { Market: 'shopping-cart', Yemek: 'utensils', Ulaşım: 'car', 
 export class Page extends Component {
   state = { lang: initialLang(), ready: false, introOn: false, introDone: false, sr: false, seen: {}, markOn: false, menu: false, dark: initialDark(), hidden: false, mode: 'daily', entries: [],
     qa: false, qaText: '', pal: false, palText: '', palSel: 0, toast: null,
-    strip: { on: false, day: 0 }, tk: { buy: 24, cut: 20, n: 3 },
+    tk: { buy: 24, cut: 20, n: 3 },
     paid: 1, confirmed: false, releases: [],
     wOnay: false, navPill: false, vw: typeof window === 'undefined' ? 1280 : window.innerWidth, vh: typeof window === 'undefined' ? 800 : window.innerHeight,
     ph: { on: false, sheet: false, kind: 'Gider', amt: '', cat: 'Market', pay: 'Nakit', exp: 0, inc: 0, acct: 0, cats: {}, confirmed: false } };
@@ -35,7 +35,14 @@ export class Page extends Component {
     const meta = document.querySelector('meta[name=description]');
     if (meta) meta.setAttribute('content', t.metaDesc);
   }
-  artRef = (el) => { this.artEl = el; };
+  // The objects float on their own, but only while they are in view.
+  artRef = (el) => {
+    this.artEl = el;
+    if (this.artIo) { this.artIo.disconnect(); this.artIo = null; }
+    if (!el || !('IntersectionObserver' in window)) return;
+    this.artIo = new IntersectionObserver((list) => el.classList.toggle('still', !list[list.length - 1].isIntersecting));
+    this.artIo.observe(el);
+  };
   // The objects lean a little after the pointer, the nearer ones more.
   artMove = (e) => {
     if (!this.artEl || e.pointerType === 'touch') return;
@@ -58,8 +65,12 @@ export class Page extends Component {
     if (btn) btn.focus();
   };
   // The theme is the whole page's: the window, the phone and the page around them switch together.
+  // The button's choice is kept; choosing the device's own theme goes back to following it.
   setTheme = (dark, remember = true) => {
-    if (remember) { try { localStorage.setItem('melfi-site-theme', dark ? 'dark' : 'light'); } catch (e) { /* storage may be blocked */ } }
+    if (remember) {
+      const keep = themeToSave(dark, !!(this.mq && this.mq.matches));
+      try { if (keep) localStorage.setItem('melfi-site-theme', keep); else localStorage.removeItem('melfi-site-theme'); } catch (e) { /* storage may be blocked */ }
+    }
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     const meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.setAttribute('content', dark ? '#2448BD' : '#2D5BE3');
@@ -99,8 +110,6 @@ export class Page extends Component {
         list.forEach((en) => {
           if (!en.isIntersecting) return;
           const id = en.target.getAttribute('data-reveal');
-          const dd = +en.target.getAttribute('data-day');
-          if (dd && !this.scrolled) { this.maxSeen = Math.max(this.maxSeen || 0, dd); this.setStrip(this.maxSeen); }
           this.setState((s) => ({ seen: { ...s.seen, [id]: true } }));
           if (id === 'phone') this.later(() => this.setState((s) => ({ ph: { ...s.ph, on: true } })), 150);
           this.io.unobserve(en.target);
@@ -127,15 +136,9 @@ export class Page extends Component {
     document.removeEventListener('pointerdown', this.onDocDown); document.removeEventListener('keydown', this.onDocKey);
     document.removeEventListener('scroll', this.onScroll, true); window.removeEventListener('resize', this.onScroll);
   }
-  // ----- the month strip: the page is the month, the strip follows the entry the reader is on
-  setStrip(day) {
-    const on = day > 0;
-    this.setState((s) => (s.strip.on === on && s.strip.day === day ? null : { strip: { on, day } }));
-  }
   onScroll = () => {
-    this.scrolled = true;
     if (this.state.menu) this.setState({ menu: false });
-    const pill = window.scrollY > 24;
+    const pill = detached(window.scrollY, this.state.navPill);
     if (pill !== this.state.navPill) this.setState({ navPill: pill });
     if (window.innerWidth !== this.state.vw || window.innerHeight !== this.state.vh) this.setState({ vw: window.innerWidth, vh: window.innerHeight });
     // A section the reader jumped past still has to appear.
@@ -146,16 +149,6 @@ export class Page extends Component {
         if (id === 'phone') this.setState((st) => ({ ph: { ...st.ph, on: true } }));
       }
     });
-    const list = Array.from(document.querySelectorAll('[data-day]')).map((el) => ({ d: +el.getAttribute('data-day'), top: el.getBoundingClientRect().top }));
-    if (!list.length) return;
-    const line = Math.min(window.innerHeight || 800, 900) * 0.55;
-    let idx = -1;
-    list.forEach((a, i) => { if (a.top <= line) idx = i; });
-    if (idx < 0) { this.setStrip(0); return; }
-    if (idx === list.length - 1) { this.setStrip(list[idx].d); return; }
-    const a = list[idx], b = list[idx + 1];
-    const f = Math.max(0, Math.min(1, (line - a.top) / Math.max(1, b.top - a.top)));
-    this.setStrip(Math.round(a.d + f * (b.d - a.d)));
   };
   // ----- taksit
   setTk(patch) { this.setState((s) => ({ tk: { ...s.tk, ...patch } })); }
@@ -363,10 +356,6 @@ export class Page extends Component {
         style: sk ? 'background: ' + sk[0] + '; color: ' + sk[1] + '; border: 1px solid ' + sk[3] : 'background: ' + p.card + '; color: ' + p.text + '; border: 1px solid ' + p.line };
     });
     const phAmtN = this.phAmtNum();
-    // ----- month strip
-    const sd = s.strip.day;
-    const stripBars = BASE.map((h, i) => { const d = i + 1, fut = d > 24; return { h: fut ? 5 : Math.max(3, Math.round(h * 0.5)), c: d === sd ? 'var(--accent)' : d < sd ? 'var(--disabled)' : fut ? 'var(--tray)' : 'var(--line)' }; });
-
     // ----- taksit and ekstre
     const tk = s.tk;
     const plan = taksitPlan(tk.buy, tk.cut, tk.n);
@@ -391,7 +380,7 @@ export class Page extends Component {
       winKey: this.winKey, stopAuto: this.stopAuto, openQa: this.openQa, openPal: this.openPal, closeAll: this.closeAll,
       chips: SAMPLES[s.lang].map((label) => ({ label, run: () => { this.auto = false; this.demo(label, false); } })),
       hasEntries: s.entries.length > 0, reset: () => this.setState({ entries: [], toast: null }),
-      navPill: s.navPill, navMs: rm ? 0 : 350, hid, hidden: hid, showWin, winVisible, winScale, phScale, stub: () => this.flash(u.flashScreen),
+      navPill: s.navPill, hid, hidden: hid, showWin, winVisible, winScale, phScale, stub: () => this.flash(u.flashScreen),
       toggleHidden: () => this.setState({ hidden: !hid }), eyeOpen: hid ? 0 : 1, eyeShut: hid ? 1 : 0,
       dark: s.dark, toggleDark: () => this.setTheme(!s.dark),
       leftDigits: this.digits(left, 160 + 4 * 70, s.introOn, hid, s.introDone), acctDigits: this.digits(acct, 160 + 5 * 70, s.introOn, hid, s.introDone),
@@ -409,11 +398,8 @@ export class Page extends Component {
       addBg: canAdd ? p.accent : p.tray, addInk: canAdd ? p.onAccent : p.muted,
       palText: s.palText, onPal: this.onPal, palKey: this.palKey, cmds,
       toastText: s.toast ? s.toast.text : '', toastUndo: !!(s.toast && s.toast.undo), toastH: s.toast ? 60 : 0, toastOp: s.toast ? 1 : 0, undo: this.undo,
-      // month strip
-      stripH: s.strip.on ? 52 : 0, stripOp: s.strip.on ? 1 : 0, stripBars,
-      stripDay: sd ? sd + ' ' + t.mo + (sd > 24 ? ' · ' + t.est : '') : '', stripEst: sd > 24 ? '~' : '',
-      stripDigits: this.digits(bal(sd || 1), 0, true, false, true), scrubMs: rm ? 0 : 180,
       // taksit
+      scrubMs: rm ? 0 : 180,
       tkBuy: tk.buy, tkCut: tk.cut, tkBuyText: tk.buy + ' ' + t.mo, tkCutText: t.tkDay(tk.cut), onBuy: this.onBuy, onCut: this.onCut, tkCounts, tkPillX: ([1, 3, 6].indexOf(tk.n) * 48) + 'px', tkCols,
       tkNote1: tk.n > 1 ? t.tkFirst(firstMon) : t.tkSingle(firstMon), tkNote2: tk.n > 1 ? t.tkBudget(firstMon) : t.tkBudget1,
       // features

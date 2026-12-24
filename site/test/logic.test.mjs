@@ -1,13 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SAVINGS, bal, fmt, money, parseQuick, releaseDate, releaseItems, taksitPlan } from '../public/logic.js';
+import { SAVINGS, detached, fmt, money, parseQuick, releaseDate, releaseItems, taksitPlan, themeToSave } from '../public/logic.js';
 
-test('the month adds up to what the demo window shows on the 24th', () => {
-  assert.equal(bal(1), 48500);
-  assert.equal(bal(24), 20157);
-  // The electricity bill still waits for approval on the 25th.
-  assert.equal(bal(25), 19247);
-  assert.equal(bal(30), 19247);
+test('a theme is only remembered while it differs from the device', () => {
+  assert.equal(themeToSave(true, false), 'dark');
+  assert.equal(themeToSave(false, true), 'light');
+  // Back to the device's theme: nothing to remember, so the page follows it again.
+  assert.equal(themeToSave(true, true), null);
+  assert.equal(themeToSave(false, false), null);
+});
+
+test('the header leaves the top after a few lines and returns only near it', () => {
+  assert.equal(detached(0, false), false);
+  assert.equal(detached(24, false), false);
+  assert.equal(detached(25, false), true);
+  // On the way back it holds on, so a small wobble does not make it flicker.
+  assert.equal(detached(20, true), true);
+  assert.equal(detached(8, true), false);
+  // Safari bounces past the top.
+  assert.equal(detached(-30, true), false);
 });
 
 test('amounts are written with dots and the lira sign', () => {

@@ -27,8 +27,8 @@ const menuBtn = (V) => html`<button type="button" class="press hd-menu" data-men
 const menuRow = 'display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: 500 15px Geist, sans-serif; text-align: left; cursor: pointer';
 
 // The phone's version of the controls the wide header shows in a row.
-const menuPanel = (V, pill) => html`<div class="hd-menu" style=${`position: relative; height: 0; max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; pointer-events: none`}>
-  <div id="site-menu" role="group" aria-label=${V.t.menu} style=${`pointer-events: ${V.menuOpen ? 'auto' : 'none'}; position: absolute; right: ${pill ? 0 : 16}px; top: 8px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -24px rgba(22,23,27,0.45); opacity: ${V.menuOpen ? 1 : 0}; transform: ${V.menuOpen ? 'none' : 'translateY(-6px) scale(.98)'}; transform-origin: top right; visibility: ${V.menuOpen ? 'visible' : 'hidden'}; transition: opacity ${V.panMs}ms ease-out, transform ${V.panMs}ms cubic-bezier(.3,.75,.1,1), visibility 0s linear ${V.menuOpen ? 0 : V.panMs}ms`}>
+const menuPanel = (V, pill) => html`<div class="hd-menu" style=${`position: relative; height: 0; max-width: 1120px; margin: 0 auto; pointer-events: none`}>
+  <div id="site-menu" role="group" aria-label=${V.t.menu} style=${`pointer-events: ${V.menuOpen ? 'auto' : 'none'}; position: absolute; right: ${pill ? -12 : 0}px; top: ${pill ? 0 : -4}px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -24px rgba(22,23,27,0.45); opacity: ${V.menuOpen ? 1 : 0}; transform: ${V.menuOpen ? 'none' : 'translateY(-6px) scale(.98)'}; transform-origin: top right; visibility: ${V.menuOpen ? 'visible' : 'hidden'}; transition: opacity ${V.panMs}ms ease-out, transform ${V.panMs}ms cubic-bezier(.3,.75,.1,1), visibility 0s linear ${V.menuOpen ? 0 : V.panMs}ms`}>
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 12px 0 16px; font-size: 15px; font-weight: 500"><span>${V.t.langLabel}</span>${lang(V)}</div>
     <button type="button" role="switch" aria-checked=${V.dark} onClick=${V.toggleDark} style=${menuRow}>
       <span>${V.t.dark}</span>
@@ -42,46 +42,19 @@ const menuPanel = (V, pill) => html`<div class="hd-menu" style=${`position: rela
 const gh = () => html`<a class="wide" href="https://github.com/melik-droid/Melfi" style="display: inline-flex; align-items: center; min-height: 36px; color: var(--muted); font-size: 14px; font-weight: 500">GitHub</a>`;
 const cta = (V) => html`<a class="press" href="https://app.melfi.melik.dev" style="display: inline-flex; align-items: center; height: 36px; box-sizing: border-box; background: var(--accent); color: var(--on-accent); border-radius: 12px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap">${V.t.open}</a>`;
 
-const strip = (V, edge) => html`<div style=${`overflow: hidden; max-height: ${V.stripH}px; opacity: ${V.stripOp}; transition: max-height 450ms cubic-bezier(.3,.75,.1,1), opacity 350ms ease-out 80ms`}>
-  <div style=${edge}>
-    <div style="max-width: 1120px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 16px">
-      <span style="flex: none; min-width: 84px; font: 500 12px 'Geist Mono', monospace; color: var(--muted)">${V.stripDay}</span>
-      <div aria-hidden="true" style="flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 3px; height: 28px">
-        ${V.stripBars.map((b) => html`<div style=${`flex: 1; height: ${b.h}px; background: ${b.c}; border-radius: 2px; transition: background 200ms`}></div>`)}
-      </div>
-      <div style="flex: none; display: flex; align-items: baseline; gap: 6px; font-weight: 600; letter-spacing: -0.02em">
-        <span class="wide" style="font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted)">${V.t.left}</span>
-        <span style="font-size: 12px; color: var(--muted)">${V.stripEst}</span>
-        <span style="display: inline-flex; align-items: baseline; font-size: 20px">
-          <span>₺</span>
-          <span style="display: inline-flex; flex-direction: row-reverse; line-height: 1">
-            ${V.stripDigits.map((g) => (g.d ? html`<span style="display: inline-block; width: 0.62em; height: 1em; overflow: hidden; text-align: center"><span style=${`display: block; white-space: pre; line-height: 1em; transform: translateY(${g.y}); transition: transform ${V.rollMs}ms cubic-bezier(.45,0,.1,1) ${g.delay}ms`}>${V.stackTxt}</span></span>` : html`<span>${g.ch}</span>`))}
-          </span>
-        </span>
-      </div>
-    </div>
-  </div>
-</div>`;
-
-// Flat bar at the top of the page; it turns into a floating pill once the page is scrolled.
-const header = (V) => {
-  const pill = V.navPill, ms = V.navMs, ease = 'cubic-bezier(.3,.75,.1,1)';
-  const tr = (props) => props.map((p) => p + ' ' + ms + 'ms ' + ease).join(', ');
-  return html`<header style="position: sticky; top: 0; z-index: 20; height: 0">
+// Part of the page at the top; once the page is scrolled, a surface forms around it and it floats.
+// The logo and the buttons keep their places, so nothing is laid out again: see .bar in style.css.
+const header = (V) => html`<header style="position: sticky; top: 0; z-index: 20; height: 0">
     <a class="skip" href="#main">${V.t.skip}</a>
-    <div style=${`position: absolute; left: 0; right: 0; top: 0; padding: ${pill ? '12px 16px 0' : '0 0 0'}; pointer-events: none; transition: ${tr(['padding'])}`}>
-      <div class=${pill ? '' : 'onfield'} style=${`pointer-events: auto; color: var(--text); max-width: ${pill ? 1120 : 1168}px; margin: 0 auto; box-sizing: border-box; border: 1px solid ${pill ? 'var(--line)' : 'transparent'}; border-radius: ${pill ? 22 : 0}px; background: ${pill ? 'var(--pill)' : 'transparent'}; box-shadow: ${pill ? '0 12px 30px -18px rgba(22,23,27,0.35)' : '0 0 0 rgba(22,23,27,0)'}; backdrop-filter: blur(${pill ? 14 : 0}px); -webkit-backdrop-filter: blur(${pill ? 14 : 0}px); overflow: hidden; transition: ${tr(['max-width', 'border-color', 'border-radius', 'background', 'box-shadow', 'backdrop-filter'])}`}>
-        <div style=${`display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: ${pill ? '7px 7px 7px 16px' : '14px 24px'}; transition: ${tr(['padding'])}`}>
-          ${logo(V)}
-          <nav aria-label="Melfi" style="display: flex; align-items: center; gap: 14px"><span class="hd-full">${gh()}${lang(V)}${themeBtn(V)}</span>${cta(V)}${menuBtn(V)}</nav>
-        </div>
-        ${strip(V, 'border-top: 1px solid var(--line)')}
+    <div class="hd">
+      <div class=${V.navPill ? 'bar off' : 'bar onfield'}>
+        ${logo(V)}
+        <nav aria-label="Melfi" style="display: flex; align-items: center; gap: 14px"><span class="hd-full">${gh()}${lang(V)}${themeBtn(V)}</span>${cta(V)}${menuBtn(V)}</nav>
       </div>
-      ${menuPanel(V, pill)}
+      ${menuPanel(V, V.navPill)}
     </div>
   </header>
   <div aria-hidden="true" style="height: 74px"></div>`;
-};
 
 // The page as markup. `V` is what Page.renderVals() returns.
 export const view = (V) => html`<div style="font-family: Geist, system-ui, sans-serif; color: var(--text); background: var(--bg); font-variant-numeric: tabular-nums; overflow-x: clip">
@@ -108,7 +81,7 @@ ${header(V)}
   ${V.showWin ? demoSection(V) : miniDemo(V)}
 </div>
 
-<section class="screen" data-reveal="why" data-day="1" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 18px">
+<section class="screen" data-reveal="why" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 18px">
   <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.whyA}">${V.t.whyH}</h2>
   <div style=${`display: flex; flex-direction: column; gap: 24px; ${V.rv.whyB}`}>
     <p style="margin: 0; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.42; letter-spacing: -0.02em; color: var(--muted); max-width: 40ch">${V.t.why[0]} <span style="color: var(--text)">${V.t.why[1]}</span></p>
@@ -119,7 +92,7 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen" data-reveal="how" data-day="4" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 36px">
+<section class="screen" data-reveal="how" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 36px">
   <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; max-width: 20ch; ${V.rv.how0}">${V.t.howH}</h2>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
     <div style="display: flex; flex-direction: column; gap: 14px; ${V.rv.how1}">
@@ -150,7 +123,7 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen tak" data-reveal="tak" data-day="15">
+<section class="screen tak" data-reveal="tak">
   <div class="in">
     <div class="top">
       <div class="say2" style=${V.rv.tk0}>
@@ -183,7 +156,7 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen" data-reveal="more" data-day="24" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 24px">
+<section class="screen" data-reveal="more" style="max-width: 1120px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 24px">
   <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.m0}">${V.t.moreH}</h2>
   <div class="g3">
     <div class="span2" style="min-width: 0; background: var(--tray); border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 18px; ${V.rv.m1}">
@@ -237,7 +210,7 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen cep" data-reveal="phone" data-day="25">
+<section class="screen cep" data-reveal="phone">
   <div class="panel">
     <div class="say3" style=${V.rv.phA}>
       <h2 class="h2">${V.t.phoneH}</h2>
@@ -252,7 +225,7 @@ ${header(V)}
   </div>
 </section>
 
-<section class="screen" data-reveal="log" data-day="28" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 22px">
+<section class="screen" data-reveal="log" style="max-width: 760px; margin: 0 auto; padding: 128px 24px 0; display: flex; flex-direction: column; gap: 22px">
   <h2 class="h2" style="margin: 0; font-size: 36px; letter-spacing: -0.03em; font-weight: 600; ${V.rv.log0}">${V.t.logH}</h2>
   <div style=${`display: flex; flex-direction: column; ${V.rv.log1}`}>
     ${V.releases.map((r) => html`<div style="border-top: 1px solid var(--line); padding: 22px 0; display: flex; gap: 12px 32px; flex-wrap: wrap">
@@ -265,7 +238,7 @@ ${header(V)}
   <a href="https://github.com/melik-droid/Melfi/releases" style="font-weight: 600; padding: 8px 0; ${V.rv.log2}">${V.t.allLog}</a>
 </section>
 
-<section class="screen son" data-reveal="end" data-day="30">
+<section class="screen son" data-reveal="end">
   <div class="in">
     <h2 class="h2" style=${V.rv.end0}>${V.t.endH}</h2>
     <div class="go" style=${V.rv.end1}>
